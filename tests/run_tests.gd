@@ -445,8 +445,8 @@ func check_interface(data: Node, characters: Node) -> void:
 	root.add_child(area)
 	await process_frame
 	var window: Control = area.get_node("Interface/Hud/StatWindow")
-	var life: Control = area.get_node("Interface/Hud/LifeGlobe")
-	var mana: Control = area.get_node("Interface/Hud/ManaGlobe")
+	var life: Control = area.get_node("Interface/Hud/Bar/LifeGlobe")
+	var mana: Control = area.get_node("Interface/Hud/Bar/ManaGlobe")
 	check(life.maximum == area.stats.max_life() and mana.maximum == area.stats.max_mana(), "the globes show the character's life and mana")
 	check(life.get_global_rect().end.x < mana.get_global_rect().position.x, "life is on the left and mana on the right")
 	area.stats.life -= 10
@@ -463,8 +463,8 @@ func check_interface(data: Node, characters: Node) -> void:
 	check(window.get_global_rect().end.x < root.get_visible_rect().get_center().x - 30.0, "the stat window leaves the character in view")
 	check(await click_reaches_ground(area, Vector2(900, 300)), "clicking the ground walks")
 	check(not await click_reaches_ground(area, window.get_global_rect().get_center()), "clicking the stat window does not walk")
-	check(not await click_reaches_ground(area, life.global_position + life.middle), "clicking a globe does not walk")
-	check(not life._has_point(Vector2(4, 4)) and life._has_point(Vector2(113, 60)), "a globe's statue catches clicks, the space around it does not")
+	check(not await click_reaches_ground(area, life.get_global_rect().get_center()), "clicking a globe does not walk")
+	await check_bar(area)
 	check_following(area.player)
 	await press_key(KEY_ESCAPE)
 	check(not window.visible and not paused, "Esc closes the stat window first")
@@ -563,7 +563,8 @@ func check_pause_menu(area: Node, window: Control) -> void:
 	await press_key(KEY_ESCAPE)
 	await press_key(KEY_ESCAPE)
 	check(not paused and not menu.visible, "Esc in the menu goes on with the game")
-	check(area.get_node("Interface/Help").text.contains("I: stats. C: inventory."), "the help text shows the new keys")
+	var bar_buttons: Node = area.get_node("Interface/Hud/Bar/Buttons")
+	check(bar_buttons.get_node("Character").text == "Character (I)" and bar_buttons.get_node("Inventory").text == "Inventory (C)", "the bar's buttons show the new keys")
 	await press_key(KEY_C)
 	check(area.get_node("Interface/Hud/InventoryWindow").visible and not window.visible, "the new key works in the game")
 	await press_key(KEY_C)
@@ -673,6 +674,44 @@ func hold(player: Node2D, offset: Vector2, seconds: float, fps: int) -> int:
 	return still
 
 
+## The bar has to hold together and stay clear of every window at every resolution.
+func check_bar(area: Node) -> void:
+	var hud: Control = area.get_node("Interface/Hud")
+	var bar: Control = hud.get_node("Bar")
+	check(bar._has_point(Vector2(115, 60)) and bar._has_point(Vector2(640, 200)), "the statues and the bar catch clicks")
+	check(not bar._has_point(Vector2(640, 40)) and not bar._has_point(Vector2(3, 3)), "the space above the bar does not")
+	check(not await click_reaches_ground(area, bar.global_position + Vector2(640, 170)), "clicking the bar does not walk")
+	var windows: Array[Control] = [hud.get_node("StatWindow"), hud.get_node("InventoryWindow"), hud.get_node("SkillWindow")]
+	var before: Array = windows.map(func(window: Control) -> bool: return window.visible)
+	var normal := root.size
+	for window: Control in windows:
+		window.show()
+	for size: Vector2i in root.get_node("Settings").SIZES:
+		root.size = size
+		await process_frame
+		await process_frame
+		var screen := root.get_visible_rect()
+		var rect := bar.get_global_rect()
+		check(rect.size.x == 1280.0 and absf(rect.get_center().x - screen.get_center().x) < 1.0 and is_equal_approx(rect.end.y, screen.end.y),
+				"the bar keeps its width, in the middle at the bottom, at %d x %d" % [size.x, size.y])
+		var clear := true
+		for window: Control in windows:
+			clear = clear and screen.encloses(window.get_global_rect()) and window.get_global_rect().end.y <= screen.end.y - bar.HEIGHT
+		check(clear, "no window covers the bar at %d x %d" % [size.x, size.y])
+	root.size = normal
+	for i: int in windows.size():
+		windows[i].visible = before[i]
+	await process_frame
+	await process_frame
+	for name: String in ["Inventory", "Skills"]:
+		var button: Button = bar.get_node("Buttons/" + name)
+		for down: bool in [true, false]:
+			await mouse(button.get_global_rect().get_center(), down)
+		check(hud.get_node(name.trim_suffix("s") + "Window").visible, "the %s button opens its window" % name)
+	for i: int in windows.size():
+		windows[i].visible = before[i]
+
+
 func check_inventory_window(area: Node) -> void:
 	var hud: Control = area.get_node("Interface/Hud")
 	var window: Control = hud.get_node("InventoryWindow")
@@ -691,7 +730,7 @@ func check_inventory_window(area: Node) -> void:
 		await process_frame
 		var rect := window.get_global_rect()
 		var clear := root.get_visible_rect().encloses(rect)
-		for other: String in ["StatWindow", "LifeGlobe", "ManaGlobe"]:
+		for other: String in ["StatWindow", "Bar/LifeGlobe", "Bar/ManaGlobe"]:
 			clear = clear and not rect.intersects(hud.get_node(other).get_global_rect())
 		check(clear, "the inventory fits next to everything at %d x %d" % [size.x, size.y])
 		check(rect.position.x > root.get_visible_rect().get_center().x + 25.0, "and leaves the character in view")
@@ -781,7 +820,7 @@ func check_skill_window(area: Node) -> void:
 		await process_frame
 		var rect := window.get_global_rect()
 		var clear := root.get_visible_rect().encloses(rect) and rect.position.x > root.get_visible_rect().get_center().x + 25.0
-		for other: String in ["StatWindow", "LifeGlobe", "ManaGlobe"]:
+		for other: String in ["StatWindow", "Bar/LifeGlobe", "Bar/ManaGlobe"]:
 			clear = clear and not rect.intersects(hud.get_node(other).get_global_rect())
 		check(clear, "the skill window fits next to everything at %d x %d" % [size.x, size.y])
 	root.size = normal
