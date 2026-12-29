@@ -105,7 +105,7 @@ func tooltip(at: Vector2) -> String:
 
 func draw_on(on: Control, mouse: Vector2) -> void:
 	var font := on.get_theme_default_font()
-	on.draw_string(font, Vector2(0, 24), SkillBinds.SLOTS.get(_slot, ""), HORIZONTAL_ALIGNMENT_LEFT, 130, 18, TITLE_COLOR)
+	on.draw_string(font, Vector2(0, 24), "" if _slot == "" else SkillBar.slot_name(_slot), HORIZONTAL_ALIGNMENT_LEFT, 130, 18, TITLE_COLOR)
 	for row: int in _tabs.size():
 		on.draw_string(font, Vector2(0, HEAD + row * STEP + ICON / 2.0 + 5.0), _tabs[row].name,
 				HORIZONTAL_ALIGNMENT_LEFT, NAME_WIDTH - 8.0, FONT_SIZE, QUIET_COLOR)

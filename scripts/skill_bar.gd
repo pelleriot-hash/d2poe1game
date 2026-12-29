@@ -33,13 +33,19 @@ var _down: Dictionary[String, String] = {}
 func setup(new_binds: SkillBinds) -> void:
 	binds = new_binds
 	binds.changed.connect(queue_redraw)
+	Settings.keys_changed.connect(queue_redraw)
 	queue_redraw()
 
 
 func slot_rect(slot: String) -> Rect2:
-	var index := SkillBinds.SLOTS.keys().find(slot)
+	var index := SkillBinds.SLOTS.find(slot)
 	var place := Vector2(index % COLUMNS, floori(index / float(COLUMNS)))
 	return Rect2(place * STEP + Vector2(MOUSE_GAP if place.x > 0 else 0.0, 0), Vector2.ONE * SLOT)
+
+
+## What the player calls a slot: its mouse button or its present key.
+static func slot_name(slot: String) -> String:
+	return SkillBinds.MOUSE_SLOTS[slot] if SkillBinds.MOUSE_SLOTS.has(slot) else Settings.key_name("skill_" + slot)
 
 
 ## Uses what is bound to a slot, if there is something.
@@ -64,8 +70,9 @@ func release(slot: String) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed:
 		release("right")
-	elif event is InputEventKey and not event.pressed and SkillBinds.KEYS.has(event.keycode):
-		release(SkillBinds.KEYS[event.keycode])
+	for slot: String in SkillBinds.SLOTS:
+		if not SkillBinds.MOUSE_SLOTS.has(slot) and event.is_action_released("skill_" + slot):
+			release(slot)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -74,8 +81,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	# The left button is not handled here: it walks and talks whatever is bound to it.
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		press("right")
-	elif event is InputEventKey and event.pressed and not event.echo and SkillBinds.KEYS.has(event.keycode):
-		press(SkillBinds.KEYS[event.keycode])
+	for slot: String in SkillBinds.SLOTS:
+		if not SkillBinds.MOUSE_SLOTS.has(slot) and event.is_action_pressed("skill_" + slot):
+			press(slot)
 
 
 func _process(delta: float) -> void:
@@ -123,7 +131,7 @@ func _get_tooltip(at: Vector2) -> String:
 	var slot := _slot_under(at)
 	if slot == "" or choosing != "":
 		return ""
-	return "%s: %s\nClick to change" % [SkillBinds.SLOTS[slot], binds.describe(slot)]
+	return "%s: %s\nClick to change" % [slot_name(slot), binds.describe(slot)]
 
 
 func _draw() -> void:
@@ -141,13 +149,22 @@ func _draw() -> void:
 			SkillIcon.draw(self, rect, binds.skills.get(what, {}), lit)
 		if _lit.has(slot):
 			draw_rect(rect.grow(-4.0), Color(1.0, 0.85, 0.5, 0.35))
-		if slot == "left" or slot == "right":
+		if SkillBinds.MOUSE_SLOTS.has(slot):
 			_draw_mouse(rect.end - Vector2(12, 15), slot == "left")
 		else:
-			var at := rect.end - Vector2(14, 3)
-			var font := get_theme_default_font()
-			draw_string_outline(font, at, SkillBinds.SLOTS[slot], HORIZONTAL_ALIGNMENT_CENTER, 14, KEY_FONT_SIZE, 5, Color.BLACK)
-			draw_string(font, at, SkillBinds.SLOTS[slot], HORIZONTAL_ALIGNMENT_CENTER, 14, KEY_FONT_SIZE, KEY_COLOR)
+			_draw_key(rect, slot_name(slot))
+
+
+## The key in the corner. Long names get smaller, and names of two words become initials.
+func _draw_key(rect: Rect2, key: String) -> void:
+	var font := get_theme_default_font()
+	var text := SkillIcon.initials(key) if key.contains(" ") else key
+	var letters := KEY_FONT_SIZE
+	while letters > 7 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > SLOT - 2.0:
+		letters -= 1
+	var at := Vector2(rect.end.x - maxf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x, 9.0) - 1.0, rect.end.y - 3.0)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, 5, Color.BLACK)
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, KEY_COLOR)
 
 
 ## A small mouse with one button marked.

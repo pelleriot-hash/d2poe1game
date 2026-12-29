@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/area.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/keybinds_menu.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/audio_menu.tscn" id="5"]
 
 [node name="Area" type="Node2D"]
 texture_filter = 2
@@ -40,7 +42,6 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_top = -48.0
-text = "Click or hold the left mouse button to walk. C: stats. I: inventory. T: skills. Esc: menu."
 horizontal_alignment = 1
 mouse_filter = 2
 
@@ -77,9 +78,27 @@ theme_override_font_sizes/font_size = 32
 custom_minimum_size = Vector2(170, 48)
 text = "Resume"
 
+[node name="Keybinds" type="Button" parent="Interface/PauseMenu/Center/Box"]
+custom_minimum_size = Vector2(170, 48)
+text = "Keybinds"
+
+[node name="Audio" type="Button" parent="Interface/PauseMenu/Center/Box"]
+custom_minimum_size = Vector2(170, 48)
+text = "Audio"
+
 [node name="Leave" type="Button" parent="Interface/PauseMenu/Center/Box"]
 custom_minimum_size = Vector2(170, 48)
 text = "Back to characters"
 
+[node name="KeybindsMenu" parent="Interface/PauseMenu" instance=ExtResource("4")]
+visible = false
+
+[node name="AudioMenu" parent="Interface/PauseMenu" instance=ExtResource("5")]
+visible = false
+
 [connection signal="pressed" from="Interface/PauseMenu/Center/Box/Resume" to="." method="_on_resume_pressed"]
 [connection signal="pressed" from="Interface/PauseMenu/Center/Box/Leave" to="." method="_on_leave_pressed"]
+[connection signal="pressed" from="Interface/PauseMenu/Center/Box/Keybinds" to="." method="_on_keybinds_pressed"]
+[connection signal="pressed" from="Interface/PauseMenu/Center/Box/Audio" to="." method="_on_audio_pressed"]
+[connection signal="closed" from="Interface/PauseMenu/KeybindsMenu" to="." method="_on_submenu_closed"]
+[connection signal="closed" from="Interface/PauseMenu/AudioMenu" to="." method="_on_submenu_closed"]

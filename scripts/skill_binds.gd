@@ -4,14 +4,10 @@ extends RefCounted
 
 signal changed
 
-## The mouse buttons and keys that can be bound, in the order of the bar.
-const SLOTS: Dictionary[String, String] = {
-	"left": "Left click", "q": "Q", "w": "W", "e": "E", "r": "R",
-	"right": "Right click", "a": "A", "s": "S", "d": "D", "f": "F",
-}
-const KEYS: Dictionary[int, String] = {
-	KEY_Q: "q", KEY_W: "w", KEY_E: "e", KEY_R: "r", KEY_A: "a", KEY_S: "s", KEY_D: "d", KEY_F: "f",
-}
+## The mouse buttons and keys that can be bound, in the order of the bar. A key slot is named
+## after its first key and keeps that name when the player picks another key in the settings.
+const SLOTS: Array[String] = ["left", "q", "w", "e", "r", "right", "a", "s", "d", "f"]
+const MOUSE_SLOTS := { "left": "Left click", "right": "Right click" }
 const EMPTY := ""
 ## Attack with the weapon. The left button walks when there is nothing to attack.
 const ATTACK := "attack"
