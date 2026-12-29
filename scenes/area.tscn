@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/area.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="2"]
+
+[node name="Area" type="Node2D"]
+process_mode = 3
+script = ExtResource("1")
+
+[node name="Floor" type="Node2D" parent="."]
+
+[node name="Objects" type="Node2D" parent="."]
+process_mode = 1
+y_sort_enabled = true
+
+[node name="Player" type="Node2D" parent="Objects"]
+script = ExtResource("2")
+
+[node name="Sprite" type="Sprite2D" parent="Objects/Player"]
+
+[node name="Camera" type="Camera2D" parent="Objects/Player"]
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="AreaName" type="Label" parent="Interface"]
+offset_left = 24.0
+offset_top = 20.0
+mouse_filter = 2
+
+[node name="CharacterName" type="Label" parent="Interface"]
+offset_left = 24.0
+offset_top = 50.0
+mouse_filter = 2
+
+[node name="Help" type="Label" parent="Interface"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -48.0
+text = "Click or hold the left mouse button to walk. Esc opens the menu."
+mouse_filter = 2
+
+[node name="PauseMenu" type="Control" parent="Interface"]
+process_mode = 3
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Shade" type="ColorRect" parent="Interface/PauseMenu"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.6)
+
+[node name="Center" type="CenterContainer" parent="Interface/PauseMenu"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="VBoxContainer" parent="Interface/PauseMenu/Center"]
+custom_minimum_size = Vector2(320, 0)
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Interface/PauseMenu/Center/Box"]
+text = "Paused"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 32
+
+[node name="Resume" type="Button" parent="Interface/PauseMenu/Center/Box"]
+custom_minimum_size = Vector2(170, 48)
+text = "Resume"
+
+[node name="Leave" type="Button" parent="Interface/PauseMenu/Center/Box"]
+custom_minimum_size = Vector2(170, 48)
+text = "Back to characters"
+
+[connection signal="pressed" from="Interface/PauseMenu/Center/Box/Resume" to="." method="_on_resume_pressed"]
+[connection signal="pressed" from="Interface/PauseMenu/Center/Box/Leave" to="." method="_on_leave_pressed"]

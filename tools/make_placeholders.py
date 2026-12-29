@@ -1,0 +1,109 @@
+"""Draws the grey placeholder images in assets/placeholder.
+
+They share the game's camera angle, so real renders from Blender can replace
+them one for one. Needs Python with numpy and Pillow.
+"""
+import math, os
+import numpy as np
+from PIL import Image
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "placeholder")
+SS = 4                           # drawn this much larger, then shrunk
+UNIT = 64 * math.sqrt(2)         # pixels per tile edge, before foreshortening
+UP = UNIT * math.cos(math.radians(30))
+LIGHT = np.array([-0.15, 0.55, 0.82]); LIGHT /= np.linalg.norm(LIGHT)
+rng = np.random.default_rng(1)
+
+def project(x, y, z):
+    return (x - y) * 64, (x + y) * 32 - z * UP
+
+def shrink(a, w, h):
+    return Image.fromarray(a.astype("uint8")).resize((w, h), Image.BOX)
+
+def polygon_image(w, h, faces):
+    from PIL import ImageDraw
+    im = Image.new("RGBA", (w * SS, h * SS))
+    for pts, shade in faces:
+        # Bottom of the image is the front corner of the tile.
+        xy = [((w / 2 + px) * SS, (h - 32 + py) * SS) for px, py in (project(*p) for p in pts)]
+        ImageDraw.Draw(im).polygon(xy, fill=(shade, shade, shade, 255))
+    a = np.array(im.resize((w, h), Image.BOX)).astype(float)
+    a[..., :3] += rng.normal(0, 5, (h, w, 1))
+    a[..., 3] = np.where(a[..., 3] > 127, 255, 0)
+    return Image.fromarray(np.clip(a, 0, 255).astype("uint8"))
+
+def floor(shade):
+    e, i = 0.505, 0.485
+    sq = lambda r: [(-r, -r, 0), (r, -r, 0), (r, r, 0), (-r, r, 0)]
+    return polygon_image(128, 64, [(sq(e), shade - 12), (sq(i), shade)])
+
+def block(r, height):
+    top = [(-r, -r, height), (r, -r, height), (r, r, height), (-r, r, height)]
+    left = [(-r, r, 0), (r, r, 0), (r, r, height), (-r, r, height)]
+    right = [(r, r, 0), (r, -r, 0), (r, -r, height), (r, r, height)]
+    return polygon_image(128, 64 + math.ceil(height * UP), [(left, 104), (right, 72), (top, 142)])
+
+W, H, FEET = 96, 128, 24
+
+def figure(facing, phase):
+    """A jointed mannequin made of balls. phase None = standing, else 0..1."""
+    ang = math.radians(45 + 45 * facing)
+    fwd = np.array([math.cos(ang), math.sin(ang), 0]); side = np.array([-fwd[1], fwd[0], 0])
+    up = np.array([0, 0, 1.0])
+    at = lambda f, s, u: fwd * f + side * s + up * u
+    balls = []
+    def limb(a, b, r1, r2, tone):
+        for t in np.linspace(0, 1, 14):
+            balls.append((a * (1 - t) + b * t, r1 * (1 - t) + r2 * t, tone))
+    swing = 0 if phase is None else math.sin(phase * 2 * math.pi)
+    bob = 0 if phase is None else 0.02 * abs(math.cos(phase * 2 * math.pi))
+    for s, sw in ((1, swing), (-1, -swing)):
+        lift = 0 if phase is None else max(0, math.cos(phase * 2 * math.pi) * s) * 0.09
+        hip, foot = at(0, .075 * s, .52 + bob), at(.2 * sw, .085 * s, .05 + lift)
+        knee = (hip + foot) / 2 + fwd * (.03 + lift * .8)
+        limb(hip, knee, .075, .06, 150); limb(knee, foot, .06, .045, 150)
+        limb(foot, foot + fwd * .1, .045, .035, 105)
+        shoulder = at(0, .17 * s, .88 + bob); hand = at(-.17 * sw + .04, .22 * s, .5 + bob)
+        elbow = (shoulder + hand) / 2 - fwd * .04
+        limb(shoulder, elbow, .055, .045, 175); limb(elbow, hand, .045, .04, 175)
+    limb(at(0, 0, .54 + bob), at(0, 0, .84 + bob), .11, .13, 185)
+    limb(at(0, -.07, .84 + bob), at(0, .07, .84 + bob), .11, .11, 185)
+    balls.append((at(.01, 0, 1.08 + bob), .1, 215))
+    balls.append((at(.1, 0, 1.07 + bob), .03, 235))      # nose, shows the facing
+    w, h = W * SS, H * SS
+    img = np.zeros((h, w, 4)); depth = np.full((h, w), -1e9)
+    yy, xx = np.mgrid[0:h, 0:w]
+    gx, gy = (xx - w / 2) / SS, (yy - (H - FEET) * SS) / SS
+    # Flat ground shadow, a fixed-strength see-through ellipse.
+    img[(gx / 24) ** 2 + (gy / 12) ** 2 < 1] = (0, 0, 0, 90)
+    c, s30 = math.cos(math.radians(30)), 0.5
+    r2 = 1 / math.sqrt(2)
+    right_v = np.array([r2, -r2, 0]); view = np.array([r2 * c, r2 * c, s30]); up_v = np.cross(view, right_v)
+    if up_v[2] < 0: up_v = -up_v
+    for pos, r, tone in balls:
+        cx, cy = project(*pos)
+        u, v = (gx - cx) / (r * UNIT), (gy - cy) / (r * UNIT)
+        d2 = u * u + v * v
+        inside = d2 < 1
+        n = np.sqrt(1 - d2[inside])
+        z = pos @ view + n * r
+        normal = u[inside][:, None] * right_v - v[inside][:, None] * up_v + n[:, None] * view
+        shade = tone * (0.35 + 0.7 * np.clip(normal @ LIGHT, 0, 1))
+        idx = np.argwhere(inside); near = z > depth[inside]
+        p = idx[near]
+        depth[p[:, 0], p[:, 1]] = z[near]
+        img[p[:, 0], p[:, 1], :3] = np.clip(shade[near], 0, 255)[:, None]
+        img[p[:, 0], p[:, 1], 3] = 255
+    a = np.array(shrink(img, W, H))
+    a[..., 3] = np.where(a[..., 3] > 170, 255, np.where(a[..., 3] > 45, 90, 0))
+    return Image.fromarray(a)
+
+if __name__ == "__main__":
+    save = lambda im, n: im.save(os.path.join(OUT, n + ".png"))
+    save(floor(66), "floor"); save(floor(92), "path")
+    save(block(0.5, 0.9), "wall"); save(block(0.27, 1.3), "pillar")
+    sheet = Image.new("RGBA", (W * 9, H * 8))
+    for row in range(8):
+        for col in range(9):
+            sheet.paste(figure(row, None if col == 0 else (col - 1) / 8), (col * W, row * H))
+    save(sheet, "character")
