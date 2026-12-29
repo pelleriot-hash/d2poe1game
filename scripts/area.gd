@@ -3,6 +3,8 @@ extends Node2D
 
 ## A press shorter than this is a click on one spot. Longer, and the character follows the cursor.
 const CLICK_SECONDS := 0.12
+## How near someone the character has to be to talk, in tiles.
+const TALK_DISTANCE := 1.0
 
 var map: AreaMap
 var stats: CharacterStats
@@ -11,6 +13,9 @@ var inventory: Inventory
 var menu_pauses := true
 var _holding := false
 var _held_for := 0.0
+var _npcs: Array[Npc] = []
+## The person the character is walking to, to talk.
+var _going_to: Npc
 
 @onready var floor_layer: Node2D = $Floor
 @onready var objects: Node2D = $Objects
@@ -36,6 +41,7 @@ func _ready() -> void:
 	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
 	stats = CharacterStats.new(GameData.classes[character.class], GameData.stats)
 	inventory = Inventory.new(GameData.inventory, GameData.items)
+	inventory.gold = int(GameData.trade.starting_gold)
 	inventory.stats = stats
 	var saved := Characters.load_inventory(character.id)
 	if saved.is_empty():
@@ -53,11 +59,24 @@ func _ready() -> void:
 	var windows: Array[Control] = [$Interface/Hud/InventoryWindow, $Interface/Hud/SkillWindow]
 	for window: Control in windows:
 		window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not (windows[0].visible or windows[1].visible))
+	for npc: Dictionary in area.get("npcs", []):
+		_add_npc(GameData.npcs[npc.id], Vector2(npc.at[0], npc.at[1]))
 	if GameData.game.get("test_keys", false):
 		$Interface/Help.offset_top -= 24.0
 	Settings.keys_changed.connect(_show_help)
 	_show_help()
 	pause_menu.hide()
+
+
+func _add_npc(data: Dictionary, at: Vector2) -> void:
+	var npc := Npc.new()
+	npc.setup(data, at)
+	npc.face(player.grid_position)
+	if data.has("stock"):
+		npc.shop = Shop.new(GameData.trade, data.stock, inventory, stats)
+	map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
+	objects.add_child(npc)
+	_npcs.append(npc)
 
 
 func _show_help() -> void:
@@ -76,7 +95,33 @@ func _place(parent: Node2D, image: String, middle: Vector2) -> void:
 	parent.add_child(sprite)
 
 
+## The person under the cursor, or null. Someone standing in front of another comes first.
+func npc_under(point: Vector2) -> Npc:
+	var found: Npc = null
+	for npc: Npc in _npcs:
+		if npc.is_under(point) and (found == null or npc.position.y > found.position.y):
+			found = npc
+	return found
+
+
+## Starts talking once the character is near enough.
+func _approach() -> void:
+	if player.grid_position.distance_to(_going_to.grid_position) <= TALK_DISTANCE:
+		player.stop()
+		player.face(_going_to.grid_position - player.grid_position)
+		_going_to.face(player.grid_position)
+		$Interface/Hud.talk_to(_going_to)
+		_going_to = null
+	elif not player.is_walking():
+		_going_to = null
+
+
 func _process(delta: float) -> void:
+	var pointed := npc_under(get_global_mouse_position()) if get_viewport().gui_get_hovered_control() == null else null
+	for npc: Npc in _npcs:
+		npc.highlight(npc == pointed)
+	if _going_to != null:
+		_approach()
 	if not _holding:
 		return
 	_held_for += delta
@@ -88,8 +133,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_holding = event.pressed
 		if event.pressed:
+			$Interface/Hud.stop_talking()
+			var point: Vector2 = make_input_local(event).position
+			_going_to = npc_under(point)
+			if _going_to != null:
+				_holding = false
+				player.walk_to(_going_to.grid_position)
+				return
 			_held_for = 0.0
-			player.go_to(get_global_mouse_position())
+			player.go_to(point)
 	elif event.is_action_pressed("test_level_up") and GameData.game.get("test_keys", false):
 		stats.add_xp(stats.xp_to_next_level())
 	elif event.is_action_pressed("ui_cancel"):

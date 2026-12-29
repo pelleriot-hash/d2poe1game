@@ -65,6 +65,7 @@ func _initialize() -> void:
 	check_stat_effects(data)
 	check_defence(data)
 	check_inventory(data)
+	check_trade(data)
 	check_skills(data)
 	check_settings(settings)
 	await check_interface(data, characters)
@@ -473,6 +474,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	check(not window.visible, "C closes the stat window again")
 	await check_inventory_window(area)
 	await check_skill_window(area)
+	await check_talking(area)
 	await check_pause_menu(area, window)
 	area.queue_free()
 	await process_frame
@@ -803,13 +805,206 @@ func check_skill_window(area: Node) -> void:
 	check(not window.visible and not paused, "Esc closes the skill window")
 
 
-func mouse(at: Vector2, down: bool) -> void:
+func check_trade(data: Node) -> void:
+	check(data.validate_trade(data.trade, data.inventory).is_empty() and data.validate_npcs(data.npcs, data.areas).is_empty() \
+			and data.validate_stock(data.npcs, data.trade, data.items).is_empty(), "the NPC and trade files have no problems")
+	check(not data.validate_trade({}, data.inventory).is_empty() and not data.validate_npcs({ "x": {}, "y": 3 }, {}).is_empty(),
+			"empty NPC and trade files are reported, not a crash")
+	var odd: Dictionary = data.areas.duplicate(true)
+	odd.test_area.npcs[0].at = [0.5, 0.5]
+	odd.test_area.npcs[1].id = "nobody"
+	odd.test_area.npcs[2].at = [4.5, 13.5]
+	check(data.validate_npcs(data.npcs, odd).size() == 3, "people in a wall, on the start or not in the file are reported")
+	odd = data.npcs.duplicate(true)
+	odd.merchant_1.stock = ["nothing", "short_sword"]
+	var unpriced: Dictionary = data.items.duplicate(true)
+	unpriced.short_sword.erase("price")
+	check(data.validate_stock(odd, data.trade, unpriced).size() == 3, "goods that don't exist or have no price are reported")
+
+	var stats: RefCounted = load("res://scripts/character_stats.gd").new(data.classes.northborn, data.stats)
+	var items := test_items()
+	items.sword.price = 100.0
+	items.axe.price = 90000.0
+	items.ring.price = 1.0
+	var bag: RefCounted = load("res://scripts/inventory.gd").new(data.inventory, items)
+	bag.gold = 150
+	var shop: RefCounted = load("res://scripts/shop.gd").new(data.trade, ["sword", "sword", "axe"], bag, stats)
+	check(shop.tabs[1].size() == 3 and shop.tabs[0].is_empty(), "goods go on the tab of their type")
+	check(shop.buy(1, 0) == "" and bag.gold == 50 and bag.grids.bag.size() == 1 and shop.tabs[1].size() == 2, "buying moves the item and takes the gold")
+	check(shop.buy(1, 0) != "" and bag.gold == 50 and bag.grids.bag.size() == 1, "too little gold buys nothing")
+	check(shop.sell("bag", 0) == "" and bag.gold == 75 and bag.grids.bag.is_empty() and shop.tabs[1].size() == 3, "selling pays a quarter, and the item can be bought back")
+	check(shop.sell_price({ "id": "axe" }) == 5000 and shop.sell_price({ "id": "ring" }) == 1, "an item sells for 1 to 5000 gold")
+	bag.held = { "id": "trinket" }
+	check(shop.sell_held() != "" and not bag.held.is_empty(), "an item without a price can't be sold")
+	bag.held = { "id": "axe" }
+	bag.gold = 9000
+	check(shop.sell_held() != "" and bag.held.id == "axe" and bag.gold == 9000, "a level 1 character can't go over 10000 gold")
+	stats.level = 2
+	check(shop.sell_held() == "" and bag.gold == 14000 and bag.held.is_empty(), "a level 2 character can")
+	for x: int in range(0, 12, 2):
+		bag.held = { "id": "axe" }
+		bag.click_grid("bag", Vector2i(x, 0))
+	check(shop.buy(1, 0) != "" and bag.gold == 14000 and shop.tabs[1].size() == 4, "a full bag buys nothing")
+	var again: RefCounted = load("res://scripts/inventory.gd").new(data.inventory, items)
+	again.restore(JSON.parse_string(JSON.stringify(bag.to_save())))
+	check(again.gold == 14000, "gold is saved")
+	again.gold = 500
+	again.restore({ "bag": [] })
+	check(again.gold == 500, "a character from before gold gets the starting gold")
+
+
+## Clicks a person in the test area, then talks and trades with real clicks.
+func check_talking(area: Node) -> void:
+	var hud: Control = area.get_node("Interface/Hud")
+	var menu: Control = hud.npc_menu
+	var trade: Control = hud.trade_view
+	var bag: RefCounted = area.inventory
+	var npc: Node2D = area._npcs[0]
+	area.player.stop()
+	area.player.grid_position = Vector2(4.5, 13.5)
+	await process_frame
+	await process_frame
+	await click_npc(npc)
+	check(area._going_to == npc and not menu.visible and not area._holding, "clicking someone far away walks to them first")
+	await wait_for(menu)
+	check(menu.visible and not area.player.is_walking(), "the menu opens on arrival")
+	check(area.player.grid_position.distance_to(npc.grid_position) <= area.TALK_DISTANCE, "next to them")
+	await process_frame
+	check(choices(menu) == ["Talk", "Trade", "Cancel"], "a merchant can be talked to and traded with")
+	await choose(menu, "Talk")
+	await choose(menu, "Topic 2")
+	check(hud.npc_text.visible and not menu.visible, "a topic opens its text")
+	for i: int in 200:
+		hud.npc_text._roll(10.0)
+	var label: Label = hud.npc_text.label
+	check(label.position.y + label.get_minimum_size().y <= hud.npc_text.box.size.y + 1.0, "the end of a long text comes into view")
+	await press_key(KEY_ESCAPE)
+	check(menu.visible and not hud.npc_text.visible, "Esc goes back from the text to the menu")
+	await press_key(KEY_SPACE)
+	check(not menu.visible and not paused, "Space closes the menu")
+
+	await click_npc(npc)
+	await wait_for(menu)
+	await press_key(KEY_C)
+	await choose(menu, "Trade")
+	await process_frame
+	check(hud.trade_window.visible and hud.inventory_window.visible and not hud.stat_window.visible, "Trade opens the goods beside the inventory")
+	var normal := root.size
+	for size: Vector2i in root.get_node("Settings").SIZES:
+		root.size = size
+		for i: int in 3:
+			await process_frame
+		var rect: Rect2 = hud.trade_window.get_global_rect()
+		var clear := root.get_visible_rect().encloses(rect)
+		for other: String in ["InventoryWindow", "LifeGlobe", "ManaGlobe"]:
+			clear = clear and not rect.intersects(hud.get_node(other).get_global_rect())
+		check(clear, "the trade window fits next to everything at %d x %d" % [size.x, size.y])
+	root.size = normal
+	for i: int in 3:
+		await process_frame
+
+	var origin := trade.global_position
+	var before: int = bag.grids.bag.size()
+	var worn: Dictionary = bag.equipped.duplicate(true)
+	var goods: int = trade.shop.tabs[1].size()
+	check(bag.gold == 500 and trade.open_tab == 1, "trading starts with 500 gold, on the first tab with goods")
+	var sword: Vector2 = origin + trade.goods_rect(trade.shop.tabs[1][0]).get_center()
+	await press_at(sword)
+	check(hud.question.visible and bag.gold == 500, "clicking goods asks first")
+	await press_key(KEY_I)
+	check(hud.trade_window.visible, "other keys wait for the answer")
+	await press_at(hud.question.find_child("No").get_global_rect().get_center())
+	check(not hud.question.visible and bag.gold == 500, "No buys nothing")
+	await press_at(sword)
+	await press_at(hud.question.find_child("Yes").get_global_rect().get_center())
+	check(bag.gold == 440 and bag.grids.bag.size() == before + 1, "Yes buys the sword for 60 gold")
+	sword = origin + trade.goods_rect(trade.shop.tabs[1][0]).get_center()
+	await press_at(sword, MOUSE_BUTTON_RIGHT)
+	check(bag.gold == 380 and bag.grids.bag.size() == before + 2 and trade.shop.tabs[1].size() == goods - 2, "a right click buys at once")
+
+	var view: Control = hud.inventory_view
+	var last := func() -> Vector2:
+		var entry: Dictionary = bag.grids.bag[-1]
+		return view.global_position + view._spaces_rect("bag", entry.at, entry.item).get_center()
+	await press_at(last.call(), MOUSE_BUTTON_LEFT, true)
+	check(bag.gold == 395 and bag.grids.bag.size() == before + 1, "Ctrl and click sells at once, for 15 gold")
+	await press_at(origin + trade.button_rect(1).get_center())
+	await process_frame
+	await press_at(last.call())
+	check(hud.question.visible and bag.held.is_empty(), "with the Sell button on, clicking an item asks first")
+	await press_key(KEY_ENTER)
+	check(bag.gold == 410 and bag.grids.bag.size() == before, "Enter says yes")
+	await press_at(origin + trade.button_rect(1).get_center())
+	await process_frame
+	check(trade.mode == 0, "clicking Sell again turns it off")
+	await press_at(origin + trade.goods_rect(trade.shop.tabs[1][-1]).get_center(), MOUSE_BUTTON_RIGHT)
+	await mouse(last.call(), true)
+	check(not bag.held.is_empty(), "an item can still be picked up")
+	await mouse(origin + trade.grid_rect().get_center(), false)
+	check(bag.held.is_empty() and bag.gold == 365, "dragging an item onto the goods sells it")
+	check(bag.equipped == worn, "worn items stayed on")
+
+	await press_key(KEY_ESCAPE)
+	check(not hud.trade_window.visible and not hud.inventory_window.visible and not paused, "Esc closes both windows")
+	await press_key(KEY_I)
+	check(view.shop == null and not "Sells" in view._describe({ "id": "short_sword" }), "prices are only shown while trading")
+	await press_key(KEY_I)
+	await click_npc(npc)
+	await wait_for(menu)
+	await choose(menu, "Trade")
+	await press_at(Vector2(620, 30))
+	check(not hud.trade_window.visible and not hud.inventory_window.visible, "walking away closes the trade")
+	area.player.stop()
+
+	area.player.grid_position = Vector2(11.5, 13.5)
+	await process_frame
+	await process_frame
+	await click_npc(area._npcs[2])
+	await wait_for(menu)
+	check(choices(menu) == ["Talk", "Cancel"], "someone without goods can't be traded with")
+	await choose(menu, "Cancel")
+	check(not menu.visible, "Cancel closes the menu")
+
+
+func click_npc(npc: Node2D) -> void:
+	await press_at(npc.get_global_transform_with_canvas() * Vector2(0, -50))
+
+
+## Waits up to ten seconds for a window to open.
+func wait_for(window: Control) -> void:
+	var began := Time.get_ticks_msec()
+	while not window.visible and Time.get_ticks_msec() - began < 10000:
+		await process_frame
+
+
+func choices(menu: Control) -> Array:
+	return menu.box.get_children().filter(func(child: Node) -> bool: return child is Button) \
+			.map(func(button: Button) -> String: return button.text)
+
+
+func choose(menu: Control, text: String) -> void:
+	await process_frame
+	await process_frame
+	for button: Node in menu.box.get_children():
+		if button is Button and button.text == text:
+			await press_at(button.get_global_rect().get_center())
+			return
+	check(false, "the menu has %s" % text)
+
+
+func press_at(at: Vector2, button := MOUSE_BUTTON_LEFT, ctrl := false) -> void:
+	await mouse(at, true, button, ctrl)
+	await mouse(at, false, button, ctrl)
+
+
+func mouse(at: Vector2, down: bool, button := MOUSE_BUTTON_LEFT, ctrl := false) -> void:
 	var move := InputEventMouseMotion.new()
 	move.position = at
 	move.global_position = at
 	root.push_input(move, true)
 	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_index = button
+	event.ctrl_pressed = ctrl
 	event.position = at
 	event.global_position = at
 	event.pressed = down

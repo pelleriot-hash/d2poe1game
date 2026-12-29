@@ -12,6 +12,10 @@ var inventory: Dictionary = {}
 var items: Dictionary = {}
 ## The skill tabs of each class, and how large a tab is.
 var skills: Dictionary = {}
+## The people in the areas: name, look, what they say and what they sell.
+var npcs: Dictionary = {}
+## The gold and price rules, and the tabs of a merchant's window.
+var trade: Dictionary = {}
 var errors: PackedStringArray = []
 
 
@@ -23,10 +27,15 @@ func _init() -> void:
 	inventory = _load_json("res://data/inventory.json")
 	items = _load_json("res://data/items.json")
 	skills = _load_json("res://data/skills.json")
+	npcs = _load_json("res://data/npcs.json")
+	trade = _load_json("res://data/trade.json")
 	if errors.is_empty():
 		errors = validate(game, classes, areas) + validate_stats(stats) + validate_inventory(inventory, items)
 	if errors.is_empty():
-		errors = validate_starting_items(classes, inventory, items) + validate_skills(skills, classes)
+		errors = validate_starting_items(classes, inventory, items) + validate_skills(skills, classes) \
+				+ validate_trade(trade, inventory) + validate_npcs(npcs, areas)
+	if errors.is_empty():
+		errors = validate_stock(npcs, trade, items)
 
 
 func _load_json(path: String) -> Dictionary:
@@ -165,6 +174,8 @@ static func _check_item(found: PackedStringArray, id: String, item: Variant, rul
 		found.append("%s: \"damage\" must be the lowest and highest damage, like [2, 5]." % where)
 	if item.has("attack_speed") and not rules.attack_speeds.has(item.attack_speed):
 		found.append("%s: \"attack_speed\" must be one of: %s." % [where, ", ".join(rules.attack_speeds.keys())])
+	if item.has("price"):
+		_check_whole_numbers(found, where, item, ["price"], 1)
 	var needs: Variant = item.get("requires", {})
 	if not needs is Dictionary:
 		found.append("%s: \"requires\" must be a { } block." % where)
@@ -252,6 +263,87 @@ static func _check_tab(found: PackedStringArray, where: String, skills_: Diction
 		for before: Variant in after:
 			if not skills_.has(before) or skills_[before].at[1] >= skills_[id].at[1]:
 				found.append("%s: %s comes after %s, which must be a skill higher up in the same tab." % [where, id, before])
+
+
+static func validate_trade(rules: Dictionary, inventory_: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = []
+	_check_whole_numbers(found, "trade.json", rules, ["starting_gold"])
+	_check_whole_numbers(found, "trade.json", rules, ["gold_per_level", "highest_sell_price"], 1)
+	if not rules.get("sell_fraction") is float or rules.sell_fraction <= 0 or rules.sell_fraction > 1:
+		found.append("trade.json: \"sell_fraction\" must be a number above 0 and up to 1.")
+	if not _are_numbers(rules.get("grid"), 1, true):
+		found.append("trade.json: \"grid\" must be two whole numbers, like [10, 10].")
+	var types: Array = inventory_.slots.values().map(func(slot: Dictionary) -> String: return slot.accepts) + ["charm"]
+	if not rules.get("tabs") is Array or rules.tabs.is_empty():
+		found.append("trade.json: \"tabs\" must be a [ ] list.")
+		return found
+	for tab: Variant in rules.tabs:
+		if not tab is Dictionary or not tab.get("name") is String or not tab.get("types") is Array:
+			found.append("trade.json: every tab needs a \"name\" and a [ ] list of \"types\".")
+			continue
+		for type: Variant in tab.types:
+			if not type in types:
+				found.append("trade.json: tab %s has the type %s, which no item can have." % [tab.name, type])
+	return found
+
+
+static func validate_npcs(npcs_: Dictionary, areas_: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for id: String in npcs_:
+		var where := "npcs.json: " + id
+		var npc: Variant = npcs_[id]
+		if not npc is Dictionary:
+			found.append("%s must be a { } block." % where)
+			continue
+		for key: String in ["name", "tint"]:
+			if not npc.get(key) is String:
+				found.append("%s has no \"%s\"." % [where, key])
+		_check_image(found, where, npc.get("sprite"))
+		var talk: Variant = npc.get("talk", {})
+		if not talk is Dictionary or not talk.values().all(func(text: Variant) -> bool: return text is String):
+			found.append("%s: \"talk\" must be a { } block of topics, each with a text." % where)
+		if not npc.get("stock", []) is Array:
+			found.append("%s: \"stock\" must be a [ ] list of item ids." % where)
+	for area_id: String in areas_:
+		var area: Variant = areas_[area_id]
+		if not area is Dictionary or not area.has("npcs"):
+			continue
+		var where := "areas.json: " + area_id
+		if not area.npcs is Array:
+			found.append("%s: \"npcs\" must be a [ ] list." % where)
+			continue
+		var problems: PackedStringArray = []
+		_check_area(problems, where, area)
+		if not problems.is_empty():
+			continue # Already reported by `validate`.
+		var map := AreaMap.new(area)
+		for npc: Variant in area.npcs:
+			if not npc is Dictionary or not npcs_.has(npc.get("id")) or not _are_numbers(npc.get("at"), 0):
+				found.append("%s: every one of \"npcs\" needs an \"id\" from npcs.json and an \"at\", like [6.5, 10.5]." % where)
+				continue
+			var at := Vector2(npc.at[0], npc.at[1])
+			if not map.fits(at):
+				found.append("%s: %s stands somewhere blocked or outside the map." % [where, npc.id])
+			map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
+		if not map.fits(Vector2(area.start[0] + 0.5, area.start[1] + 0.5)):
+			found.append("%s: someone stands on the \"start\"." % where)
+	return found
+
+
+static func validate_stock(npcs_: Dictionary, rules: Dictionary, items_: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for id: String in npcs_:
+		for item: Variant in npcs_[id].get("stock", []):
+			var where := "npcs.json: %s sells %s" % [id, item]
+			if not items_.has(item):
+				found.append("%s, which is not in items.json." % where)
+			elif not items_[item].has("price"):
+				found.append("%s, which has no \"price\" in items.json." % where)
+			elif Shop.tab_of(rules, items_[item].type) == -1:
+				found.append("%s, but no tab in trade.json has the type %s." % [where, items_[item].type])
+			elif items_[item].size[0] > rules.grid[0] or items_[item].size[1] > rules.grid[1]:
+				found.append("%s, which is too big for the \"grid\" in trade.json." % where)
+	return found
 
 
 static func _are_numbers(value: Variant, lowest: float, whole := false) -> bool:

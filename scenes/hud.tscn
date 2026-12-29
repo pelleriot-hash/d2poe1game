@@ -9,6 +9,11 @@
 [ext_resource type="Script" path="res://scripts/inventory_view.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/skill_view.gd" id="8"]
 
+[ext_resource type="Script" path="res://scripts/trade_view.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/npc_menu.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/npc_text.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/question.gd" id="12"]
+
 [node name="Hud" type="Control"]
 process_mode = 1
 layout_mode = 3
@@ -87,6 +92,14 @@ mouse_filter = 2
 columns = 2
 theme_override_constants/v_separation = 2
 
+[node name="TradeWindow" type="PanelContainer" parent="."]
+visible = false
+theme_override_styles/panel = ExtResource("4")
+
+[node name="View" type="Control" parent="TradeWindow"]
+texture_filter = 4
+script = ExtResource("9")
+
 [node name="InventoryWindow" type="PanelContainer" parent="."]
 visible = false
 anchor_left = 1.0
@@ -118,3 +131,74 @@ theme_override_styles/panel = ExtResource("4")
 [node name="View" type="Control" parent="SkillWindow"]
 texture_filter = 4
 script = ExtResource("8")
+
+[node name="NpcMenu" type="PanelContainer" parent="."]
+visible = false
+custom_minimum_size = Vector2(170, 0)
+theme_override_styles/panel = ExtResource("4")
+script = ExtResource("10")
+
+[node name="Box" type="VBoxContainer" parent="NpcMenu"]
+theme_override_constants/separation = 0
+
+[node name="NpcText" type="PanelContainer" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 24.0
+grow_horizontal = 2
+theme_override_styles/panel = ExtResource("4")
+script = ExtResource("11")
+
+[node name="Box" type="Control" parent="NpcText"]
+clip_contents = true
+custom_minimum_size = Vector2(440, 120)
+mouse_filter = 2
+
+[node name="Text" type="Label" parent="NpcText/Box"]
+mouse_filter = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Question" type="Control" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("12")
+
+[node name="Center" type="CenterContainer" parent="Question"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Question/Center"]
+theme_override_styles/panel = ExtResource("4")
+
+[node name="Box" type="VBoxContainer" parent="Question/Center/Panel"]
+theme_override_constants/separation = 14
+
+[node name="Text" type="Label" parent="Question/Center/Panel/Box"]
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="Answers" type="HBoxContainer" parent="Question/Center/Panel/Box"]
+alignment = 1
+theme_override_constants/separation = 24
+
+[node name="Yes" type="Button" parent="Question/Center/Panel/Box/Answers"]
+custom_minimum_size = Vector2(90, 36)
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "Yes"
+
+[node name="No" type="Button" parent="Question/Center/Panel/Box/Answers"]
+custom_minimum_size = Vector2(90, 36)
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "No"
+
+[connection signal="pressed" from="Question/Center/Panel/Box/Answers/Yes" to="Question" method="_on_yes_pressed"]
+[connection signal="pressed" from="Question/Center/Panel/Box/Answers/No" to="Question" method="_on_no_pressed"]

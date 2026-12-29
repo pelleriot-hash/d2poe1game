@@ -1,11 +1,28 @@
 extends Control
-## What is always on screen while playing: the globes, and the stat, inventory and skill windows when they are open.
+## What is always on screen while playing: the globes, and the windows when they are open.
 
 var stats: CharacterStats
 
 @onready var stat_window: StatWindow = $StatWindow
 @onready var inventory_window: Control = $InventoryWindow
 @onready var skill_window: Control = $SkillWindow
+@onready var trade_window: Control = $TradeWindow
+@onready var trade_view: TradeView = $TradeWindow/View
+@onready var inventory_view: InventoryView = $InventoryWindow/View
+@onready var npc_menu: NpcMenu = $NpcMenu
+@onready var npc_text: NpcText = $NpcText
+@onready var question: Question = $Question
+
+
+func _ready() -> void:
+	npc_menu.topic_chosen.connect(_show_text)
+	npc_menu.trade_chosen.connect(_open_trade)
+	npc_menu.closed.connect(stop_talking)
+	npc_text.closed.connect(_close_text)
+	trade_view.close_pressed.connect(stop_talking)
+	trade_view.question.connect(question.ask)
+	inventory_view.sell_clicked.connect(trade_view.sell)
+	inventory_view.dropped_outside.connect(_on_dropped_outside)
 
 
 func setup(character_name: String, character_class: String, new_stats: CharacterStats, inventory: Inventory) -> void:
@@ -19,6 +36,73 @@ func setup(character_name: String, character_class: String, new_stats: Character
 
 func _process(_delta: float) -> void:
 	_show_amounts()
+	if trade_window.visible:
+		# The two windows stand side by side.
+		trade_window.position = inventory_window.position - Vector2(trade_window.size.x + 4.0, 0)
+		inventory_view.selling = trade_view.mode == TradeView.Mode.SELL
+
+
+## Opens the menu above someone's head.
+func talk_to(npc: Npc) -> void:
+	stop_talking()
+	npc_menu.open(npc)
+
+
+## Closes everything that has to do with the person being talked to.
+func stop_talking() -> void:
+	npc_menu.hide()
+	npc_text.hide()
+	question.hide()
+	if trade_window.visible:
+		trade_window.hide()
+		inventory_view.shop = null
+		inventory_view.selling = false
+		_close_inventory()
+
+
+func _show_text(text: String) -> void:
+	npc_menu.hide()
+	npc_text.open(text)
+
+
+func _close_text() -> void:
+	npc_text.hide()
+	npc_menu.show()
+
+
+func _open_trade() -> void:
+	npc_menu.hide()
+	stat_window.hide()
+	skill_window.hide()
+	inventory_view.shop = npc_menu.npc.shop
+	trade_view.open(npc_menu.npc.data.name, npc_menu.npc.shop)
+	trade_window.show()
+	inventory_window.show()
+
+
+## An item that is dragged onto the merchant's window is sold.
+func _on_dropped_outside(at: Vector2) -> void:
+	if trade_window.visible and trade_window.get_global_rect().has_point(at):
+		trade_view.sell_held()
+
+
+## Handles a key while someone is being talked to. Returns false if it was for something else.
+func _talk_key(event: InputEvent) -> bool:
+	var is_key: bool = event is InputEventKey and event.pressed and not event.echo
+	var back: bool = event.is_action_pressed("ui_cancel") or (is_key and event.keycode == KEY_SPACE)
+	if question.visible:
+		if back:
+			question.answer(false)
+		elif is_key and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+			question.answer(true)
+		return event is InputEventKey
+	if back and npc_text.visible:
+		_close_text()
+		return true
+	if back and (npc_menu.visible or trade_window.visible):
+		stop_talking()
+		return true
+	return false
 
 
 func _show_amounts() -> void:
@@ -27,17 +111,25 @@ func _show_amounts() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("stat_window"):
+	if _talk_key(event):
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("stat_window"):
+		if trade_window.visible:
+			stop_talking()
 		stat_window.visible = not stat_window.visible
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("inventory"):
-		if inventory_window.visible:
+		if trade_window.visible:
+			stop_talking()
+		elif inventory_window.visible:
 			_close_inventory()
 		else:
 			skill_window.hide()
 			inventory_window.show()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("skill_window"):
+		if trade_window.visible:
+			stop_talking()
 		# It takes the place of the inventory, so that one has to close first.
 		_close_inventory()
 		skill_window.visible = not skill_window.visible and not inventory_window.visible
