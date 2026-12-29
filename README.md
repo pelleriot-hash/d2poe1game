@@ -38,7 +38,8 @@ In a map, each symbol is one tile. A tile type with an `object` blocks the way.
 `object_size` is how much of the tile it takes up: 1 is the whole tile, 0.5 is half as wide.
 An item's `type` decides where it can be worn: it must match what a slot in `inventory.json` `accepts`.
 `size` and all bag sizes are width first, then height. `adds` is what a worn item gives, such as
-`{ "armour": 5 }`, using the ids in `stats.json` and the attributes. Only items of type `charm` go in the charm inventory.
+`{ "armour": 5 }`, using the ids in `stats.json` and the attributes. `requires` is what the character needs to wear it, such as `{ "strength": 20 }`.
+Only items of type `charm` go in the charm inventory.
 Changed starting items only apply to characters whose inventory was never changed.
 In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
 skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
