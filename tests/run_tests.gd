@@ -89,6 +89,21 @@ func _initialize() -> void:
 	var each := (Time.get_ticks_usec() - began) / 30000.0
 	check(each < 8.0, "finding a route is quick (%.2f ms)" % each)
 
+	var past_wall: Vector2 = map.route(Vector2(6.3, 9.0), Vector2(-3.7, -1.0))[-1]
+	check(absf((past_wall.x - past_wall.y) - (6.3 - 9.0)) < 0.01, "running at a wall keeps a straight line %s" % past_wall)
+	var along: Vector2 = map.route(Vector2(4.0, 1.0 + map.BODY), Vector2(9.0, -4.0))[-1]
+	check(along.x > 8.5 and along.y < 1.3, "running into a wall slides along it %s" % along)
+
+	var player: GDScript = load("res://scripts/player.gd")
+	var up := Vector2(-1, -1)
+	var right := Vector2(1, -1)
+	var seen := func(way: Vector2, even: float) -> float:
+		return map.to_screen(way.normalized()).length() * player.pace_factor(way, even)
+	check(is_equal_approx(seen.call(up, 1.0), seen.call(right, 1.0)), "even_speed 1 looks equally fast up and sideways")
+	check(is_equal_approx(seen.call(up, 0.0) * 2.0, seen.call(right, 0.0)), "even_speed 0 keeps the true ground speed")
+	check(player.distance_from_body(Vector2(0, -60)) == 0.0, "a cursor on the body counts as close")
+	check(player.distance_from_body(Vector2(120, 0)) > player.NEAR_STANDING, "a cursor well to the side does not")
+
 	characters.folder = "user://test_characters"
 	for old: Dictionary in characters.list():
 		characters.delete(old.id)

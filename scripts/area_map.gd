@@ -89,6 +89,10 @@ static func _crosses(rect: Rect2, from: Vector2, to: Vector2) -> bool:
 func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if can_walk_straight(from, to):
 		return [to]
+	# Straight up to a wall or object, when only that is in the way.
+	var touching := _furthest(from, to)
+	if touching.distance_to(from) > 0.05 and not _opens_up(touching, to):
+		return [touching]
 	var start := _nearest_step(from, from, true)
 	var end := _nearest_step(to, from, false)
 	if start.x < 0 or end.x < 0:
@@ -140,19 +144,31 @@ func _nearest_step(point: Vector2, from: Vector2, reachable: bool) -> Vector2i:
 
 ## Moves from `from` towards `to` until something solid is touched, then along it.
 func _slide(from: Vector2, to: Vector2) -> Vector2:
-	var here := from
-	for goal: Vector2 in [to, Vector2(to.x, INF), Vector2(INF, to.y)]:
-		var target := Vector2(here.x if goal.x == INF else goal.x, here.y if goal.y == INF else goal.y)
-		if can_walk_straight(here, target):
-			here = target
-			continue
-		var low := 0.0
-		var high := 1.0
-		for i: int in 12:
-			var half := (low + high) / 2.0
-			if can_walk_straight(here, here.lerp(target, half)):
-				low = half
-			else:
-				high = half
-		here = here.lerp(target, low)
-	return here
+	var here := _furthest(from, to)
+	here = _furthest(here, Vector2(to.x, here.y))
+	return _furthest(here, Vector2(here.x, to.y))
+
+
+## The last open point on the straight line from `from` to `to`.
+func _furthest(from: Vector2, to: Vector2) -> Vector2:
+	if can_walk_straight(from, to):
+		return to
+	var low := 0.0
+	var high := 1.0
+	while from.distance_to(to) * (high - low) > 0.0005:
+		var half := (low + high) / 2.0
+		if can_walk_straight(from, from.lerp(to, half)):
+			low = half
+		else:
+			high = half
+	return from.lerp(to, low)
+
+
+## Whether there is open floor again further along a blocked line.
+func _opens_up(from: Vector2, to: Vector2) -> bool:
+	var steps := ceili(from.distance_to(to) / 0.1)
+	for i: int in range(1, steps + 1):
+		var point := from.lerp(to, float(i) / steps)
+		if point.distance_to(from) > 0.05 and fits(point):
+			return true
+	return false

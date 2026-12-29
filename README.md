@@ -22,7 +22,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 
 | File | What it holds |
 |------|---------------|
-| `data/game.json` | Game title, movement speed, camera zoom (lower shows more), starting area |
+| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), camera zoom (lower shows more), starting area |
 | `data/classes.json` | Classes: name, description, sprite, colour tint, starting attributes, subclasses |
 | `data/stats.json` | Life per vitality, mana per energy, XP per level, starting resistances and find bonuses |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |

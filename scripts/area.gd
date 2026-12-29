@@ -26,7 +26,7 @@ func _ready() -> void:
 				_place(objects, tile.object, middle)
 	var start := Vector2(area.start[0], area.start[1]) + Vector2(0.5, 0.5)
 	var character := Characters.current
-	player.setup(map, start, GameData.classes[character.class], GameData.game.walk_speed)
+	player.setup(map, start, GameData.classes[character.class], GameData.game)
 	$Objects/Player/Camera.zoom = Vector2.ONE * GameData.game.camera_zoom
 	$Interface/AreaName.text = area.name
 	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 
 func _walk_to_mouse() -> void:
 	_since_retarget = 0.0
-	player.walk_to(AreaMap.to_grid(get_global_mouse_position()))
+	player.go_towards(get_global_mouse_position())
 
 
 func _unhandled_input(event: InputEvent) -> void:
