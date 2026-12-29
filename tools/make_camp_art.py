@@ -20,7 +20,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "
 V = np.array
 SUN = V([0.62, -0.30, 0.72])      # towards the light: from the right of the screen
 LARGER = 2                        # rendered this much larger, then shrunk
-SAMPLES = 40
+SAMPLES = 24
 PIECES = {}
 
 
@@ -330,8 +330,8 @@ MATERIALS = {
     "rope": ("#3a2c1a", "#7c6440", "#a88d61", (30, 60), 0.6, 0.95, 0, 0),
     "stone": ("#1e1f20", "#56575a", "#8b8b87", (7, 7), 0.7, 0.9, 0.35, 0),
     "block": ("#25241f", "#625e54", "#918c7d", (6, 6), 0.6, 0.9, 0.55, 0),
-    "canvas": ("#4b4334", "#8d8069", "#b9ac90", (5, 5), 0.35, 0.95, 0, 0),
-    "cover": ("#5b5547", "#a39b88", "#cdc6b3", (5, 5), 0.35, 0.95, 0, 0),
+    "canvas": ("#4d4536", "#786c57", "#9d9179", (5, 5), 0.35, 0.95, 0, 0),
+    "cover": ("#5f594b", "#8b8371", "#b0a896", (5, 5), 0.35, 0.95, 0, 0),
     "hide": ("#20130b", "#5f4026", "#8f6a43", (4, 4), 0.5, 0.8, 0, 0),
     "red": ("#2b0d0a", "#6b2219", "#8e3a2a", (6, 6), 0.4, 0.95, 0, 0),
     "blue": ("#10161f", "#2c3d52", "#4b6078", (6, 6), 0.4, 0.95, 0, 0),
@@ -443,7 +443,7 @@ def scene():
     s.cycles.samples = SAMPLES
     s.cycles.use_adaptive_sampling = False
     s.cycles.use_denoising = False
-    s.cycles.max_bounces = 3
+    s.cycles.max_bounces = 2
     s.cycles.sample_clamp_indirect = 2.0
     s.cycles.pixel_filter_type = "BLACKMAN_HARRIS"
     s.render.film_transparent = True
@@ -634,7 +634,7 @@ def render(name, model, rest=None, shadow=True, hole=None, feather=None):
         for o in seen + others:
             o.visible_camera = False
         b = bounds(np.concatenate([flat, q * [1, 1, 0]]))
-        bpy.context.scene.cycles.samples = 24
+        bpy.context.scene.cycles.samples = 16
         a = shoot(b, 1)
         im = np.zeros(a.shape, np.uint8)
         im[..., 3] = np.clip((a[..., 3] - 0.06) * 0.95, 0, 1) * 235
@@ -697,10 +697,9 @@ for _i in range(2):
 def palisade_post(n):
     m = Model(5)
     m.log((0, 0, -0.05), (0.03, 0.02, 2.55), 0.15, 0.13, "greywood", tip=0.36, sides=12)
-    m.log((0.2, 0.16, -0.05), (0.17, 0.14, 2.1), 0.11, 0.1, "greywood", tip=0.3)
     for z in (0.6, 1.6):
         for k in range(4):
-            m.ring((0.1, 0.08, z + k * 0.035), (0, 0.05, 1), 0.27, 0.015)
+            m.ring((0.01, 0.01, z + k * 0.035), (0, 0.05, 1), 0.162, 0.015)
     m.tufts([(m.r.normal(0.1, 0.2), m.r.normal(0.1, 0.2), 0) for _ in range(9)])
     render(n, m)
 
@@ -758,7 +757,7 @@ def barricade(n):
     for i, x in enumerate(np.linspace(-1.1, 1.1, 8)):
         s = 1 if i % 2 else -1
         x += m.r.uniform(-0.05, 0.05)
-        m.log((x, -0.62 * s, 0.0), (x + m.r.uniform(-0.1, 0.1), 0.62 * s, 1.0), 0.05, 0.045, "greywood", tip=0.22)
+        m.log((x, -0.42 * s, 0.0), (x + m.r.uniform(-0.1, 0.1), 0.42 * s, 1.0), 0.05, 0.045, "greywood", tip=0.22)
         m.ring((x, 0, 0.51), (1, 0, 0), 0.1, 0.014)
         m.ring((x + 0.03, 0, 0.51), (1, 0, 0), 0.1, 0.014)
     render(n, m.swapped())
@@ -833,7 +832,7 @@ def big_tent(n):
     for x0, v0, w, h in ((-0.9, 0.5, 0.42, 0.3), (0.45, 0.25, 0.3, 0.34)):   # patches
         def patch(u, v):
             p = slope_point(x0 + u * w, v0 + v * h * 0.6, L, W, H, eave)
-            return p + [0, 0.02, 0.025]
+            return p + [0, 0.035, 0.05]
         m.sheet(patch, 8, 8, "sack", 0.8)
     m.tufts([(m.r.uniform(-1.8, 1.8), W + m.r.uniform(0.02, 0.2), 0) for _ in range(20)])
     m.tufts([(L / 2 + m.r.uniform(0.02, 0.15), m.r.choice([-1, 1]) * m.r.uniform(0.7, 1.4), 0) for _ in range(12)])
@@ -869,6 +868,8 @@ def hide_tent(n):
         0.95 + 0.4 * np.sign(np.sin(u * 23 + 2 * np.sin(v * 5))) * (np.sin(u * 7 + v * 6) > 0.1)
         + nz[(u * 127).astype(int), (v * 127).astype(int)] * 0.12 - 0.35 * v ** 5, 0.3, 1.6), (6, 1.8))
     m.lathe((0, 0, 0), [(R * 0.82, 0.01), (0.12, H * 0.9)], "dark", 24)
+    m.lathe((0, 0, 0), [(0, 0.012), (R * 0.8, 0.012)], "hide", 28, 0.03, 0.35)
+    m.parts[-1], m.parts[-2] = m.parts[-2], m.parts[-1]
     keep = m.parts[-1]                                   # only the back half of the dark inside
     p, f = keep[0], keep[1]
     mid = p[f].mean(1)
@@ -998,14 +999,14 @@ def stable():
     back.log((-W + 0.4, -0.2, 0.55), (0.9, -0.2, 0.55), 0.045, mat="wood")
     for x in (-W + 0.5, 0.8):
         back.log((x, -0.2, 0), (x, -0.2, 0.75), 0.055, mat="wood")
-    posts = [(x, D) for x in (-W, -W / 3, W / 3, W)] + [(W, 0.0), (W, -D)]
+    posts = [(x, D) for x in (-W, -W / 3, W / 3, W)] + [(W, 0.0)]
     for x, y in posts:
         front.log((x, y, -0.05), (x, y, eave + 0.05), 0.075, 0.065, "wood")
         for sx, sy in (((-1, 0), (1, 0)) if y == D else ((0, -1), (0, 1))):
             q = (x + sx * 0.3, y + sy * 0.3)
             if abs(q[0]) <= W and abs(q[1]) <= D:
                 front.log((x, y, eave - 0.32), (q[0], q[1], eave), 0.035, mat="wood")
-    front.log((-W - 0.2, D, eave + 0.05), (W + 0.25, D, eave + 0.05), 0.07, mat="wood")
+    front.log((-W - 0.2, D - 0.05, eave - 0.07), (W + 0.2, D - 0.05, eave - 0.07), 0.055, mat="wood")
     front.log((W, -D - 0.1, eave + 0.05), (W, D + 0.1, eave + 0.05), 0.07, mat="wood")
     front.log((W, 0, eave), (W, 0, top - 0.05), 0.06, mat="wood")
     for s in (1, -1):
@@ -1051,7 +1052,7 @@ def wheel(m, centre, radius, axis=(0, 1, 0), spokes=10):
     c, ax = V(centre, float), V(axis, float) / np.linalg.norm(axis)
     m.ring(c, ax, radius, 0.042, "plank", 28, 1.0)
     m.ring(c, ax, radius + 0.035, 0.016, "iron", 28, 1.0)
-    a = np.cross(ax, [0, 0, 1.0]); a /= np.linalg.norm(a)
+    a = np.cross(ax, [0, 0, 1.0] if abs(ax[2]) < 0.9 else [1.0, 0, 0]); a /= np.linalg.norm(a)
     b = np.cross(ax, a)
     for i in range(spokes):
         t = i / spokes * 2 * np.pi
@@ -1101,7 +1102,7 @@ def wagon(n):
             zz = top - 0.1 + np.sin(ang) ** 0.72 * H * (0.94 - v * (0.2 if e > 0 else 0.55)) + 0.02 * np.sin(ang * 14) * v
             return np.stack([e * (L + 0.12 - 0.08 * v) + 0 * u, y, zz], -1)
         m.sheet(end, 60, 10, "cover", 0.8, (2, 0.4))
-    m.add([(L - 0.3, -W, top - 0.2), (L - 0.3, W, top - 0.2), (L - 0.3, W * 0.7, top + H * 0.85), (L - 0.3, -W * 0.7, top + H * 0.85)],
+    m.add([(L - 0.3, -W, top - 0.2), (L - 0.3, W, top - 0.2), (L - 0.3, W * 0.55, top + H * 0.62), (L - 0.3, -W * 0.55, top + H * 0.62)],
           [[0, 1, 2, 3]], "dark")
     m.log((L, 0, z - 0.05), (L + 1.1, 0.06, 0.1), 0.045, 0.035, "plank")
     m.log((L + 0.95, -0.35, 0.14), (L + 0.95, 0.42, 0.14), 0.035, mat="plank")
@@ -1576,16 +1577,16 @@ def branches(m, start, way, length, rad, depth, tips):
         d /= np.linalg.norm(d)
         here = here + d * length / steps
         pts.append(here)
-        rs.append(rad * (1 - 0.42 * (i + 1) / steps))
+        rs.append(rad * (1 - 0.8 * (i + 1) / steps))
     m.path(pts, rs, "bark", 8 if rad > 0.05 else 5, 1.0)
     if depth == 0:
         tips.append(here)
         return
-    for _ in range(3 if depth > 1 else 3):
-        k = m.r.integers(1 if depth < 4 else 2, steps + 1)
+    for _ in range(5 if depth == 4 else 3):
+        k = m.r.integers(1, steps)
         side = m.r.normal(0, 1, 3)
         side[2] = abs(side[2]) * 0.45
-        branches(m, pts[k], d * 0.75 + side * 0.62, length * m.r.uniform(0.5, 0.75), rs[k] * 0.7, depth - 1, tips)
+        branches(m, pts[k], d * 0.75 + side * 0.62, length * m.r.uniform(0.5, 0.75), max(rs[k] * 0.8, 0.006), depth - 1, tips)
 
 
 def tree(seed, leafy=False):
@@ -1838,7 +1839,7 @@ def ground_model(kind):
 def ground(n):
     import bpy
     s = scene()
-    s.cycles.samples = 28
+    s.cycles.samples = 20
     for o in to_blender(ground_model(n[7:])):
         for dx in range(-1, 2):                          # repeats around it, sharing the same shapes
             for dy in range(-1, 2):

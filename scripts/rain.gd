@@ -6,8 +6,8 @@ const FALL_SPEED := 900.0
 const SLANT := Vector2(-0.06, 1.0)
 const FALL := 420.0
 const SPLASH_SECONDS := 0.16
-const DROP := Color(0.72, 0.78, 0.88, 0.34)
-const SPLASH := Color(0.75, 0.8, 0.9, 0.3)
+const DROP := Color(0.72, 0.78, 0.88, 0.55)
+const SPLASH := Color(0.75, 0.8, 0.9, 0.5)
 
 ## Where each drop lands, and the seconds until it does.
 var _spots: PackedVector2Array = []

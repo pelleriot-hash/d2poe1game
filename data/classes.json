@@ -3,6 +3,10 @@
 		"name": "Northborn",
 		"description": "Placeholder description.",
 		"sprite": "res://assets/placeholder/character.png",
+		"attack_sprite": "res://assets/placeholder/character_attack.png",
+		"weapon_sprites": {
+			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
+		},
 		"tint": "#c4ccd4",
 		"life_per_vitality": 4,
 		"mana_per_energy": 3,
@@ -36,6 +40,10 @@
 		"name": "Nobleman",
 		"description": "Placeholder description.",
 		"sprite": "res://assets/placeholder/character.png",
+		"attack_sprite": "res://assets/placeholder/character_attack.png",
+		"weapon_sprites": {
+			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
+		},
 		"tint": "#b48cc0",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
@@ -64,6 +72,10 @@
 		"hidden": true,
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
+		"attack_sprite": "res://assets/placeholder/character_attack.png",
+		"weapon_sprites": {
+			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
+		},
 		"tint": "#d8a08c",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
@@ -82,6 +94,10 @@
 		"hidden": true,
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
+		"attack_sprite": "res://assets/placeholder/character_attack.png",
+		"weapon_sprites": {
+			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
+		},
 		"tint": "#94b8d8",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
@@ -100,6 +116,10 @@
 		"hidden": true,
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
+		"attack_sprite": "res://assets/placeholder/character_attack.png",
+		"weapon_sprites": {
+			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
+		},
 		"tint": "#a4c890",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,

@@ -39,7 +39,7 @@ var spent: Dictionary[String, int] = {}
 var bonuses: Dictionary[String, int] = {}
 ## What worn items add, by attribute or bonus id. Set it with `wear`.
 var worn: Dictionary = {}
-## The worn weapon: { "damage": [lowest, highest], "speed" }, or empty.
+## The worn weapon: { "class", "damage": [lowest, highest], "speed" }, or empty.
 var weapon: Dictionary = {}
 var life := 0
 var mana := 0
@@ -105,10 +105,24 @@ func max_mana() -> int:
 	return int(total("energy") * _class.mana_per_energy)
 
 
-## The lowest and highest physical damage of one attack. Zero without a weapon that has damage.
+## The lowest and highest physical damage of one attack. Without a weapon that has damage, that of bare hands.
 func damage() -> Vector2:
-	var base: Array = weapon.get("damage", [0.0, 0.0])
+	var base := _base_damage()
 	return Vector2(base[0], base[1]) * multiplier("physical_damage")
+
+
+## The damage of one hit. Every whole number of the weapon is equally likely. What bonuses
+## make of it is rounded up or down by chance: 5.5 is 5 half of the time and 6 the other
+## half. That way even a tiny bonus counts.
+func roll_damage() -> int:
+	var base := _base_damage()
+	var exact := randi_range(int(base[0]), int(base[1])) * multiplier("physical_damage")
+	# The tiny extra keeps a result like 2.9999999 from ever being 2.
+	return int(exact + 0.000001 + randf() * 0.999999)
+
+
+func _base_damage() -> Array:
+	return weapon.get("damage", _rules.bare_hands_damage)
 
 
 func attacks_per_second() -> float:

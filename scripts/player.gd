@@ -3,6 +3,10 @@ extends Node2D
 ## A character walking around an area.
 ## Sprite sheets have 8 rows (facing down, down-left, left, up-left, up,
 ## up-right, right, down-right) and 13 columns (standing, then 12 moving frames).
+## Attack sheets have the same rows, and one swing from left to right.
+
+## A swing reached its target.
+signal struck(target: Target)
 
 const COLUMNS := 13
 const ROWS := 8
@@ -16,18 +20,38 @@ const ON_FEET := 0.2
 ## that the cursor can pass over it without a stop.
 const PASS_OVER_SECONDS := 0.2
 const REROUTE_SECONDS := 0.1
+const ATTACK_COLUMNS := 10
+## How far into a swing the hit lands. It must match the art.
+const HIT_AT := 0.4
 
 var map: AreaMap
 var grid_position: Vector2
 var speed := 3.5
 var even_speed := 0.5
+var attacks_per_second := 1.0
+## How far from the edge of a target a swing still hits, in tiles.
+var reach := 0.5
 var _route: PackedVector2Array = []
 var _walked := 0.0
 var _heading := Vector2.ZERO
 var _on_feet := 0.0
 var _since_reroute := 0.0
+var _target: Target
+## The attack button is down, so swing again and again.
+var _attack_held := false
+## A click that hasn't had its swing yet.
+var _attack_waiting := false
+## How much of the current swing is done, from 0 to 1. Below 0 there is no swing.
+var _swing := -1.0
+var _swing_seconds := 1.0
+## What is left of a swing that was broken off after its hit. Walking is free at
+## once, but the next swing has to wait, so breaking off never makes attacks faster.
+var _recovery := 0.0
+var _class: Dictionary
+var _weapon_class := ""
 
 @onready var sprite: Sprite2D = $Sprite
+@onready var weapon: Sprite2D = $Weapon
 
 
 func setup(area_map: AreaMap, start: Vector2, class_data: Dictionary, game: Dictionary) -> void:
@@ -35,16 +59,81 @@ func setup(area_map: AreaMap, start: Vector2, class_data: Dictionary, game: Dict
 	grid_position = start
 	speed = game.walk_speed
 	even_speed = game.even_speed
-	sprite.texture = load(class_data.sprite)
-	sprite.hframes = COLUMNS
-	sprite.vframes = ROWS
-	sprite.offset.y = FEET_FROM_BOTTOM - sprite.texture.get_height() / float(ROWS) / 2.0
+	reach = game.attack_reach
+	_class = class_data
+	_show_sheets(false)
 	sprite.modulate = Color.from_string(class_data.tint, Color.WHITE)
 	position = AreaMap.to_screen(grid_position)
 
 
+## Shows the weapon in the hand. Only weapon classes with "weapon_sprites" in classes.json have a picture.
+func hold_weapon(weapon_class: String) -> void:
+	_weapon_class = weapon_class
+	_show_sheets(_swing >= 0.0)
+
+
+func _show_sheets(attacking: bool) -> void:
+	var held: Dictionary = _class.get("weapon_sprites", {}).get(_weapon_class, {})
+	attacking = attacking and _class.has("attack_sprite")
+	_show_sheet(sprite, _class.attack_sprite if attacking else _class.sprite, attacking)
+	_show_sheet(weapon, held.get("attack" if attacking else "walk", ""), attacking)
+	weapon.frame_coords = sprite.frame_coords
+
+
+static func _show_sheet(layer: Sprite2D, path: String, attacking: bool) -> void:
+	var row := layer.frame_coords.y
+	layer.visible = path != ""
+	layer.frame = 0
+	layer.vframes = ROWS
+	layer.hframes = ATTACK_COLUMNS if attacking else COLUMNS
+	layer.frame_coords.y = row
+	if layer.visible:
+		layer.texture = load(path)
+		layer.offset.y = FEET_FROM_BOTTOM - layer.texture.get_height() / float(ROWS) / 2.0
+
+
+## Walks up to a target and swings at it: once, or until `release_attack` or another order.
+func attack(target: Target) -> void:
+	if target != _target:
+		cancel_attack()
+		_target = target
+		if not _in_reach():
+			walk_to(target.grid_position)
+	_attack_held = true
+	_attack_waiting = true
+
+
+## The attack button went up. The swing that was asked for still happens.
+func release_attack() -> void:
+	_attack_held = false
+
+
+func cancel_attack() -> void:
+	if _swing >= HIT_AT:
+		_recovery = (1.0 - _swing) * _swing_seconds
+	_end_swing()
+	_target = null
+	_attack_held = false
+	_attack_waiting = false
+
+
+func is_swinging() -> bool:
+	return _swing >= 0.0
+
+
+func _in_reach() -> bool:
+	return _target.distance_from(grid_position) <= reach
+
+
+func _end_swing() -> void:
+	if _swing >= 0.0:
+		_swing = -1.0
+		_show_sheets(false)
+
+
 ## Follows a held cursor. Call this every frame while the button is down.
 func follow(screen_point: Vector2, delta: float) -> void:
+	cancel_attack()
 	var target := AreaMap.to_grid(screen_point)
 	var offset := target - grid_position
 	_since_reroute += delta
@@ -64,6 +153,7 @@ func follow(screen_point: Vector2, delta: float) -> void:
 
 ## Goes to one clicked spot, or only turns if the click is on the feet.
 func go_to(screen_point: Vector2) -> void:
+	cancel_attack()
 	var target := AreaMap.to_grid(screen_point)
 	_on_feet = 0.0
 	if target.distance_to(grid_position) < ON_FEET:
@@ -111,27 +201,70 @@ func is_walking() -> bool:
 
 func _process(delta: float) -> void:
 	var time_left := delta
-	while time_left > 0.0 and is_walking():
-		var step := _route[0] - grid_position
-		face(step)
-		var pace := speed * pace_factor(step, even_speed)
-		var left := pace * time_left
-		if step.length() <= left:
-			time_left -= step.length() / pace
-			_walked += step.length()
-			grid_position = _route[0]
-			_route.remove_at(0)
+	while time_left > 0.0:
+		var before := time_left
+		if _swing >= 0.0:
+			time_left = _go_on_swinging(time_left)
+		elif _target != null and _in_reach():
+			stop()
+			face(_target.grid_position - grid_position)
+			if _recovery > 0.0:
+				time_left = maxf(0.0, time_left - _recovery)
+			else:
+				_swing = 0.0
+				_swing_seconds = 1.0 / attacks_per_second
+				_attack_waiting = false
+				_show_sheets(true)
+		elif is_walking():
+			time_left = _go_on_walking(time_left)
 		else:
-			_heading = step.normalized()
-			grid_position += _heading * left
-			_walked += left
+			# Nothing to do, or no way to get to the target.
+			_target = null
 			time_left = 0.0
-	if is_walking():
+		_recovery = maxf(0.0, _recovery - (before - time_left))
+	if _swing >= 0.0:
+		sprite.frame_coords.x = mini(int(_swing * sprite.hframes), sprite.hframes - 1) if _class.has("attack_sprite") else 0
+	elif is_walking():
 		sprite.frame_coords.x = 1 + int(_walked / STRIDE * (COLUMNS - 1)) % (COLUMNS - 1)
 	else:
 		sprite.frame_coords.x = 0
+	if not is_walking():
 		_walked = 0.0
+	weapon.frame_coords = sprite.frame_coords
 	position = AreaMap.to_screen(grid_position)
+
+
+## Returns the time that is left when the swing ends, so that attack speed is
+## exact at any frame rate.
+func _go_on_swinging(time: float) -> float:
+	var before := _swing
+	_swing += time / _swing_seconds
+	if before < HIT_AT and _swing >= HIT_AT:
+		struck.emit(_target)
+	if _swing < 1.0:
+		return 0.0
+	var left := (_swing - 1.0) * _swing_seconds
+	_end_swing()
+	if not (_attack_held or _attack_waiting):
+		_target = null
+	return left
+
+
+## Walks one straight piece of the route. Returns the time that is left at its end.
+func _go_on_walking(time: float) -> float:
+	var step := _route[0] - grid_position
+	face(step)
+	var pace := speed * pace_factor(step, even_speed)
+	var way := pace * time
+	if step.length() <= way:
+		_walked += step.length()
+		grid_position = _route[0]
+		_route.remove_at(0)
+		return time - step.length() / pace
+	_heading = step.normalized()
+	grid_position += _heading * way
+	_walked += way
+	return 0.0
 
 
 ## The camera looks down at an angle, so the same speed over the ground looks half

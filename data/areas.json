@@ -2,6 +2,7 @@
 	"test_area": {
 		"name": "Test Area",
 		"start": [4, 13],
+		"targets": [{ "id": "training_dummy", "at": [6.5, 12.5] }],
 		"npcs": [
 			{ "id": "merchant_1", "at": [6.5, 10.5] },
 			{ "id": "merchant_2", "at": [2.6, 9.6] },
@@ -42,6 +43,7 @@
 			{ "id": "merchant_2", "at": [18.7, 8.9] },
 			{ "id": "townsperson_1", "at": [23.8, 15.4] }
 		],
+		"targets": [{ "id": "training_dummy", "at": [14.5, 17.0] }],
 		"tiles": {
 			".": { "ground": "grass" },
 			",": { "ground": "dirt" },
@@ -142,7 +144,7 @@
 			{ "id": "stream", "at": [4, -10] },
 			{ "id": "stream", "at": [4, -2] },
 			{ "id": "stream", "at": [4, 6] },
-			{ "id": "stream", "at": [4, 14] },
+			{ "id": "stream_bridged", "at": [4, 14] },
 			{ "id": "stream", "at": [4, 22] },
 			{ "id": "stream", "at": [4, 30] },
 			{ "id": "stream", "at": [4, 38] },
@@ -151,7 +153,7 @@
 			{ "id": "bridge_deck", "at": [4, 14] },
 			{ "id": "bridge_far", "at": [4, 12.4] },
 			{ "id": "bridge_near", "at": [4, 15.6] },
-			{ "id": "barricade", "at": [1.1, 14] },
+			{ "id": "barricade", "at": [1.35, 14] },
 			{ "id": "stakes", "at": [8.6, 11] },
 			{ "id": "stakes", "at": [8.4, 17.3] },
 			{ "id": "drystone_x1", "at": [5.6, 9.2] },

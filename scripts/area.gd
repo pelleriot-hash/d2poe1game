@@ -9,6 +9,7 @@ const TALK_DISTANCE := 1.0
 var map: AreaMap
 var stats: CharacterStats
 var inventory: Inventory
+var targets: Array[Target] = []
 var binds: SkillBinds
 ## Other players would not wait, so a multiplayer game has to turn this off.
 var menu_pauses := true
@@ -39,9 +40,18 @@ func _ready() -> void:
 			if tile.has("object"):
 				_place(objects, tile.object, middle)
 	_add_surroundings(area)
+	for entry: Dictionary in area.get("targets", []):
+		var target := Target.new(GameData.targets[entry.id], Vector2(entry.at[0], entry.at[1]))
+		map.block(target.footprint())
+		objects.add_child(target)
+		targets.append(target)
+		var shadow := Target.make_shadow(GameData.targets[entry.id], target.grid_position)
+		if shadow != null:
+			$Shadows.add_child(shadow)
 	var start := Vector2(area.start[0], area.start[1]) + Vector2(0.5, 0.5)
 	var character := Characters.current
 	player.setup(map, start, GameData.classes[character.class], GameData.game)
+	player.struck.connect(_on_player_struck)
 	$Objects/Player/Camera.zoom = Vector2.ONE * GameData.game.camera_zoom
 	$Interface/AreaName.text = area.name
 	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
@@ -89,7 +99,7 @@ func _add_surroundings(area: Dictionary) -> void:
 		var thing: Dictionary = GameData.objects[placed.id]
 		var at := Vector2(placed.at[0], placed.at[1])
 		var scenery := Scenery.new()
-		scenery.setup(thing, at, shadows)
+		scenery.setup(thing, at, floor_layer, shadows)
 		objects.add_child(scenery)
 		_scenery.append(scenery)
 		if thing.has("fire"):
@@ -119,7 +129,7 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 
 
 func _show_help() -> void:
-	$Interface/Help.text = "Click or hold the left mouse button to walk."
+	$Interface/Help.text = "Click or hold the left mouse button to walk. Click the training dummy to attack it."
 	if GameData.game.get("test_keys", false):
 		$Interface/Help.text += "\nTest only: %s gives you a level." % Settings.key_name("test_level_up")
 
@@ -157,9 +167,14 @@ func _approach() -> void:
 func _process(delta: float) -> void:
 	for scenery: Scenery in _scenery:
 		scenery.uncover(player.position, delta)
-	var pointed := npc_under(get_global_mouse_position()) if get_viewport().gui_get_hovered_control() == null else null
+	var mouse := get_global_mouse_position()
+	var on_ground := get_viewport().gui_get_hovered_control() == null
+	var pointed := npc_under(mouse) if on_ground else null
 	for npc: Npc in _npcs:
 		npc.highlight(npc == pointed)
+	var pointed_target := target_under(mouse) if on_ground and pointed == null else null
+	for target: Target in targets:
+		target.highlight(target == pointed_target)
 	if _going_to != null:
 		_approach()
 	if not _holding:
@@ -167,6 +182,40 @@ func _process(delta: float) -> void:
 	_held_for += delta
 	if _held_for >= CLICK_SECONDS or not player.is_far_from_done():
 		player.follow(get_global_mouse_position(), delta)
+
+
+## The attackable thing at a point, or null. Of things behind each other, the front one.
+func target_under(point: Vector2) -> Target:
+	var found: Target = null
+	for target: Target in targets:
+		if target.is_under(point) and (found == null or target.position.y > found.position.y):
+			found = target
+	return found
+
+
+## Walks up to what is at a point and attacks it. Returns false, and does nothing, when nothing is there.
+func _attack_at(point: Vector2) -> bool:
+	var target := target_under(point)
+	if target == null:
+		return false
+	_holding = false
+	_going_to = null
+	player.attack(target)
+	return true
+
+
+## The same for the cursor, unless it is on a window.
+func attack_under_cursor() -> bool:
+	return get_viewport().gui_get_hovered_control() == null and _attack_at(get_global_mouse_position())
+
+
+## Call this when the button or key that attacks goes up.
+func release_attack() -> void:
+	player.release_attack()
+
+
+func _on_player_struck(target: Target) -> void:
+	target.take_hit(stats.roll_damage(), player.grid_position)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -180,9 +229,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_going_to = npc_under(point)
 			if _going_to != null:
 				_holding = false
+				player.cancel_attack()
 				player.walk_to(_going_to.grid_position)
 				return
-			if binds.at("left") == SkillBinds.ATTACK and attack_under_cursor():
+			if binds.at("left") == SkillBinds.ATTACK and _attack_at(point):
 				_holding = false
 				return
 			_held_for = 0.0
@@ -191,17 +241,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		stats.add_xp(stats.xp_to_next_level())
 	elif event.is_action_pressed("ui_cancel"):
 		_set_menu_open(not pause_menu.visible)
-
-
-## Attacks what is under the cursor. Returns false if there is nothing to attack,
-## which is always so until there are enemies.
-func attack_under_cursor() -> bool:
-	return false
-
-
-## The button or key of the attack went up.
-func release_attack() -> void:
-	pass
 
 
 func _on_slot_used(_slot: String, what: String) -> void:
@@ -227,15 +266,20 @@ func _on_progressed() -> void:
 
 func _on_stats_changed() -> void:
 	player.speed = GameData.game.walk_speed * stats.move_multiplier()
+	player.attacks_per_second = stats.attacks_per_second()
+	player.hold_weapon(stats.weapon.get("class", ""))
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_holding = false
+		if player != null:
+			release_attack()
 
 
 func _set_menu_open(open: bool) -> void:
 	_holding = false
+	release_attack()
 	get_tree().paused = open and menu_pauses
 	pause_menu.visible = open
 	if open:

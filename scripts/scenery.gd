@@ -39,8 +39,8 @@ static func parts_of(thing: Dictionary) -> Array:
 	return thing.get("parts", [thing])
 
 
-## Puts a thing in the area: flat things and shadows in `ground`, the rest in this node.
-func setup(thing: Dictionary, at: Vector2, ground: Node2D) -> void:
+## Puts a thing in the area: flat things in `ground`, shadows in `shadows`, the rest in this node.
+func setup(thing: Dictionary, at: Vector2, ground: Node2D, shadows: Node2D) -> void:
 	y_sort_enabled = true
 	var spot := AreaMap.to_screen(at).round()
 	var space := Rect2(thing.space[0], thing.space[1], thing.space[2] - thing.space[0], thing.space[3] - thing.space[1])
@@ -48,21 +48,19 @@ func setup(thing: Dictionary, at: Vector2, ground: Node2D) -> void:
 		var id: String = part.image.get_file().get_basename()
 		var shadow: String = part.image.get_basename() + "_shadow.png"
 		if origins().has(id + "_shadow"):
-			_lay(ground, load(shadow), id + "_shadow", spot, 1)
+			_lay(shadows, load(shadow), id + "_shadow", spot)
 		if thing.get("flat", false):
-			_lay(ground, load(part.image), id, spot, 0)
+			_lay(ground, load(part.image), id, spot)
 		else:
 			_stand(load(part.image), id, spot, space, part.get("sort", "middle"))
-	set_process(not _pieces.is_empty())
 
 
-static func _lay(ground: Node2D, texture: Texture2D, id: String, spot: Vector2, z: int) -> void:
+static func _lay(layer: Node2D, texture: Texture2D, id: String, spot: Vector2) -> void:
 	var sprite := Sprite2D.new()
 	sprite.texture = texture
 	sprite.centered = false
 	sprite.position = spot - Vector2(origins()[id][0], origins()[id][1])
-	sprite.z_index = z
-	ground.add_child(sprite)
+	layer.add_child(sprite)
 
 
 func _stand(texture: Texture2D, id: String, spot: Vector2, space: Rect2, sort: String) -> void:

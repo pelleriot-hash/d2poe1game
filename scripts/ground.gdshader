@@ -22,13 +22,14 @@ void fragment() {
 	vec2 tile = vec2(spot.y / 64.0 + spot.x / 128.0, spot.y / 64.0 - spot.x / 128.0);
 	vec3 grass_color = texture(grass, uv).rgb;
 	vec3 dirt_color = texture(dirt, uv).rgb;
+	dirt_color = mix(vec3(brightness(dirt_color)), dirt_color, 0.8) * 0.88;
 	vec3 mud_color = texture(mud, uv).rgb;
 	// Slow changes, so that the repeating picture doesn't show and edges aren't straight.
 	float wave = sin(tile.x * 1.9 + sin(tile.y * 1.3) * 1.7) * sin(tile.y * 2.3 + sin(tile.x * 0.9) * 2.1);
 	vec2 amount = texture(mask, tile / map_size).rg;
-	float ragged = (brightness(dirt_color) - brightness(grass_color)) * 1.1 + wave * 0.16;
-	float dirty = smoothstep(0.36, 0.62, amount.r + ragged * smoothstep(0.02, 0.3, amount.r));
-	float muddy = smoothstep(0.36, 0.62, amount.g + ragged * smoothstep(0.02, 0.3, amount.g));
+	float ragged = (brightness(dirt_color) - brightness(grass_color)) * 1.9 + wave * 0.2;
+	float dirty = smoothstep(0.24, 0.72, amount.r + ragged * smoothstep(0.02, 0.3, amount.r));
+	float muddy = smoothstep(0.24, 0.72, amount.g + ragged * smoothstep(0.02, 0.3, amount.g));
 	vec3 color = mix(mix(grass_color, dirt_color, dirty), mud_color, muddy);
 	float slow = sin(tile.x * 0.53 + 1.0) * sin(tile.y * 0.61) + 0.5 * sin(tile.x * 0.23 - tile.y * 0.31);
 	COLOR.rgb = color * (1.0 + 0.10 * slow);
