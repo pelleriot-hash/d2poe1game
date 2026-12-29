@@ -36,7 +36,7 @@
 	"camp": {
 		"name": "Camp",
 		"start": [16.5, 14],
-		"darkness": "#8d93a3",
+		"darkness": "#7c7e8c",
 		"rain": 170,
 		"npcs": [
 			{ "id": "merchant_1", "at": [31.0, 20.6] },

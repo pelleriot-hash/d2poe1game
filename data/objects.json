@@ -42,11 +42,11 @@
 	"cart": { "image": "res://assets/camp/cart.png", "space": [-1, -0.7, 1, 0.7], "solid": [[-1, -0.55, 1, 0.55], [-0.4, -0.72, 0.4, 0.72], [1, 0.32, 2.05, 0.46], [1, -0.46, 2.05, -0.32]] },
 	"stall": { "image": "res://assets/camp/stall.png", "space": [-1.07, -0.45, 1.07, 0.54], "solid": [[-1.07, -0.45, 1.07, 0.54]] },
 
-	"campfire": { "image": "res://assets/camp/campfire.png", "space": [-0.6, -0.6, 0.6, 0.6], "solid": [[-0.6, -0.35, 0.6, 0.35], [-0.35, -0.6, 0.35, 0.6], [-0.5, -0.5, 0.5, 0.5]], "fire": { "image": "res://assets/camp/flame_campfire.png", "height": 0.1, "light": 7.5, "color": "#ffb06a", "strength": 0.85 } },
-	"embers": { "image": "res://assets/camp/embers.png", "flat": true, "space": [-0.5, -0.45, 0.5, 0.45], "fire": { "height": 0, "light": 2.6, "color": "#ff8040", "strength": 0.6 } },
-	"cauldron": { "image": "res://assets/camp/cauldron.png", "space": [-0.5, -0.5, 0.55, 0.55], "solid": [[-0.45, -0.45, 0.5, 0.5]], "fire": { "height": 0.1, "light": 3.6, "color": "#ff9050", "strength": 0.6 } },
-	"torch": { "image": "res://assets/camp/torch.png", "space": [-0.2, -0.2, 0.2, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]], "fire": { "image": "res://assets/camp/flame_torch.png", "height": 1.38, "light": 4.6, "color": "#ffb878", "strength": 0.62 } },
-	"forge": { "image": "res://assets/camp/forge.png", "space": [-0.6, -0.52, 0.6, 0.52], "solid": [[-0.6, -0.4, 0.6, 0.4], [-0.45, -0.52, 0.45, 0.52], [-0.92, -0.14, -0.6, 0.24]], "fire": { "height": 0.5, "light": 3.4, "color": "#ff8038", "strength": 0.85 } },
+	"campfire": { "image": "res://assets/camp/campfire.png", "space": [-0.6, -0.6, 0.6, 0.6], "solid": [[-0.6, -0.35, 0.6, 0.35], [-0.35, -0.6, 0.35, 0.6], [-0.5, -0.5, 0.5, 0.5]], "fire": { "image": "res://assets/camp/flame_campfire.png", "height": 0.1, "light": 7.5, "color": "#ff9448", "strength": 0.85 } },
+	"embers": { "image": "res://assets/camp/embers.png", "flat": true, "space": [-0.5, -0.45, 0.5, 0.45], "fire": { "height": 0, "light": 2.6, "color": "#ff6428", "strength": 0.6 } },
+	"cauldron": { "image": "res://assets/camp/cauldron.png", "space": [-0.5, -0.5, 0.55, 0.55], "solid": [[-0.45, -0.45, 0.5, 0.5]], "fire": { "height": 0.1, "light": 3.6, "color": "#ff7436", "strength": 0.6 } },
+	"torch": { "image": "res://assets/camp/torch.png", "space": [-0.2, -0.2, 0.2, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]], "fire": { "image": "res://assets/camp/flame_torch.png", "height": 1.38, "light": 4.6, "color": "#ff9a50", "strength": 0.62 } },
+	"forge": { "image": "res://assets/camp/forge.png", "space": [-0.6, -0.52, 0.6, 0.52], "solid": [[-0.6, -0.4, 0.6, 0.4], [-0.45, -0.52, 0.45, 0.52], [-0.92, -0.14, -0.6, 0.24]], "fire": { "height": 0.5, "light": 3.4, "color": "#ff6a28", "strength": 0.85 } },
 
 	"anvil": { "image": "res://assets/camp/anvil.png", "space": [-0.2, -0.2, 0.2, 0.2], "solid": [[-0.21, -0.2, 0.3, 0.2]] },
 	"weapon_rack": { "image": "res://assets/camp/weapon_rack.png", "space": [-0.85, -0.2, 0.85, 0.35], "solid": [[-0.82, -0.2, 0.82, 0.35]] },

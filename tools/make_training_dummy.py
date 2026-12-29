@@ -11,6 +11,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from PIL import Image, ImageFilter
+from make_camp_art import grim
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "targets")
 W, H = 128, 176                  # the ground under it is 32 pixels above the bottom
@@ -165,6 +166,7 @@ def render(width=W):
 os.makedirs(OUT, exist_ok=True)
 a = np.array(render().filter(ImageFilter.UnsharpMask(.8, 70, 0))).astype(float)
 a[..., :3] += np.random.default_rng(1).normal(0, 2.5, (H, W, 1))      # old-game grain
+a[..., :3] = grim(a[..., :3] / 255 * 1.15) * 255               # the dark tone of the whole game
 a[..., :3] = np.round(a[..., :3] / 7) * 7
 a[..., 3] = np.where(a[..., 3] > 110, 255, 0)                         # hard edges
 Image.fromarray(np.clip(a, 0, 255).astype("uint8")).save(os.path.join(OUT, "training_dummy.png"))
