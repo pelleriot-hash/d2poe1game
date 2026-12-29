@@ -165,6 +165,13 @@ static func _check_item(found: PackedStringArray, id: String, item: Variant, rul
 		found.append("%s: \"damage\" must be the lowest and highest damage, like [2, 5]." % where)
 	if item.has("attack_speed") and not rules.attack_speeds.has(item.attack_speed):
 		found.append("%s: \"attack_speed\" must be one of: %s." % [where, ", ".join(rules.attack_speeds.keys())])
+	var needs: Variant = item.get("requires", {})
+	if not needs is Dictionary:
+		found.append("%s: \"requires\" must be a { } block." % where)
+	else:
+		for id_: String in needs:
+			if not id_ in CharacterStats.ATTRIBUTES or not needs[id_] is float:
+				found.append("%s: \"requires\" must be attributes with a number, like { \"strength\": 20 }." % where)
 	var adds: Variant = item.get("adds", {})
 	if not adds is Dictionary:
 		found.append("%s: \"adds\" must be a { } block." % where)

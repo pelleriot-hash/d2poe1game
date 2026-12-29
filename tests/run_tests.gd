@@ -326,7 +326,7 @@ func check_inventory(data: Node) -> void:
 	check(start.worn_sum() == { "armour": 5 }, "the tunic adds 5 armour")
 	check(start.describe({ "id": "short_sword" }) == "Short Sword\nOne-handed sword\nDamage: 2-5\nAttack speed: Fast (x1.15)", "the sword shows its damage and speed")
 	check(start.describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nArmour: 5", "the tunic shows its armour")
-	check(start.describe({ "id": "two_handed_axe" }) == "Two-Handed Axe\nTwo-handed axe", "the axe has no made-up numbers")
+	check(start.describe({ "id": "two_handed_axe" }) == "Two-Handed Axe\nTwo-handed axe\nRequires 20 strength", "the axe shows what it requires")
 	check(start.worn_weapon() == { "damage": [2.0, 5.0], "speed": 1.15 }, "the sword's damage and speed reach the character")
 	start.click_slot("weapon")
 	check(start.worn_weapon().is_empty(), "empty hands have no weapon")
@@ -398,6 +398,27 @@ func check_inventory(data: Node) -> void:
 	check(not one.put_away() and one.held.id == "axe", "with no room, a held item stays held")
 
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(one.to_save()))
+	var picky: Dictionary = items.duplicate(true)
+	picky.axe.requires = { "strength": 20.0 }
+	picky.ring.adds = { "strength": 1.0 }
+	var worn: RefCounted = script.new(data.inventory, picky)
+	worn.stats = load("res://scripts/character_stats.gd").new(data.classes.northborn, data.stats)
+	worn.stats.attributes.strength = 19
+	worn.held = { "id": "axe" }
+	check(not worn.click_slot("weapon") and worn.held.id == "axe", "19 strength is not enough for the axe")
+	worn.equipped = { "ring_left": { "id": "ring" } } as Dictionary[String, Dictionary]
+	check(worn.click_slot("weapon"), "strength from other worn items counts")
+	worn = script.new(data.inventory, picky)
+	worn.stats = load("res://scripts/character_stats.gd").new(data.classes.northborn, data.stats)
+	worn.held = { "id": "axe" }
+	check(worn.click_slot("weapon"), "Northborn's 20 strength is enough for the axe")
+	worn.click_slot("weapon")
+	worn.stats.attributes.strength = 19
+	check(not worn.click_slot("weapon"), "one strength less is not")
+	worn.stats.spent.strength = 1
+	check(worn.click_slot("weapon"), "a stat point spent on strength counts")
+	picky.axe.requires = { "strenght": 20.0 }
+	check(problems.call(data.inventory, picky) == 1, "an unknown requirement is reported")
 	var again: RefCounted = script.new(data.inventory, items)
 	again.restore(saved)
 	check(again.grids == one.grids and again.equipped == one.equipped and again.held == one.held, "everything is back after saving and loading")
@@ -687,6 +708,7 @@ func check_inventory_window(area: Node) -> void:
 	await mouse(slot, true)
 	await mouse(slot, false)
 	check(bag.equipped.weapon.id == "two_handed_axe" and bag.held.id == "short_sword", "a second click equips it and hands over the sword")
+	check(bag.stats == area.stats, "requirements look at the character's own attributes")
 	var free: Vector2 = origin + view.grid_rect("bag").position + Vector2(10, 40)
 	await mouse(free, true)
 	await mouse(free, false)

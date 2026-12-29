@@ -4,6 +4,7 @@
 		"type": "weapon",
 		"weapon_class": "axe",
 		"two_handed": true,
+		"requires": { "strength": 20 },
 		"size": [2, 8],
 		"icon": "res://assets/placeholder/items/two_handed_axe.png"
 	},

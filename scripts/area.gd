@@ -36,6 +36,7 @@ func _ready() -> void:
 	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
 	stats = CharacterStats.new(GameData.classes[character.class], GameData.stats)
 	inventory = Inventory.new(GameData.inventory, GameData.items)
+	inventory.stats = stats
 	var saved := Characters.load_inventory(character.id)
 	if saved.is_empty():
 		inventory.start_with(GameData.classes[character.class])
