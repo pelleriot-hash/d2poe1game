@@ -1,12 +1,13 @@
 extends Node2D
 ## Builds the current area from data/areas.json and handles the controls.
 
-const RETARGET_SECONDS := 0.1
+## A press shorter than this is a click on one spot. Longer, and the character follows the cursor.
+const CLICK_SECONDS := 0.12
 
 var map: AreaMap
 var stats: CharacterStats
 var _holding := false
-var _since_retarget := 0.0
+var _held_for := 0.0
 
 @onready var floor_layer: Node2D = $Floor
 @onready var objects: Node2D = $Objects
@@ -47,21 +48,17 @@ func _place(parent: Node2D, image: String, middle: Vector2) -> void:
 func _process(delta: float) -> void:
 	if not _holding:
 		return
-	_since_retarget += delta
-	if _since_retarget >= RETARGET_SECONDS:
-		_walk_to_mouse()
-
-
-func _walk_to_mouse() -> void:
-	_since_retarget = 0.0
-	player.go_towards(get_global_mouse_position())
+	_held_for += delta
+	if _held_for >= CLICK_SECONDS or not player.is_far_from_done():
+		player.follow(get_global_mouse_position(), delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_holding = event.pressed
 		if event.pressed:
-			_walk_to_mouse()
+			_held_for = 0.0
+			player.go_to(get_global_mouse_position())
 	elif event.is_action_pressed("ui_cancel"):
 		_set_paused(not get_tree().paused)
 
