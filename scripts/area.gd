@@ -7,6 +7,8 @@ const CLICK_SECONDS := 0.12
 var map: AreaMap
 var stats: CharacterStats
 var inventory: Inventory
+## Other players would not wait, so a multiplayer game has to turn this off.
+var menu_pauses := true
 var _holding := false
 var _held_for := 0.0
 
@@ -51,9 +53,17 @@ func _ready() -> void:
 	for window: Control in windows:
 		window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not (windows[0].visible or windows[1].visible))
 	if GameData.game.get("test_keys", false):
-		$Interface/Help.text += "\nTest only: L gives you a level."
 		$Interface/Help.offset_top -= 24.0
+	Settings.keys_changed.connect(_show_help)
+	_show_help()
 	pause_menu.hide()
+
+
+func _show_help() -> void:
+	$Interface/Help.text = "Click or hold the left mouse button to walk. %s: stats. %s: inventory. %s: skills. Esc: menu." % [
+			Settings.key_name("stat_window"), Settings.key_name("inventory"), Settings.key_name("skill_window")]
+	if GameData.game.get("test_keys", false):
+		$Interface/Help.text += "\nTest only: %s gives you a level." % Settings.key_name("test_level_up")
 
 
 ## Images stand on their tile: the bottom of the image is the tile's front corner.
@@ -82,7 +92,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("test_level_up") and GameData.game.get("test_keys", false):
 		stats.add_xp(stats.xp_to_next_level())
 	elif event.is_action_pressed("ui_cancel"):
-		_set_paused(not get_tree().paused)
+		_set_menu_open(not pause_menu.visible)
 
 
 func _on_inventory_changed() -> void:
@@ -105,16 +115,31 @@ func _notification(what: int) -> void:
 		_holding = false
 
 
-func _set_paused(paused: bool) -> void:
+func _set_menu_open(open: bool) -> void:
 	_holding = false
-	get_tree().paused = paused
-	pause_menu.visible = paused
-	if paused:
+	get_tree().paused = open and menu_pauses
+	pause_menu.visible = open
+	if open:
 		$Interface/PauseMenu/Center/Box/Resume.grab_focus()
 
 
 func _on_resume_pressed() -> void:
-	_set_paused(false)
+	_set_menu_open(false)
+
+
+func _on_keybinds_pressed() -> void:
+	$Interface/PauseMenu/Center.hide()
+	$Interface/PauseMenu/KeybindsMenu.open()
+
+
+func _on_audio_pressed() -> void:
+	$Interface/PauseMenu/Center.hide()
+	$Interface/PauseMenu/AudioMenu.open()
+
+
+func _on_submenu_closed() -> void:
+	$Interface/PauseMenu/Center.show()
+	$Interface/PauseMenu/Center/Box/Resume.grab_focus()
 
 
 func _on_leave_pressed() -> void:

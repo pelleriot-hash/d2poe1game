@@ -9,6 +9,11 @@ func _initialize() -> void:
 	var data: Node = root.get_node("GameData")
 	var characters: Node = root.get_node("Characters")
 
+	# The tests must not use or change the settings of whoever runs them.
+	var settings: Node = root.get_node("Settings")
+	settings.file = "user://test_settings.cfg"
+	settings.reset_keys()
+
 	check(data.errors.is_empty(), "shipped data has no problems: %s" % data.errors)
 
 	var broken: Dictionary = data.areas.duplicate(true)
@@ -61,6 +66,7 @@ func _initialize() -> void:
 	check_defence(data)
 	check_inventory(data)
 	check_skills(data)
+	check_settings(settings)
 	await check_interface(data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
@@ -446,12 +452,115 @@ func check_interface(data: Node, characters: Node) -> void:
 	check(not window.visible, "C closes the stat window again")
 	await check_inventory_window(area)
 	await check_skill_window(area)
-	await press_key(KEY_ESCAPE)
-	await press_key(KEY_C)
-	check(paused and not window.visible, "C does nothing while the menu is open")
-	paused = false
+	await check_pause_menu(area, window)
 	area.queue_free()
 	await process_frame
+
+
+func check_settings(settings: Node) -> void:
+	for bus: String in settings.BUSES:
+		check(AudioServer.get_bus_index(bus) >= 0, "there is a %s volume" % bus)
+	for bus: String in ["Effects", "Speech", "Music"]:
+		check(AudioServer.get_bus_send(AudioServer.get_bus_index(bus)) == "Master", "the master volume also controls %s" % bus)
+	settings.set_volume("Music", 0.5)
+	settings.set_volume("Speech", 0.0)
+	var music := AudioServer.get_bus_index("Music")
+	check(absf(db_to_linear(AudioServer.get_bus_volume_db(music)) - 0.5) < 0.001, "half volume is half as strong")
+	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Speech")) and not AudioServer.is_bus_mute(music), "volume 0 is silent")
+
+	check(settings.set_key("inventory", KEY_B) == "" and settings.key_name("inventory") == "B", "a free key can be chosen")
+	check(settings.set_key("skill_q", KEY_T) == "skill_window" and settings.key_name("skill_window") == "Q", "a key in use swaps the two actions")
+	check(settings.set_key("skill_w", -MOUSE_BUTTON_XBUTTON1) == "" and settings.key_name("skill_w") == "Mouse 4", "extra mouse buttons can be used")
+	settings.set_key("skill_e", KEY_ESCAPE)
+	settings.set_key("skill_e", -MOUSE_BUTTON_LEFT)
+	check(settings.key_name("skill_e") == "E", "Esc and the left mouse button can't be taken")
+	settings.save_file()
+	var chosen: Dictionary = settings.keys.duplicate()
+	settings.reset_keys()
+	check(settings.key_name("skill_q") == "Q" and settings.key_name("inventory") == "I", "all keys can be reset")
+	settings.set_volume("Music", 1.0)
+	settings.load_file()
+	check(settings.keys == chosen and settings.volumes.Music == 0.5 and settings.volumes.Speech == 0.0, "keys and volumes are saved")
+
+	var config := ConfigFile.new()
+	config.set_value("audio", "Master", "loud")
+	config.set_value("audio", "Music", 7)
+	config.set_value("keys", "skill_q", KEY_C)
+	config.set_value("keys", "skill_w", KEY_C)
+	config.set_value("keys", "skill_e", "x")
+	config.save(settings.file)
+	settings.volumes.Master = 1.0
+	settings.load_file()
+	check(settings.volumes.Master == 1.0 and settings.volumes.Music == 1.0, "damaged volumes are not a crash")
+	check(settings.keys.skill_q == KEY_C and settings.keys.skill_w == KEY_W and settings.keys.skill_e == KEY_E and settings.key_name("stat_window") == "Not set",
+			"one key never does two things, even in a damaged file")
+	for bus: String in settings.BUSES:
+		settings.set_volume(bus, 1.0)
+	settings.reset_keys()
+	settings.save_file()
+
+
+## The Esc menu, with its keybinds and audio pages.
+func check_pause_menu(area: Node, window: Control) -> void:
+	var settings: Node = root.get_node("Settings")
+	var menu: Control = area.get_node("Interface/PauseMenu")
+	var keybinds: Control = menu.get_node("KeybindsMenu")
+	var audio: Control = menu.get_node("AudioMenu")
+	var player: Node2D = area.player
+	player.walk_to(player.grid_position + Vector2(3, 0))
+	if not player.is_walking():
+		player.walk_to(player.grid_position - Vector2(3, 0))
+	await process_frame
+	await press_key(KEY_ESCAPE)
+	var stood: Vector2 = player.grid_position
+	for i: int in 5:
+		await process_frame
+	check(paused and menu.visible and player.is_walking() and player.grid_position == stood, "Esc pauses the game, even in the middle of a walk")
+	await press_key(KEY_C)
+	check(not window.visible, "C does nothing while the menu is open")
+
+	await click(menu.get_node("Center/Box/Keybinds"))
+	check(keybinds.visible and not menu.get_node("Center").visible, "the Esc menu opens the keybinds")
+	check(root.get_visible_rect().encloses(keybinds.get_node("Center/Box").get_global_rect()), "the keybinds fit on the screen")
+	await click(keybinds.buttons.inventory)
+	await press_key(KEY_C)
+	check(settings.key_name("inventory") == "C" and keybinds.buttons.stat_window.text == "I" and keybinds.note.text.contains("Stat window had that key"),
+			"choosing a used key swaps them and says so")
+	await click(keybinds.buttons.skill_q)
+	await press_key(KEY_ESCAPE)
+	check(keybinds.visible and keybinds.buttons.skill_q.text == "Q", "Esc cancels choosing a key and stays in the keybinds")
+	await click(keybinds.buttons.skill_q)
+	await press_key(KEY_SPACE)
+	check(keybinds.buttons.skill_q.text == "Space" and keybinds._waiting == "", "Space can be chosen without pressing the button again")
+	await press_key(KEY_ESCAPE)
+	check(not keybinds.visible and menu.get_node("Center").visible and paused, "Esc goes back from the keybinds to the menu")
+
+	await click(menu.get_node("Center/Box/Audio"))
+	check(audio.visible and audio.sliders.size() == 4, "the Esc menu opens the four volumes")
+	audio.sliders.Effects.value = 30.0
+	check(is_equal_approx(settings.volumes.Effects, 0.3), "moving a slider changes the volume")
+	await press_key(KEY_ESCAPE)
+	await press_key(KEY_ESCAPE)
+	check(not paused and not menu.visible, "Esc in the menu goes on with the game")
+	check(area.get_node("Interface/Help").text.contains("I: stats. C: inventory."), "the help text shows the new keys")
+	await press_key(KEY_C)
+	check(area.get_node("Interface/Hud/InventoryWindow").visible and not window.visible, "the new key works in the game")
+	await press_key(KEY_C)
+	settings.set_volume("Effects", 1.0)
+	settings.reset_keys()
+	settings.save_file()
+
+	area.menu_pauses = false
+	await press_key(KEY_ESCAPE)
+	check(menu.visible and not paused, "the pause can be turned off for multiplayer")
+	await press_key(KEY_ESCAPE)
+	area.menu_pauses = true
+
+
+func click(button: Control) -> void:
+	await process_frame
+	await mouse(button.get_global_rect().get_center(), true)
+	await mouse(button.get_global_rect().get_center(), false)
 
 
 ## Gains a level with the test key and spends its points with the mouse.
