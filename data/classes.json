@@ -102,6 +102,37 @@
 			}
 		}
 	},
+	"mystic": {
+		"name": "Mystic",
+		"description": "Placeholder description.",
+		"sprite": "res://assets/placeholder/character.png",
+		"attack_sprite": "res://assets/placeholder/character_attack.png",
+		"weapon_sprites": {
+			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
+		},
+		"tint": "#6fb8a8",
+		"life_per_vitality": 3,
+		"mana_per_energy": 3,
+		"attributes": {
+			"strength": 10,
+			"dexterity": 10,
+			"vitality": 10,
+			"energy": 10,
+			"charisma": 10,
+			"intelligence": 10,
+			"wisdom": 10
+		},
+		"subclasses": {
+			"sorceress": {
+				"name": "Sorceress",
+				"description": "Innate magic, elemental manipulation and raw magical power."
+			},
+			"necromancer": {
+				"name": "Necromancer",
+				"description": "Death, souls, undead, curses and life manipulation."
+			}
+		}
+	},
 	"class_1": {
 		"name": "Class 1",
 		"hidden": true,
