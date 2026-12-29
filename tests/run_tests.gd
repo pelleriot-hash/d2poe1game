@@ -28,13 +28,15 @@ func _initialize() -> void:
 	var no_classes: PackedStringArray = data.validate(data.game, { "x": {} }, data.areas)
 	check(no_classes.size() == 8, "an empty class is reported, not a crash")
 
-	check(data.starting_classes(data.classes) == ["northborn"], "Northborn is the only class offered for a new character")
+	check(data.starting_classes(data.classes) == ["northborn", "nobleman"], "Northborn and Nobleman are offered for a new character")
+	check(data.classes.nobleman.subclasses.keys() == ["aristocrat", "duelist"], "Nobleman has his two subclasses")
 	check(data.classes.northborn.subclasses.size() == 3, "Northborn has its three subclasses")
 	var odd: Dictionary = data.classes.duplicate(true)
 	odd.northborn.subclasses.viking.erase("name")
 	check(data.validate(data.game, odd, data.areas).size() == 1, "a subclass without a name is reported")
 	odd = data.classes.duplicate(true)
-	odd.northborn.hidden = true
+	for id: String in odd:
+		odd[id].hidden = true
 	check(data.validate(data.game, odd, data.areas).size() == 1, "hiding every class is reported")
 
 	odd = data.classes.duplicate(true)
@@ -682,6 +684,7 @@ func check_bar(area: Node) -> void:
 	var bar: Control = hud.get_node("Bar")
 	check(bar._has_point(Vector2(115, 60)) and bar._has_point(Vector2(640, 200)), "the statues and the bar catch clicks")
 	check(not bar._has_point(Vector2(640, 40)) and not bar._has_point(Vector2(3, 3)), "the space above the bar does not")
+	check(area.get_node("Interface/Help").get_global_rect().end.y <= bar.get_global_rect().end.y - bar.HEIGHT, "the help text ends above the bar")
 	check(not await click_reaches_ground(area, bar.global_position + Vector2(640, 170)), "clicking the bar does not walk")
 	var windows: Array[Control] = [hud.get_node("StatWindow"), hud.get_node("InventoryWindow"), hud.get_node("SkillWindow")]
 	var before: Array = windows.map(func(window: Control) -> bool: return window.visible)

@@ -62,7 +62,7 @@ func _ready() -> void:
 	for npc: Dictionary in area.get("npcs", []):
 		_add_npc(GameData.npcs[npc.id], Vector2(npc.at[0], npc.at[1]))
 	if GameData.game.get("test_keys", false):
-		$Interface/Help.offset_top -= 24.0
+		$Interface/Help.offset_top -= 34.0
 	Settings.keys_changed.connect(_show_help)
 	_show_help()
 	pause_menu.hide()
