@@ -31,3 +31,27 @@ Each class has five skill tabs, opened with T. For now they hold numbered placeh
 - Whether the subclasses get their own tabs
 - What armour does
 - The real numbers in `data/stats.json`, which are placeholders
+
+## Nobleman
+
+The second starting class.
+
+| Subclass | Theme | Traits |
+|----------|-------|--------|
+| **Aristocrat** | Authority / Influence | Leadership. Wealth and resources. Retainers and servants. Political influence. Prestige and command. |
+| **Duelist** | Precision / Finesse | Rapier and swordsmanship. Critical strikes. Parrying and counterattacks. Evasion and agility. One-on-one combat mastery. |
+
+WB will define the exact stats and abilities later.
+Until then every attribute is 10, and each point of vitality gives 3 life and each point of energy 3 mana.
+These numbers are placeholders, not decisions. The Nobleman starts with no items, and the five skill tabs are empty.
+
+### Still open
+
+- The Nobleman's own description, look and lore
+- Starting attributes, and life and mana per point
+- Starting equipment
+- The names of the five skill tabs, and the skills in them
+- How retainers and servants work: whether they fight, and how many there can be
+- What wealth, political influence and prestige do in the game
+- How parrying differs from block, and how counterattacks work
+- Whether rapiers are their own weapon class or belong to swords

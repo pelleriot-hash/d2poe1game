@@ -1,5 +1,5 @@
 extends Control
-## What is always on screen while playing: the globes, and the stat, inventory and skill windows when they are open.
+## What is always on screen while playing: the bottom bar, and the stat, inventory and skill windows when they are open.
 ## The skill bar and the list to choose skills from look after themselves, except for Esc.
 
 var stats: CharacterStats
@@ -17,7 +17,7 @@ func setup(character_name: String, character_class: String, new_stats: Character
 	$InventoryWindow/View.setup(inventory)
 	# Something was on the cursor when the game closed, and there is no room for it.
 	inventory_window.visible = not inventory.put_away()
-	_show_amounts()
+	$Bar.setup(stats)
 
 
 ## Shows the skill tabs of a class, and what its character has bound.
@@ -28,12 +28,7 @@ func setup_skills(rules: Dictionary, class_id: String, binds: SkillBinds) -> voi
 
 
 func _process(_delta: float) -> void:
-	_show_amounts()
-
-
-func _show_amounts() -> void:
-	$LifeGlobe.show_amount(stats.life, stats.max_life())
-	$ManaGlobe.show_amount(stats.mana, stats.max_mana())
+	$Bar.show_amounts()
 
 
 func _unhandled_input(event: InputEvent) -> void:
