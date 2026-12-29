@@ -7,6 +7,9 @@ var classes: Dictionary = {}
 var areas: Dictionary = {}
 ## How attributes and levels turn into numbers.
 var stats: Dictionary = {}
+## The equipment slots, the size of the bag and charm inventory, and the weapon speeds.
+var inventory: Dictionary = {}
+var items: Dictionary = {}
 var errors: PackedStringArray = []
 
 
@@ -15,8 +18,12 @@ func _init() -> void:
 	classes = _load_json("res://data/classes.json")
 	areas = _load_json("res://data/areas.json")
 	stats = _load_json("res://data/stats.json")
+	inventory = _load_json("res://data/inventory.json")
+	items = _load_json("res://data/items.json")
 	if errors.is_empty():
-		errors = validate(game, classes, areas) + validate_stats(stats)
+		errors = validate(game, classes, areas) + validate_stats(stats) + validate_inventory(inventory, items)
+	if errors.is_empty():
+		errors = validate_starting_items(classes, inventory, items)
 
 
 func _load_json(path: String) -> Dictionary:
@@ -82,6 +89,92 @@ static func validate_stats(stats_: Dictionary) -> PackedStringArray:
 	_check_whole_numbers(found, "stats.json", stats_, ["life_per_vitality", "mana_per_energy", "xp_per_level"], 1)
 	_check_whole_numbers(found, "stats.json, \"starting_bonuses\"", stats_.get("starting_bonuses"), CharacterStats.BONUSES, -100)
 	return found
+
+
+static func validate_inventory(rules: Dictionary, items_: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = []
+	_check_whole_numbers(found, "inventory.json", rules, ["cell_pixels"], 1)
+	for grid: String in Inventory.GRIDS:
+		if not _are_numbers(rules.get(grid), 1, true):
+			found.append("inventory.json: \"%s\" must be two whole numbers, like [12, 8]." % grid)
+	var speeds: Variant = rules.get("attack_speeds")
+	if not speeds is Dictionary:
+		found.append("inventory.json: \"attack_speeds\" must be a { } block.")
+	else:
+		for id: String in speeds:
+			if not speeds[id] is Dictionary or not speeds[id].get("name") is String \
+					or not speeds[id].get("multiplier") is float or speeds[id].multiplier <= 0:
+				found.append("inventory.json: attack speed %s needs a \"name\" and a \"multiplier\" above 0." % id)
+	var types: Array = ["charm"]
+	if not rules.get("slots") is Dictionary:
+		found.append("inventory.json: \"slots\" must be a { } block.")
+	else:
+		for id: String in rules.slots:
+			var slot: Variant = rules.slots[id]
+			if not slot is Dictionary or not slot.get("name") is String or not slot.get("accepts") is String \
+					or not _are_numbers(slot.get("at"), 0) or not _are_numbers(slot.get("size"), 0.5):
+				found.append("inventory.json: slot %s needs \"name\", \"accepts\", \"at\" and \"size\"." % id)
+			else:
+				types.append(slot.accepts)
+	if not found.is_empty():
+		return found
+	for id: String in items_:
+		_check_item(found, id, items_[id], rules, types)
+	return found
+
+
+static func _check_item(found: PackedStringArray, id: String, item: Variant, rules: Dictionary, types: Array) -> void:
+	var where := "items.json: " + id
+	if not item is Dictionary:
+		found.append("%s must be a { } block." % where)
+		return
+	if not item.get("name") is String:
+		found.append("%s has no \"name\"." % where)
+	if not item.get("type") in types:
+		found.append("%s: \"type\" must be one that a slot in inventory.json accepts, or \"charm\"." % where)
+	var grid: String = "charms" if is_same(item.get("type"), "charm") else "bag"
+	if not _are_numbers(item.get("size"), 1, true) or item.size[0] > rules[grid][0] or item.size[1] > rules[grid][1]:
+		found.append("%s: \"size\" must be two whole numbers, like [2, 3], that fit in the inventory." % where)
+	if is_same(item.get("type"), "weapon") and not item.get("weapon_class") is String:
+		found.append("%s has no \"weapon_class\", like \"sword\"." % where)
+	if not item.get("two_handed", false) is bool:
+		found.append("%s needs \"two_handed\" to be true or false." % where)
+	if item.has("damage") and (not _are_numbers(item.damage, 0, true) or item.damage[0] > item.damage[1]):
+		found.append("%s: \"damage\" must be the lowest and highest damage, like [2, 5]." % where)
+	if item.has("attack_speed") and not rules.attack_speeds.has(item.attack_speed):
+		found.append("%s: \"attack_speed\" must be one of: %s." % [where, ", ".join(rules.attack_speeds.keys())])
+	var adds: Variant = item.get("adds", {})
+	if not adds is Dictionary:
+		found.append("%s: \"adds\" must be a { } block." % where)
+	else:
+		for bonus: String in adds:
+			if not (bonus in CharacterStats.ATTRIBUTES or bonus in CharacterStats.BONUSES):
+				found.append("%s: \"adds\" has \"%s\", which is not a known stat." % [where, bonus])
+			elif not adds[bonus] is float or adds[bonus] != floorf(adds[bonus]):
+				found.append("%s: \"%s\" must be a whole number." % [where, bonus])
+	_check_image(found, where, item.get("icon"))
+
+
+static func validate_starting_items(classes_: Dictionary, rules: Dictionary, items_: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for id: String in classes_:
+		var worn: Variant = classes_[id].get("starting_equipment", {})
+		var bag: Variant = classes_[id].get("starting_bag", [])
+		if not worn is Dictionary or not bag is Array:
+			found.append("classes.json: %s: \"starting_equipment\" must be a { } block and \"starting_bag\" a [ ] list." % id)
+			continue
+		for slot: String in worn:
+			if not rules.slots.has(slot) or not items_.has(worn[slot]) or items_[worn[slot]].type != rules.slots[slot].accepts:
+				found.append("classes.json: %s can't start with %s in the slot %s." % [id, worn[slot], slot])
+		for item: Variant in bag:
+			if not items_.has(item):
+				found.append("classes.json: %s starts with %s, which is not in items.json." % [id, item])
+	return found
+
+
+static func _are_numbers(value: Variant, lowest: float, whole := false) -> bool:
+	return value is Array and value.size() == 2 and value.all(func(number: Variant) -> bool:
+		return number is float and number >= lowest and (not whole or number == floorf(number)))
 
 
 static func _check_whole_numbers(found: PackedStringArray, where: String, block: Variant, keys: Array, lowest := 0) -> void:

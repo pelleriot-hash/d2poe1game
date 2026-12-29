@@ -6,6 +6,7 @@ const CLICK_SECONDS := 0.12
 
 var map: AreaMap
 var stats: CharacterStats
+var inventory: Inventory
 var _holding := false
 var _held_for := 0.0
 
@@ -32,7 +33,19 @@ func _ready() -> void:
 	$Interface/AreaName.text = area.name
 	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
 	stats = CharacterStats.new(GameData.classes[character.class], GameData.stats)
-	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats)
+	inventory = Inventory.new(GameData.inventory, GameData.items)
+	var saved := Characters.load_inventory(character.id)
+	if saved.is_empty():
+		inventory.start_with(GameData.classes[character.class])
+	else:
+		inventory.restore(saved)
+	inventory.changed.connect(_on_inventory_changed)
+	stats.wear(inventory.worn_sum())
+	stats.life = stats.max_life()
+	stats.mana = stats.max_mana()
+	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
+	var inventory_window: Control = $Interface/Hud/InventoryWindow
+	inventory_window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not inventory_window.visible)
 	pause_menu.hide()
 
 
@@ -61,6 +74,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			player.go_to(get_global_mouse_position())
 	elif event.is_action_pressed("ui_cancel"):
 		_set_paused(not get_tree().paused)
+
+
+func _on_inventory_changed() -> void:
+	stats.wear(inventory.worn_sum())
+	Characters.save_inventory(Characters.current.id, inventory.to_save())
 
 
 func _notification(what: int) -> void:

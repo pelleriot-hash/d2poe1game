@@ -1,14 +1,18 @@
 extends Control
-## What is always on screen while playing: the globes, and the stat window when it is open.
+## What is always on screen while playing: the globes, and the stat and inventory windows when they are open.
 
 var stats: CharacterStats
 
 @onready var stat_window: StatWindow = $StatWindow
+@onready var inventory_window: Control = $InventoryWindow
 
 
-func setup(character_name: String, character_class: String, new_stats: CharacterStats) -> void:
+func setup(character_name: String, character_class: String, new_stats: CharacterStats, inventory: Inventory) -> void:
 	stats = new_stats
 	stat_window.setup(character_name, character_class, stats)
+	$InventoryWindow/View.setup(inventory)
+	# Something was on the cursor when the game closed, and there is no room for it.
+	inventory_window.visible = not inventory.put_away()
 	_show_amounts()
 
 
@@ -25,6 +29,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("stat_window"):
 		stat_window.visible = not stat_window.visible
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_cancel") and stat_window.visible:
-		stat_window.hide()
+	elif event.is_action_pressed("inventory"):
+		if inventory_window.visible:
+			_close_inventory()
+		else:
+			inventory_window.show()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel") and (stat_window.visible or inventory_window.visible):
+		stat_window.hide()
+		_close_inventory()
+		get_viewport().set_input_as_handled()
+
+
+## Stays open while an item is on the cursor and there is no room to put it back.
+func _close_inventory() -> void:
+	inventory_window.visible = not $InventoryWindow/View.inventory.put_away()
