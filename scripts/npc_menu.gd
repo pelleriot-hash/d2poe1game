@@ -1,0 +1,69 @@
+class_name NpcMenu
+extends PanelContainer
+## The small menu above someone's head after clicking them: Talk, Trade and Cancel.
+
+signal topic_chosen(text: String)
+signal trade_chosen
+signal closed
+
+const FONT_SIZE := 18
+const HOVER_COLOR := Color(1.0, 0.86, 0.5)
+
+var npc: Npc
+
+@onready var box: VBoxContainer = $Box
+
+
+func open(new_npc: Npc) -> void:
+	npc = new_npc
+	_show_main()
+	show()
+
+
+func _process(_delta: float) -> void:
+	if not visible or npc == null:
+		return
+	reset_size()
+	var head := npc.get_global_transform_with_canvas() * Npc.HEAD
+	var room := get_viewport_rect().size - size
+	position = (head - Vector2(size.x / 2.0, size.y)).clamp(Vector2.ZERO, room.max(Vector2.ZERO)).round()
+
+
+func _show_main() -> void:
+	_clear()
+	if not npc.data.get("talk", {}).is_empty():
+		_add_choice("Talk", _show_topics)
+	if npc.shop != null:
+		_add_choice("Trade", trade_chosen.emit)
+	_add_choice("Cancel", closed.emit)
+
+
+func _show_topics() -> void:
+	_clear()
+	for topic: String in npc.data.talk:
+		_add_choice(topic, topic_chosen.emit.bind(npc.data.talk[topic]))
+	_add_choice("Back", _show_main)
+
+
+func _clear() -> void:
+	for child: Node in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
+	var title := Label.new()
+	title.text = npc.data.name
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", FONT_SIZE)
+	title.add_theme_color_override("font_color", InventoryView.GOLD_COLOR)
+	box.add_child(title)
+
+
+func _add_choice(text: String, on_chosen: Callable) -> void:
+	var button := Button.new()
+	button.text = text
+	button.flat = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", FONT_SIZE)
+	button.add_theme_color_override("font_color", SkillView.TITLE_COLOR)
+	button.add_theme_color_override("font_hover_color", HOVER_COLOR)
+	button.pressed.connect(on_chosen)
+	box.add_child(button)

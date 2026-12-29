@@ -35,6 +35,16 @@ func _init(area: Dictionary) -> void:
 				_paths.set_point_solid(Vector2i(x, y))
 
 
+## Makes a space solid after the map is built, such as where a person stands.
+func block(space: Rect2) -> void:
+	var rect := space.grow(BODY)
+	_blocked.append(rect)
+	for y: int in _paths.region.size.y:
+		for x: int in _paths.region.size.x:
+			if rect.has_point(_step_point(Vector2i(x, y))):
+				_paths.set_point_solid(Vector2i(x, y))
+
+
 static func to_screen(point: Vector2) -> Vector2:
 	return Vector2(point.x - point.y, point.x + point.y) * TILE / 2.0
 
