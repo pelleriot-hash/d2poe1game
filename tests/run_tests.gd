@@ -55,6 +55,7 @@ func _initialize() -> void:
 	stats.life = stats.max_life()
 	stats.wear({})
 	check(stats.life == stats.max_life(), "life drops to the new maximum when an item comes off")
+	check_inventory(data)
 	await check_interface(data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
@@ -115,11 +116,149 @@ func _initialize() -> void:
 	var made: Dictionary = characters.create("  Tester ", "northborn")
 	check(characters.list() == [{ "id": made.id, "name": "Tester", "class": "northborn" }], "a character is saved and found again")
 	check(characters.name_problem("tester") != "", "a duplicate name is refused")
+	check(characters.load_inventory(made.id).is_empty(), "a new character has no saved inventory yet")
+	characters.save_inventory(made.id, { "bag": [] })
+	check(characters.load_inventory(made.id) == { "bag": [] }, "an inventory is saved with its character")
+	check(characters.list() == [{ "id": made.id, "name": "Tester", "class": "northborn" }], "saving an inventory keeps the character")
 	characters.delete(made.id)
+	characters.save_inventory(made.id, { "bag": [] })
 	check(characters.list().is_empty(), "a deleted character is gone")
 
 	print("%d failed" % failed)
 	quit(1 if failed else 0)
+
+
+## Made-up items, so the rules can be checked before the real items exist.
+func test_items() -> Dictionary:
+	var items := {
+		"axe": { "type": "weapon", "two_handed": true, "size": [2.0, 8.0] },
+		"sword": { "type": "weapon", "size": [1.0, 3.0] },
+		"shield": { "type": "shield", "size": [2.0, 3.0] },
+		"charm": { "type": "charm", "size": [1.0, 1.0] },
+		"long_charm": { "type": "charm", "size": [1.0, 3.0] },
+		"ring": { "type": "ring", "size": [1.0, 1.0] },
+		"trinket": { "type": "trinket", "size": [1.0, 1.0] },
+	}
+	for id: String in items:
+		items[id].name = id
+		if items[id].type == "weapon":
+			items[id].weapon_class = "sword"
+		items[id].icon = "res://assets/placeholder/items/two_handed_axe.png"
+	return items
+
+
+func check_inventory(data: Node) -> void:
+	var problems := func(rules: Dictionary, items: Dictionary) -> int: return data.validate_inventory(rules, items).size()
+	check(problems.call(data.inventory, data.items) == 0, "the item files have no problems")
+	check(problems.call({}, {}) > 0 and problems.call(data.inventory, { "x": {} }) > 0, "empty item files are reported, not a crash")
+	var odd: Dictionary = data.items.duplicate(true)
+	odd.two_handed_axe.type = "wepon"
+	check(problems.call(data.inventory, odd) == 1, "an item type that fits nowhere is reported")
+	odd = data.items.duplicate(true)
+	odd.two_handed_axe.size = [2.0, 9.0]
+	check(problems.call(data.inventory, odd) == 1, "an item too big for the bag is reported")
+	odd = data.items.duplicate(true)
+	odd.short_sword.attack_speed = "quick"
+	odd.peasant_tunic.adds = { "armor": 5.0 }
+	check(problems.call(data.inventory, odd) == 2, "an unknown attack speed or bonus is reported")
+	odd = data.classes.duplicate(true)
+	odd.northborn.starting_equipment = { "weapon": "peasant_tunic", "chest": "nothing" }
+	odd.northborn.starting_bag = ["nothing"]
+	check(data.validate_starting_items(odd, data.inventory, data.items).size() == 3, "wrong starting items are reported")
+	check(data.validate_starting_items(data.classes, data.inventory, data.items).is_empty(), "the starting items have no problems")
+	var speeds: Array = data.inventory.attack_speeds.values().map(func(speed: Dictionary) -> float: return speed.multiplier)
+	check(speeds == [0.7, 0.85, 1.0, 1.15, 1.3], "there are five attack speeds, from very slow to very fast")
+
+	var script: GDScript = load("res://scripts/inventory.gd")
+	var start: RefCounted = script.new(data.inventory, data.items)
+	start.start_with(data.classes.northborn)
+	check(start.size("bag") == Vector2i(12, 8) and start.size("charms") == Vector2i(3, 3), "the bag is 12 x 8 and the charm inventory 3 x 3")
+	check(start.grids.bag == [{ "item": { "id": "two_handed_axe" }, "at": Vector2i.ZERO }], "a new character has the axe in the bag")
+	check(start.equipped == { "chest": { "id": "peasant_tunic" }, "weapon": { "id": "short_sword" } }, "Northborn starts wearing the tunic and the sword")
+	check(start.worn_sum() == { "armour": 5 }, "the tunic adds 5 armour")
+	check(start.describe({ "id": "short_sword" }) == "Short Sword\nOne-handed sword\nDamage: 2-5\nAttack speed: Fast (x1.15)", "the sword shows its damage and speed")
+	check(start.describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nArmour: 5", "the tunic shows its armour")
+	check(start.describe({ "id": "two_handed_axe" }) == "Two-Handed Axe\nTwo-handed axe", "the axe has no made-up numbers")
+	start.click_slot("chest")
+	check(start.worn_sum().is_empty(), "a tunic that is taken off adds nothing")
+
+	var items := test_items()
+	var bag := func() -> RefCounted:
+		var made: RefCounted = script.new(data.inventory, items)
+		made.restore({ "bag": [] })
+		return made
+	var one: RefCounted = bag.call()
+	one.held = { "id": "axe" }
+	check(not one.click_grid("bag", Vector2i(11, 0)) and not one.held.is_empty(), "an item can't stick out of the bag")
+	check(one.click_grid("bag", Vector2i(10, 0)) and one.held.is_empty(), "an item can be put in the bag")
+	check(one.item_at("bag", Vector2i(11, 7)) == 0 and one.item_at("bag", Vector2i(9, 7)) == -1, "the axe covers 2 x 8 spaces")
+	one.held = { "id": "ring" }
+	check(one.click_grid("bag", Vector2i(10, 4)) and one.held.id == "axe", "putting an item on another one swaps them")
+	one.click_grid("bag", Vector2i(0, 0))
+	one.held = { "id": "ring" }
+	one.click_grid("bag", Vector2i(3, 0))
+	one.held = { "id": "sword" }
+	one.click_grid("bag", Vector2i(4, 0))
+	one.held = { "id": "shield" }
+	check(not one.click_grid("bag", Vector2i(3, 0)) and one.held.id == "shield", "an item can't replace two at once")
+
+	one = bag.call()
+	one.held = { "id": "ring" }
+	check(not one.click_grid("charms", Vector2i(0, 0)), "the charm inventory refuses other items")
+	one.held = { "id": "long_charm" }
+	check(one.click_grid("charms", Vector2i(2, 0)) and one.held.is_empty(), "the charm inventory takes charms")
+	one.held = { "id": "charm" }
+	check(one.click_grid("bag", Vector2i(5, 5)), "charms can be carried in the bag")
+
+	check(not one.click_slot("weapon"), "clicking an empty slot with nothing does nothing")
+	one.held = { "id": "ring" }
+	check(not one.click_slot("weapon") and not one.click_slot("trinket_1"), "equipment slots refuse the wrong items")
+	check(one.click_slot("ring_right") and one.equipped.ring_right.id == "ring", "a ring goes in either ring slot")
+	check(one.click_slot("ring_right") and one.held.id == "ring" and one.equipped.is_empty(), "clicking an equipped item picks it up")
+	one.held = { "id": "trinket" }
+	check(one.click_slot("trinket_3"), "a trinket goes in a trinket slot")
+
+	one = bag.call()
+	one.held = { "id": "sword" }
+	one.click_slot("weapon")
+	one.held = { "id": "shield" }
+	check(one.click_slot("shield") and one.equipped.size() == 2, "a one-handed weapon goes with a shield")
+	one.held = { "id": "axe" }
+	check(one.click_slot("weapon") and one.equipped.keys() == ["weapon"] and one.held.id == "sword" \
+			and one.grids.bag[0].item.id == "shield", "a two-handed weapon sends the shield to the bag")
+	one.held = { "id": "shield" }
+	check(one.click_slot("shield") and one.held.id == "axe" and one.equipped.keys() == ["shield"], "a shield takes the place of a two-handed weapon")
+	check(one.click_slot("weapon") and one.held.id == "shield" and one.equipped.keys() == ["weapon"], "and the other way round")
+	one = bag.call()
+	one.held = { "id": "sword" }
+	one.click_slot("weapon")
+	one.held = { "id": "shield" }
+	one.click_slot("shield")
+	for x: int in range(0, 12, 2):
+		one.held = { "id": "axe" }
+		one.click_grid("bag", Vector2i(x, 0))
+	one.held = { "id": "axe" }
+	check(not one.click_slot("weapon") and one.held.id == "axe" and one.equipped.size() == 2, "with no room for the shield, nothing changes")
+	check(not one.put_away() and one.held.id == "axe", "with no room, a held item stays held")
+
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(one.to_save()))
+	var again: RefCounted = script.new(data.inventory, items)
+	again.restore(saved)
+	check(again.grids == one.grids and again.equipped == one.equipped and again.held == one.held, "everything is back after saving and loading")
+
+	var changed: Dictionary = items.duplicate(true)
+	changed.erase("sword")
+	changed.shield.type = "belt"
+	again = script.new(data.inventory, changed)
+	again.restore(saved)
+	check(again.lost.size() == 2 and again.equipped.is_empty(), "items that no longer fit are set aside")
+	var back: RefCounted = script.new(data.inventory, items)
+	saved = JSON.parse_string(JSON.stringify(again.to_save()))
+	saved.bag.clear()
+	back.restore(saved)
+	check(back.lost.is_empty() and back.grids.bag.size() == 2, "and come back once there is room")
+	again.restore({ "bag": [3, { "item": "x" }], "equipped": [], "charms": "no", "held": 5, "lost": {} })
+	check(again.grids.bag.is_empty() and again.held.is_empty(), "a damaged save is not a crash")
 
 
 ## Opens the test area and presses real keys and buttons in it.
@@ -153,6 +292,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	await press_key(KEY_C)
 	await press_key(KEY_C)
 	check(not window.visible, "C closes the stat window again")
+	await check_inventory_window(area)
 	await press_key(KEY_ESCAPE)
 	await press_key(KEY_C)
 	check(paused and not window.visible, "C does nothing while the menu is open")
@@ -221,6 +361,79 @@ func hold(player: Node2D, offset: Vector2, seconds: float, fps: int) -> int:
 		if player.grid_position.distance_to(before) < 0.001 or player.sprite.frame_coords.x == 0:
 			still += 1
 	return still
+
+
+func check_inventory_window(area: Node) -> void:
+	var hud: Control = area.get_node("Interface/Hud")
+	var window: Control = hud.get_node("InventoryWindow")
+	var view: Control = window.find_child("View", true, false)
+	var bag: RefCounted = area.inventory
+	check(not window.visible, "the inventory starts closed")
+	check(area.stats.total("armour") == 5, "the C window counts the worn tunic")
+	await press_key(KEY_I)
+	check(window.visible, "I opens the inventory")
+	await press_key(KEY_C)
+	var normal := root.size
+	var sizes: Array[Vector2i] = root.get_node("Settings").SIZES
+	for size: Vector2i in sizes:
+		root.size = size
+		await process_frame
+		await process_frame
+		var rect := window.get_global_rect()
+		var clear := root.get_visible_rect().encloses(rect)
+		for other: String in ["StatWindow", "LifeGlobe", "ManaGlobe"]:
+			clear = clear and not rect.intersects(hud.get_node(other).get_global_rect())
+		check(clear, "the inventory fits next to everything at %d x %d" % [size.x, size.y])
+		check(rect.position.x > root.get_visible_rect().get_center().x + 25.0, "and leaves the character in view")
+	root.size = normal
+	await process_frame
+	await process_frame
+
+	var origin := view.global_position
+	var axe: Vector2 = origin + view.grid_rect("bag").position + Vector2(20, 60)
+	var slot: Vector2 = origin + view.slot_rect("weapon").get_center()
+	await mouse(axe, true)
+	await mouse(axe, false)
+	check(bag.held.get("id") == "two_handed_axe" and not area._holding, "a click picks up the axe without walking")
+	await mouse(slot, true)
+	await mouse(slot, false)
+	check(bag.equipped.weapon.id == "two_handed_axe" and bag.held.id == "short_sword", "a second click equips it and hands over the sword")
+	var free: Vector2 = origin + view.grid_rect("bag").position + Vector2(10, 40)
+	await mouse(free, true)
+	await mouse(free, false)
+	check(bag.held.is_empty() and bag.grids.bag[0].item.id == "short_sword", "the sword goes in the bag")
+	var chest: Vector2 = origin + view.slot_rect("chest").get_center()
+	await mouse(chest, true)
+	await mouse(chest, false)
+	check(area.stats.total("armour") == 0, "armour drops when the tunic is taken off")
+	await mouse(chest, true)
+	await mouse(chest, false)
+	check(area.stats.total("armour") == 5, "and returns when it is put back on")
+	var to: Vector2 = origin + view.grid_rect("bag").end - Vector2(10, 10)
+	await mouse(slot, true)
+	await mouse(to, false)
+	check(bag.held.is_empty() and bag.grids.bag[1].at == Vector2i(10, 0), "dragging works too, and stays inside the bag")
+	await mouse(origin + view.grid_rect("charms").get_center(), true)
+	await mouse(origin + view.grid_rect("charms").get_center(), false)
+	await mouse(to, true)
+	await mouse(to, false)
+	await press_key(KEY_ESCAPE)
+	check(not window.visible and not hud.get_node("StatWindow").visible and not paused, "Esc closes both windows")
+	check(bag.held.is_empty() and bag.grids.bag.size() == 2, "closing puts a held item back in the bag")
+
+
+func mouse(at: Vector2, down: bool) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	root.push_input(move, true)
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = at
+	event.global_position = at
+	event.pressed = down
+	root.push_input(event, true)
+	await process_frame
 
 
 func press_key(key: Key) -> void:

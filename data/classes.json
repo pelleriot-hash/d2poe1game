@@ -12,6 +12,8 @@
 			"charisma": 12,
 			"intelligence": 12
 		},
+		"starting_equipment": { "chest": "peasant_tunic", "weapon": "short_sword" },
+		"starting_bag": ["two_handed_axe"],
 		"subclasses": {
 			"jokul_warden": {
 				"name": "Jökul Warden",
