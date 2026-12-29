@@ -6,7 +6,7 @@
 			".": { "floor": "res://assets/placeholder/floor.png" },
 			",": { "floor": "res://assets/placeholder/path.png" },
 			"#": { "floor": "res://assets/placeholder/floor.png", "object": "res://assets/placeholder/wall.png" },
-			"o": { "floor": "res://assets/placeholder/floor.png", "object": "res://assets/placeholder/pillar.png" }
+			"o": { "floor": "res://assets/placeholder/floor.png", "object": "res://assets/placeholder/pillar.png", "object_size": 0.54 }
 		},
 		"map": [
 			"##################",

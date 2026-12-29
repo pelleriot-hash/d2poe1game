@@ -45,6 +45,22 @@ func _initialize() -> void:
 	var outside: PackedVector2Array = map.route(Vector2(4.5, 13.5), Vector2(-30, 50))
 	check(outside.size() > 0 and map.fits(outside[-1]), "clicking outside walks to the nearest open spot")
 
+	# The pillar at tile (3, 2) is 0.54 tiles wide.
+	var pillar := Vector2(3.5, 2.5)
+	var beside: PackedVector2Array = map.route(Vector2(5.5, 2.5), pillar)
+	var gap: float = beside[-1].x - pillar.x - 0.27 - map.BODY
+	check(gap >= 0.0 and gap < 0.01, "a character can stand right against a pillar (gap %.3f)" % gap)
+	var below: Vector2 = map.route(Vector2(3.5, 4.5), pillar)[-1]
+	check(below.y > pillar.y and absf(below.x - pillar.x) < 0.01, "clicking a pillar walks to its near side %s" % below)
+	var wall: PackedVector2Array = map.route(Vector2(5.5, 2.5), Vector2(5.5, 0.5))
+	gap = wall[-1].y - 1.0 - map.BODY
+	check(gap >= 0.0 and gap < 0.01, "a character can stand right against a wall (gap %.3f)" % gap)
+	var began := Time.get_ticks_usec()
+	for i: int in 30:
+		map.route(open[i], open[59 - i])
+	var each := (Time.get_ticks_usec() - began) / 30000.0
+	check(each < 8.0, "finding a route is quick (%.2f ms)" % each)
+
 	characters.folder = "user://test_characters"
 	for old: Dictionary in characters.list():
 		characters.delete(old.id)

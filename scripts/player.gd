@@ -2,11 +2,13 @@ class_name Player
 extends Node2D
 ## A character walking around an area.
 ## Sprite sheets have 8 rows (facing down, down-left, left, up-left, up,
-## up-right, right, down-right) and 9 columns (standing, then 8 walking frames).
+## up-right, right, down-right) and 13 columns (standing, then 12 moving frames).
 
-const COLUMNS := 9
+const COLUMNS := 13
 const ROWS := 8
-const FRAMES_PER_TILE := 5.0
+## Tiles covered by one full cycle of the moving frames. It must match the art,
+## or the feet slide over the ground.
+const STRIDE := 1.6
 const FEET_FROM_BOTTOM := 24.0
 
 var map: AreaMap
@@ -58,7 +60,7 @@ func _process(delta: float) -> void:
 			_walked += left
 			left = 0.0
 	if is_walking():
-		sprite.frame_coords.x = 1 + int(_walked * FRAMES_PER_TILE) % (COLUMNS - 1)
+		sprite.frame_coords.x = 1 + int(_walked / STRIDE * (COLUMNS - 1)) % (COLUMNS - 1)
 	else:
 		sprite.frame_coords.x = 0
 		_walked = 0.0

@@ -26,6 +26,7 @@ func _ready() -> void:
 	var start := Vector2(area.start[0], area.start[1]) + Vector2(0.5, 0.5)
 	var character := Characters.current
 	player.setup(map, start, GameData.classes[character.class], GameData.game.walk_speed)
+	$Objects/Player/Camera.zoom = Vector2.ONE * GameData.game.camera_zoom
 	$Interface/AreaName.text = area.name
 	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
 	pause_menu.hide()

@@ -31,6 +31,10 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(170, 48)
 text = "Play"
 
+[node name="Settings" type="Button" parent="Center/Box"]
+custom_minimum_size = Vector2(170, 48)
+text = "Settings"
+
 [node name="Quit" type="Button" parent="Center/Box"]
 custom_minimum_size = Vector2(170, 48)
 text = "Quit"
@@ -42,4 +46,5 @@ visible = false
 autowrap_mode = 3
 
 [connection signal="pressed" from="Center/Box/Play" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="Center/Box/Settings" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="Center/Box/Quit" to="." method="_on_quit_pressed"]

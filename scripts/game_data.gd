@@ -34,6 +34,8 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 		found.append("game.json: \"title\" is missing.")
 	if not game_.get("walk_speed") is float or game_.walk_speed <= 0:
 		found.append("game.json: \"walk_speed\" must be a number above 0.")
+	if not game_.get("camera_zoom") is float or game_.camera_zoom <= 0:
+		found.append("game.json: \"camera_zoom\" must be a number above 0.")
 	if not areas_.has(game_.get("starting_area")):
 		found.append("game.json: \"starting_area\" does not match any area in areas.json.")
 	if classes_.is_empty():
@@ -71,6 +73,10 @@ static func _check_area(found: PackedStringArray, where: String, area: Dictionar
 		_check_image(found, "%s: tile \"%s\"" % [where, symbol], tiles[symbol].get("floor"))
 		if tiles[symbol].has("object"):
 			_check_image(found, "%s: tile \"%s\"" % [where, symbol], tiles[symbol].object)
+			var width: Variant = tiles[symbol].get("object_size", 1.0)
+			if not width is float or width <= 0 or width > 1:
+				found.append("%s: tile \"%s\" needs an \"object_size\" above 0 and up to 1." % [where, symbol])
+				return
 	for y: int in rows.size():
 		if not rows[y] is String or rows[y].length() != str(rows[0]).length():
 			found.append("%s: map row %d is not the same length as row 1." % [where, y + 1])
@@ -81,7 +87,7 @@ static func _check_area(found: PackedStringArray, where: String, area: Dictionar
 				return
 	if not start is Array or start.size() != 2 or not start[0] is float or not start[1] is float:
 		found.append("%s: \"start\" must be two numbers, like [4, 13]." % where)
-	elif not AreaMap.new(area).is_open(Vector2i(int(start[0]), int(start[1]))):
+	elif not AreaMap.new(area).fits(Vector2(start[0] + 0.5, start[1] + 0.5)):
 		found.append("%s: \"start\" is blocked or outside the map." % where)
 
 

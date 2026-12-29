@@ -44,9 +44,25 @@ def block(r, height):
     return polygon_image(128, 64 + math.ceil(height * UP), [(left, 104), (right, 72), (top, 142)])
 
 W, H, FEET = 96, 128, 24
+FRAMES = 12                      # moving frames in one full cycle
+STRIDE = 1.6                     # tiles covered per cycle, same as in player.gd
+PLANTED = 0.3                    # share of the cycle each foot is on the ground
+
+def foot_at(phase):
+    """How far ahead of the hips a foot is, and how high.
+
+    While planted it moves back exactly as fast as the body moves forward, so
+    it stays still on the ground. Otherwise the character seems to skate.
+    """
+    phase %= 1
+    ahead = STRIDE * PLANTED / 2
+    if phase < PLANTED:
+        return ahead - STRIDE * phase, 0
+    t = (phase - PLANTED) / (1 - PLANTED)
+    return -ahead * math.cos(math.pi * t), 0.2 * math.sin(math.pi * t)
 
 def figure(facing, phase):
-    """A jointed mannequin made of balls. phase None = standing, else 0..1."""
+    """A jointed mannequin made of balls. phase None = standing, else 0..1 through the run."""
     ang = math.radians(45 + 45 * facing)
     fwd = np.array([math.cos(ang), math.sin(ang), 0]); side = np.array([-fwd[1], fwd[0], 0])
     up = np.array([0, 0, 1.0])
@@ -55,21 +71,23 @@ def figure(facing, phase):
     def limb(a, b, r1, r2, tone):
         for t in np.linspace(0, 1, 14):
             balls.append((a * (1 - t) + b * t, r1 * (1 - t) + r2 * t, tone))
-    swing = 0 if phase is None else math.sin(phase * 2 * math.pi)
-    bob = 0 if phase is None else 0.02 * abs(math.cos(phase * 2 * math.pi))
-    for s, sw in ((1, swing), (-1, -swing)):
-        lift = 0 if phase is None else max(0, math.cos(phase * 2 * math.pi) * s) * 0.09
-        hip, foot = at(0, .075 * s, .52 + bob), at(.2 * sw, .085 * s, .05 + lift)
-        knee = (hip + foot) / 2 + fwd * (.03 + lift * .8)
+    moving = phase is not None
+    bob = 0.03 * abs(math.sin(phase * 2 * math.pi)) - 0.05 if moving else 0
+    lean = 0.07 if moving else 0
+    for s in (1, -1):
+        reach, lift = foot_at(phase + (0 if s == 1 else .5)) if moving else (0, 0)
+        hip, foot = at(0, .075 * s, .52 + bob), at(reach, .085 * s, .05 + lift)
+        knee = (hip + foot) / 2 + fwd * (.03 + lift * .6)
         limb(hip, knee, .075, .06, 150); limb(knee, foot, .06, .045, 150)
         limb(foot, foot + fwd * .1, .045, .035, 105)
-        shoulder = at(0, .17 * s, .88 + bob); hand = at(-.17 * sw + .04, .22 * s, .5 + bob)
-        elbow = (shoulder + hand) / 2 - fwd * .04
+        shoulder = at(lean, .17 * s, .88 + bob)
+        hand = at(lean - .8 * reach + .1, .2 * s, .66 + bob) if moving else at(.04, .22 * s, .5)
+        elbow = (shoulder + hand) / 2 - fwd * (.1 if moving else .04)
         limb(shoulder, elbow, .055, .045, 175); limb(elbow, hand, .045, .04, 175)
-    limb(at(0, 0, .54 + bob), at(0, 0, .84 + bob), .11, .13, 185)
-    limb(at(0, -.07, .84 + bob), at(0, .07, .84 + bob), .11, .11, 185)
-    balls.append((at(.01, 0, 1.08 + bob), .1, 215))
-    balls.append((at(.1, 0, 1.07 + bob), .03, 235))      # nose, shows the facing
+    limb(at(0, 0, .54 + bob), at(lean, 0, .84 + bob), .11, .13, 185)
+    limb(at(lean, -.07, .84 + bob), at(lean, .07, .84 + bob), .11, .11, 185)
+    balls.append((at(lean * 1.5 + .01, 0, 1.08 + bob), .1, 215))
+    balls.append((at(lean * 1.5 + .1, 0, 1.07 + bob), .03, 235))      # nose, shows the facing
     w, h = W * SS, H * SS
     img = np.zeros((h, w, 4)); depth = np.full((h, w), -1e9)
     yy, xx = np.mgrid[0:h, 0:w]
@@ -102,8 +120,8 @@ if __name__ == "__main__":
     save = lambda im, n: im.save(os.path.join(OUT, n + ".png"))
     save(floor(66), "floor"); save(floor(92), "path")
     save(block(0.5, 0.9), "wall"); save(block(0.27, 1.3), "pillar")
-    sheet = Image.new("RGBA", (W * 9, H * 8))
+    sheet = Image.new("RGBA", (W * (FRAMES + 1), H * 8))
     for row in range(8):
-        for col in range(9):
-            sheet.paste(figure(row, None if col == 0 else (col - 1) / 8), (col * W, row * H))
+        for col in range(FRAMES + 1):
+            sheet.paste(figure(row, None if col == 0 else (col - 1) / FRAMES), (col * W, row * H))
     save(sheet, "character")

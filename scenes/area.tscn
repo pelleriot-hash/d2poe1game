@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/player.gd" id="2"]
 
 [node name="Area" type="Node2D"]
+texture_filter = 2
 process_mode = 3
 script = ExtResource("1")
 
