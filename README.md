@@ -1,7 +1,8 @@
 # d2poe1game
 Diablo 2 and Path of Exile 1 inspired game in development
 
-Everything you see right now is a placeholder: the title, classes, area, colours and models.
+Everything you see right now is a placeholder: the title, area, colours and models.
+The first real class is the Northborn. What is decided about classes so far is in [docs/classes.md](docs/classes.md).
 
 ## Run the game
 
@@ -22,12 +23,13 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | File | What it holds |
 |------|---------------|
 | `data/game.json` | Game title, movement speed, camera zoom (lower shows more), starting area |
-| `data/classes.json` | Classes: name, description, sprite, colour tint |
+| `data/classes.json` | Classes: name, description, sprite, colour tint, subclasses |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
 
 In a map, each symbol is one tile. A tile type with an `object` blocks the way.
 `object_size` is how much of the tile it takes up: 1 is the whole tile, 0.5 is half as wide.
-Keep the ids (such as `class_1`) once characters use them; change `name` instead.
+A class with `"hidden": true` is not offered for new characters, but existing characters keep it.
+Keep the ids (such as `northborn`) once characters use them; change `name` instead.
 If a file has a mistake, the main menu says which file and where.
 
 ## Replace the placeholder art

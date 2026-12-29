@@ -14,7 +14,8 @@ var _turning := 0.0
 func _ready() -> void:
 	name_box.max_length = Characters.NAME_MAX
 	var group := ButtonGroup.new()
-	for id: String in GameData.classes:
+	var starting: Array[String] = GameData.starting_classes(GameData.classes)
+	for id: String in starting:
 		var button := Button.new()
 		button.text = GameData.classes[id].name
 		button.toggle_mode = true
@@ -23,7 +24,7 @@ func _ready() -> void:
 		button.pressed.connect(_choose.bind(id))
 		class_buttons.add_child(button)
 	class_buttons.get_child(0).button_pressed = true
-	_choose(GameData.classes.keys()[0])
+	_choose(starting[0])
 	name_box.grab_focus()
 	_update()
 

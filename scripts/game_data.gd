@@ -27,6 +27,15 @@ func _load_json(path: String) -> Dictionary:
 	return json.data
 
 
+## The ids of the classes offered for a new character. Hidden ones still work for existing characters.
+static func starting_classes(classes_: Dictionary) -> Array[String]:
+	var ids: Array[String] = []
+	for id: String in classes_:
+		if not classes_[id] is Dictionary or not is_same(classes_[id].get("hidden"), true):
+			ids.append(id)
+	return ids
+
+
 ## Returns one plain sentence per problem, or nothing when all is well.
 static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
@@ -40,6 +49,8 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 		found.append("game.json: \"starting_area\" does not match any area in areas.json.")
 	if classes_.is_empty():
 		found.append("classes.json: there are no classes.")
+	elif starting_classes(classes_).is_empty():
+		found.append("classes.json: every class is hidden, so no character can be created.")
 	for id: String in classes_:
 		var entry: Variant = classes_[id]
 		if not entry is Dictionary:
@@ -49,12 +60,28 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 			if not entry.get(key) is String:
 				found.append("classes.json: %s has no \"%s\"." % [id, key])
 		_check_image(found, "classes.json: " + id, entry.get("sprite"))
+		if not entry.get("hidden", false) is bool:
+			found.append("classes.json: %s needs \"hidden\" to be true or false." % id)
+		_check_subclasses(found, "classes.json: " + id, entry.get("subclasses", {}))
 	for id: String in areas_:
 		if areas_[id] is Dictionary:
 			_check_area(found, "areas.json: " + id, areas_[id])
 		else:
 			found.append("areas.json: %s must be a { } block." % id)
 	return found
+
+
+static func _check_subclasses(found: PackedStringArray, where: String, subclasses: Variant) -> void:
+	if not subclasses is Dictionary:
+		found.append("%s: \"subclasses\" must be a { } block." % where)
+		return
+	for id: String in subclasses:
+		if not subclasses[id] is Dictionary:
+			found.append("%s: subclass %s must be a { } block." % [where, id])
+			continue
+		for key: String in ["name", "description"]:
+			if not subclasses[id].get(key) is String:
+				found.append("%s: subclass %s has no \"%s\"." % [where, id, key])
 
 
 static func _check_area(found: PackedStringArray, where: String, area: Dictionary) -> void:
