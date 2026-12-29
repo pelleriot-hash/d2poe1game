@@ -682,6 +682,7 @@ func check_bar(area: Node) -> void:
 	var bar: Control = hud.get_node("Bar")
 	check(bar._has_point(Vector2(115, 60)) and bar._has_point(Vector2(640, 200)), "the statues and the bar catch clicks")
 	check(not bar._has_point(Vector2(640, 40)) and not bar._has_point(Vector2(3, 3)), "the space above the bar does not")
+	check(area.get_node("Interface/Help").get_global_rect().end.y <= bar.get_global_rect().end.y - bar.HEIGHT, "the help text ends above the bar")
 	check(not await click_reaches_ground(area, bar.global_position + Vector2(640, 170)), "clicking the bar does not walk")
 	var windows: Array[Control] = [hud.get_node("StatWindow"), hud.get_node("InventoryWindow"), hud.get_node("SkillWindow")]
 	var before: Array = windows.map(func(window: Control) -> bool: return window.visible)

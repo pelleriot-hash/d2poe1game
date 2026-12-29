@@ -54,7 +54,7 @@ func _ready() -> void:
 	for window: Control in windows:
 		window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not (windows[0].visible or windows[1].visible))
 	if GameData.game.get("test_keys", false):
-		$Interface/Help.offset_top -= 24.0
+		$Interface/Help.offset_top -= 34.0
 	Settings.keys_changed.connect(_show_help)
 	_show_help()
 	pause_menu.hide()
