@@ -21,7 +21,7 @@ func _initialize() -> void:
 	broken.test_area.map[3] = "#?...............#"
 	check(data.validate(data.game, data.classes, broken).size() == 1, "an unknown map symbol is reported")
 	var no_classes: PackedStringArray = data.validate(data.game, { "x": {} }, data.areas)
-	check(no_classes.size() == 5, "an empty class is reported, not a crash")
+	check(no_classes.size() == 6, "an empty class is reported, not a crash")
 
 	check(data.starting_classes(data.classes) == ["northborn"], "Northborn is the only class offered for a new character")
 	check(data.classes.northborn.subclasses.size() == 3, "Northborn has its three subclasses")
@@ -31,6 +31,25 @@ func _initialize() -> void:
 	odd = data.classes.duplicate(true)
 	odd.northborn.hidden = true
 	check(data.validate(data.game, odd, data.areas).size() == 1, "hiding every class is reported")
+
+	odd = data.classes.duplicate(true)
+	odd.northborn.attributes.erase("charisma")
+	check(data.validate(data.game, odd, data.areas).size() == 1, "a class without one of the attributes is reported")
+	check(data.validate_stats(data.stats).is_empty(), "the stat rules have no problems")
+	check(not data.validate_stats({}).is_empty(), "missing stat rules are reported, not a crash")
+
+	var stats: RefCounted = load("res://scripts/character_stats.gd").new(data.classes.northborn, data.stats)
+	check(stats.attributes == { "strength": 20, "dexterity": 18, "vitality": 20, "energy": 10, "charisma": 12, "intelligence": 12 },
+			"Northborn starts with WB's attributes")
+	check(stats.level == 1 and stats.xp == 0 and stats.xp_to_next_level() > 0, "a new character is level 1 with no XP")
+	check(stats.life == stats.max_life() and stats.mana == stats.max_mana(), "a character starts with full life and mana")
+	var life: int = stats.max_life()
+	var mana: int = stats.max_mana()
+	stats.attributes.vitality += 1
+	check(stats.max_life() == life + int(data.stats.life_per_vitality) and stats.max_mana() == mana, "vitality raises life only")
+	stats.attributes.energy += 1
+	check(stats.max_mana() == mana + int(data.stats.mana_per_energy), "energy raises mana")
+	await check_interface(data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
 	var point := Vector2(3.2, 7.9)
@@ -82,6 +101,65 @@ func _initialize() -> void:
 
 	print("%d failed" % failed)
 	quit(1 if failed else 0)
+
+
+## Opens the test area and presses real keys and buttons in it.
+func check_interface(data: Node, characters: Node) -> void:
+	characters.current = { "id": "test", "name": "Tester", "class": "northborn" }
+	var area: Node = load("res://scenes/area.tscn").instantiate()
+	root.add_child(area)
+	await process_frame
+	var window: Control = area.get_node("Interface/Hud/StatWindow")
+	var life: Control = area.get_node("Interface/Hud/LifeGlobe")
+	var mana: Control = area.get_node("Interface/Hud/ManaGlobe")
+	check(life.maximum == area.stats.max_life() and mana.maximum == area.stats.max_mana(), "the globes show the character's life and mana")
+	check(life.get_global_rect().end.x < mana.get_global_rect().position.x, "life is on the left and mana on the right")
+	area.stats.life -= 10
+	await process_frame
+	check(life.amount == area.stats.life, "the life globe follows the character's life")
+	check(not window.visible, "the stat window starts closed")
+	await press_key(KEY_C)
+	check(window.visible, "C opens the stat window")
+	check(window.get_global_rect().end.x < root.get_visible_rect().get_center().x - 30.0, "the stat window leaves the character in view")
+	check(await click_reaches_ground(area, Vector2(900, 300)), "clicking the ground walks")
+	check(not await click_reaches_ground(area, window.get_global_rect().get_center()), "clicking the stat window does not walk")
+	check(not await click_reaches_ground(area, life.get_global_rect().get_center()), "clicking a globe does not walk")
+	await press_key(KEY_ESCAPE)
+	check(not window.visible and not paused, "Esc closes the stat window first")
+	await press_key(KEY_C)
+	await press_key(KEY_C)
+	check(not window.visible, "C closes the stat window again")
+	await press_key(KEY_ESCAPE)
+	await press_key(KEY_C)
+	check(paused and not window.visible, "C does nothing while the menu is open")
+	paused = false
+	area.queue_free()
+	await process_frame
+
+
+func press_key(key: Key) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = down
+		root.push_input(event)
+	await process_frame
+
+
+func click_reaches_ground(area: Node, at: Vector2) -> bool:
+	var reached := false
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = at
+		event.global_position = at
+		event.pressed = down
+		root.push_input(event, true)
+		reached = reached or area._holding
+	area.player.stop()
+	await process_frame
+	return reached
 
 
 func check(passed: bool, what: String) -> void:

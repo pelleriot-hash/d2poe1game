@@ -5,6 +5,8 @@ extends Node
 var game: Dictionary = {}
 var classes: Dictionary = {}
 var areas: Dictionary = {}
+## How attributes and levels turn into numbers.
+var stats: Dictionary = {}
 var errors: PackedStringArray = []
 
 
@@ -12,8 +14,9 @@ func _init() -> void:
 	game = _load_json("res://data/game.json")
 	classes = _load_json("res://data/classes.json")
 	areas = _load_json("res://data/areas.json")
+	stats = _load_json("res://data/stats.json")
 	if errors.is_empty():
-		errors = validate(game, classes, areas)
+		errors = validate(game, classes, areas) + validate_stats(stats)
 
 
 func _load_json(path: String) -> Dictionary:
@@ -62,6 +65,7 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 		_check_image(found, "classes.json: " + id, entry.get("sprite"))
 		if not entry.get("hidden", false) is bool:
 			found.append("classes.json: %s needs \"hidden\" to be true or false." % id)
+		_check_whole_numbers(found, "classes.json: %s, \"attributes\"" % id, entry.get("attributes"), CharacterStats.ATTRIBUTES)
 		_check_subclasses(found, "classes.json: " + id, entry.get("subclasses", {}))
 	for id: String in areas_:
 		if areas_[id] is Dictionary:
@@ -69,6 +73,23 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 		else:
 			found.append("areas.json: %s must be a { } block." % id)
 	return found
+
+
+static func validate_stats(stats_: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = []
+	_check_whole_numbers(found, "stats.json", stats_, ["life_per_vitality", "mana_per_energy", "xp_per_level"], 1)
+	_check_whole_numbers(found, "stats.json, \"starting_bonuses\"", stats_.get("starting_bonuses"), CharacterStats.BONUSES, -100)
+	return found
+
+
+static func _check_whole_numbers(found: PackedStringArray, where: String, block: Variant, keys: Array, lowest := 0) -> void:
+	if not block is Dictionary:
+		found.append("%s must be a { } block." % where)
+		return
+	for key: String in keys:
+		var number: Variant = block.get(key)
+		if not number is float or number != floorf(number) or number < lowest:
+			found.append("%s: \"%s\" must be a whole number, %d or higher." % [where, key, lowest])
 
 
 static func _check_subclasses(found: PackedStringArray, where: String, subclasses: Variant) -> void:
