@@ -16,6 +16,8 @@ var skills: Dictionary = {}
 var npcs: Dictionary = {}
 ## The gold and price rules, and the tabs of a merchant's window.
 var trade: Dictionary = {}
+## The things that can stand in an area, such as tents: picture, shadow, solid space and fire.
+var objects: Dictionary = {}
 var errors: PackedStringArray = []
 
 
@@ -29,7 +31,13 @@ func _init() -> void:
 	skills = _load_json("res://data/skills.json")
 	npcs = _load_json("res://data/npcs.json")
 	trade = _load_json("res://data/trade.json")
+	objects = _load_json("res://data/objects.json")
 	if errors.is_empty():
+		errors = validate_objects(objects, areas)
+	if errors.is_empty():
+		for area: Variant in areas.values():
+			if area is Dictionary and area.has("objects"):
+				area.solids = Scenery.solids_of(area, objects)
 		errors = validate(game, classes, areas) + validate_stats(stats) + validate_inventory(inventory, items)
 	if errors.is_empty():
 		errors = validate_starting_items(classes, inventory, items) + validate_skills(skills, classes) \
@@ -97,6 +105,50 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 		else:
 			found.append("areas.json: %s must be a { } block." % id)
 	return found
+
+
+static func validate_objects(objects_: Dictionary, areas_: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for id: String in objects_:
+		var where := "objects.json: " + id
+		var thing: Variant = objects_[id]
+		if not thing is Dictionary or not _is_box(thing.get("space")):
+			found.append("%s needs a \"space\", like [-0.5, -0.5, 0.5, 0.5]." % where)
+			continue
+		if not thing.get("solid", []) is Array or not thing.get("solid", []).all(_is_box):
+			found.append("%s: \"solid\" must be a [ ] list of boxes, like [[-0.5, -0.5, 0.5, 0.5]]." % where)
+		if not thing.get("parts", []) is Array:
+			found.append("%s: \"parts\" must be a [ ] list." % where)
+			continue
+		for part: Variant in Scenery.parts_of(thing):
+			if not part is Dictionary or not part.get("sort", "middle") in ["front", "middle", "back"]:
+				found.append("%s: every part must be a { } block, with \"sort\" front, middle or back." % where)
+				continue
+			_check_image(found, where, part.get("image"))
+			if part.get("image") is String and not Scenery.origins().has(part.image.get_file().get_basename()):
+				found.append("%s: %s is not in assets/camp/origins.json." % [where, part.image])
+		if thing.has("fire"):
+			var fire: Variant = thing.fire
+			if not fire is Dictionary or not fire.get("height") is float or not fire.get("light") is float \
+					or not fire.get("strength") is float or not fire.get("color") is String:
+				found.append("%s: \"fire\" needs \"height\", \"light\", \"strength\" and \"color\"." % where)
+			elif fire.has("image"):
+				_check_image(found, where, fire.image)
+	for id: String in areas_:
+		if not areas_[id] is Dictionary or not areas_[id].has("objects"):
+			continue
+		if not areas_[id].objects is Array:
+			found.append("areas.json: %s: \"objects\" must be a [ ] list." % id)
+			continue
+		for placed: Variant in areas_[id].objects:
+			if not placed is Dictionary or not objects_.has(placed.get("id")) or not _are_numbers(placed.get("at"), -1000):
+				found.append("areas.json: %s: every one of \"objects\" needs an \"id\" from objects.json and an \"at\", like [6.5, 10.5]. Wrong: %s" % [id, placed])
+	return found
+
+
+static func _is_box(value: Variant) -> bool:
+	return value is Array and value.size() == 4 and value.all(func(number: Variant) -> bool: return number is float) \
+			and value[0] < value[2] and value[1] < value[3]
 
 
 static func validate_stats(stats_: Dictionary) -> PackedStringArray:
@@ -387,7 +439,10 @@ static func _check_area(found: PackedStringArray, where: String, area: Dictionar
 		if not tiles[symbol] is Dictionary:
 			found.append("%s: tile \"%s\" must be a { } block." % [where, symbol])
 			return
-		_check_image(found, "%s: tile \"%s\"" % [where, symbol], tiles[symbol].get("floor"))
+		if not tiles[symbol].has("ground"):
+			_check_image(found, "%s: tile \"%s\"" % [where, symbol], tiles[symbol].get("floor"))
+		elif not tiles[symbol].ground in Ground.KINDS:
+			found.append("%s: tile \"%s\": \"ground\" must be one of: %s." % [where, symbol, ", ".join(Ground.KINDS)])
 		if tiles[symbol].has("object"):
 			_check_image(found, "%s: tile \"%s\"" % [where, symbol], tiles[symbol].object)
 			var width: Variant = tiles[symbol].get("object_size", 1.0)
@@ -402,6 +457,10 @@ static func _check_area(found: PackedStringArray, where: String, area: Dictionar
 			if not tiles.has(symbol):
 				found.append("%s: map row %d uses \"%s\", which is not in \"tiles\"." % [where, y + 1, symbol])
 				return
+	if area.has("darkness") and not (area.darkness is String and Color.html_is_valid(area.darkness)):
+		found.append("%s: \"darkness\" must be a colour, like \"#8088a0\"." % where)
+	if not area.get("rain", 0.0) is float:
+		found.append("%s: \"rain\" must be a number of drops." % where)
 	if not start is Array or start.size() != 2 or not start[0] is float or not start[1] is float:
 		found.append("%s: \"start\" must be two numbers, like [4, 13]." % where)
 	elif not AreaMap.new(area).fits(Vector2(start[0] + 0.5, start[1] + 0.5)):

@@ -15,10 +15,13 @@ var menu_pauses := true
 var _holding := false
 var _held_for := 0.0
 var _npcs: Array[Npc] = []
+var _scenery: Array[Scenery] = []
 ## The person the character is walking to, to talk.
 var _going_to: Npc
 
 @onready var floor_layer: Node2D = $Floor
+## Shadows and things lying flat: above the ground, but under everything that stands.
+@onready var shadows: Node2D = $Shadows
 @onready var objects: Node2D = $Objects
 @onready var player: Player = $Objects/Player
 @onready var pause_menu: Control = $Interface/PauseMenu
@@ -31,9 +34,11 @@ func _ready() -> void:
 		for x: int in map.size.x:
 			var tile: Dictionary = area.tiles[area.map[y][x]]
 			var middle := AreaMap.to_screen(Vector2(x + 0.5, y + 0.5))
-			_place(floor_layer, tile.floor, middle)
+			if tile.has("floor"):
+				_place(floor_layer, tile.floor, middle)
 			if tile.has("object"):
 				_place(objects, tile.object, middle)
+	_add_surroundings(area)
 	var start := Vector2(area.start[0], area.start[1]) + Vector2(0.5, 0.5)
 	var character := Characters.current
 	player.setup(map, start, GameData.classes[character.class], GameData.game)
@@ -72,6 +77,34 @@ func _ready() -> void:
 	Settings.keys_changed.connect(_show_help)
 	_show_help()
 	pause_menu.hide()
+
+
+## The painted ground, the scenery with its fires, the light and the rain.
+func _add_surroundings(area: Dictionary) -> void:
+	if area.tiles.values().any(func(tile: Dictionary) -> bool: return tile.has("ground")):
+		var ground := Ground.new()
+		ground.setup(area)
+		floor_layer.add_child(ground)
+	for placed: Dictionary in area.get("objects", []):
+		var thing: Dictionary = GameData.objects[placed.id]
+		var at := Vector2(placed.at[0], placed.at[1])
+		var scenery := Scenery.new()
+		scenery.setup(thing, at, shadows)
+		objects.add_child(scenery)
+		_scenery.append(scenery)
+		if thing.has("fire"):
+			var fire := Fire.new()
+			fire.setup(thing.fire, AreaMap.to_screen(at), 2.0)
+			objects.add_child(fire)
+	if area.has("darkness"):
+		var darkness := CanvasModulate.new()
+		darkness.color = Color(area.darkness)
+		add_child(darkness)
+		$Objects/Player/Light.show()
+	if area.get("rain", 0) > 0:
+		var rain := Rain.new()
+		rain.setup(int(area.rain))
+		add_child(rain)
 
 
 func _add_npc(data: Dictionary, at: Vector2) -> void:
@@ -122,6 +155,8 @@ func _approach() -> void:
 
 
 func _process(delta: float) -> void:
+	for scenery: Scenery in _scenery:
+		scenery.uncover(player.position, delta)
 	var pointed := npc_under(get_global_mouse_position()) if get_viewport().gui_get_hovered_control() == null else null
 	for npc: Npc in _npcs:
 		npc.highlight(npc == pointed)
