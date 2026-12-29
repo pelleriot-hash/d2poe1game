@@ -56,3 +56,34 @@ func create(wanted: String, class_id: String) -> Dictionary:
 
 func delete(id: String) -> void:
 	DirAccess.remove_absolute(folder.path_join(id + ".json"))
+
+
+## What the character carries and wears, or nothing if it was never saved.
+func load_inventory(id: String) -> Dictionary:
+	var saved: Variant = _read(id).get("inventory")
+	return saved if saved is Dictionary else {}
+
+
+func save_inventory(id: String, inventory: Dictionary) -> void:
+	var character := _read(id)
+	if character.is_empty():
+		return
+	character["inventory"] = inventory
+	# Written next to the old file first, so a crash halfway can't damage the character.
+	var path := folder.path_join(id + ".json")
+	var file := FileAccess.open(path + ".new", FileAccess.WRITE)
+	if file == null or not file.store_string(JSON.stringify(character, "\t")):
+		push_warning("The inventory could not be saved.")
+		return
+	file.close()
+	DirAccess.rename_absolute(path + ".new", path)
+
+
+func _read(id: String) -> Dictionary:
+	var path := folder.path_join(id + ".json")
+	if not FileAccess.file_exists(path):
+		return {}
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		return {}
+	return json.data

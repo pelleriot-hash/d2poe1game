@@ -10,7 +10,7 @@ The first real class is the Northborn. What is decided about classes so far is i
 2. Click **Import**, go to this folder, pick `project.godot`, and confirm.
 3. When the editor opens, press **F5** (or the play button at the top right).
 
-Click or hold the left mouse button to walk. C opens the stat window. Esc opens the menu.
+Click or hold the left mouse button to walk. C opens the stat window. I opens the inventory. Esc opens the menu.
 
 Godot normally runs the game inside its own editor, where the display settings can't take effect.
 To give the game its own window, open Godot's **Game** tab, click the last of the three small
@@ -23,16 +23,22 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | File | What it holds |
 |------|---------------|
 | `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), camera zoom (lower shows more), starting area |
-| `data/classes.json` | Classes: name, description, sprite, colour tint, starting attributes, subclasses |
+| `data/classes.json` | Classes: name, description, sprite, colour tint, starting attributes, starting equipment and bag, subclasses |
 | `data/stats.json` | Life per vitality, mana per energy, XP per level, starting armour, block, resistances and other bonuses |
+| `data/items.json` | Items: name, type, size in the bag, icon, and for weapons their class, damage and attack speed |
+| `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
 
 Going from level N to the next takes N times `xp_per_level` XP.
 
 In a map, each symbol is one tile. A tile type with an `object` blocks the way.
 `object_size` is how much of the tile it takes up: 1 is the whole tile, 0.5 is half as wide.
+An item's `type` decides where it can be worn: it must match what a slot in `inventory.json` `accepts`.
+`size` and all bag sizes are width first, then height. `adds` is what a worn item gives, such as
+`{ "armour": 5 }`, using the ids in `stats.json` and the attributes. Only items of type `charm` go in the charm inventory.
+Changed starting items only apply to characters whose inventory was never changed.
 A class with `"hidden": true` is not offered for new characters, but existing characters keep it.
-Keep the ids (such as `northborn`) once characters use them; change `name` instead.
+Keep the ids (such as `northborn` or `short_sword`) once characters use them; change `name` instead.
 If a file has a mistake, the main menu says which file and where.
 
 ## Replace the placeholder art
@@ -52,6 +58,9 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 `tools/make_placeholders.py` draws the current grey placeholders.
 `tools/make_window_art.py` draws the background and frame all game windows share.
 `tools/make_globe_statues.py` sculpts and renders the demon and the angel that hold the globes.
+
+`tools/make_item_art.py` draws the item pictures and the faint shapes in empty equipment slots.
+Item pictures are 64 pixels per inventory space, so a 2 x 8 item is 128 x 512.
 
 ## Check the game
 

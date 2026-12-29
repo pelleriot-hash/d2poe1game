@@ -1,0 +1,260 @@
+class_name Inventory
+extends RefCounted
+## What a character carries and wears, and the rules for moving it around.
+## The layout is in data/inventory.json and the items are in data/items.json.
+## An item is a Dictionary with the "id" it has in items.json.
+
+signal changed
+
+const GRIDS: Array[String] = ["bag", "charms"]
+const REFUSED := -2
+const EMPTY := -1
+
+## For each grid, a list of { "item", "at" }, where "at" is its top left space.
+var grids: Dictionary[String, Array] = { "bag": [], "charms": [] }
+## Worn items by slot id.
+var equipped: Dictionary[String, Dictionary] = {}
+## The item on the cursor, or empty.
+var held: Dictionary = {}
+## Saved items that have no place now, for example because the data files changed. Tried again on every load.
+var lost: Array = []
+var rules: Dictionary
+var _items: Dictionary
+## Where the held item was picked up: { "slot" } or { "grid", "at" }.
+var _held_from: Dictionary = {}
+
+
+func _init(inventory_rules: Dictionary, items: Dictionary) -> void:
+	rules = inventory_rules
+	_items = items
+
+
+func size(grid: String) -> Vector2i:
+	return Vector2i(rules[grid][0], rules[grid][1])
+
+
+func data(item: Dictionary) -> Dictionary:
+	return _items[item.id]
+
+
+func item_size(item: Dictionary) -> Vector2i:
+	var spaces: Array = data(item).size
+	return Vector2i(spaces[0], spaces[1])
+
+
+## The number of the item in a space, or EMPTY.
+func item_at(grid: String, space: Vector2i) -> int:
+	for i: int in grids[grid].size():
+		var entry: Dictionary = grids[grid][i]
+		if Rect2i(entry.at, item_size(entry.item)).has_point(space):
+			return i
+	return EMPTY
+
+
+## What happens to an item put here: EMPTY when it just fits, REFUSED when it
+## doesn't, or the number of the one item it would swap with.
+func placing(item: Dictionary, grid: String, at: Vector2i) -> int:
+	var rect := Rect2i(at, item_size(item))
+	if grid == "charms" and data(item).type != "charm":
+		return REFUSED
+	if not Rect2i(Vector2i.ZERO, size(grid)).encloses(rect):
+		return REFUSED
+	var found := EMPTY
+	for i: int in grids[grid].size():
+		var entry: Dictionary = grids[grid][i]
+		if rect.intersects(Rect2i(entry.at, item_size(entry.item))):
+			if found != EMPTY:
+				return REFUSED
+			found = i
+	return found
+
+
+func slot_accepts(slot: String, item: Dictionary) -> bool:
+	return rules.slots[slot].accepts == data(item).type
+
+
+## Picks up the item in a space, or puts the held one down with its top left there.
+## Returns whether anything moved.
+func click_grid(grid: String, at: Vector2i) -> bool:
+	if held.is_empty():
+		var index := item_at(grid, at)
+		if index == EMPTY:
+			return false
+		var entry: Dictionary = grids[grid].pop_at(index)
+		held = entry.item
+		_held_from = { "grid": grid, "at": entry.at }
+	else:
+		var swap := placing(held, grid, at)
+		if swap == REFUSED:
+			return false
+		var next: Dictionary = {} if swap == EMPTY else grids[grid].pop_at(swap).item
+		grids[grid].append({ "item": held, "at": at })
+		_hold_swapped(next)
+	changed.emit()
+	return true
+
+
+## Picks up a worn item, or wears the held one. Returns whether anything moved.
+func click_slot(slot: String) -> bool:
+	if held.is_empty():
+		if not equipped.has(slot):
+			return false
+		held = equipped[slot]
+		equipped.erase(slot)
+		_held_from = { "slot": slot }
+	else:
+		if not slot_accepts(slot, held):
+			return false
+		var leaving := _conflicts(held)
+		if equipped.has(slot) and not slot in leaving:
+			leaving.push_front(slot)
+		# One item goes to the cursor. A second one needs room in the bag.
+		if leaving.size() > 1:
+			var second: Dictionary = equipped[leaving[1]]
+			if not _put_in_bag(second):
+				return false
+		var next: Dictionary = {} if leaving.is_empty() else equipped[leaving[0]]
+		for id: String in leaving:
+			equipped.erase(id)
+		equipped[slot] = held
+		_hold_swapped(next)
+	changed.emit()
+	return true
+
+
+## Puts the held item back where it came from, or else in the bag. Returns false if there is no room.
+func put_away() -> bool:
+	if held.is_empty():
+		return true
+	if _held_from.has("slot") and not equipped.has(_held_from.slot) and _conflicts(held).is_empty():
+		equipped[_held_from.slot] = held
+	elif _held_from.has("grid") and placing(held, _held_from.grid, _held_from.at) == EMPTY:
+		grids[_held_from.grid].append({ "item": held, "at": _held_from.at })
+	elif not _put_in_bag(held):
+		return false
+	_hold_swapped({})
+	changed.emit()
+	return true
+
+
+## What all worn items add together, such as { "armour": 5 }.
+func worn_sum() -> Dictionary:
+	var sum := {}
+	for item: Dictionary in equipped.values():
+		var adds: Dictionary = data(item).get("adds", {})
+		for id: String in adds:
+			sum[id] = sum.get(id, 0) + int(adds[id])
+	return sum
+
+
+## The slot of a worn two-handed weapon, or "".
+func two_handed_slot() -> String:
+	for slot: String in equipped:
+		if data(equipped[slot]).get("two_handed", false):
+			return slot
+	return ""
+
+
+## The lines shown when the cursor is on an item.
+func describe(item: Dictionary) -> String:
+	var about := data(item)
+	var lines: PackedStringArray = [about.name]
+	if about.has("weapon_class"):
+		lines.append("%s-handed %s" % ["Two" if about.get("two_handed", false) else "One", about.weapon_class])
+	if about.has("damage"):
+		lines.append("Damage: %d-%d" % about.damage)
+	if about.has("attack_speed"):
+		var speed: Dictionary = rules.attack_speeds[about.attack_speed]
+		lines.append("Attack speed: %s (x%.2f)" % [speed.name, speed.multiplier])
+	var adds: Dictionary = about.get("adds", {})
+	for id: String in adds:
+		var percent := id in CharacterStats.BONUSES and not id in CharacterStats.PLAIN_BONUSES
+		lines.append("%s: %d%s" % [id.capitalize(), adds[id], "%" if percent else ""])
+	return "\n".join(lines)
+
+
+## What a new character has, from "starting_equipment" and "starting_bag" in classes.json.
+func start_with(class_data: Dictionary) -> void:
+	var worn: Dictionary = class_data.get("starting_equipment", {})
+	for slot: String in worn:
+		equipped[slot] = { "id": worn[slot] }
+	for id: String in class_data.get("starting_bag", []):
+		_put_in_bag({ "id": id })
+
+
+func to_save() -> Dictionary:
+	var saved := { "equipped": equipped, "held": held, "lost": lost }
+	for grid: String in GRIDS:
+		saved[grid] = grids[grid].map(func(entry: Dictionary) -> Dictionary:
+			return { "item": entry.item, "at": [entry.at.x, entry.at.y] })
+	return saved
+
+
+## Loads what `to_save` made. Anything that no longer fits goes to the bag, or to `lost`.
+func restore(saved: Dictionary) -> void:
+	var homeless: Array = []
+	for grid: String in GRIDS:
+		grids[grid].clear()
+		for entry: Variant in _list(saved.get(grid)):
+			if not entry is Dictionary or not _is_item(entry.get("item")):
+				continue
+			var at: Array = _list(entry.get("at"))
+			var known := _items.has(entry.item.id) and at.size() == 2 and at[0] is float and at[1] is float
+			if known and placing(entry.item, grid, Vector2i(at[0], at[1])) == EMPTY:
+				grids[grid].append({ "item": entry.item, "at": Vector2i(at[0], at[1]) })
+			else:
+				homeless.append(entry.item)
+	equipped.clear()
+	var worn: Variant = saved.get("equipped")
+	if worn is Dictionary:
+		for slot: String in worn:
+			var item: Variant = worn[slot]
+			if not _is_item(item):
+				continue
+			if _items.has(item.id) and rules.slots.has(slot) and slot_accepts(slot, item) and _conflicts(item).is_empty():
+				equipped[slot] = item
+			else:
+				homeless.append(item)
+	held = {}
+	_held_from = {}
+	if _is_item(saved.get("held")):
+		if _items.has(saved.held.id):
+			held = saved.held
+		else:
+			homeless.append(saved.held)
+	homeless.append_array(_list(saved.get("lost")).filter(_is_item))
+	lost = homeless.filter(func(item: Dictionary) -> bool: return not _items.has(item.id) or not _put_in_bag(item))
+
+
+## The worn items that can't stay when this one is worn: a two-handed weapon
+## leaves no hand for a shield.
+func _conflicts(item: Dictionary) -> Array[String]:
+	var found: Array[String] = []
+	for slot: String in equipped:
+		var other := data(equipped[slot])
+		if (data(item).get("two_handed", false) and other.type == "shield") \
+				or (data(item).type == "shield" and other.get("two_handed", false)):
+			found.append(slot)
+	return found
+
+
+func _hold_swapped(next: Dictionary) -> void:
+	held = next
+	_held_from = {}
+
+
+func _put_in_bag(item: Dictionary) -> bool:
+	for x: int in size("bag").x:
+		for y: int in size("bag").y:
+			if placing(item, "bag", Vector2i(x, y)) == EMPTY:
+				grids.bag.append({ "item": item, "at": Vector2i(x, y) })
+				return true
+	return false
+
+
+static func _list(value: Variant) -> Array:
+	return value if value is Array else []
+
+
+static func _is_item(value: Variant) -> bool:
+	return value is Dictionary and value.get("id") is String

@@ -1,0 +1,197 @@
+class_name InventoryView
+extends Control
+## Draws the equipment, bag and charm inventory, and lets the mouse move items.
+## Click to pick up and click again to put down, or drag.
+
+const GAP := 10.0
+const DRAG_DISTANCE := 8.0
+const SPACE_COLOR := Color(0.03, 0.028, 0.026, 0.82)
+const LINE_COLOR := Color(0.24, 0.215, 0.18, 0.75)
+const EDGE_COLOR := Color(0.42, 0.37, 0.29)
+const ITEM_COLOR := Color(0.2, 0.22, 0.3, 0.4)
+const TITLE_COLOR := Color(0.7, 0.66, 0.58)
+const YES_COLOR := Color(0.3, 0.7, 0.3, 0.3)
+const NO_COLOR := Color(0.8, 0.15, 0.1, 0.3)
+
+var inventory: Inventory
+var _cell := 28.0
+var _slots_size := Vector2.ZERO
+var _picked_at := Vector2.INF
+## Pictures in use. Without this they are thrown away before they reach the screen.
+var _pictures: Dictionary[String, Texture2D] = {}
+
+
+func setup(new_inventory: Inventory) -> void:
+	inventory = new_inventory
+	inventory.changed.connect(queue_redraw)
+	_cell = inventory.rules.cell_pixels
+	for id: String in inventory.rules.slots:
+		_slots_size = _slots_size.max(_slot_place(id).end)
+	var bag := Vector2(inventory.size("bag")) * _cell
+	var charms := Vector2(inventory.size("charms")) * _cell
+	custom_minimum_size = Vector2(maxf(maxf(_slots_size.x, bag.x), charms.x), _slots_size.y + GAP + bag.y + GAP + charms.y)
+	queue_redraw()
+
+
+func slot_rect(id: String) -> Rect2:
+	var place := _slot_place(id)
+	place.position.x += (size.x - _slots_size.x) / 2.0
+	return place
+
+
+func grid_rect(grid: String) -> Rect2:
+	var area := Vector2(inventory.size(grid)) * _cell
+	var top := _slots_size.y + GAP
+	if grid == "charms":
+		top += inventory.size("bag").y * _cell + GAP
+	return Rect2(Vector2((size.x - area.x) / 2.0, top), area)
+
+
+func _slot_place(id: String) -> Rect2:
+	var slot: Dictionary = inventory.rules.slots[id]
+	return Rect2(Vector2(slot.at[0], slot.at[1]) * _cell, Vector2(slot.size[0], slot.size[1]) * _cell)
+
+
+func _process(_delta: float) -> void:
+	if inventory != null and not inventory.held.is_empty() and is_visible_in_tree():
+		queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if event.pressed:
+		var was_empty := inventory.held.is_empty()
+		_click(event.position)
+		_picked_at = event.position if was_empty and not inventory.held.is_empty() else Vector2.INF
+	elif _picked_at.is_finite() and event.position.distance_to(_picked_at) > DRAG_DISTANCE:
+		_click(event.position)
+		_picked_at = Vector2.INF
+	accept_event()
+
+
+func _click(at: Vector2) -> void:
+	var slot := _slot_under(at)
+	var grid := _grid_under(at)
+	if slot != "":
+		inventory.click_slot(slot)
+	elif grid != "":
+		inventory.click_grid(grid, _space_under(grid, at))
+
+
+func _slot_under(at: Vector2) -> String:
+	for id: String in inventory.rules.slots:
+		if slot_rect(id).has_point(at):
+			return id
+	return ""
+
+
+func _grid_under(at: Vector2) -> String:
+	for grid: String in Inventory.GRIDS:
+		if grid_rect(grid).has_point(at):
+			return grid
+	return ""
+
+
+## The space under the cursor. While holding an item it is the item's top left
+## space, with the item centred on the cursor and kept inside the grid.
+func _space_under(grid: String, at: Vector2) -> Vector2i:
+	var spaces := (at - grid_rect(grid).position) / _cell
+	if inventory.held.is_empty():
+		return Vector2i(spaces)
+	var item := inventory.item_size(inventory.held)
+	return Vector2i((spaces - item / 2.0).round()).clamp(Vector2i.ZERO, (inventory.size(grid) - item).max(Vector2i.ZERO))
+
+
+func _get_tooltip(at: Vector2) -> String:
+	if not inventory.held.is_empty():
+		return ""
+	var slot := _slot_under(at)
+	if slot != "":
+		return inventory.describe(inventory.equipped[slot]) if inventory.equipped.has(slot) else str(inventory.rules.slots[slot].name)
+	var grid := _grid_under(at)
+	if grid == "":
+		return ""
+	var index := inventory.item_at(grid, _space_under(grid, at))
+	if index != Inventory.EMPTY:
+		return inventory.describe(inventory.grids[grid][index].item)
+	return "Charms" if grid == "charms" else ""
+
+
+func _draw() -> void:
+	if inventory == null:
+		return
+	for id: String in inventory.rules.slots:
+		_draw_slot(id)
+	for grid: String in Inventory.GRIDS:
+		_draw_grid(grid)
+	var charms := grid_rect("charms")
+	draw_string(get_theme_default_font(), Vector2(0, charms.get_center().y + 5), "Charms",
+			HORIZONTAL_ALIGNMENT_RIGHT, charms.position.x - GAP, 15, TITLE_COLOR)
+	if not inventory.held.is_empty():
+		_draw_held(get_local_mouse_position())
+
+
+func _draw_slot(id: String) -> void:
+	var rect := slot_rect(id)
+	draw_rect(rect, SPACE_COLOR)
+	if inventory.equipped.has(id):
+		draw_rect(rect, ITEM_COLOR)
+		_draw_icon(inventory.equipped[id], rect.grow(-2.0))
+	else:
+		var two_handed := inventory.two_handed_slot()
+		if inventory.rules.slots[id].accepts == "shield" and two_handed != "":
+			# Both hands are on the weapon, so it shows faintly here too.
+			_draw_icon(inventory.equipped[two_handed], rect.grow(-2.0), Color(1, 1, 1, 0.3))
+		else:
+			var picture := "res://assets/ui/slots/%s.png" % inventory.rules.slots[id].accepts
+			if ResourceLoader.exists(picture):
+				_draw_fitted(picture, rect.grow(-3.0), Color.WHITE)
+	draw_rect(rect.grow(1.0), Color.BLACK, false, 1.0)
+	draw_rect(rect, EDGE_COLOR, false, 1.0)
+
+
+func _draw_grid(grid: String) -> void:
+	var rect := grid_rect(grid)
+	draw_rect(rect, SPACE_COLOR)
+	for entry: Dictionary in inventory.grids[grid]:
+		draw_rect(_spaces_rect(grid, entry.at, entry.item), ITEM_COLOR)
+	for x: int in range(1, inventory.size(grid).x):
+		draw_line(rect.position + Vector2(x * _cell, 0), Vector2(rect.position.x + x * _cell, rect.end.y), LINE_COLOR)
+	for y: int in range(1, inventory.size(grid).y):
+		draw_line(rect.position + Vector2(0, y * _cell), Vector2(rect.end.x, rect.position.y + y * _cell), LINE_COLOR)
+	for entry: Dictionary in inventory.grids[grid]:
+		_draw_icon(entry.item, _spaces_rect(grid, entry.at, entry.item))
+	draw_rect(rect.grow(1.0), Color.BLACK, false, 1.0)
+	draw_rect(rect, EDGE_COLOR, false, 1.0)
+
+
+## Shows where the held item would go, green if it can and red if it can't.
+func _draw_held(mouse: Vector2) -> void:
+	var held := inventory.held
+	var slot := _slot_under(mouse)
+	var grid := _grid_under(mouse)
+	if slot != "":
+		draw_rect(slot_rect(slot), YES_COLOR if inventory.slot_accepts(slot, held) else NO_COLOR)
+	elif grid != "":
+		var at := _space_under(grid, mouse)
+		var target := _spaces_rect(grid, at, held).intersection(grid_rect(grid))
+		draw_rect(target, NO_COLOR if inventory.placing(held, grid, at) == Inventory.REFUSED else YES_COLOR)
+	var area := Vector2(inventory.item_size(held)) * _cell
+	_draw_icon(held, Rect2(mouse - area / 2.0, area))
+
+
+func _spaces_rect(grid: String, at: Vector2i, item: Dictionary) -> Rect2:
+	return Rect2(grid_rect(grid).position + Vector2(at) * _cell, Vector2(inventory.item_size(item)) * _cell)
+
+
+func _draw_icon(item: Dictionary, rect: Rect2, tint := Color.WHITE) -> void:
+	_draw_fitted(inventory.data(item).icon, rect, tint)
+
+
+## As large as fits in the rect without stretching.
+func _draw_fitted(path: String, rect: Rect2, tint: Color) -> void:
+	var picture: Texture2D = _pictures.get_or_add(path, load(path))
+	var whole := picture.get_size()
+	var drawn := whole * minf(rect.size.x / whole.x, rect.size.y / whole.y)
+	draw_texture_rect(picture, Rect2(rect.get_center() - drawn / 2.0, drawn), false, tint)
