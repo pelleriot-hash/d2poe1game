@@ -21,7 +21,7 @@ func _initialize() -> void:
 	broken.test_area.map[3] = "#?...............#"
 	check(data.validate(data.game, data.classes, broken).size() == 1, "an unknown map symbol is reported")
 	var no_classes: PackedStringArray = data.validate(data.game, { "x": {} }, data.areas)
-	check(no_classes.size() == 6, "an empty class is reported, not a crash")
+	check(no_classes.size() == 8, "an empty class is reported, not a crash")
 
 	check(data.starting_classes(data.classes) == ["northborn"], "Northborn is the only class offered for a new character")
 	check(data.classes.northborn.subclasses.size() == 3, "Northborn has its three subclasses")
@@ -39,22 +39,26 @@ func _initialize() -> void:
 	check(not data.validate_stats({}).is_empty(), "missing stat rules are reported, not a crash")
 
 	var stats: RefCounted = load("res://scripts/character_stats.gd").new(data.classes.northborn, data.stats)
-	check(stats.attributes == { "strength": 20, "dexterity": 18, "vitality": 20, "energy": 10, "charisma": 12, "intelligence": 12 },
+	check(stats.attributes == { "strength": 20, "dexterity": 18, "vitality": 20, "energy": 10, "charisma": 12, "intelligence": 12, "wisdom": 15 },
 			"Northborn starts with WB's attributes")
 	check(stats.level == 1 and stats.xp == 0 and stats.xp_to_next_level() > 0, "a new character is level 1 with no XP")
 	check(stats.life == stats.max_life() and stats.mana == stats.max_mana(), "a character starts with full life and mana")
+	check(stats.max_life() == 80 and stats.max_mana() == 30, "Northborn has 4 life per vitality and 3 mana per energy")
 	var life: int = stats.max_life()
 	var mana: int = stats.max_mana()
 	stats.attributes.vitality += 1
-	check(stats.max_life() == life + int(data.stats.life_per_vitality) and stats.max_mana() == mana, "vitality raises life only")
+	check(stats.max_life() == life + 4 and stats.max_mana() == mana, "vitality raises life only")
 	stats.attributes.energy += 1
-	check(stats.max_mana() == mana + int(data.stats.mana_per_energy), "energy raises mana")
+	check(stats.max_mana() == mana + 3, "energy raises mana")
 	stats.wear({ "armour": 5, "vitality": 2 })
 	check(stats.total("armour") == int(data.stats.starting_bonuses.armour) + 5, "worn items add to bonuses")
-	check(stats.max_life() == life + 3 * int(data.stats.life_per_vitality), "worn items add to attributes")
+	check(stats.max_life() == life + 3 * 4, "worn items add to attributes")
 	stats.life = stats.max_life()
 	stats.wear({})
 	check(stats.life == stats.max_life(), "life drops to the new maximum when an item comes off")
+	check_levels(data)
+	check_stat_effects(data)
+	check_defence(data)
 	check_inventory(data)
 	check_skills(data)
 	await check_interface(data, characters)
@@ -121,12 +125,149 @@ func _initialize() -> void:
 	characters.save_inventory(made.id, { "bag": [] })
 	check(characters.load_inventory(made.id) == { "bag": [] }, "an inventory is saved with its character")
 	check(characters.list() == [{ "id": made.id, "name": "Tester", "class": "northborn" }], "saving an inventory keeps the character")
+	check(characters.load_progress(made.id).is_empty(), "a new character has no saved progress yet")
+	characters.save_progress(made.id, { "level": 3 })
+	check(characters.load_progress(made.id) == { "level": 3.0 } and characters.load_inventory(made.id) == { "bag": [] },
+			"progress is saved next to the inventory")
 	characters.delete(made.id)
 	characters.save_inventory(made.id, { "bag": [] })
 	check(characters.list().is_empty(), "a deleted character is gone")
 
 	print("%d failed" % failed)
 	quit(1 if failed else 0)
+
+
+func northborn(data: Node) -> RefCounted:
+	return load("res://scripts/character_stats.gd").new(data.classes.northborn, data.stats)
+
+
+func check_levels(data: Node) -> void:
+	var stats := northborn(data)
+	var changes := [0]
+	stats.progressed.connect(func() -> void: changes[0] += 1)
+	check(stats.unspent_points() == 0 and not stats.spend("strength"), "a new character has no points to spend")
+	stats.add_xp(99)
+	check(stats.level == 1 and stats.xp_to_next_level() == 1, "99 XP is not enough for level 2")
+	stats.add_xp(1)
+	check(stats.level == 2 and stats.xp == 0 and stats.unspent_points() == 5, "level 2 gives 5 stat points")
+	stats.add_xp(200 + 300 + 7)
+	check(stats.level == 4 and stats.xp == 7 and stats.unspent_points() == 15, "a lot of XP can give several levels")
+	check(stats.spend("strength") and stats.total("strength") == 21 and stats.unspent_points() == 14, "a point raises an attribute by 1")
+	stats.life = 50
+	stats.spend("vitality")
+	check(stats.max_life() == 84 and stats.life == 54, "a point in vitality adds 4 life right away")
+	check(not stats.spend("armour") and stats.unspent_points() == 13, "points only go into attributes")
+	check(changes[0] == 5, "every change is announced, so it can be saved (%d)" % changes[0])
+
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(stats.to_save()))
+	var again := northborn(data)
+	again.restore(saved)
+	check(again.level == 4 and again.xp == 7 and again.unspent_points() == 13 and again.total("strength") == 21, "levels and points survive saving")
+	again = northborn(data)
+	again.restore({ "level": "x", "xp": -5.0, "spent": { "strength": -3.0, "luck": 2.0, "wisdom": [] } })
+	check(again.level == 1 and again.xp == 0 and again.unspent_points() == 0 and again.total("strength") == 20, "damaged progress is not a crash")
+
+
+func check_stat_effects(data: Node) -> void:
+	var odd: Dictionary = data.stats.duplicate(true)
+	odd.per_point.strength = { "phisical_damage": 1.0 }
+	check(data.validate_stats(odd).size() == 1, "an unknown effect is reported")
+	odd = data.stats.duplicate(true)
+	odd.per_point.strength.physical_damage = "a lot"
+	check(data.validate_stats(odd).size() == 1, "an effect that is not a number is reported")
+	odd = data.stats.duplicate(true)
+	odd.per_point.erase("wisdom")
+	check(data.validate_stats(odd).is_empty(), "an attribute may have no effects")
+
+	# Round numbers, so balancing the real ones doesn't break these checks.
+	var rules: Dictionary = data.stats.duplicate(true)
+	rules.per_point = {
+		"strength": { "physical_damage": 1.0, "less_move_penalty": 2.0 },
+		"dexterity": { "attack_speed": 1.0, "block": 1.0, "dodge": 0.5, "evasion": 1.0 },
+		"intelligence": { "spell_damage": 1.0 },
+		"charisma": { "xp_gain": 1.0, "quest_rewards": 2.0 },
+		"wisdom": { "buff_effect": 1.0, "debuff_effect": 2.0 },
+	}
+	var hero: Dictionary = data.classes.northborn.duplicate(true)
+	hero.attributes = { "strength": 20.0, "dexterity": 10.0, "vitality": 10.0, "energy": 10.0, "charisma": 25.0, "intelligence": 30.0, "wisdom": 10.0 }
+	var stats: RefCounted = load("res://scripts/character_stats.gd").new(hero, rules)
+	var near := func(a: float, b: float) -> bool: return absf(a - b) < 0.0001
+
+	check(stats.damage() == Vector2.ZERO, "without a weapon there is no made-up damage")
+	stats.wear({}, { "damage": [10.0, 20.0], "speed": 1.15 })
+	check(stats.damage().is_equal_approx(Vector2(12, 24)), "strength raises physical damage")
+	check(near.call(stats.attacks_per_second(), 1.15 * 1.1), "dexterity and the weapon raise attack speed")
+	check(near.call(stats.spell_damage_multiplier(), 1.3), "intelligence raises spell damage")
+	check(near.call(stats.buff_multiplier(), 1.1) and near.call(stats.debuff_multiplier(), 1.2), "wisdom strengthens buffs and debuffs")
+	check(stats.quest_reward(100) == 150, "charisma raises quest rewards")
+	check(stats.meets({ "charisma": 25.0 }) and not stats.meets({ "charisma": 26.0 }), "something can require charisma")
+
+	check(near.call(stats.move_multiplier(), 1.0), "nothing slows a character without heavy armour")
+	stats.wear({ "move_penalty": 10 })
+	check(near.call(stats.move_multiplier(), 0.94), "strength takes away part of the slowdown from heavy armour")
+	stats.wear({ "move_penalty": 10, "strength": 100 })
+	check(near.call(stats.move_multiplier(), 1.0), "a lot of strength never makes heavy armour faster than none")
+
+	stats.wear({})
+	check(near.call(stats.total("dodge"), 5.0), "dexterity adds to dodge")
+	check(stats.total("evasion") == 0 and stats.total("block") == 0, "evasion and block need gear that gives them")
+	stats.wear({ "evasion": 100, "block": 20 })
+	check(near.call(stats.total("evasion"), 110.0) and near.call(stats.total("block"), 30.0), "dexterity improves evasion and block from gear")
+	stats.wear({ "dodge": 100, "block": 100, "spell_block": 100 })
+	check(stats.total("dodge") == 75 and stats.total("block") == 75 and stats.total("spell_block") == 75, "dodge and block stop at 75%")
+
+	stats.gain_xp(40)
+	check(stats.xp == 50, "charisma adds to earned XP")
+	stats.gain_xp(1)
+	stats.gain_xp(1)
+	stats.gain_xp(1)
+	stats.gain_xp(1)
+	check(stats.xp == 55, "small XP rewards add up to their full bonus")
+
+
+func check_defence(data: Node) -> void:
+	var script: GDScript = load("res://scripts/defence.gd")
+	check(script.chance_to_hit(100, 0) == 100, "without evasion every attack hits")
+	# 200 x 1.25 / (200 + (2000 / 5) ^ 0.9) = 250 / 419.7 = 0.596
+	check(script.chance_to_hit(200, 2000) == 60, "the chance to hit follows Path of Exile 1's formula")
+	check(script.chance_to_hit(1, 1000000) == 5, "there is always a 5% chance to be hit")
+	check(script.chance_to_hit(0, 0) == 100, "an attacker without accuracy is not a crash")
+
+	var stats := northborn(data)
+	var count := func(gear: Dictionary, result: int, spell := false) -> int:
+		stats.wear(gear)
+		stats.attributes.dexterity = 0
+		var defence: RefCounted = script.new(stats)
+		defence.random.seed = 5
+		var found := 0
+		for i: int in 1000:
+			var got: int = defence.receive_spell() if spell else defence.receive_attack(200, i * 0.1)
+			found += int(got == result)
+		return found
+	check(count.call({}, script.HIT) == 1000, "with no defences everything hits")
+	var evaded: int = count.call({ "evasion": 2000 }, script.EVADED)
+	check(absi(evaded - 400) <= 1, "evading is spread evenly instead of random streaks (%d of 1000)" % evaded)
+	check(absi(count.call({ "dodge": 40 }, script.DODGED) - 400) < 50, "dodge is a flat chance")
+	check(absi(count.call({ "block": 40 }, script.BLOCKED) - 400) < 50, "block is a flat chance")
+	var after: int = count.call({ "evasion": 2000, "dodge": 40 }, script.DODGED)
+	check(absi(after - 240) < 45, "dodge only gets a chance after evading failed (%d of 1000)" % after)
+	var gear := { "evasion": 100000, "dodge": 75, "block": 75 }
+	check(count.call(gear, script.HIT, true) == 1000, "spells ignore evasion, dodge and normal block")
+	check(absi(count.call({ "spell_block": 40 }, script.BLOCKED, true) - 400) < 50, "spell block stops spells")
+
+	stats.wear({ "evasion": 2000 })
+	var first := {}
+	for i: int in 50:
+		var defence: RefCounted = script.new(stats)
+		defence.random.seed = i
+		first[defence.receive_attack(200, 0.0)] = true
+	check(first.size() == 2, "the first attack of a fight is not always the same")
+	var streaks := {}
+	var defence: RefCounted = script.new(stats)
+	defence.random.seed = 1
+	for i: int in 50:
+		streaks[defence.receive_attack(200, i * 4.0)] = true
+	check(streaks.size() == 2, "a pause between attacks starts over")
 
 
 ## Made-up items, so the rules can be checked before the real items exist.
@@ -180,6 +321,14 @@ func check_inventory(data: Node) -> void:
 	check(start.describe({ "id": "short_sword" }) == "Short Sword\nOne-handed sword\nDamage: 2-5\nAttack speed: Fast (x1.15)", "the sword shows its damage and speed")
 	check(start.describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nArmour: 5", "the tunic shows its armour")
 	check(start.describe({ "id": "two_handed_axe" }) == "Two-Handed Axe\nTwo-handed axe", "the axe has no made-up numbers")
+	check(start.worn_weapon() == { "damage": [2.0, 5.0], "speed": 1.15 }, "the sword's damage and speed reach the character")
+	start.click_slot("weapon")
+	check(start.worn_weapon().is_empty(), "empty hands have no weapon")
+	start.put_away()
+	odd = data.items.duplicate(true)
+	odd.peasant_tunic.adds = { "armour": 50.0, "move_penalty": 10.0 }
+	check(problems.call(data.inventory, odd) == 0, "armour can slow the character down")
+	check(script.new(data.inventory, odd).describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nArmour: 50\nMovement speed: -10%", "heavy armour shows its slowdown")
 	start.click_slot("chest")
 	check(start.worn_sum().is_empty(), "a tunic that is taken off adds nothing")
 
@@ -283,6 +432,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	await process_frame
 	await process_frame
 	check(window._values["Armour"].text == "5" and window._values["Block"].text == "0%", "the stat window shows armour from worn items")
+	await check_spending(area, window)
 	check(window.get_global_rect().end.x < root.get_visible_rect().get_center().x - 30.0, "the stat window leaves the character in view")
 	check(await click_reaches_ground(area, Vector2(900, 300)), "clicking the ground walks")
 	check(not await click_reaches_ground(area, window.get_global_rect().get_center()), "clicking the stat window does not walk")
@@ -302,6 +452,33 @@ func check_interface(data: Node, characters: Node) -> void:
 	paused = false
 	area.queue_free()
 	await process_frame
+
+
+## Gains a level with the test key and spends its points with the mouse.
+func check_spending(area: Node, window: Control) -> void:
+	var stats: RefCounted = area.stats
+	var button: Button = window._buttons["strength"]
+	var at := button.get_global_rect().get_center()
+	var height := window.size.y
+	await mouse(at, true)
+	await mouse(at, false)
+	check(stats.total("strength") == 20 and button.modulate.a == 0.0, "there is no + button without points")
+	await press_key(KEY_L)
+	await process_frame
+	check(stats.level == 2 and window._values["Points to spend"].text == "5", "the test key gives a level and 5 points")
+	check(button.modulate.a == 1.0 and window.size.y == height, "the + buttons appear without moving anything")
+	for i: int in 5:
+		await mouse(at, true)
+		await mouse(at, false)
+	await process_frame
+	check(stats.total("strength") == 25 and window._values["Strength"].text == "25" and stats.unspent_points() == 0, "clicking + spends the points")
+	check(button.modulate.a == 0.0, "the + buttons go away when all points are spent")
+	stats.wear({ "move_penalty": 10 })
+	area._on_stats_changed()
+	check(area.player.speed < root.get_node("GameData").game.walk_speed, "heavy armour slows the character down")
+	stats.wear({ "armour": 5 })
+	area._on_stats_changed()
+	check(not area._holding, "spending points does not walk")
 
 
 ## Plays held-mouse movement frame by frame. The camera follows the character, so

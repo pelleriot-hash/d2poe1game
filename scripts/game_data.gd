@@ -60,6 +60,8 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 		found.append("game.json: \"even_speed\" must be a number from 0 to 1.")
 	if not game_.get("camera_zoom") is float or game_.camera_zoom <= 0:
 		found.append("game.json: \"camera_zoom\" must be a number above 0.")
+	if not game_.get("test_keys", false) is bool:
+		found.append("game.json: \"test_keys\" must be true or false.")
 	if not areas_.has(game_.get("starting_area")):
 		found.append("game.json: \"starting_area\" does not match any area in areas.json.")
 	if classes_.is_empty():
@@ -78,6 +80,7 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 		if not entry.get("hidden", false) is bool:
 			found.append("classes.json: %s needs \"hidden\" to be true or false." % id)
 		_check_whole_numbers(found, "classes.json: %s, \"attributes\"" % id, entry.get("attributes"), CharacterStats.ATTRIBUTES)
+		_check_whole_numbers(found, "classes.json: %s" % id, entry, ["life_per_vitality", "mana_per_energy"], 1)
 		_check_subclasses(found, "classes.json: " + id, entry.get("subclasses", {}))
 	for id: String in areas_:
 		if areas_[id] is Dictionary:
@@ -89,7 +92,23 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 
 static func validate_stats(stats_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
-	_check_whole_numbers(found, "stats.json", stats_, ["life_per_vitality", "mana_per_energy", "xp_per_level"], 1)
+	_check_whole_numbers(found, "stats.json", stats_, ["xp_per_level", "points_per_level"], 1)
+	_check_whole_numbers(found, "stats.json, \"caps\"", stats_.get("caps"), ["dodge", "block", "spell_block"])
+	if not stats_.get("base_attacks_per_second") is float or stats_.base_attacks_per_second <= 0:
+		found.append("stats.json: \"base_attacks_per_second\" must be a number above 0.")
+	var per_point: Variant = stats_.get("per_point")
+	if not per_point is Dictionary:
+		found.append("stats.json: \"per_point\" must be a { } block.")
+	else:
+		for id: String in per_point:
+			if not id in CharacterStats.ATTRIBUTES or not per_point[id] is Dictionary:
+				found.append("stats.json, \"per_point\": \"%s\" must be an attribute with a { } block." % id)
+				continue
+			for effect: String in per_point[id]:
+				if not CharacterStats.EFFECTS.has(effect):
+					found.append("stats.json, \"per_point\": %s has \"%s\", which is not a known effect." % [id, effect])
+				elif not per_point[id][effect] is float or per_point[id][effect] < 0:
+					found.append("stats.json, \"per_point\": %s, \"%s\" must be a number, 0 or higher." % [id, effect])
 	_check_whole_numbers(found, "stats.json, \"starting_bonuses\"", stats_.get("starting_bonuses"), CharacterStats.BONUSES, -100)
 	return found
 
@@ -151,7 +170,7 @@ static func _check_item(found: PackedStringArray, id: String, item: Variant, rul
 		found.append("%s: \"adds\" must be a { } block." % where)
 	else:
 		for bonus: String in adds:
-			if not (bonus in CharacterStats.ATTRIBUTES or bonus in CharacterStats.BONUSES):
+			if not (bonus in CharacterStats.ATTRIBUTES or bonus in CharacterStats.BONUSES or bonus == CharacterStats.MOVE_PENALTY):
 				found.append("%s: \"adds\" has \"%s\", which is not a known stat." % [where, bonus])
 			elif not adds[bonus] is float or adds[bonus] != floorf(adds[bonus]):
 				found.append("%s: \"%s\" must be a whole number." % [where, bonus])

@@ -3,5 +3,6 @@
 	"starting_area": "test_area",
 	"walk_speed": 3.5,
 	"even_speed": 0.5,
-	"camera_zoom": 0.75
+	"camera_zoom": 0.75,
+	"test_keys": true
 }

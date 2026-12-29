@@ -1,30 +1,60 @@
 class_name CharacterStats
 extends RefCounted
-## The numbers of the character being played. The rules behind them are in data/stats.json.
+## The numbers of the character being played. The rules behind them are in data/stats.json,
+## and what vitality and energy give is in data/classes.json.
 
-const ATTRIBUTES: Array[String] = ["strength", "dexterity", "vitality", "energy", "charisma", "intelligence"]
+## The level, XP or spent points changed.
+signal progressed
+
+const ATTRIBUTES: Array[String] = ["strength", "dexterity", "vitality", "energy", "charisma", "intelligence", "wisdom"]
 const BONUSES: Array[String] = ["armour", "dodge", "evasion", "block", "spell_block",
 		"fire_resistance", "cold_resistance", "lightning_resistance",
 		"magic_resistance", "gold_find", "magic_find"]
 ## The bonuses that are plain numbers. The others are percentages.
 const PLAIN_BONUSES: Array[String] = ["armour", "evasion"]
+## How many percent heavy armour slows its wearer. Only items have it.
+const MOVE_PENALTY := "move_penalty"
+## What "per_point" in stats.json can raise, and how the stat window says it.
+const EFFECTS: Dictionary[String, String] = {
+	"physical_damage": "+%s%% physical damage",
+	"less_move_penalty": "%s%% less slowdown from heavy armour",
+	"attack_speed": "+%s%% attack speed",
+	"dodge": "+%s%% chance to dodge",
+	"evasion": "+%s%% evasion from items",
+	"block": "+%s%% chance to block with a shield",
+	"spell_damage": "+%s%% spell damage",
+	"buff_effect": "+%s%% effect of your buffs",
+	"debuff_effect": "+%s%% effect of your curses and debuffs",
+	"xp_gain": "+%s%% XP gained",
+	"quest_rewards": "+%s%% quest rewards",
+}
 
 var level := 1
 ## XP gathered since reaching the current level.
 var xp := 0
+## What the class starts with.
 var attributes: Dictionary[String, int] = {}
+## Stat points put into each attribute.
+var spent: Dictionary[String, int] = {}
 var bonuses: Dictionary[String, int] = {}
 ## What worn items add, by attribute or bonus id. Set it with `wear`.
 var worn: Dictionary = {}
+## The worn weapon: { "damage": [lowest, highest], "speed" }, or empty.
+var weapon: Dictionary = {}
 var life := 0
 var mana := 0
+var _class: Dictionary
 var _rules: Dictionary
+## The part of an XP bonus that was too small to be a whole point yet.
+var _xp_left_over := 0.0
 
 
 func _init(class_data: Dictionary, rules: Dictionary) -> void:
+	_class = class_data
 	_rules = rules
 	for id: String in ATTRIBUTES:
 		attributes[id] = int(class_data.attributes[id])
+		spent[id] = 0
 	for id: String in BONUSES:
 		bonuses[id] = int(rules.starting_bonuses[id])
 	life = max_life()
@@ -32,26 +62,144 @@ func _init(class_data: Dictionary, rules: Dictionary) -> void:
 
 
 ## An attribute or bonus with everything counted, such as total("armour").
-func total(id: String) -> int:
-	return attributes.get(id, 0) + bonuses.get(id, 0) + int(worn.get(id, 0))
+func total(id: String) -> float:
+	var sum := float(attributes.get(id, 0) + spent.get(id, 0) + bonuses.get(id, 0) + int(worn.get(id, 0)))
+	match id:
+		"evasion":
+			sum *= multiplier("evasion")
+		"dodge":
+			sum += effect("dodge")
+		"block":
+			# Without a shield there is nothing to block with.
+			sum += effect("block") if sum > 0 else 0.0
+	return clampf(sum, 0.0, _rules.caps[id]) if _rules.caps.has(id) else sum
+
+
+## How many percent the attributes together give to one of the EFFECTS.
+func effect(id: String) -> float:
+	var sum := 0.0
+	for attribute: String in _rules.per_point:
+		sum += total(attribute) * _rules.per_point[attribute].get(id, 0.0)
+	return sum
+
+
+## The same as something to multiply with: 10 percent is 1.1.
+func multiplier(id: String) -> float:
+	return 1.0 + effect(id) / 100.0
 
 
 ## Call this whenever equipment changes, with the sum of what all worn items add,
-## such as { "armour": 5, "vitality": 2 }.
-func wear(sum: Dictionary) -> void:
+## such as { "armour": 5, "vitality": 2 }, and the worn weapon.
+func wear(sum: Dictionary, new_weapon: Dictionary = {}) -> void:
 	worn = sum
+	weapon = new_weapon
 	life = mini(life, max_life())
 	mana = mini(mana, max_mana())
 
 
 func max_life() -> int:
-	return total("vitality") * int(_rules.life_per_vitality)
+	return int(total("vitality") * _class.life_per_vitality)
 
 
 func max_mana() -> int:
-	return total("energy") * int(_rules.mana_per_energy)
+	return int(total("energy") * _class.mana_per_energy)
+
+
+## The lowest and highest physical damage of one attack. Zero without a weapon that has damage.
+func damage() -> Vector2:
+	var base: Array = weapon.get("damage", [0.0, 0.0])
+	return Vector2(base[0], base[1]) * multiplier("physical_damage")
+
+
+func attacks_per_second() -> float:
+	return _rules.base_attacks_per_second * weapon.get("speed", 1.0) * multiplier("attack_speed")
+
+
+func spell_damage_multiplier() -> float:
+	return multiplier("spell_damage")
+
+
+func buff_multiplier() -> float:
+	return multiplier("buff_effect")
+
+
+## For curses and other magic that weakens enemies.
+func debuff_multiplier() -> float:
+	return multiplier("debuff_effect")
+
+
+## What walking speed is multiplied with: 1, or less in heavy armour.
+func move_multiplier() -> float:
+	var kept := maxf(0.0, 1.0 - effect("less_move_penalty") / 100.0)
+	return 1.0 - clampf(int(worn.get(MOVE_PENALTY, 0)) * kept, 0.0, 90.0) / 100.0
+
+
+func quest_reward(amount: int) -> int:
+	return roundi(amount * multiplier("quest_rewards"))
+
+
+## Whether the character has at least these attributes, such as { "charisma": 25 }.
+## For choices, tasks and events that ask for something.
+func meets(needed: Dictionary) -> bool:
+	return needed.keys().all(func(id: String) -> bool: return total(id) >= needed[id])
 
 
 ## How much more XP the next level takes.
 func xp_to_next_level() -> int:
 	return level * int(_rules.xp_per_level) - xp
+
+
+## XP earned by playing, which charisma adds to.
+func gain_xp(amount: int) -> void:
+	# The tiny extra keeps a bonus like 0.99999 from losing a point.
+	var earned := amount * multiplier("xp_gain") + _xp_left_over + 0.000001
+	_xp_left_over = earned - floorf(earned)
+	add_xp(int(earned))
+
+
+## Adds exactly this much XP, and the levels it is enough for.
+func add_xp(amount: int) -> void:
+	xp += amount
+	while xp_to_next_level() <= 0:
+		xp -= level * int(_rules.xp_per_level)
+		level += 1
+	progressed.emit()
+
+
+func unspent_points() -> int:
+	var used := 0
+	for id: String in spent:
+		used += spent[id]
+	return maxi(0, (level - 1) * int(_rules.points_per_level) - used)
+
+
+## Puts one stat point in an attribute. Returns whether that was possible.
+func spend(id: String) -> bool:
+	if unspent_points() == 0 or not spent.has(id):
+		return false
+	var life_before := max_life()
+	var mana_before := max_mana()
+	spent[id] += 1
+	life += max_life() - life_before
+	mana += max_mana() - mana_before
+	progressed.emit()
+	return true
+
+
+func to_save() -> Dictionary:
+	return { "level": level, "xp": xp, "spent": spent }
+
+
+## Loads what `to_save` made. Anything that makes no sense counts as nothing.
+func restore(saved: Dictionary) -> void:
+	level = maxi(1, _whole(saved.get("level")))
+	xp = clampi(_whole(saved.get("xp")), 0, level * int(_rules.xp_per_level) - 1)
+	var points: Variant = saved.get("spent")
+	for id: String in ATTRIBUTES:
+		spent[id] = maxi(0, _whole(points.get(id))) if points is Dictionary else 0
+	life = max_life()
+	mana = max_mana()
+
+
+static func _whole(value: Variant) -> int:
+	return int(value) if value is float or value is int else 0
