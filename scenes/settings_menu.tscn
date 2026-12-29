@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/settings_menu.gd" id="1"]
+
+[node name="SettingsMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(560, 0)
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Box"]
+text = "Settings"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 32
+
+[node name="Options" type="GridContainer" parent="Center/Box"]
+columns = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 14
+
+[node name="ModeLabel" type="Label" parent="Center/Box/Options"]
+text = "Display mode"
+size_flags_horizontal = 3
+
+[node name="Mode" type="OptionButton" parent="Center/Box/Options"]
+custom_minimum_size = Vector2(300, 48)
+
+[node name="ResolutionLabel" type="Label" parent="Center/Box/Options"]
+text = "Resolution"
+size_flags_horizontal = 3
+
+[node name="Resolution" type="OptionButton" parent="Center/Box/Options"]
+custom_minimum_size = Vector2(300, 48)
+
+[node name="Note" type="Label" parent="Center/Box"]
+horizontal_alignment = 1
+
+[node name="Embedded" type="Label" parent="Center/Box"]
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "The game is running inside the Godot editor, which controls its window. Your choices are saved but can't be shown here. To see them, close the game, open Godot's Game tab, and click the last of the three small window buttons at the top (\"Run the game in a floating window without the toolbar\"). Then press F5."
+
+[node name="Back" type="Button" parent="Center/Box"]
+custom_minimum_size = Vector2(170, 48)
+size_flags_horizontal = 4
+text = "Back"
+
+[connection signal="item_selected" from="Center/Box/Options/Mode" to="." method="_on_mode_item_selected"]
+[connection signal="item_selected" from="Center/Box/Options/Resolution" to="." method="_on_resolution_item_selected"]
+[connection signal="pressed" from="Center/Box/Back" to="." method="_on_back_pressed"]

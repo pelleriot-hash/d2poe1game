@@ -1,0 +1,20 @@
+{
+	"class_1": {
+		"name": "Class 1",
+		"description": "Placeholder. You decide who this is.",
+		"sprite": "res://assets/placeholder/character.png",
+		"tint": "#d8a08c"
+	},
+	"class_2": {
+		"name": "Class 2",
+		"description": "Placeholder. You decide who this is.",
+		"sprite": "res://assets/placeholder/character.png",
+		"tint": "#94b8d8"
+	},
+	"class_3": {
+		"name": "Class 3",
+		"description": "Placeholder. You decide who this is.",
+		"sprite": "res://assets/placeholder/character.png",
+		"tint": "#a4c890"
+	}
+}

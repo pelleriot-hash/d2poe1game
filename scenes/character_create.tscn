@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/character_create.gd" id="1"]
+
+[node name="CharacterCreate" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(560, 0)
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Box"]
+text = "New character"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 32
+
+[node name="Classes" type="HBoxContainer" parent="Center/Box"]
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="PreviewSpace" type="Control" parent="Center/Box"]
+custom_minimum_size = Vector2(560, 230)
+
+[node name="Preview" type="Sprite2D" parent="Center/Box/PreviewSpace"]
+position = Vector2(280, 115)
+scale = Vector2(2, 2)
+
+[node name="Description" type="Label" parent="Center/Box"]
+text = ""
+horizontal_alignment = 1
+
+[node name="Name" type="LineEdit" parent="Center/Box"]
+custom_minimum_size = Vector2(0, 48)
+placeholder_text = "Character name"
+alignment = 1
+
+[node name="Problem" type="Label" parent="Center/Box"]
+text = ""
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="Center/Box"]
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="Create" type="Button" parent="Center/Box/Buttons"]
+custom_minimum_size = Vector2(170, 48)
+text = "Create"
+
+[node name="Back" type="Button" parent="Center/Box/Buttons"]
+custom_minimum_size = Vector2(170, 48)
+text = "Back"
+
+[connection signal="text_changed" from="Center/Box/Name" to="." method="_on_name_text_changed"]
+[connection signal="text_submitted" from="Center/Box/Name" to="." method="_on_name_text_submitted"]
+[connection signal="pressed" from="Center/Box/Buttons/Create" to="." method="_on_create_pressed"]
+[connection signal="pressed" from="Center/Box/Buttons/Back" to="." method="_on_back_pressed"]
