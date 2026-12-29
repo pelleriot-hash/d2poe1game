@@ -35,6 +35,16 @@ func _init(area: Dictionary) -> void:
 				_paths.set_point_solid(Vector2i(x, y))
 
 
+## Makes the ground under something solid, such as Rect2(4.0, 2.0, 0.5, 0.5).
+func block(footprint: Rect2) -> void:
+	var rect := footprint.grow(BODY)
+	_blocked.append(rect)
+	for y: int in _paths.region.size.y:
+		for x: int in _paths.region.size.x:
+			if rect.has_point(_step_point(Vector2i(x, y))):
+				_paths.set_point_solid(Vector2i(x, y))
+
+
 static func to_screen(point: Vector2) -> Vector2:
 	return Vector2(point.x - point.y, point.x + point.y) * TILE / 2.0
 

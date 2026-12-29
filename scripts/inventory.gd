@@ -147,13 +147,14 @@ func worn_sum() -> Dictionary:
 	return sum
 
 
-## The damage and speed of the worn weapon, as CharacterStats.wear takes them. Empty without one.
+## The class, damage and speed of the worn weapon, as CharacterStats.wear takes them. Empty without one.
 func worn_weapon() -> Dictionary:
 	var found := {}
 	for item: Dictionary in equipped.values():
 		var about := data(item)
 		if about.type != "weapon":
 			continue
+		found["class"] = about.weapon_class
 		if about.has("damage"):
 			found["damage"] = about.damage
 		if about.has("attack_speed"):

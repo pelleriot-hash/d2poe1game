@@ -2,6 +2,7 @@
 	"test_area": {
 		"name": "Test Area",
 		"start": [4, 13],
+		"targets": [{ "id": "training_dummy", "at": [6.5, 12.5] }],
 		"tiles": {
 			".": { "floor": "res://assets/placeholder/floor.png" },
 			",": { "floor": "res://assets/placeholder/path.png" },

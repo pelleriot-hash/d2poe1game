@@ -1,0 +1,8 @@
+{
+	"training_dummy": {
+		"name": "Training Dummy",
+		"image": "res://assets/targets/training_dummy.png",
+		"shadow": "res://assets/targets/training_dummy_shadow.png",
+		"size": 0.4
+	}
+}
