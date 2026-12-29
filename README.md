@@ -10,7 +10,7 @@ The first real class is the Northborn. What is decided about classes so far is i
 2. Click **Import**, go to this folder, pick `project.godot`, and confirm.
 3. When the editor opens, press **F5** (or the play button at the top right).
 
-Click or hold the left mouse button to walk. Esc opens the menu.
+Click or hold the left mouse button to walk. C opens the stat window. Esc opens the menu.
 
 Godot normally runs the game inside its own editor, where the display settings can't take effect.
 To give the game its own window, open Godot's **Game** tab, click the last of the three small
@@ -23,8 +23,11 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | File | What it holds |
 |------|---------------|
 | `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), camera zoom (lower shows more), starting area |
-| `data/classes.json` | Classes: name, description, sprite, colour tint, subclasses |
+| `data/classes.json` | Classes: name, description, sprite, colour tint, starting attributes, subclasses |
+| `data/stats.json` | Life per vitality, mana per energy, XP per level, starting resistances and find bonuses |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
+
+Going from level N to the next takes N times `xp_per_level` XP.
 
 In a map, each symbol is one tile. A tile type with an `object` blocks the way.
 `object_size` is how much of the tile it takes up: 1 is the whole tile, 0.5 is half as wide.

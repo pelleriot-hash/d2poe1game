@@ -1,0 +1,13 @@
+{
+	"life_per_vitality": 3,
+	"mana_per_energy": 3,
+	"xp_per_level": 100,
+	"starting_bonuses": {
+		"fire_resistance": 0,
+		"cold_resistance": 0,
+		"lightning_resistance": 0,
+		"magic_resistance": 0,
+		"gold_find": 0,
+		"magic_find": 0
+	}
+}

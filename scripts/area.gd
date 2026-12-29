@@ -4,6 +4,7 @@ extends Node2D
 const RETARGET_SECONDS := 0.1
 
 var map: AreaMap
+var stats: CharacterStats
 var _holding := false
 var _since_retarget := 0.0
 
@@ -29,6 +30,8 @@ func _ready() -> void:
 	$Objects/Player/Camera.zoom = Vector2.ONE * GameData.game.camera_zoom
 	$Interface/AreaName.text = area.name
 	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
+	stats = CharacterStats.new(GameData.classes[character.class], GameData.stats)
+	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats)
 	pause_menu.hide()
 
 
