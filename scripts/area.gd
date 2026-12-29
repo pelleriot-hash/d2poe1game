@@ -9,6 +9,7 @@ const TALK_DISTANCE := 1.0
 var map: AreaMap
 var stats: CharacterStats
 var inventory: Inventory
+var binds: SkillBinds
 ## Other players would not wait, so a multiplayer game has to turn this off.
 var menu_pauses := true
 var _holding := false
@@ -54,7 +55,12 @@ func _ready() -> void:
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
-	$Interface/Hud/SkillWindow/View.setup(GameData.skills, character.class)
+	binds = SkillBinds.new(SkillView.tabs_of(GameData.skills, character.class))
+	binds.restore(Characters.load_binds(character.id))
+	binds.changed.connect(func() -> void: Characters.save_binds(Characters.current.id, binds.to_save()))
+	$Interface/Hud.setup_skills(GameData.skills, character.class, binds)
+	$Interface/Hud.skill_bar.used.connect(_on_slot_used)
+	$Interface/Hud.skill_bar.released.connect(_on_slot_released)
 	# These two windows reach down to where the help text is.
 	var windows: Array[Control] = [$Interface/Hud/InventoryWindow, $Interface/Hud/SkillWindow]
 	for window: Control in windows:
@@ -130,6 +136,8 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if not event.pressed:
+			release_attack()
 		_holding = event.pressed
 		if event.pressed:
 			$Interface/Hud.stop_talking()
@@ -139,12 +147,36 @@ func _unhandled_input(event: InputEvent) -> void:
 				_holding = false
 				player.walk_to(_going_to.grid_position)
 				return
+			if binds.at("left") == SkillBinds.ATTACK and attack_under_cursor():
+				_holding = false
+				return
 			_held_for = 0.0
 			player.go_to(point)
 	elif event.is_action_pressed("test_level_up") and GameData.game.get("test_keys", false):
 		stats.add_xp(stats.xp_to_next_level())
 	elif event.is_action_pressed("ui_cancel"):
 		_set_menu_open(not pause_menu.visible)
+
+
+## Attacks what is under the cursor. Returns false if there is nothing to attack,
+## which is always so until there are enemies.
+func attack_under_cursor() -> bool:
+	return false
+
+
+## The button or key of the attack went up.
+func release_attack() -> void:
+	pass
+
+
+func _on_slot_used(_slot: String, what: String) -> void:
+	if what == SkillBinds.ATTACK:
+		attack_under_cursor()
+
+
+func _on_slot_released(_slot: String, what: String) -> void:
+	if what == SkillBinds.ATTACK:
+		release_attack()
 
 
 func _on_inventory_changed() -> void:

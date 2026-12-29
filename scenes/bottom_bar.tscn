@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/globe.gd" id="2"]
 [ext_resource type="Texture2D" path="res://assets/ui/bottom_bar.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/ui/bottom_bar_side.png" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/skill_bar.tscn" id="5"]
 
 [sub_resource type="StyleBoxFlat" id="button"]
 bg_color = Color(0.05, 0.045, 0.04, 0.75)
@@ -173,3 +174,5 @@ offset_top = 154.0
 offset_right = 1048.0
 offset_bottom = 224.0
 mouse_filter = 2
+
+[node name="SkillBar" parent="SkillBarPlace" instance=ExtResource("5")]

@@ -12,6 +12,7 @@ The first real classes are the Northborn and the Nobleman. What is decided about
 
 Click or hold the left mouse button to walk. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
+Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
 Click a person to walk up and talk to them.
 
 While trading, click goods to buy them, or right-click to buy at once. To sell, drop an item on the merchant's goods,
@@ -55,6 +56,7 @@ Changed starting items only apply to characters whose inventory was never change
 In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
 skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
 A class that isn't in the file gets empty tabs. The arrows and rows are only a drawing so far: skills can't be learned or used yet.
+Every skill can be put on the skill bar for now. A skill without an `icon` shows its initials there.
 A class with `"hidden": true` is not offered for new characters, but existing characters keep it.
 Keep the ids (such as `northborn` or `short_sword`) once characters use them; change `name` instead.
 If a file has a mistake, the main menu says which file and where.

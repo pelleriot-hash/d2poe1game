@@ -1,11 +1,14 @@
 extends Control
 ## What is always on screen while playing: the bottom bar, and the windows when they are open.
+## The skill bar and the list to choose skills from look after themselves, except for Esc.
 
 var stats: CharacterStats
 
 @onready var stat_window: StatWindow = $StatWindow
 @onready var inventory_window: Control = $InventoryWindow
 @onready var skill_window: Control = $SkillWindow
+@onready var skill_bar: SkillBar = $Bar/SkillBarPlace/SkillBar
+@onready var skill_picker: SkillPicker = $SkillPicker
 @onready var trade_window: Control = $TradeWindow
 @onready var trade_view: TradeView = $TradeWindow/View
 @onready var inventory_view: InventoryView = $InventoryWindow/View
@@ -34,8 +37,17 @@ func setup(character_name: String, character_class: String, new_stats: Character
 	$Bar.setup(stats)
 
 
+## Shows the skill tabs of a class, and what its character has bound.
+func setup_skills(rules: Dictionary, class_id: String, binds: SkillBinds) -> void:
+	$SkillWindow/View.setup(rules, class_id)
+	skill_bar.setup(binds)
+	skill_picker.setup(binds, SkillView.tabs_of(rules, class_id), skill_bar)
+
+
 func _process(_delta: float) -> void:
 	$Bar.show_amounts()
+	# While someone is being talked to, the keys are for that.
+	skill_bar.set_process_unhandled_input(not (npc_menu.visible or npc_text.visible or question.visible or trade_window.visible))
 	if trade_window.visible:
 		# The two windows stand side by side.
 		trade_window.position = inventory_window.position - Vector2(trade_window.size.x + 4.0, 0)
@@ -106,7 +118,10 @@ func _talk_key(event: InputEvent) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _talk_key(event):
+	if event.is_action_pressed("ui_cancel") and skill_picker.visible:
+		skill_picker.close()
+		get_viewport().set_input_as_handled()
+	elif _talk_key(event):
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("stat_window"):
 		if trade_window.visible:

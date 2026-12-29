@@ -18,7 +18,6 @@ const EDGE_COLOR := Color(0.42, 0.37, 0.29)
 const TITLE_COLOR := Color(0.88, 0.82, 0.7)
 const QUIET_COLOR := Color(0.62, 0.58, 0.5)
 const PATH_COLOR := Color(0.5, 0.44, 0.34)
-const FRAME := preload("res://assets/ui/skill_frame.png")
 
 ## Which tab is open, counted from 0.
 var open_tab := 0
@@ -26,8 +25,6 @@ var _tabs: Array = []
 var _grid := Vector2i.ONE
 var _hovered_tab := -1
 var _hovered_skill := ""
-## Pictures in use. Without this they are thrown away before they reach the screen.
-var _pictures: Dictionary[String, Texture2D] = {}
 
 
 func setup(rules: Dictionary, class_id: String) -> void:
@@ -106,6 +103,10 @@ func _get_tooltip(at: Vector2) -> String:
 	if id == "":
 		return ""
 	var skill: Dictionary = _tabs[open_tab].skills[id]
+	return describe(skill)
+
+
+static func describe(skill: Dictionary) -> String:
 	return "%s\n%s" % [skill.name, _wrap(skill.description)]
 
 
@@ -170,12 +171,7 @@ func _draw_tree_edge(tree: Rect2) -> void:
 
 
 func _draw_skill(id: String) -> void:
-	var skill: Dictionary = _tabs[open_tab].skills[id]
-	var rect := skill_rect(id)
-	draw_rect(rect.grow(-4.0), Color(0.045, 0.04, 0.037))
-	if skill.has("icon"):
-		draw_texture_rect(_pictures.get_or_add(skill.icon, load(skill.icon)), rect.grow(-6.0), false)
-	draw_texture_rect(FRAME, rect, false, Color(1.45, 1.4, 1.3) if id == _hovered_skill else Color.WHITE)
+	SkillIcon.draw(self, skill_rect(id), _tabs[open_tab].skills[id], id == _hovered_skill)
 
 
 ## An arrow down from one skill to the next, turning just above the lower one.

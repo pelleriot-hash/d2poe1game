@@ -69,6 +69,7 @@ func _initialize() -> void:
 	check_inventory(data)
 	check_trade(data)
 	check_skills(data)
+	check_binds(data)
 	check_settings(settings)
 	await check_interface(data, characters)
 
@@ -134,6 +135,9 @@ func _initialize() -> void:
 	characters.save_inventory(made.id, { "bag": [] })
 	check(characters.load_inventory(made.id) == { "bag": [] }, "an inventory is saved with its character")
 	check(characters.list() == [{ "id": made.id, "name": "Tester", "class": "northborn" }], "saving an inventory keeps the character")
+	characters.save_binds(made.id, { "q": "tab_1_skill_1" })
+	check(characters.load_binds(made.id) == { "q": "tab_1_skill_1" } and characters.load_inventory(made.id) == { "bag": [] },
+			"binds are saved next to the inventory")
 	check(characters.load_progress(made.id).is_empty(), "a new character has no saved progress yet")
 	characters.save_progress(made.id, { "level": 3 })
 	check(characters.load_progress(made.id) == { "level": 3.0 } and characters.load_inventory(made.id) == { "bag": [] },
@@ -476,6 +480,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	check(not window.visible, "C closes the stat window again")
 	await check_inventory_window(area)
 	await check_skill_window(area)
+	await check_skill_bar(area)
 	await check_talking(area)
 	await check_pause_menu(area, window)
 	area.queue_free()
@@ -847,6 +852,96 @@ func check_skill_window(area: Node) -> void:
 	check(not window.visible and not paused, "Esc closes the skill window")
 
 
+func check_binds(data: Node) -> void:
+	var tabs: Array = data.skills.classes.northborn
+	var script: GDScript = load("res://scripts/skill_binds.gd")
+	var binds: RefCounted = script.new(tabs)
+	check(binds.SLOTS.size() == 10 and binds.at("left") == "attack" and binds.at("q") == "", "left click starts as attack, the rest empty")
+	check(binds.bind("q", "tab_5_skill_3") and binds.describe("q") == "Skill 3 (Tab 5)", "a skill from any tab can be bound to Q")
+	check(binds.bind("left", "tab_1_skill_1") and binds.bind("left", "move"), "left click can hold a skill or be move only")
+	check(binds.bind("w", "attack") and binds.describe("w") == "Attack", "the basic attack can go on any key")
+	check(not binds.bind("w", "move") and not binds.bind("left", "") and not binds.bind("w", "nothing") and not binds.bind("x", ""),
+			"only left click can be move only, and unknown skills are refused")
+	var again: RefCounted = script.new(tabs)
+	again.restore(JSON.parse_string(JSON.stringify(binds.to_save())))
+	check(again.to_save() == binds.to_save() and again.at("q") == "tab_5_skill_3", "binds are back after saving and loading")
+	again.restore({ "left": 5, "q": "gone", "w": "move" })
+	check(again.at("left") == "attack" and again.at("q") == "" and again.at("w") == "", "a damaged save or removed skill is not a crash")
+	check(SkillIcon.initials("Skill 10") == "S10" and SkillIcon.initials("Frost nova") == "FN", "skills without an icon show initials")
+
+
+func check_skill_bar(area: Node) -> void:
+	var hud: Control = area.get_node("Interface/Hud")
+	var bar: Control = hud.skill_bar
+	var picker: Control = hud.skill_picker
+	var binds: RefCounted = area.binds
+	var slot := func(id: String) -> Vector2: return bar.global_position + bar.slot_rect(id).get_center()
+	var click := func(at: Vector2) -> void:
+		await mouse(at, true)
+		await mouse(at, false)
+	var normal := root.size
+	for size: Vector2i in root.get_node("Settings").SIZES:
+		root.size = size
+		await process_frame
+		await process_frame
+		await click.call(slot.call("f"))
+		await process_frame
+		var clear := root.get_visible_rect().encloses(picker.get_global_rect()) and root.get_visible_rect().encloses(bar.get_global_rect())
+		clear = clear and not picker.get_global_rect().intersects(bar.get_global_rect())
+		check(picker.visible and clear, "the skill bar and its list fit at %d x %d" % [size.x, size.y])
+		picker.close()
+	root.size = normal
+	await process_frame
+	await process_frame
+
+	var used: Array = []
+	bar.used.connect(func(id: String, skill: String) -> void: used.append([id, skill]))
+	await press_key(KEY_Q)
+	check(used.is_empty(), "an empty key does nothing")
+	area.player.stop()
+	await click.call(slot.call("q"))
+	check(picker.visible and not area._holding and not area.player.is_walking(), "clicking a slot opens the list without walking")
+	await process_frame
+	await click.call(picker.view.global_position + picker.choices()["tab_2_skill_4"].get_center())
+	check(binds.at("q") == "tab_2_skill_4" and not picker.visible, "clicking a skill binds it and closes the list")
+	await press_key(KEY_Q)
+	check(used == [["q", "tab_2_skill_4"]], "Q uses its skill")
+	var settings: Node = root.get_node("Settings")
+	settings.set_key("skill_q", KEY_SPACE)
+	await press_key(KEY_Q)
+	await press_key(KEY_SPACE)
+	check(used.size() == 2 and used[1][0] == "q" and bar.slot_name("q") == "Space", "a slot follows its key when that is changed in the settings")
+	settings.set_key("skill_q", KEY_Q)
+	used.pop_back()
+	binds.bind("right", "tab_1_skill_1")
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_RIGHT
+	event.pressed = true
+	event.position = Vector2(640, 250)
+	event.global_position = event.position
+	root.push_input(event, true)
+	check(used.size() == 2 and used[1] == ["right", "tab_1_skill_1"], "right click uses its skill")
+	check(not area._holding, "right click does not walk")
+	var let_go: Array = []
+	bar.released.connect(func(id: String, what: String) -> void: let_go.append([id, what]))
+	event.pressed = false
+	root.push_input(event, true)
+	check(let_go == [["right", "tab_1_skill_1"]], "letting go of the right button is noticed")
+	for what: String in ["tab_1_skill_1", "move", "attack"]:
+		binds.bind("left", what)
+		check(await click_reaches_ground(area, Vector2(640, 250)), "left click walks when bound to %s" % what)
+	await click.call(slot.call("w"))
+	await click.call(slot.call("w"))
+	check(not picker.visible, "clicking the slot again closes the list")
+	await click.call(slot.call("w"))
+	await press_key(KEY_ESCAPE)
+	check(not picker.visible and not paused, "Esc closes the list")
+	await click.call(slot.call("w"))
+	await click.call(Vector2(640, 100))
+	check(not picker.visible, "clicking elsewhere closes the list")
+	area.player.stop()
+
+
 func check_trade(data: Node) -> void:
 	check(data.validate_trade(data.trade, data.inventory).is_empty() and data.validate_npcs(data.npcs, data.areas).is_empty() \
 			and data.validate_stock(data.npcs, data.trade, data.items).is_empty(), "the NPC and trade files have no problems")
@@ -955,6 +1050,11 @@ func check_talking(area: Node) -> void:
 	check(hud.question.visible and bag.gold == 500, "clicking goods asks first")
 	await press_key(KEY_I)
 	check(hud.trade_window.visible, "other keys wait for the answer")
+	var pressed: Array = []
+	area.binds.bind("q", "attack")
+	hud.skill_bar.used.connect(func(id: String, _what: String) -> void: pressed.append(id))
+	await press_key(KEY_Q)
+	check(pressed.is_empty(), "skill keys do nothing while trading")
 	await press_at(hud.question.find_child("No").get_global_rect().get_center())
 	check(not hud.question.visible and bag.gold == 500, "No buys nothing")
 	await press_at(sword)
