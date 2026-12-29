@@ -60,20 +60,37 @@ func delete(id: String) -> void:
 
 ## What the character carries and wears, or nothing if it was never saved.
 func load_inventory(id: String) -> Dictionary:
-	var saved: Variant = _read(id).get("inventory")
-	return saved if saved is Dictionary else {}
+	return _load_part(id, "inventory")
 
 
 func save_inventory(id: String, inventory: Dictionary) -> void:
+	_save_part(id, "inventory", inventory)
+
+
+## The level, XP and spent stat points, or nothing if they were never saved.
+func load_progress(id: String) -> Dictionary:
+	return _load_part(id, "progress")
+
+
+func save_progress(id: String, progress: Dictionary) -> void:
+	_save_part(id, "progress", progress)
+
+
+func _load_part(id: String, part: String) -> Dictionary:
+	var saved: Variant = _read(id).get(part)
+	return saved if saved is Dictionary else {}
+
+
+func _save_part(id: String, part: String, value: Dictionary) -> void:
 	var character := _read(id)
 	if character.is_empty():
 		return
-	character["inventory"] = inventory
+	character[part] = value
 	# Written next to the old file first, so a crash halfway can't damage the character.
 	var path := folder.path_join(id + ".json")
 	var file := FileAccess.open(path + ".new", FileAccess.WRITE)
 	if file == null or not file.store_string(JSON.stringify(character, "\t")):
-		push_warning("The inventory could not be saved.")
+		push_warning("The character could not be saved.")
 		return
 	file.close()
 	DirAccess.rename_absolute(path + ".new", path)

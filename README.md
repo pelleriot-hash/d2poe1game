@@ -2,7 +2,7 @@
 Diablo 2 and Path of Exile 1 inspired game in development
 
 Everything you see right now is a placeholder: the title, area, colours and models.
-The first real class is the Northborn. What is decided about classes so far is in [docs/classes.md](docs/classes.md).
+The first real class is the Northborn. What is decided about classes so far is in [docs/classes.md](docs/classes.md), and what the stats do is in [docs/stats.md](docs/stats.md).
 
 ## Run the game
 
@@ -22,14 +22,16 @@ Game content is in the `data` folder, as text files you can open in any text edi
 
 | File | What it holds |
 |------|---------------|
-| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), camera zoom (lower shows more), starting area |
-| `data/classes.json` | Classes: name, description, sprite, colour tint, starting attributes, starting equipment and bag, subclasses |
-| `data/stats.json` | Life per vitality, mana per energy, XP per level, starting armour, block, resistances and other bonuses |
+| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), camera zoom (lower shows more), starting area, `test_keys` (set to `false` to turn off the L key that gives a level) |
+| `data/classes.json` | Classes: name, description, sprite, colour tint, life per vitality, mana per energy, starting attributes, starting equipment and bag, subclasses |
+| `data/stats.json` | XP and stat points per level, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
 | `data/items.json` | Items: name, type, size in the bag, icon, and for weapons their class, damage and attack speed |
 | `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
 
 Going from level N to the next takes N times `xp_per_level` XP.
+In `per_point`, `"physical_damage": 0.5` means every point adds 0.5%. An effect can be moved to another attribute.
+An item with `"adds": { "move_penalty": 10 }` slows its wearer by 10%, before strength takes some of that away.
 
 In a map, each symbol is one tile. A tile type with an `object` blocks the way.
 `object_size` is how much of the tile it takes up: 1 is the whole tile, 0.5 is half as wide.

@@ -4,13 +4,16 @@
 		"description": "Placeholder description.",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#c4ccd4",
+		"life_per_vitality": 4,
+		"mana_per_energy": 3,
 		"attributes": {
 			"strength": 20,
 			"dexterity": 18,
 			"vitality": 20,
 			"energy": 10,
 			"charisma": 12,
-			"intelligence": 12
+			"intelligence": 12,
+			"wisdom": 15
 		},
 		"starting_equipment": { "chest": "peasant_tunic", "weapon": "short_sword" },
 		"starting_bag": ["two_handed_axe"],
@@ -35,13 +38,16 @@
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#d8a08c",
+		"life_per_vitality": 3,
+		"mana_per_energy": 3,
 		"attributes": {
 			"strength": 10,
 			"dexterity": 10,
 			"vitality": 10,
 			"energy": 10,
 			"charisma": 10,
-			"intelligence": 10
+			"intelligence": 10,
+			"wisdom": 10
 		}
 	},
 	"class_2": {
@@ -50,13 +56,16 @@
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#94b8d8",
+		"life_per_vitality": 3,
+		"mana_per_energy": 3,
 		"attributes": {
 			"strength": 10,
 			"dexterity": 10,
 			"vitality": 10,
 			"energy": 10,
 			"charisma": 10,
-			"intelligence": 10
+			"intelligence": 10,
+			"wisdom": 10
 		}
 	},
 	"class_3": {
@@ -65,13 +74,16 @@
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#a4c890",
+		"life_per_vitality": 3,
+		"mana_per_energy": 3,
 		"attributes": {
 			"strength": 10,
 			"dexterity": 10,
 			"vitality": 10,
 			"energy": 10,
 			"charisma": 10,
-			"intelligence": 10
+			"intelligence": 10,
+			"wisdom": 10
 		}
 	}
 }

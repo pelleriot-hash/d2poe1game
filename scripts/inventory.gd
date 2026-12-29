@@ -147,6 +147,20 @@ func worn_sum() -> Dictionary:
 	return sum
 
 
+## The damage and speed of the worn weapon, as CharacterStats.wear takes them. Empty without one.
+func worn_weapon() -> Dictionary:
+	var found := {}
+	for item: Dictionary in equipped.values():
+		var about := data(item)
+		if about.type != "weapon":
+			continue
+		if about.has("damage"):
+			found["damage"] = about.damage
+		if about.has("attack_speed"):
+			found["speed"] = rules.attack_speeds[about.attack_speed].multiplier
+	return found
+
+
 ## The slot of a worn two-handed weapon, or "".
 func two_handed_slot() -> String:
 	for slot: String in equipped:
@@ -168,6 +182,9 @@ func describe(item: Dictionary) -> String:
 		lines.append("Attack speed: %s (x%.2f)" % [speed.name, speed.multiplier])
 	var adds: Dictionary = about.get("adds", {})
 	for id: String in adds:
+		if id == CharacterStats.MOVE_PENALTY:
+			lines.append("Movement speed: -%d%%" % adds[id])
+			continue
 		var percent := id in CharacterStats.BONUSES and not id in CharacterStats.PLAIN_BONUSES
 		lines.append("%s: %d%s" % [id.capitalize(), adds[id], "%" if percent else ""])
 	return "\n".join(lines)

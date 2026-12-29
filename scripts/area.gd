@@ -40,12 +40,16 @@ func _ready() -> void:
 	else:
 		inventory.restore(saved)
 	inventory.changed.connect(_on_inventory_changed)
-	stats.wear(inventory.worn_sum())
-	stats.life = stats.max_life()
-	stats.mana = stats.max_mana()
+	stats.wear(inventory.worn_sum(), inventory.worn_weapon())
+	stats.restore(Characters.load_progress(character.id))
+	stats.progressed.connect(_on_progressed)
+	_on_stats_changed()
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
 	var inventory_window: Control = $Interface/Hud/InventoryWindow
 	inventory_window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not inventory_window.visible)
+	if GameData.game.get("test_keys", false):
+		$Interface/Help.text += "\nTest only: L gives you a level."
+		$Interface/Help.offset_top -= 24.0
 	pause_menu.hide()
 
 
@@ -72,13 +76,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed:
 			_held_for = 0.0
 			player.go_to(get_global_mouse_position())
+	elif event.is_action_pressed("test_level_up") and GameData.game.get("test_keys", false):
+		stats.add_xp(stats.xp_to_next_level())
 	elif event.is_action_pressed("ui_cancel"):
 		_set_paused(not get_tree().paused)
 
 
 func _on_inventory_changed() -> void:
-	stats.wear(inventory.worn_sum())
+	stats.wear(inventory.worn_sum(), inventory.worn_weapon())
+	_on_stats_changed()
 	Characters.save_inventory(Characters.current.id, inventory.to_save())
+
+
+func _on_progressed() -> void:
+	_on_stats_changed()
+	Characters.save_progress(Characters.current.id, stats.to_save())
+
+
+func _on_stats_changed() -> void:
+	player.speed = GameData.game.walk_speed * stats.move_multiplier()
 
 
 func _notification(what: int) -> void:

@@ -1,7 +1,15 @@
 {
-	"life_per_vitality": 3,
-	"mana_per_energy": 3,
 	"xp_per_level": 100,
+	"points_per_level": 5,
+	"base_attacks_per_second": 1.0,
+	"per_point": {
+		"strength": { "physical_damage": 0.5, "less_move_penalty": 0.5 },
+		"dexterity": { "attack_speed": 0.1, "dodge": 0.1, "evasion": 0.5, "block": 0.1 },
+		"intelligence": { "spell_damage": 0.5 },
+		"charisma": { "xp_gain": 0.1, "quest_rewards": 0.2 },
+		"wisdom": { "buff_effect": 0.5, "debuff_effect": 0.5 }
+	},
+	"caps": { "dodge": 75, "block": 75, "spell_block": 75 },
 	"starting_bonuses": {
 		"armour": 0,
 		"dodge": 0,
