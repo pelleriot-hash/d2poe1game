@@ -7,6 +7,7 @@ const CLICK_SECONDS := 0.12
 var map: AreaMap
 var stats: CharacterStats
 var inventory: Inventory
+var binds: SkillBinds
 var _holding := false
 var _held_for := 0.0
 
@@ -45,7 +46,10 @@ func _ready() -> void:
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
-	$Interface/Hud/SkillWindow/View.setup(GameData.skills, character.class)
+	binds = SkillBinds.new(SkillView.tabs_of(GameData.skills, character.class))
+	binds.restore(Characters.load_binds(character.id))
+	binds.changed.connect(func() -> void: Characters.save_binds(Characters.current.id, binds.to_save()))
+	$Interface/Hud.setup_skills(GameData.skills, character.class, binds)
 	# These two windows reach down to where the help text is.
 	var windows: Array[Control] = [$Interface/Hud/InventoryWindow, $Interface/Hud/SkillWindow]
 	for window: Control in windows:
