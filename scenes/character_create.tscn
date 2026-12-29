@@ -29,6 +29,7 @@ theme_override_constants/separation = 10
 
 [node name="PreviewSpace" type="Control" parent="Center/Box"]
 custom_minimum_size = Vector2(560, 230)
+size_flags_horizontal = 4
 
 [node name="Preview" type="Sprite2D" parent="Center/Box/PreviewSpace"]
 position = Vector2(280, 115)
@@ -39,7 +40,8 @@ text = ""
 horizontal_alignment = 1
 
 [node name="Name" type="LineEdit" parent="Center/Box"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(560, 48)
+size_flags_horizontal = 4
 placeholder_text = "Character name"
 alignment = 1
 

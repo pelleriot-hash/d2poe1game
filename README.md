@@ -2,7 +2,7 @@
 Diablo 2 and Path of Exile 1 inspired game in development
 
 Everything you see right now is a placeholder: the title, area, colours and models.
-The first real classes are the Northborn, the Nobleman and the Acolyte. What is decided about classes so far is in [docs/classes.md](docs/classes.md), and what the stats do is in [docs/stats.md](docs/stats.md).
+The first real classes are the Northborn, the Nobleman, the Acolyte and the Mystic. What is decided about classes so far is in [docs/classes.md](docs/classes.md), and what the stats do is in [docs/stats.md](docs/stats.md).
 
 ## Run the game
 

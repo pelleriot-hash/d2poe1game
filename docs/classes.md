@@ -88,3 +88,34 @@ These numbers are placeholders, not decisions. The Acolyte starts with no items,
 - The names of the five skill tabs, and the skills in them
 - What unarmed combat and bodily enhancement do, and which subclass has them
 - Whether divine power uses mana or something of its own
+
+## Mystic
+
+The fourth starting class.
+
+Summed up as: arcane forces, supernatural knowledge, mystical power.
+
+| Subclass | What it is |
+|----------|------------|
+| **Sorceress** | Innate magic, elemental manipulation and raw magical power. |
+| **Necromancer** | Death, souls, undead, curses and life manipulation. |
+
+WB has left a third subclass undecided, and there may not be one.
+
+The pictures in WB's screenshot show the Sorceress as a red-haired woman in a hooded, tattered black gown, with fire
+in one hand and lightning in the other, and the Necromancer as a dark-haired woman in black robes with a bone shoulder
+piece, a skull-topped staff and green magic, surrounded by skeletons.
+
+Until WB decides, every attribute is 10, and each point of vitality gives 3 life and each point of energy 3 mana.
+These numbers are placeholders, not decisions. The Mystic starts with no items, and the five skill tabs are empty.
+
+### Still open
+
+- Whether there is a third subclass, and what it is
+- The Mystic's own description, look and lore
+- Starting attributes, and life and mana per point
+- Starting equipment
+- The names of the five skill tabs, and the skills in them
+- Which elements the Sorceress uses (the picture shows fire and lightning)
+- How the undead work: whether they follow and fight, and how many there can be
+- What curses, souls and life manipulation do
