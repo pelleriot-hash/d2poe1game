@@ -55,3 +55,36 @@ These numbers are placeholders, not decisions. The Nobleman starts with no items
 - What wealth, political influence and prestige do in the game
 - How parrying differs from block, and how counterattacks work
 - Whether rapiers are their own weapon class or belong to swords
+
+## Acolyte
+
+The third starting class.
+
+Core identity: faith, devotion, spiritual discipline and divine power.
+Summed up as: divine devotion, sacred traditions, spiritual power.
+
+| Subclass | Theme |
+|----------|-------|
+| **Ascetic** | Discipline / Self-mastery |
+| **Crusader** | Warfare / Protection |
+| **Priest** | Miracles / Divine magic |
+
+WB's notes come from a screenshot whose last section, "Ascendancy identities", was mostly covered.
+Only "unarmed combat, bodily enhancement" could be read there, probably about the Ascetic. The rest is still to come from WB.
+
+The pictures in the screenshot show the Ascetic as a shaven-headed monk praying in plain, dark robes,
+the Crusader in ornate silver and gold plate with a glowing sword and a sun shield, and the Priest in
+white and gold vestments, surrounded by golden light.
+
+Until WB decides, every attribute is 10, and each point of vitality gives 3 life and each point of energy 3 mana.
+These numbers are placeholders, not decisions. The Acolyte starts with no items, and the five skill tabs are empty.
+
+### Still open
+
+- The rest of the "Ascendancy identities" section
+- The Acolyte's own description, look and lore, including which god or faith it follows
+- Starting attributes, and life and mana per point
+- Starting equipment
+- The names of the five skill tabs, and the skills in them
+- What unarmed combat and bodily enhancement do, and which subclass has them
+- Whether divine power uses mana or something of its own
