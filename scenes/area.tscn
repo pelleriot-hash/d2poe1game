@@ -32,7 +32,7 @@ script = ExtResource("2")
 [node name="Light" type="PointLight2D" parent="Objects/Player"]
 visible = false
 color = Color(0.86, 0.9, 1, 1)
-energy = 0.42
+energy = 0.34
 texture = ExtResource("6")
 texture_scale = 7.0
 

@@ -83,6 +83,8 @@ In `data/objects.json`, all boxes are left, top, right, bottom in tiles, measure
 
 ## Replace the placeholder art
 
+The look of the game, dark and gothic, is described in [docs/art_style.md](docs/art_style.md). Read it first.
+
 Art is made as 3D models in Blender and saved as flat 2D images. To match the game:
 
 - **Camera:** orthographic, tilted 30 degrees down from horizontal, turned 45 degrees to the tiles.
