@@ -1,18 +1,41 @@
 {
+	"northborn": {
+		"name": "Northborn",
+		"description": "Placeholder description.",
+		"sprite": "res://assets/placeholder/character.png",
+		"tint": "#c4ccd4",
+		"subclasses": {
+			"jokul_warden": {
+				"name": "Jökul Warden",
+				"description": "A special, lore-relevant class with some different mechanics."
+			},
+			"viking": {
+				"name": "Viking",
+				"description": "A ferocious warrior focusing on melee and ranged combat."
+			},
+			"runebound": {
+				"name": "Runebound",
+				"description": "A rune-oriented seer and mage, based on Nordic lore and related to Odin and rune magic."
+			}
+		}
+	},
 	"class_1": {
 		"name": "Class 1",
+		"hidden": true,
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#d8a08c"
 	},
 	"class_2": {
 		"name": "Class 2",
+		"hidden": true,
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#94b8d8"
 	},
 	"class_3": {
 		"name": "Class 3",
+		"hidden": true,
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#a4c890"

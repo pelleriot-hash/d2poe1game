@@ -23,6 +23,15 @@ func _initialize() -> void:
 	var no_classes: PackedStringArray = data.validate(data.game, { "x": {} }, data.areas)
 	check(no_classes.size() == 5, "an empty class is reported, not a crash")
 
+	check(data.starting_classes(data.classes) == ["northborn"], "Northborn is the only class offered for a new character")
+	check(data.classes.northborn.subclasses.size() == 3, "Northborn has its three subclasses")
+	var odd: Dictionary = data.classes.duplicate(true)
+	odd.northborn.subclasses.viking.erase("name")
+	check(data.validate(data.game, odd, data.areas).size() == 1, "a subclass without a name is reported")
+	odd = data.classes.duplicate(true)
+	odd.northborn.hidden = true
+	check(data.validate(data.game, odd, data.areas).size() == 1, "hiding every class is reported")
+
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
 	var point := Vector2(3.2, 7.9)
 	check(map.to_grid(map.to_screen(point)).is_equal_approx(point), "screen and tile positions convert both ways")
@@ -65,8 +74,8 @@ func _initialize() -> void:
 	for old: Dictionary in characters.list():
 		characters.delete(old.id)
 	check(characters.name_problem("a") != "", "a too short name is refused")
-	var made: Dictionary = characters.create("  Tester ", "class_1")
-	check(characters.list() == [{ "id": made.id, "name": "Tester", "class": "class_1" }], "a character is saved and found again")
+	var made: Dictionary = characters.create("  Tester ", "northborn")
+	check(characters.list() == [{ "id": made.id, "name": "Tester", "class": "northborn" }], "a character is saved and found again")
 	check(characters.name_problem("tester") != "", "a duplicate name is refused")
 	characters.delete(made.id)
 	check(characters.list().is_empty(), "a deleted character is gone")
