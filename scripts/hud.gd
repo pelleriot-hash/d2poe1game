@@ -1,5 +1,5 @@
 extends Control
-## What is always on screen while playing: the globes, and the windows when they are open.
+## What is always on screen while playing: the bottom bar, and the windows when they are open.
 
 var stats: CharacterStats
 
@@ -31,11 +31,11 @@ func setup(character_name: String, character_class: String, new_stats: Character
 	$InventoryWindow/View.setup(inventory)
 	# Something was on the cursor when the game closed, and there is no room for it.
 	inventory_window.visible = not inventory.put_away()
-	_show_amounts()
+	$Bar.setup(stats)
 
 
 func _process(_delta: float) -> void:
-	_show_amounts()
+	$Bar.show_amounts()
 	if trade_window.visible:
 		# The two windows stand side by side.
 		trade_window.position = inventory_window.position - Vector2(trade_window.size.x + 4.0, 0)
@@ -103,11 +103,6 @@ func _talk_key(event: InputEvent) -> bool:
 		stop_talking()
 		return true
 	return false
-
-
-func _show_amounts() -> void:
-	$LifeGlobe.show_amount(stats.life, stats.max_life())
-	$ManaGlobe.show_amount(stats.mana, stats.max_mana())
 
 
 func _unhandled_input(event: InputEvent) -> void:

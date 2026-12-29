@@ -80,8 +80,7 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 
 
 func _show_help() -> void:
-	$Interface/Help.text = "Click or hold the left mouse button to walk. %s: stats. %s: inventory. %s: skills. Esc: menu." % [
-			Settings.key_name("stat_window"), Settings.key_name("inventory"), Settings.key_name("skill_window")]
+	$Interface/Help.text = "Click or hold the left mouse button to walk."
 	if GameData.game.get("test_keys", false):
 		$Interface/Help.text += "\nTest only: %s gives you a level." % Settings.key_name("test_level_up")
 

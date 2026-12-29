@@ -75,7 +75,7 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 
 `tools/make_placeholders.py` draws the current grey placeholders.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
-`tools/make_globe_statues.py` sculpts and renders the demon and the angel that hold the globes.
+`tools/make_bottom_bar.py` sculpts and renders the bottom bar with the demon and the angel.
 
 `tools/make_trade_art.py` draws the two cursors for buying and selling.
 
