@@ -4,6 +4,10 @@ extends PanelContainer
 
 const VALUE_WIDTH := 56
 const FONT_SIZE := 16
+## A small gap between groups, and a full empty row. Both columns need their gaps in the same rows.
+const GAP := ""
+const EMPTY := " "
+const GAP_FONT_SIZE := 5
 
 var _name := ""
 var _class := ""
@@ -15,10 +19,10 @@ var _values: Dictionary[String, Label] = {}
 
 
 func _ready() -> void:
-	_add_rows(left, ["Name", "Class", "Level", "", "Strength", "Dexterity", "Vitality", "Energy",
-			"Charisma", "Intelligence", "", "Life", "Mana"])
-	_add_rows(right, ["XP", "XP to next level", "", "", "Fire resistance", "Cold resistance",
-			"Lightning resistance", "Magic resistance", "", "", "", "Gold find", "Magic find"])
+	_add_rows(left, ["Name", "Class", "Level", GAP, "Strength", "Dexterity", "Vitality", "Energy",
+			"Charisma", "Intelligence", GAP, "Life", "Mana", "Gold find", "Magic find"])
+	_add_rows(right, ["XP", "XP to next level", EMPTY, GAP, "Armour", "Dodge", "Evasion", "Block",
+			"Spell block", EMPTY, GAP, "Fire resistance", "Cold resistance", "Lightning resistance", "Magic resistance"])
 	hide()
 
 
@@ -46,8 +50,8 @@ func _add_rows(column: GridContainer, titles: Array[String]) -> void:
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		column.add_child(value)
 		for part: Label in [label, value]:
-			part.add_theme_font_size_override("font_size", FONT_SIZE)
-		if title != "":
+			part.add_theme_font_size_override("font_size", GAP_FONT_SIZE if title == GAP else FONT_SIZE)
+		if title != GAP and title != EMPTY:
 			_values[title] = value
 
 
@@ -59,10 +63,11 @@ func _refresh() -> void:
 	_values["XP to next level"].text = str(_stats.xp_to_next_level())
 	_values["Life"].text = "%d / %d" % [_stats.life, _stats.max_life()]
 	_values["Mana"].text = "%d / %d" % [_stats.mana, _stats.max_mana()]
-	for id: String in _stats.attributes:
-		_values[_title(id)].text = str(_stats.attributes[id])
-	for id: String in _stats.bonuses:
-		_values[_title(id)].text = "%d%%" % _stats.bonuses[id]
+	for id: String in CharacterStats.ATTRIBUTES:
+		_values[_title(id)].text = str(_stats.total(id))
+	for id: String in CharacterStats.BONUSES:
+		var unit := "" if id in CharacterStats.PLAIN_BONUSES else "%"
+		_values[_title(id)].text = str(_stats.total(id)) + unit
 
 
 ## "fire_resistance" becomes "Fire resistance".

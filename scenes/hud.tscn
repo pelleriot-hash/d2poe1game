@@ -3,14 +3,7 @@
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/globe.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/stat_window.gd" id="3"]
-
-[sub_resource type="StyleBoxFlat" id="panel"]
-bg_color = Color(0.09, 0.09, 0.1, 0.94)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.42, 0.4, 0.37, 1)
+[ext_resource type="StyleBox" path="res://scenes/window_panel.tres" id="4"]
 
 [node name="Hud" type="Control"]
 process_mode = 1
@@ -66,15 +59,15 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 [node name="StatWindow" type="PanelContainer" parent="."]
 offset_left = 24.0
 offset_top = 88.0
-theme_override_styles/panel = SubResource("panel")
+theme_override_styles/panel = ExtResource("4")
 script = ExtResource("3")
 
 [node name="Margin" type="MarginContainer" parent="StatWindow"]
 mouse_filter = 2
-theme_override_constants/margin_left = 18
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 18
-theme_override_constants/margin_bottom = 12
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
 
 [node name="Columns" type="HBoxContainer" parent="StatWindow/Margin"]
 mouse_filter = 2

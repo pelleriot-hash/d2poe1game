@@ -49,6 +49,12 @@ func _initialize() -> void:
 	check(stats.max_life() == life + int(data.stats.life_per_vitality) and stats.max_mana() == mana, "vitality raises life only")
 	stats.attributes.energy += 1
 	check(stats.max_mana() == mana + int(data.stats.mana_per_energy), "energy raises mana")
+	stats.wear({ "armour": 5, "vitality": 2 })
+	check(stats.total("armour") == int(data.stats.starting_bonuses.armour) + 5, "worn items add to bonuses")
+	check(stats.max_life() == life + 3 * int(data.stats.life_per_vitality), "worn items add to attributes")
+	stats.life = stats.max_life()
+	stats.wear({})
+	check(stats.life == stats.max_life(), "life drops to the new maximum when an item comes off")
 	await check_interface(data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
@@ -135,6 +141,10 @@ func check_interface(data: Node, characters: Node) -> void:
 	check(not window.visible, "the stat window starts closed")
 	await press_key(KEY_C)
 	check(window.visible, "C opens the stat window")
+	area.stats.wear({ "armour": 5 })
+	await process_frame
+	await process_frame
+	check(window._values["Armour"].text == "5" and window._values["Block"].text == "0%", "the stat window shows armour from worn items")
 	check(window.get_global_rect().end.x < root.get_visible_rect().get_center().x - 30.0, "the stat window leaves the character in view")
 	check(await click_reaches_ground(area, Vector2(900, 300)), "clicking the ground walks")
 	check(not await click_reaches_ground(area, window.get_global_rect().get_center()), "clicking the stat window does not walk")

@@ -24,7 +24,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 |------|---------------|
 | `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), camera zoom (lower shows more), starting area |
 | `data/classes.json` | Classes: name, description, sprite, colour tint, starting attributes, subclasses |
-| `data/stats.json` | Life per vitality, mana per energy, XP per level, starting resistances and find bonuses |
+| `data/stats.json` | Life per vitality, mana per energy, XP per level, starting armour, block, resistances and other bonuses |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
 
 Going from level N to the next takes N times `xp_per_level` XP.
@@ -50,6 +50,7 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   in `scripts/player.gd` to match, or the feet will slide.
 
 `tools/make_placeholders.py` draws the current grey placeholders.
+`tools/make_window_art.py` draws the background and frame all game windows share.
 
 ## Check the game
 
