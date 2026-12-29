@@ -24,6 +24,7 @@ var _pictures: Dictionary[String, Texture2D] = {}
 func setup(new_inventory: Inventory) -> void:
 	inventory = new_inventory
 	inventory.changed.connect(queue_redraw)
+	inventory.stats.progressed.connect(queue_redraw)
 	_cell = inventory.rules.cell_pixels
 	for id: String in inventory.rules.slots:
 		_slots_size = _slots_size.max(_slot_place(id).end)
@@ -155,7 +156,9 @@ func _draw_grid(grid: String) -> void:
 	var rect := grid_rect(grid)
 	draw_rect(rect, SPACE_COLOR)
 	for entry: Dictionary in inventory.grids[grid]:
-		draw_rect(_spaces_rect(grid, entry.at, entry.item), ITEM_COLOR)
+		# Red when the character can't use it yet.
+		var back := ITEM_COLOR if inventory.meets_requirements(entry.item) else NO_COLOR
+		draw_rect(_spaces_rect(grid, entry.at, entry.item), back)
 	for x: int in range(1, inventory.size(grid).x):
 		draw_line(rect.position + Vector2(x * _cell, 0), Vector2(rect.position.x + x * _cell, rect.end.y), LINE_COLOR)
 	for y: int in range(1, inventory.size(grid).y):
@@ -172,7 +175,7 @@ func _draw_held(mouse: Vector2) -> void:
 	var slot := _slot_under(mouse)
 	var grid := _grid_under(mouse)
 	if slot != "":
-		draw_rect(slot_rect(slot), YES_COLOR if inventory.slot_accepts(slot, held) else NO_COLOR)
+		draw_rect(slot_rect(slot), YES_COLOR if inventory.can_wear(slot, held) else NO_COLOR)
 	elif grid != "":
 		var at := _space_under(grid, mouse)
 		var target := _spaces_rect(grid, at, held).intersection(grid_rect(grid))
