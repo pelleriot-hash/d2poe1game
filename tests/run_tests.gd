@@ -107,8 +107,6 @@ func _initialize() -> void:
 		return map.to_screen(way.normalized()).length() * player.pace_factor(way, even)
 	check(is_equal_approx(seen.call(up, 1.0), seen.call(right, 1.0)), "even_speed 1 looks equally fast up and sideways")
 	check(is_equal_approx(seen.call(up, 0.0) * 2.0, seen.call(right, 0.0)), "even_speed 0 keeps the true ground speed")
-	check(player.distance_from_body(Vector2(0, -60)) == 0.0, "a cursor on the body counts as close")
-	check(player.distance_from_body(Vector2(120, 0)) > player.NEAR_STANDING, "a cursor well to the side does not")
 
 	characters.folder = "user://test_characters"
 	for old: Dictionary in characters.list():
@@ -149,6 +147,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	check(await click_reaches_ground(area, Vector2(900, 300)), "clicking the ground walks")
 	check(not await click_reaches_ground(area, window.get_global_rect().get_center()), "clicking the stat window does not walk")
 	check(not await click_reaches_ground(area, life.get_global_rect().get_center()), "clicking a globe does not walk")
+	check_following(area.player)
 	await press_key(KEY_ESCAPE)
 	check(not window.visible and not paused, "Esc closes the stat window first")
 	await press_key(KEY_C)
@@ -160,6 +159,68 @@ func check_interface(data: Node, characters: Node) -> void:
 	paused = false
 	area.queue_free()
 	await process_frame
+
+
+## Plays held-mouse movement frame by frame. The camera follows the character, so
+## a cursor that stays still on the screen keeps the same offset from it.
+func check_following(player: Node2D) -> void:
+	player.set_process(false)
+	for fps: int in [30, 60, 144]:
+		var stops := 0
+		for degrees: int in range(0, 360, 15):
+			for tiles: float in [0.25, 0.4, 0.7, 1.5]:
+				player.stop()
+				player.grid_position = Vector2(9.0, 12.4)
+				stops += hold(player, Vector2.from_angle(deg_to_rad(degrees)) * tiles, 0.25, fps)
+		check(stops == 0, "holding the mouse close runs without stopping at %d fps (%d stops)" % [fps, stops])
+
+		# The cursor sweeps from one side of the character, over it, to the other.
+		player.stop()
+		player.grid_position = Vector2(8.0, 12.4)
+		stops = hold(player, Vector2(1, 0), 0.3, fps)
+		for i: int in int(0.3 * fps):
+			stops += hold(player, Vector2(1.0 - 2.0 * i / (0.3 * fps), 0.0), 1.0 / fps, fps)
+		stops += hold(player, Vector2(-1, 0), 0.3, fps)
+		check(stops == 0, "reversing over the character has no stop at %d fps (%d stops)" % [fps, stops])
+
+	hold(player, Vector2(0.05, 0.05), 0.5, 60)
+	check(not player.is_walking(), "a cursor resting on the feet stops the character")
+	player.go_to(AreaMap.to_screen(player.grid_position + Vector2(0.3, 0.0)))
+	var goal: Vector2 = player.grid_position + Vector2(0.3, 0.0)
+	for i: int in 30:
+		player._process(1.0 / 60.0)
+	check(player.grid_position.distance_to(goal) < 0.001, "a click close by makes a small, exact move")
+
+	# From all over the map, following must always end up as close as a route does.
+	seed(3)
+	var stuck := 0
+	for i: int in 60:
+		var from := Vector2(randf_range(1, 17), randf_range(1, 15))
+		var to := Vector2(randf_range(1, 17), randf_range(1, 15))
+		if not player.map.fits(from) or not player.map.fits(to):
+			continue
+		player.stop()
+		player.grid_position = from
+		for frame: int in 60 * 12:
+			player.follow(AreaMap.to_screen(to), 1.0 / 60.0)
+			player._process(1.0 / 60.0)
+		if player.grid_position.distance_to(to) > player.ON_FEET * 2.0:
+			stuck += 1
+	check(stuck == 0, "following a spot never gets stuck on the way (%d stuck)" % stuck)
+	player.stop()
+	player.set_process(true)
+
+
+## Holds the cursor at an offset in tiles. Returns the frames without movement.
+func hold(player: Node2D, offset: Vector2, seconds: float, fps: int) -> int:
+	var still := 0
+	for i: int in maxi(1, roundi(seconds * fps)):
+		var before: Vector2 = player.grid_position
+		player.follow(AreaMap.to_screen(before + offset), 1.0 / fps)
+		player._process(1.0 / fps)
+		if player.grid_position.distance_to(before) < 0.001 or player.sprite.frame_coords.x == 0:
+			still += 1
+	return still
 
 
 func press_key(key: Key) -> void:
