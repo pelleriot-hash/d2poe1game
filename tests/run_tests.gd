@@ -28,13 +28,15 @@ func _initialize() -> void:
 	var no_classes: PackedStringArray = data.validate(data.game, { "x": {} }, data.areas)
 	check(no_classes.size() == 8, "an empty class is reported, not a crash")
 
-	check(data.starting_classes(data.classes) == ["northborn"], "Northborn is the only class offered for a new character")
+	check(data.starting_classes(data.classes) == ["northborn", "nobleman"], "Northborn and Nobleman are offered for a new character")
+	check(data.classes.nobleman.subclasses.keys() == ["aristocrat", "duelist"], "Nobleman has his two subclasses")
 	check(data.classes.northborn.subclasses.size() == 3, "Northborn has its three subclasses")
 	var odd: Dictionary = data.classes.duplicate(true)
 	odd.northborn.subclasses.viking.erase("name")
 	check(data.validate(data.game, odd, data.areas).size() == 1, "a subclass without a name is reported")
 	odd = data.classes.duplicate(true)
-	odd.northborn.hidden = true
+	for id: String in odd:
+		odd[id].hidden = true
 	check(data.validate(data.game, odd, data.areas).size() == 1, "hiding every class is reported")
 
 	odd = data.classes.duplicate(true)
