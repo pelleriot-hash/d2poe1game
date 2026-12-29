@@ -5,6 +5,8 @@ extends Node
 var game: Dictionary = {}
 var classes: Dictionary = {}
 var areas: Dictionary = {}
+## The things that can be attacked. "targets" in areas.json says where they stand.
+var targets: Dictionary = {}
 ## How attributes and levels turn into numbers.
 var stats: Dictionary = {}
 ## The equipment slots, the size of the bag and charm inventory, and the weapon speeds.
@@ -23,6 +25,7 @@ func _init() -> void:
 	game = _load_json("res://data/game.json")
 	classes = _load_json("res://data/classes.json")
 	areas = _load_json("res://data/areas.json")
+	targets = _load_json("res://data/targets.json")
 	stats = _load_json("res://data/stats.json")
 	inventory = _load_json("res://data/inventory.json")
 	items = _load_json("res://data/items.json")
@@ -30,7 +33,7 @@ func _init() -> void:
 	npcs = _load_json("res://data/npcs.json")
 	trade = _load_json("res://data/trade.json")
 	if errors.is_empty():
-		errors = validate(game, classes, areas) + validate_stats(stats) + validate_inventory(inventory, items)
+		errors = validate(game, classes, areas) + validate_stats(stats) + validate_inventory(inventory, items) + validate_targets(targets, areas)
 	if errors.is_empty():
 		errors = validate_starting_items(classes, inventory, items) + validate_skills(skills, classes) \
 				+ validate_trade(trade, inventory) + validate_npcs(npcs, areas)
@@ -67,6 +70,8 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 		found.append("game.json: \"walk_speed\" must be a number above 0.")
 	if not game_.get("even_speed") is float or game_.even_speed < 0 or game_.even_speed > 1:
 		found.append("game.json: \"even_speed\" must be a number from 0 to 1.")
+	if not game_.get("attack_reach") is float or game_.attack_reach <= 0:
+		found.append("game.json: \"attack_reach\" must be a number above 0.")
 	if not game_.get("camera_zoom") is float or game_.camera_zoom <= 0:
 		found.append("game.json: \"camera_zoom\" must be a number above 0.")
 	if not game_.get("test_keys", false) is bool:
@@ -86,6 +91,12 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 			if not entry.get(key) is String:
 				found.append("classes.json: %s has no \"%s\"." % [id, key])
 		_check_image(found, "classes.json: " + id, entry.get("sprite"))
+		if entry.has("attack_sprite"):
+			_check_image(found, "classes.json: " + id, entry.attack_sprite)
+		var held: Variant = entry.get("weapon_sprites", {})
+		for weapon: String in held if held is Dictionary else {}:
+			for sheet: String in ["walk", "attack"]:
+				_check_image(found, "classes.json: %s, %s" % [id, weapon], held[weapon].get(sheet) if held[weapon] is Dictionary else null)
 		if not entry.get("hidden", false) is bool:
 			found.append("classes.json: %s needs \"hidden\" to be true or false." % id)
 		_check_whole_numbers(found, "classes.json: %s, \"attributes\"" % id, entry.get("attributes"), CharacterStats.ATTRIBUTES)
@@ -105,6 +116,8 @@ static func validate_stats(stats_: Dictionary) -> PackedStringArray:
 	_check_whole_numbers(found, "stats.json, \"caps\"", stats_.get("caps"), ["dodge", "block", "spell_block"])
 	if not stats_.get("base_attacks_per_second") is float or stats_.base_attacks_per_second <= 0:
 		found.append("stats.json: \"base_attacks_per_second\" must be a number above 0.")
+	if not _are_numbers(stats_.get("bare_hands_damage"), 0, true) or stats_.bare_hands_damage[0] > stats_.bare_hands_damage[1]:
+		found.append("stats.json: \"bare_hands_damage\" must be the lowest and highest damage, like [1, 2].")
 	var per_point: Variant = stats_.get("per_point")
 	if not per_point is Dictionary:
 		found.append("stats.json: \"per_point\" must be a { } block.")
@@ -119,6 +132,27 @@ static func validate_stats(stats_: Dictionary) -> PackedStringArray:
 				elif not per_point[id][effect] is float or per_point[id][effect] < 0:
 					found.append("stats.json, \"per_point\": %s, \"%s\" must be a number, 0 or higher." % [id, effect])
 	_check_whole_numbers(found, "stats.json, \"starting_bonuses\"", stats_.get("starting_bonuses"), CharacterStats.BONUSES, -100)
+	return found
+
+
+static func validate_targets(targets_: Dictionary, areas_: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for id: String in targets_:
+		var about: Variant = targets_[id]
+		if not about is Dictionary or not about.get("name") is String or not about.get("size") is float or about.size <= 0:
+			found.append("targets.json: %s needs a \"name\", an \"image\" and a \"size\" above 0." % id)
+			continue
+		_check_image(found, "targets.json: " + id, about.get("image"))
+		if about.has("shadow"):
+			_check_image(found, "targets.json: " + id, about.shadow)
+	for id: String in areas_:
+		var placed: Variant = areas_[id].get("targets", []) if areas_[id] is Dictionary else []
+		if not placed is Array:
+			found.append("areas.json: %s: \"targets\" must be a [ ] list." % id)
+			continue
+		for entry: Variant in placed:
+			if not entry is Dictionary or not targets_.has(entry.get("id")) or not _are_numbers(entry.get("at"), 0):
+				found.append("areas.json: %s: every target needs an \"id\" from targets.json and an \"at\", like [4.5, 13]." % id)
 	return found
 
 

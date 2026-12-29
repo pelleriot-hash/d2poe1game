@@ -20,6 +20,10 @@ func _initialize() -> void:
 	broken.test_area.start = [0.0, 0.0]
 	check(data.validate(data.game, data.classes, broken).size() == 1, "a blocked start is reported")
 	broken = data.areas.duplicate(true)
+	broken.test_area.targets[0].id = "nobody"
+	check(data.validate_targets(data.targets, broken).size() == 1, "an unknown target is reported")
+	check(data.validate_targets({ "x": {} }, {}).size() == 1, "an empty target is reported, not a crash")
+	broken = data.areas.duplicate(true)
 	broken.test_area.map[3] = "#..#"
 	check(data.validate(data.game, data.classes, broken).size() == 1, "an uneven map is reported")
 	broken = data.areas.duplicate(true)
@@ -206,9 +210,16 @@ func check_stat_effects(data: Node) -> void:
 	var stats: RefCounted = load("res://scripts/character_stats.gd").new(hero, rules)
 	var near := func(a: float, b: float) -> bool: return absf(a - b) < 0.0001
 
-	check(stats.damage() == Vector2.ZERO, "without a weapon there is no made-up damage")
+	check(stats.damage().is_equal_approx(Vector2(rules.bare_hands_damage[0], rules.bare_hands_damage[1]) * 1.2), "without a weapon, bare hands do a little damage")
 	stats.wear({}, { "damage": [10.0, 20.0], "speed": 1.15 })
 	check(stats.damage().is_equal_approx(Vector2(12, 24)), "strength raises physical damage")
+	var total := 0.0
+	var fits := true
+	for i: int in 20000:
+		var hit: int = stats.roll_damage()
+		fits = fits and hit >= 12 and hit <= 24
+		total += hit
+	check(fits and absf(total / 20000.0 - 18.0) < 0.15, "hits stay in the damage range and average out exactly (%.2f)" % (total / 20000.0))
 	check(near.call(stats.attacks_per_second(), 1.15 * 1.1), "dexterity and the weapon raise attack speed")
 	check(near.call(stats.spell_damage_multiplier(), 1.3), "intelligence raises spell damage")
 	check(near.call(stats.buff_multiplier(), 1.1) and near.call(stats.debuff_multiplier(), 1.2), "wisdom strengthens buffs and debuffs")
@@ -334,7 +345,7 @@ func check_inventory(data: Node) -> void:
 	check(start.describe({ "id": "short_sword" }) == "Short Sword\nOne-handed sword\nDamage: 2-5\nAttack speed: Fast (x1.15)", "the sword shows its damage and speed")
 	check(start.describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nArmour: 5", "the tunic shows its armour")
 	check(start.describe({ "id": "two_handed_axe" }) == "Two-Handed Axe\nTwo-handed axe\nRequires 20 strength", "the axe shows what it requires")
-	check(start.worn_weapon() == { "damage": [2.0, 5.0], "speed": 1.15 }, "the sword's damage and speed reach the character")
+	check(start.worn_weapon() == { "class": "sword", "damage": [2.0, 5.0], "speed": 1.15 }, "the sword's damage and speed reach the character")
 	start.click_slot("weapon")
 	check(start.worn_weapon().is_empty(), "empty hands have no weapon")
 	start.put_away()
@@ -473,6 +484,8 @@ func check_interface(data: Node, characters: Node) -> void:
 	check(not await click_reaches_ground(area, life.get_global_rect().get_center()), "clicking a globe does not walk")
 	await check_bar(area)
 	check_following(area.player)
+	check_attack_rules(area)
+	await check_attack_clicks(area)
 	await press_key(KEY_ESCAPE)
 	check(not window.visible and not paused, "Esc closes the stat window first")
 	await press_key(KEY_C)
@@ -669,6 +682,106 @@ func check_following(player: Node2D) -> void:
 	check(stuck == 0, "following a spot never gets stuck on the way (%d stuck)" % stuck)
 	player.stop()
 	player.set_process(true)
+
+
+## Plays attacks frame by frame.
+func check_attack_rules(area: Node) -> void:
+	var player: Node2D = area.player
+	var target: Node2D = area.targets[0]
+	var pace: float = player.attacks_per_second
+	var hits := [0]
+	var count := func(_target: Node2D) -> void: hits[0] += 1
+	var play := func(seconds: float, fps: int) -> void:
+		for i: int in roundi(seconds * fps):
+			player._process(1.0 / fps)
+	player.struck.connect(count)
+	player.set_process(false)
+	check(not area.map.fits(target.grid_position), "the dummy blocks the way")
+
+	player.stop()
+	player.grid_position = Vector2(10.5, 12.5)
+	player.attack(target)
+	player.release_attack()
+	play.call(4.0, 60)
+	check(hits[0] == 1, "one click walks up and swings once (%d hits)" % hits[0])
+	check(target.distance_from(player.grid_position) <= player.reach and area.map.fits(player.grid_position), "the swing is made from within reach, not inside the dummy")
+	check(not player.is_swinging() and player.sprite.hframes == player.COLUMNS, "after the swing the character just stands")
+
+	for fps: int in [30, 60, 144]:
+		for speed: float in [1.0, 1.15, 3.7]:
+			player.attacks_per_second = speed
+			hits[0] = 0
+			player.attack(target)
+			play.call(20.0, fps)
+			check(absf(hits[0] - 20.0 * speed) <= 1.0, "holding makes %.2f attacks a second at %d fps (%d in 20 s)" % [speed, fps, hits[0]])
+			player.cancel_attack()
+			play.call(2.0, fps)
+	player.attacks_per_second = 1.0
+
+	# Walking away works at once, before and after the hit.
+	for moment: float in [0.2, 0.7]:
+		player.stop()
+		player.grid_position = target.grid_position + Vector2(0.6, 0.0)
+		hits[0] = 0
+		player.attack(target)
+		play.call(moment, 60)
+		var before: Vector2 = player.grid_position
+		player.go_to(AreaMap.to_screen(before + Vector2(1.5, 0.0)))
+		player._process(1.0 / 60.0)
+		check(player.grid_position != before and not player.is_swinging() and player.sprite.frame_coords.x > 0, "a click on the ground breaks off a swing without a pause")
+		check(hits[0] == (0 if moment < player.HIT_AT else 1), "a swing broken off before the hit does nothing")
+		play.call(2.0, 60)
+
+	# Breaking off right after each hit must not attack faster.
+	hits[0] = 0
+	for i: int in 600:
+		if hits[0] > 0 and player.is_swinging() and player._swing >= player.HIT_AT:
+			player.cancel_attack()
+		player.attack(target)
+		player._process(1.0 / 60.0)
+	check(hits[0] <= 11, "breaking off swings never makes attacks faster (%d in 10 s)" % hits[0])
+	player.cancel_attack()
+	play.call(2.0, 60)
+
+	for equipped: Dictionary in [{}, { "class": "axe" }]:
+		area.stats.weapon = equipped
+		area._on_stats_changed()
+		hits[0] = 0
+		player.attack(target)
+		player.release_attack()
+		play.call(2.0, 60)
+		check(hits[0] == 1 and not player.weapon.visible, "attacking works with %s" % ("bare hands" if equipped.is_empty() else "a weapon that has no numbers yet"))
+	player.attacks_per_second = pace
+	area.inventory.changed.emit()
+	player.struck.disconnect(count)
+	player.set_process(true)
+
+
+## Clicks on the dummy with the mouse, through everything a real click goes through.
+func check_attack_clicks(area: Node) -> void:
+	var player: Node2D = area.player
+	var target: Node2D = area.targets[0]
+	player.stop()
+	player.grid_position = target.grid_position + Vector2(2.0, -1.0)
+	for child: Node in target.get_children():
+		if child is DamageNumber:
+			child.free()
+	await process_frame
+	await process_frame
+	var chest: Vector2 = area.get_canvas_transform() * (target.position + Vector2(0, -50))
+	await mouse(chest, true)
+	check(player._target == target and not area._holding, "pressing on the dummy attacks it instead of walking")
+	await mouse(chest, false)
+	check(player._target == target and not player._attack_held, "letting go keeps the one swing that was asked for")
+	var numbers := func() -> int: return target.get_children().filter(func(child: Node) -> bool: return child is DamageNumber).size()
+	var until := Time.get_ticks_msec() + 5000
+	while numbers.call() == 0 and Time.get_ticks_msec() < until:
+		await process_frame
+	check(numbers.call() == 1, "the hit shows its damage")
+	await mouse(Vector2(900, 200), true)
+	await mouse(Vector2(900, 200), false)
+	check(player._target == null and player.is_walking(), "clicking the ground walks away")
+	player.stop()
 
 
 ## Holds the cursor at an offset in tiles. Returns the frames without movement.

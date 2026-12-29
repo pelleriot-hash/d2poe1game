@@ -24,16 +24,29 @@ Every level gives 5 stat points to spend in the stat window (C).
 
 Dodge, block and spell block stop at 75%. Spells can only be stopped by spell block.
 
+## When the player attacks
+
+These rules are first guesses.
+
+- A swing takes 1 second divided by attacks per second. The hit lands 40% of the way through.
+- Damage is a whole number from the weapon's range, times the bonus from strength. What is left of a point is a
+  chance: 5.5 is 5 half of the time and 6 the other half, so every bit of strength counts.
+- A swing reaches 0.5 tiles from the edge of the target (`attack_reach` in `data/game.json`).
+- Walking away breaks off a swing at once. Before the hit it does no damage. After the hit, the next swing still
+  waits until this one would have ended.
+- Bare hands, and weapons without damage of their own, do 1-2 (`bare_hands_damage` in `data/stats.json`).
+- The training dummy can't evade, dodge or block, and it never breaks.
+
 ## Still open
 
 - What charisma unlocks: events, tasks, options and factions
-- Damage with bare hands, and of the two-handed axe
+- Whether 1-2 is right for bare hands, and the damage and speed of the two-handed axe
 - The player's own accuracy
 - Critical hits. In Path of Exile 1, evasion can also turn a critical hit into a normal one.
 - What armour does
 
 ## In the code
 
-`scripts/character_stats.gd` has the numbers, `scripts/defence.gd` decides whether a hit lands. Combat, spells and
-quests don't exist yet. When they do, they should use `damage`, `attacks_per_second`, `spell_damage_multiplier`,
+`scripts/character_stats.gd` has the numbers, `scripts/defence.gd` decides whether a hit on the player lands.
+Attacks use `roll_damage` and `attacks_per_second`. Enemies, spells and quests don't exist yet. When they do, they should use `spell_damage_multiplier`,
 `buff_multiplier`, `debuff_multiplier`, `gain_xp`, `quest_reward` and `meets` (for "needs 25 charisma").
