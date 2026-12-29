@@ -13,6 +13,10 @@ The first real classes are the Northborn and the Nobleman. What is decided about
 Click or hold the left mouse button to walk. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
+Click a person to walk up and talk to them.
+
+While trading, click goods to buy them, or right-click to buy at once. To sell, drop an item on the merchant's goods,
+use the Sell button, or hold Ctrl and click the item. Esc closes the trade.
 
 Godot normally runs the game inside its own editor, where the display settings can't take effect.
 To give the game its own window, open Godot's **Game** tab, click the last of the three small
@@ -31,6 +35,8 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
+| `data/npcs.json` | People: name, look, what they say about each topic, and the items a merchant sells |
+| `data/trade.json` | Starting gold, how much gold can be carried, what merchants pay, and the tabs and size of their window |
 
 Going from level N to the next takes N times `xp_per_level` XP.
 In `per_point`, `"physical_damage": 0.5` means every point adds 0.5%. An effect can be moved to another attribute.
@@ -42,6 +48,10 @@ An item's `type` decides where it can be worn: it must match what a slot in `inv
 `size` and all bag sizes are width first, then height. `adds` is what a worn item gives, such as
 `{ "armour": 5 }`, using the ids in `stats.json` and the attributes. `requires` is what the character needs to wear it, such as `{ "strength": 20 }`.
 Only items of type `charm` go in the charm inventory.
+An item's `price` is what a merchant asks for it. Merchants pay `sell_fraction` of that (0.25 is a quarter), at most
+`highest_sell_price`. An item without a `price` can't be bought or sold. A character carries up to `gold_per_level` gold per level.
+In an area, `npcs` lists who stands where: `{ "id": "merchant_1", "at": [6.5, 10.5] }`, in tiles, where .5 is the middle of a tile.
+A person without `stock` has no Trade button. Merchants get their starting goods back each time you enter the game.
 Changed starting items only apply to characters whose inventory was never changed.
 In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
 skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
@@ -68,6 +78,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 `tools/make_placeholders.py` draws the current grey placeholders.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
 `tools/make_bottom_bar.py` sculpts and renders the bottom bar with the demon and the angel.
+
+`tools/make_trade_art.py` draws the two cursors for buying and selling.
 
 `tools/make_item_art.py` draws the item pictures and the faint shapes in empty equipment slots.
 Item pictures are 64 pixels per inventory space, so a 2 x 8 item is 128 x 512.

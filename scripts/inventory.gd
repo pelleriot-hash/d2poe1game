@@ -16,6 +16,7 @@ var grids: Dictionary[String, Array] = { "bag": [], "charms": [] }
 var equipped: Dictionary[String, Dictionary] = {}
 ## The item on the cursor, or empty.
 var held: Dictionary = {}
+var gold := 0
 ## Saved items that have no place now, for example because the data files changed. Tried again on every load.
 var lost: Array = []
 var rules: Dictionary
@@ -160,6 +161,29 @@ func put_away() -> bool:
 	return true
 
 
+## Puts a new item in the bag and changes the gold, or returns false if there is no room.
+func add(item: Dictionary, gold_change: int) -> bool:
+	if not _put_in_bag(item):
+		return false
+	gold += gold_change
+	changed.emit()
+	return true
+
+
+## Removes an item from a grid and changes the gold.
+func take(grid: String, index: int, gold_change: int) -> void:
+	grids[grid].remove_at(index)
+	gold += gold_change
+	changed.emit()
+
+
+## Removes the item on the cursor and changes the gold.
+func take_held(gold_change: int) -> void:
+	_hold_swapped({})
+	gold += gold_change
+	changed.emit()
+
+
 ## What all worn items add together, such as { "armour": 5 }.
 func worn_sum(ignored_slots: Array[String] = []) -> Dictionary:
 	var sum := {}
@@ -228,7 +252,7 @@ func start_with(class_data: Dictionary) -> void:
 
 
 func to_save() -> Dictionary:
-	var saved := { "equipped": equipped, "held": held, "lost": lost }
+	var saved := { "equipped": equipped, "held": held, "lost": lost, "gold": gold }
 	for grid: String in GRIDS:
 		saved[grid] = grids[grid].map(func(entry: Dictionary) -> Dictionary:
 			return { "item": entry.item, "at": [entry.at.x, entry.at.y] })
@@ -237,6 +261,9 @@ func to_save() -> Dictionary:
 
 ## Loads what `to_save` made. Anything that no longer fits goes to the bag, or to `lost`.
 func restore(saved: Dictionary) -> void:
+	# Characters from before there was gold keep what the inventory was given.
+	if saved.get("gold") is float:
+		gold = maxi(0, int(saved.gold))
 	var homeless: Array = []
 	for grid: String in GRIDS:
 		grids[grid].clear()

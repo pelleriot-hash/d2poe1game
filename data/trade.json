@@ -1,0 +1,12 @@
+{
+	"starting_gold": 500,
+	"gold_per_level": 10000,
+	"sell_fraction": 0.25,
+	"highest_sell_price": 5000,
+	"grid": [10, 10],
+	"tabs": [
+		{ "name": "Armour", "types": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back"] },
+		{ "name": "Weapons", "types": ["weapon"] },
+		{ "name": "Misc", "types": ["amulet", "ring", "trinket", "charm"] }
+	]
+}
