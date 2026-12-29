@@ -43,6 +43,8 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 		found.append("game.json: \"title\" is missing.")
 	if not game_.get("walk_speed") is float or game_.walk_speed <= 0:
 		found.append("game.json: \"walk_speed\" must be a number above 0.")
+	if not game_.get("even_speed") is float or game_.even_speed < 0 or game_.even_speed > 1:
+		found.append("game.json: \"even_speed\" must be a number from 0 to 1.")
 	if not game_.get("camera_zoom") is float or game_.camera_zoom <= 0:
 		found.append("game.json: \"camera_zoom\" must be a number above 0.")
 	if not areas_.has(game_.get("starting_area")):
