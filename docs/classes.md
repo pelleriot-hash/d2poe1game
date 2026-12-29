@@ -15,10 +15,15 @@ The first starting class.
 | **Viking** | A ferocious warrior focusing on melee and ranged combat: swords, axes, maces, mauls, spears, shields and so on. |
 | **Runebound** | A rune-oriented seer and mage, based on Nordic lore and related to Odin, rune magic and so on. |
 
+Starting attributes: 20 strength, 18 dexterity, 20 vitality, 10 energy, 12 charisma, 12 intelligence.
+Vitality raises life and energy raises mana.
+
 ### Still open
 
 - The Northborn's own description, look and lore
 - What is different about the Jökul Warden's mechanics, and its part in the lore
 - When and how a character chooses a subclass
 - Weapon classes
-- Skills and stats
+- Skills
+- What strength, dexterity, charisma and intelligence do
+- The real numbers in `data/stats.json`, which are placeholders

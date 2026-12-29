@@ -4,6 +4,14 @@
 		"description": "Placeholder description.",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#c4ccd4",
+		"attributes": {
+			"strength": 20,
+			"dexterity": 18,
+			"vitality": 20,
+			"energy": 10,
+			"charisma": 12,
+			"intelligence": 12
+		},
 		"subclasses": {
 			"jokul_warden": {
 				"name": "Jökul Warden",
@@ -24,20 +32,44 @@
 		"hidden": true,
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
-		"tint": "#d8a08c"
+		"tint": "#d8a08c",
+		"attributes": {
+			"strength": 10,
+			"dexterity": 10,
+			"vitality": 10,
+			"energy": 10,
+			"charisma": 10,
+			"intelligence": 10
+		}
 	},
 	"class_2": {
 		"name": "Class 2",
 		"hidden": true,
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
-		"tint": "#94b8d8"
+		"tint": "#94b8d8",
+		"attributes": {
+			"strength": 10,
+			"dexterity": 10,
+			"vitality": 10,
+			"energy": 10,
+			"charisma": 10,
+			"intelligence": 10
+		}
 	},
 	"class_3": {
 		"name": "Class 3",
 		"hidden": true,
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
-		"tint": "#a4c890"
+		"tint": "#a4c890",
+		"attributes": {
+			"strength": 10,
+			"dexterity": 10,
+			"vitality": 10,
+			"energy": 10,
+			"charisma": 10,
+			"intelligence": 10
+		}
 	}
 }
