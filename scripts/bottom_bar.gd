@@ -4,7 +4,8 @@ extends Control
 ## never drift apart. On wider screens a plain piece repeats out to the edges.
 ## The image has holes where the globes show through, so the globes are drawn first.
 
-const WINDOWS := { "character": "stat_window", "inventory": "inventory", "skills": "skill_window", "menu": "ui_cancel" }
+## What each button does.
+const ACTIONS := { "Character": "stat_window", "Inventory": "inventory", "Skills": "skill_window", "Menu": "ui_cancel" }
 const HEIGHT := 84.0
 const XP_COLOR := Color(0.72, 0.5, 0.16)
 
@@ -20,7 +21,9 @@ var _solid := BitMap.new()
 func _ready() -> void:
 	_solid.create_from_image_alpha($Frame.texture.get_image())
 	for button: Button in $Buttons.get_children():
-		button.pressed.connect(_press.bind(WINDOWS[button.name.to_lower()]))
+		button.pressed.connect(_press.bind(ACTIONS[String(button.name)]))
+	Settings.keys_changed.connect(_show_keys)
+	_show_keys()
 	resized.connect(queue_redraw)
 	get_viewport().size_changed.connect(queue_redraw)
 
@@ -37,6 +40,12 @@ func show_amounts() -> void:
 	$Xp.max_value = needed
 	$Xp.value = _stats.xp
 	$Xp.tooltip_text = "Level %d\nXP: %d / %d" % [_stats.level, _stats.xp, needed]
+
+
+func _show_keys() -> void:
+	for button: Button in $Buttons.get_children():
+		var action: String = ACTIONS[String(button.name)]
+		button.text = "%s (%s)" % [button.name, Settings.key_name(action) if action != "ui_cancel" else "Esc"]
 
 
 ## The buttons do the same as the keys.

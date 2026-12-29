@@ -10,7 +10,8 @@ The first real class is the Northborn. What is decided about classes so far is i
 2. Click **Import**, go to this folder, pick `project.godot`, and confirm.
 3. When the editor opens, press **F5** (or the play button at the top right).
 
-Click or hold the left mouse button to walk. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu.
+Click or hold the left mouse button to walk. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
+Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 
 Godot normally runs the game inside its own editor, where the display settings can't take effect.
 To give the game its own window, open Godot's **Game** tab, click the last of the three small
@@ -38,7 +39,8 @@ In a map, each symbol is one tile. A tile type with an `object` blocks the way.
 `object_size` is how much of the tile it takes up: 1 is the whole tile, 0.5 is half as wide.
 An item's `type` decides where it can be worn: it must match what a slot in `inventory.json` `accepts`.
 `size` and all bag sizes are width first, then height. `adds` is what a worn item gives, such as
-`{ "armour": 5 }`, using the ids in `stats.json` and the attributes. Only items of type `charm` go in the charm inventory.
+`{ "armour": 5 }`, using the ids in `stats.json` and the attributes. `requires` is what the character needs to wear it, such as `{ "strength": 20 }`.
+Only items of type `charm` go in the charm inventory.
 Changed starting items only apply to characters whose inventory was never changed.
 In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
 skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
@@ -67,6 +69,11 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 
 `tools/make_item_art.py` draws the item pictures and the faint shapes in empty equipment slots.
 Item pictures are 64 pixels per inventory space, so a 2 x 8 item is 128 x 512.
+
+## Add sounds
+
+There are no sounds yet. When adding one, set the `bus` of its AudioStreamPlayer to `Effects`, `Speech` or `Music`,
+and the volume sliders control it.
 
 ## Check the game
 

@@ -126,7 +126,8 @@ theme_override_constants/v_separation = 4
 [node name="Character" type="Button" parent="Buttons"]
 custom_minimum_size = Vector2(96, 32)
 focus_mode = 0
-text = "Character (C)"
+clip_text = true
+text_overrun_behavior = 3
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.78, 0.72, 0.6, 1)
 theme_override_styles/normal = SubResource("button")
@@ -136,7 +137,8 @@ theme_override_styles/pressed = SubResource("pressed")
 [node name="Inventory" type="Button" parent="Buttons"]
 custom_minimum_size = Vector2(96, 32)
 focus_mode = 0
-text = "Inventory (I)"
+clip_text = true
+text_overrun_behavior = 3
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.78, 0.72, 0.6, 1)
 theme_override_styles/normal = SubResource("button")
@@ -146,7 +148,8 @@ theme_override_styles/pressed = SubResource("pressed")
 [node name="Skills" type="Button" parent="Buttons"]
 custom_minimum_size = Vector2(96, 32)
 focus_mode = 0
-text = "Skills (T)"
+clip_text = true
+text_overrun_behavior = 3
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.78, 0.72, 0.6, 1)
 theme_override_styles/normal = SubResource("button")
@@ -156,7 +159,8 @@ theme_override_styles/pressed = SubResource("pressed")
 [node name="Menu" type="Button" parent="Buttons"]
 custom_minimum_size = Vector2(96, 32)
 focus_mode = 0
-text = "Menu (Esc)"
+clip_text = true
+text_overrun_behavior = 3
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.78, 0.72, 0.6, 1)
 theme_override_styles/normal = SubResource("button")
