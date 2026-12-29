@@ -1,14 +1,27 @@
 class_name Globe
 extends Control
-## A round gauge that empties from the top, with the numbers written on it.
+## A ball of liquid held by a statue. It empties from the top, with the numbers written on it.
+## The statue image has a hole where the ball is seen, and covers this whole control.
 
-const RIM := 5.0
 const POINTS := 48
+const LIQUID := preload("res://assets/ui/globe_liquid.png")
+const GLASS := preload("res://assets/ui/globe_glass.png")
 
 @export var color := Color.RED
+@export var statue: Texture2D
+## Where the ball is in the statue image, and its size.
+@export var middle := Vector2(113, 154)
+@export var radius := 62.0
 
 var amount := 0
 var maximum := 0
+var _solid := BitMap.new()
+
+
+func _ready() -> void:
+	_solid.create_from_image_alpha(statue.get_image())
+	var numbers: Label = $Numbers
+	numbers.position = middle - numbers.size / 2.0
 
 
 func show_amount(new_amount: int, new_maximum: int) -> void:
@@ -20,23 +33,28 @@ func show_amount(new_amount: int, new_maximum: int) -> void:
 	queue_redraw()
 
 
-## Only the circle itself catches clicks, not the corners around it.
+## The ball and the statue catch clicks, but not the empty space around them.
 func _has_point(point: Vector2) -> bool:
-	return point.distance_to(size / 2.0) <= size.x / 2.0
+	if point.distance_to(middle) <= radius:
+		return true
+	return Rect2(Vector2.ZERO, _solid.get_size()).has_point(point) and _solid.get_bitv(Vector2i(point))
 
 
 func _draw() -> void:
-	var middle := size / 2.0
-	var radius := size.x / 2.0 - RIM
-	draw_circle(middle, radius, Color(0.06, 0.06, 0.07))
+	var ball := Rect2(middle - Vector2.ONE * radius, Vector2.ONE * radius * 2.0)
+	draw_circle(middle, radius, Color(0.03, 0.03, 0.035))
 	var filled := clampf(float(amount) / maximum, 0.0, 1.0) if maximum > 0 else 0.0
 	if filled > 0.0:
 		# The part of the circle below the surface of the liquid.
 		var half := acos(1.0 - 2.0 * filled)
 		var outline: PackedVector2Array = []
-		for i: int in POINTS:
-			outline.append(middle + Vector2.from_angle(PI / 2.0 - half + 2.0 * half * i / POINTS) * radius)
+		var on_image: PackedVector2Array = []
+		for i: int in POINTS + (1 if filled < 1.0 else 0):
+			var way := Vector2.from_angle(PI / 2.0 - half + 2.0 * half * i / POINTS)
+			outline.append(middle + way * radius)
+			on_image.append(Vector2(0.5, 0.5) + way * 0.5)
+		draw_colored_polygon(outline, color, on_image, LIQUID)
 		if filled < 1.0:
-			outline.append(middle + Vector2.from_angle(PI / 2.0 + half) * radius)
-		draw_colored_polygon(outline, color)
-	draw_arc(middle, radius + RIM / 2.0, 0.0, TAU, 96, Color(0.42, 0.4, 0.37), RIM, true)
+			draw_line(outline[0], outline[-1], color.lightened(0.25), 1.5)
+	draw_texture_rect(GLASS, ball, false)
+	draw_texture(statue, Vector2.ZERO)
