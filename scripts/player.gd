@@ -10,11 +10,12 @@ const ROWS := 8
 ## or the feet slide over the ground.
 const STRIDE := 1.6
 const FEET_FROM_BOTTOM := 24.0
-const HEIGHT := 90.0 # From feet to head, in pixels.
-## A cursor this near, in tiles, makes the character turn instead of run. It is
-## a little wider once standing, so the character doesn't flicker between them.
-const NEAR_RUNNING := 0.6
-const NEAR_STANDING := 0.75
+## A cursor this near the feet, in tiles, is too close to point anywhere.
+const ON_FEET := 0.2
+## How long a running character keeps going while the cursor is on its feet, so
+## that the cursor can pass over it without a stop.
+const PASS_OVER_SECONDS := 0.2
+const REROUTE_SECONDS := 0.1
 
 var map: AreaMap
 var grid_position: Vector2
@@ -22,6 +23,9 @@ var speed := 3.5
 var even_speed := 0.5
 var _route: PackedVector2Array = []
 var _walked := 0.0
+var _heading := Vector2.ZERO
+var _on_feet := 0.0
+var _since_reroute := 0.0
 
 @onready var sprite: Sprite2D = $Sprite
 
@@ -39,17 +43,52 @@ func setup(area_map: AreaMap, start: Vector2, class_data: Dictionary, game: Dict
 	position = AreaMap.to_screen(grid_position)
 
 
-## Runs to a spot on the screen, or only turns to it when it is close by.
-func go_towards(screen_point: Vector2) -> void:
-	var offset := screen_point - position
-	if distance_from_body(offset) < (NEAR_RUNNING if is_walking() else NEAR_STANDING):
+## Follows a held cursor. Call this every frame while the button is down.
+func follow(screen_point: Vector2, delta: float) -> void:
+	var target := AreaMap.to_grid(screen_point)
+	var offset := target - grid_position
+	_since_reroute += delta
+	if offset.length() < ON_FEET:
+		_on_feet += delta
+		if is_walking() and _on_feet < PASS_OVER_SECONDS:
+			walk_to(grid_position + _heading * ON_FEET * 2.0)
+		else:
+			stop()
+			face(offset)
+		return
+	_on_feet = 0.0
+	# Searching a way around things every frame could make the character dither.
+	if _remaining() < 0.5 or _since_reroute >= REROUTE_SECONDS or map.can_walk_straight(grid_position, target):
+		walk_to(target)
+
+
+## Goes to one clicked spot, or only turns if the click is on the feet.
+func go_to(screen_point: Vector2) -> void:
+	var target := AreaMap.to_grid(screen_point)
+	_on_feet = 0.0
+	if target.distance_to(grid_position) < ON_FEET:
 		stop()
-		face(AreaMap.to_grid(offset + Vector2(0, HEIGHT / 2.0)))
+		face(target - grid_position)
 	else:
-		walk_to(AreaMap.to_grid(screen_point))
+		walk_to(target)
+
+
+## Whether the character will still be on its way a moment from now.
+func is_far_from_done() -> bool:
+	return _remaining() > 0.15
+
+
+func _remaining() -> float:
+	var total := 0.0
+	var here := grid_position
+	for point: Vector2 in _route:
+		total += here.distance_to(point)
+		here = point
+	return total
 
 
 func walk_to(target: Vector2) -> void:
+	_since_reroute = 0.0
 	_route = map.route(grid_position, target)
 	if not _route.is_empty() and _route[-1].distance_to(grid_position) < 0.01:
 		# Something is in the way.
@@ -83,7 +122,8 @@ func _process(delta: float) -> void:
 			grid_position = _route[0]
 			_route.remove_at(0)
 		else:
-			grid_position += step.normalized() * left
+			_heading = step.normalized()
+			grid_position += _heading * left
 			_walked += left
 			time_left = 0.0
 	if is_walking():
@@ -102,12 +142,6 @@ static func pace_factor(direction: Vector2, evenness: float) -> float:
 		return 1.0
 	var seen := AreaMap.to_screen(direction.normalized()).length()
 	return pow(AreaMap.to_screen(Vector2.RIGHT).length() / seen, evenness)
-
-
-## How far a spot is from the character, in tiles, counting the whole body and
-## not just the feet. `offset` is measured on the screen, from the feet.
-static func distance_from_body(offset: Vector2) -> float:
-	return AreaMap.to_grid(offset - Vector2(0, clampf(offset.y, -HEIGHT, 0.0))).length()
 
 
 static func facing_row(direction: Vector2) -> int:
