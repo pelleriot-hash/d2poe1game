@@ -1,4 +1,5 @@
-"""Draws the grim background and frame shared by all game windows, in assets/ui.
+"""Draws the background and frame shared by all game windows, and the glass and
+liquid of the life and mana globes, in assets/ui.
 
 Needs Python with numpy, scipy and Pillow.
 """
@@ -104,7 +105,27 @@ def frame(n=256, corner=64, wide=14):
     save(np.where(solid[..., None], rgb, 0), alpha * 255, "window_frame.png")
 
 
+def globe(n=256):
+    """Made twice as large as on screen. The liquid is grey and gets its colour in the game."""
+    y, x = (np.mgrid[:n, :n] + 0.5) / n * 2 - 1
+    r = np.hypot(x, y)
+    a = 1.5 * (1 - r) + clouds(n, 2.2) * 0.12
+    turned = [np.cos(a) * x - np.sin(a) * y, np.sin(a) * x + np.cos(a) * y]
+    swirl = clouds(n, 1.9, 2)[tuple(np.clip((t[..., None] + 1) / 2 * n, 0, n - 1).astype(int)[..., 0] for t in turned[::-1])]
+    depth = np.sqrt(np.clip(1 - r ** 2, 0, 1))
+    grey = (0.35 + 0.65 * depth) * (0.8 + 0.2 * gaussian_filter(swirl, 1.2))
+    save(np.repeat((grey * 255)[..., None], 3, 2), None, "globe_liquid.png")
+    # Dark towards the rim, with a window-like glint at the top left and a faint one below.
+    edge = np.clip(1 - depth, 0, 1) ** 1.6 * 0.8
+    glint = np.exp(-(((x + 0.36) * 0.8 + (y + 0.52) * 0.6) / 0.3) ** 2 - ((-(x + 0.36) * 0.6 + (y + 0.52) * 0.8) / 0.13) ** 2) * 0.55
+    glint += np.exp(-((r - 0.86) / 0.05) ** 2) * np.clip((x + y) / 1.2, 0, 1) ** 3 * 0.3
+    alpha = np.clip(edge + glint, 0, 1) * np.clip((1 - r) * n / 2, 0, 1)
+    white = glint / np.maximum(edge + glint, 1e-4)
+    save(np.repeat((white * 255)[..., None], 3, 2), alpha * 255, "globe_glass.png")
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     background()
     frame()
+    globe()
