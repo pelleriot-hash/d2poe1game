@@ -10,7 +10,7 @@ The first real class is the Northborn. What is decided about classes so far is i
 2. Click **Import**, go to this folder, pick `project.godot`, and confirm.
 3. When the editor opens, press **F5** (or the play button at the top right).
 
-Click or hold the left mouse button to walk. C opens the stat window. I opens the inventory. Esc opens the menu.
+Click or hold the left mouse button to walk. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu.
 
 Godot normally runs the game inside its own editor, where the display settings can't take effect.
 To give the game its own window, open Godot's **Game** tab, click the last of the three small
@@ -27,6 +27,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/stats.json` | Life per vitality, mana per energy, XP per level, starting armour, block, resistances and other bonuses |
 | `data/items.json` | Items: name, type, size in the bag, icon, and for weapons their class, damage and attack speed |
 | `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
+| `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
 
 Going from level N to the next takes N times `xp_per_level` XP.
@@ -37,6 +38,9 @@ An item's `type` decides where it can be worn: it must match what a slot in `inv
 `size` and all bag sizes are width first, then height. `adds` is what a worn item gives, such as
 `{ "armour": 5 }`, using the ids in `stats.json` and the attributes. Only items of type `charm` go in the charm inventory.
 Changed starting items only apply to characters whose inventory was never changed.
+In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
+skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
+A class that isn't in the file gets empty tabs. The arrows and rows are only a drawing so far: skills can't be learned or used yet.
 A class with `"hidden": true` is not offered for new characters, but existing characters keep it.
 Keep the ids (such as `northborn` or `short_sword`) once characters use them; change `name` instead.
 If a file has a mistake, the main menu says which file and where.
@@ -56,7 +60,7 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   in `scripts/player.gd` to match, or the feet will slide.
 
 `tools/make_placeholders.py` draws the current grey placeholders.
-`tools/make_window_art.py` draws the background and frame all game windows share.
+`tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
 `tools/make_globe_statues.py` sculpts and renders the demon and the angel that hold the globes.
 
 `tools/make_item_art.py` draws the item pictures and the faint shapes in empty equipment slots.

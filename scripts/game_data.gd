@@ -10,6 +10,8 @@ var stats: Dictionary = {}
 ## The equipment slots, the size of the bag and charm inventory, and the weapon speeds.
 var inventory: Dictionary = {}
 var items: Dictionary = {}
+## The skill tabs of each class, and how large a tab is.
+var skills: Dictionary = {}
 var errors: PackedStringArray = []
 
 
@@ -20,10 +22,11 @@ func _init() -> void:
 	stats = _load_json("res://data/stats.json")
 	inventory = _load_json("res://data/inventory.json")
 	items = _load_json("res://data/items.json")
+	skills = _load_json("res://data/skills.json")
 	if errors.is_empty():
 		errors = validate(game, classes, areas) + validate_stats(stats) + validate_inventory(inventory, items)
 	if errors.is_empty():
-		errors = validate_starting_items(classes, inventory, items)
+		errors = validate_starting_items(classes, inventory, items) + validate_skills(skills, classes)
 
 
 func _load_json(path: String) -> Dictionary:
@@ -170,6 +173,59 @@ static func validate_starting_items(classes_: Dictionary, rules: Dictionary, ite
 			if not items_.has(item):
 				found.append("classes.json: %s starts with %s, which is not in items.json." % [id, item])
 	return found
+
+
+static func validate_skills(rules: Dictionary, classes_: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = []
+	_check_whole_numbers(found, "skills.json", rules, ["columns", "rows", "tabs"], 1)
+	if not rules.get("classes") is Dictionary:
+		found.append("skills.json: \"classes\" must be a { } block.")
+	if not found.is_empty():
+		return found
+	for class_id: String in rules.classes:
+		var where := "skills.json: " + class_id
+		var tabs: Variant = rules.classes[class_id]
+		if not classes_.has(class_id):
+			found.append("%s is not a class in classes.json." % where)
+		if not tabs is Array or tabs.size() != int(rules.tabs):
+			found.append("%s must be a [ ] list of %d tabs." % [where, rules.tabs])
+			continue
+		var ids: Array[String] = []
+		for i: int in tabs.size():
+			var tab: Variant = tabs[i]
+			var where_tab := "%s, tab %d" % [where, i + 1]
+			if not tab is Dictionary or not tab.get("name") is String or not tab.get("skills") is Dictionary:
+				found.append("%s needs a \"name\" and a \"skills\" { } block." % where_tab)
+				continue
+			_check_tab(found, where_tab, tab.skills, rules)
+			for id: String in tab.skills:
+				if id in ids:
+					found.append("%s: %s is already in another tab. Each skill needs its own id." % [where_tab, id])
+				ids.append(id)
+	return found
+
+
+static func _check_tab(found: PackedStringArray, where: String, skills_: Dictionary, rules: Dictionary) -> void:
+	var taken := {}
+	for id: String in skills_:
+		var skill: Variant = skills_[id]
+		if not skill is Dictionary or not skill.get("name") is String or not skill.get("description") is String \
+				or not _are_numbers(skill.get("at"), 0, true) or skill.at[0] >= rules.columns or skill.at[1] >= rules.rows:
+			found.append("%s: %s needs a \"name\", a \"description\" and an \"at\" inside the tab, like [0, 0]." % [where, id])
+			return
+		if taken.has(skill.at):
+			found.append("%s: %s is in the same place as %s." % [where, id, taken[skill.at]])
+		taken[skill.at] = id
+		if skill.has("icon"):
+			_check_image(found, "%s: %s" % [where, id], skill.icon)
+	for id: String in skills_:
+		var after: Variant = skills_[id].get("after", [])
+		if not after is Array:
+			found.append("%s: %s: \"after\" must be a [ ] list." % [where, id])
+			continue
+		for before: Variant in after:
+			if not skills_.has(before) or skills_[before].at[1] >= skills_[id].at[1]:
+				found.append("%s: %s comes after %s, which must be a skill higher up in the same tab." % [where, id, before])
 
 
 static func _are_numbers(value: Variant, lowest: float, whole := false) -> bool:

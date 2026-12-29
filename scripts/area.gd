@@ -44,8 +44,11 @@ func _ready() -> void:
 	stats.life = stats.max_life()
 	stats.mana = stats.max_mana()
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
-	var inventory_window: Control = $Interface/Hud/InventoryWindow
-	inventory_window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not inventory_window.visible)
+	$Interface/Hud/SkillWindow/View.setup(GameData.skills, character.class)
+	# These two windows reach down to where the help text is.
+	var windows: Array[Control] = [$Interface/Hud/InventoryWindow, $Interface/Hud/SkillWindow]
+	for window: Control in windows:
+		window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not (windows[0].visible or windows[1].visible))
 	pause_menu.hide()
 
 

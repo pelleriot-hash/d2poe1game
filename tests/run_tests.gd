@@ -56,6 +56,7 @@ func _initialize() -> void:
 	stats.wear({})
 	check(stats.life == stats.max_life(), "life drops to the new maximum when an item comes off")
 	check_inventory(data)
+	check_skills(data)
 	await check_interface(data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
@@ -294,6 +295,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	await press_key(KEY_C)
 	check(not window.visible, "C closes the stat window again")
 	await check_inventory_window(area)
+	await check_skill_window(area)
 	await press_key(KEY_ESCAPE)
 	await press_key(KEY_C)
 	check(paused and not window.visible, "C does nothing while the menu is open")
@@ -421,6 +423,76 @@ func check_inventory_window(area: Node) -> void:
 	await press_key(KEY_ESCAPE)
 	check(not window.visible and not hud.get_node("StatWindow").visible and not paused, "Esc closes both windows")
 	check(bag.held.is_empty() and bag.grids.bag.size() == 2, "closing puts a held item back in the bag")
+
+
+func check_skills(data: Node) -> void:
+	var problems := func(rules: Dictionary) -> int: return data.validate_skills(rules, data.classes).size()
+	check(problems.call(data.skills) == 0, "the skill file has no problems")
+	check(data.skills.classes.northborn.size() == 5, "Northborn has five skill tabs")
+	check(problems.call({}) > 0, "an empty skill file is reported, not a crash")
+	var odd: Dictionary = data.skills.duplicate(true)
+	odd.classes.northborn.pop_back()
+	check(problems.call(odd) == 1, "a missing tab is reported")
+	odd = data.skills.duplicate(true)
+	odd.classes.northborn[0].skills.tab_1_skill_1.at = [3.0, 0.0]
+	check(problems.call(odd) == 1, "a skill outside its tab is reported")
+	odd = data.skills.duplicate(true)
+	odd.classes.northborn[0].skills.tab_1_skill_1.at = [1.0, 0.0]
+	check(problems.call(odd) == 1, "two skills in one place are reported")
+	odd = data.skills.duplicate(true)
+	odd.classes.northborn[0].skills.tab_1_skill_1.after = ["tab_1_skill_4", "nothing"]
+	check(problems.call(odd) == 2, "arrows from below or from nowhere are reported")
+	odd = data.skills.duplicate(true)
+	odd.classes.northborn[1].skills["tab_1_skill_1"] = { "name": "x", "description": "", "at": [0.0, 0.0] }
+	check(problems.call(odd) == 1, "the same skill in two tabs is reported")
+	var empty: Array = load("res://scripts/skill_view.gd").tabs_of(data.skills, "class_1")
+	check(empty.size() == 5 and empty[4].skills.is_empty(), "a class without skills gets five empty tabs")
+
+
+func check_skill_window(area: Node) -> void:
+	var hud: Control = area.get_node("Interface/Hud")
+	var window: Control = hud.get_node("SkillWindow")
+	var view: Control = window.get_node("View")
+	var help: Control = area.get_node("Interface/Help")
+	check(not window.visible and help.visible, "the skill window starts closed")
+	await press_key(KEY_T)
+	check(window.visible and not help.visible, "T opens the skill window")
+	await press_key(KEY_T)
+	check(not window.visible and help.visible, "T closes it again")
+	await press_key(KEY_I)
+	await press_key(KEY_T)
+	check(window.visible and not hud.get_node("InventoryWindow").visible, "the skill window takes the place of the inventory")
+	await press_key(KEY_I)
+	check(not window.visible and hud.get_node("InventoryWindow").visible, "and the other way round")
+	await press_key(KEY_T)
+	await press_key(KEY_C)
+	var normal := root.size
+	for size: Vector2i in root.get_node("Settings").SIZES:
+		root.size = size
+		await process_frame
+		await process_frame
+		var rect := window.get_global_rect()
+		var clear := root.get_visible_rect().encloses(rect) and rect.position.x > root.get_visible_rect().get_center().x + 25.0
+		for other: String in ["StatWindow", "LifeGlobe", "ManaGlobe"]:
+			clear = clear and not rect.intersects(hud.get_node(other).get_global_rect())
+		check(clear, "the skill window fits next to everything at %d x %d" % [size.x, size.y])
+	root.size = normal
+	await process_frame
+	await process_frame
+	var opened: Array[int] = []
+	for i: int in [4, 3, 2, 1, 0]:
+		await mouse(view.global_position + view.tab_rect(i).get_center(), true)
+		check(not area._holding, "clicking skill tab %d does not walk" % (i + 1))
+		await mouse(view.global_position + view.tab_rect(i).get_center(), false)
+		opened.append(view.open_tab)
+	check(opened == [4, 3, 2, 1, 0], "each of the five tabs opens with a click")
+	var skill: Vector2 = view.skill_rect("tab_1_skill_1").get_center()
+	check(view._get_tooltip(skill) == "Skill 1\nPlaceholder. You decide what this is.", "pointing at a skill shows its name and description")
+	var long := "word ".repeat(30).strip_edges()
+	var wrapped: String = view._wrap(long)
+	check(wrapped.replace("\n", " ") == long and wrapped.count("\n") == 3, "long descriptions are split over lines")
+	await press_key(KEY_ESCAPE)
+	check(not window.visible and not paused, "Esc closes the skill window")
 
 
 func mouse(at: Vector2, down: bool) -> void:
