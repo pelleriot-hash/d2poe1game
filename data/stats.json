@@ -3,6 +3,11 @@
 	"mana_per_energy": 3,
 	"xp_per_level": 100,
 	"starting_bonuses": {
+		"armour": 0,
+		"dodge": 0,
+		"evasion": 0,
+		"block": 0,
+		"spell_block": 0,
 		"fire_resistance": 0,
 		"cold_resistance": 0,
 		"lightning_resistance": 0,

@@ -26,4 +26,5 @@ Vitality raises life and energy raises mana.
 - Weapon classes
 - Skills
 - What strength, dexterity, charisma and intelligence do
+- What armour, dodge, evasion, block and spell block do, and how dodge and evasion differ
 - The real numbers in `data/stats.json`, which are placeholders
