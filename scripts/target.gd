@@ -77,7 +77,7 @@ func _picture() -> Rect2:
 	return used
 
 
-func show_pointed_at(pointed_at: bool) -> void:
+func highlight(pointed_at: bool) -> void:
 	_name.visible = pointed_at
 	_sprite.modulate = Color(1.3, 1.3, 1.3) if pointed_at else Color.WHITE
 

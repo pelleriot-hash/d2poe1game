@@ -36,6 +36,37 @@
 			}
 		}
 	},
+	"nobleman": {
+		"name": "Nobleman",
+		"description": "Placeholder description.",
+		"sprite": "res://assets/placeholder/character.png",
+		"attack_sprite": "res://assets/placeholder/character_attack.png",
+		"weapon_sprites": {
+			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
+		},
+		"tint": "#b48cc0",
+		"life_per_vitality": 3,
+		"mana_per_energy": 3,
+		"attributes": {
+			"strength": 10,
+			"dexterity": 10,
+			"vitality": 10,
+			"energy": 10,
+			"charisma": 10,
+			"intelligence": 10,
+			"wisdom": 10
+		},
+		"subclasses": {
+			"aristocrat": {
+				"name": "Aristocrat",
+				"description": "Authority and influence: leadership, wealth and resources, retainers and servants, political influence, prestige and command."
+			},
+			"duelist": {
+				"name": "Duelist",
+				"description": "Precision and finesse: rapier and swordsmanship, critical strikes, parrying and counterattacks, evasion and agility, one-on-one combat mastery."
+			}
+		}
+	},
 	"class_1": {
 		"name": "Class 1",
 		"hidden": true,

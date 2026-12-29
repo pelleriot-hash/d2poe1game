@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/settings_menu.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/keybinds_menu.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/audio_menu.tscn" id="3"]
 
 [node name="SettingsMenu" type="Control"]
 layout_mode = 3
@@ -50,11 +52,33 @@ horizontal_alignment = 1
 autowrap_mode = 3
 text = "The game is running inside the Godot editor, which controls its window. Your choices are saved but can't be shown here. To see them, close the game, open Godot's Game tab, and click the last of the three small window buttons at the top (\"Run the game in a floating window without the toolbar\"). Then press F5."
 
+[node name="More" type="HBoxContainer" parent="Center/Box"]
+alignment = 1
+theme_override_constants/separation = 20
+
+[node name="Keybinds" type="Button" parent="Center/Box/More"]
+custom_minimum_size = Vector2(170, 48)
+text = "Keybinds"
+
+[node name="Audio" type="Button" parent="Center/Box/More"]
+custom_minimum_size = Vector2(170, 48)
+text = "Audio"
+
 [node name="Back" type="Button" parent="Center/Box"]
 custom_minimum_size = Vector2(170, 48)
 size_flags_horizontal = 4
 text = "Back"
 
+[node name="KeybindsMenu" parent="." instance=ExtResource("2")]
+visible = false
+
+[node name="AudioMenu" parent="." instance=ExtResource("3")]
+visible = false
+
 [connection signal="item_selected" from="Center/Box/Options/Mode" to="." method="_on_mode_item_selected"]
 [connection signal="item_selected" from="Center/Box/Options/Resolution" to="." method="_on_resolution_item_selected"]
 [connection signal="pressed" from="Center/Box/Back" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="Center/Box/More/Keybinds" to="." method="_on_keybinds_pressed"]
+[connection signal="pressed" from="Center/Box/More/Audio" to="." method="_on_audio_pressed"]
+[connection signal="closed" from="KeybindsMenu" to="." method="_on_submenu_closed"]
+[connection signal="closed" from="AudioMenu" to="." method="_on_submenu_closed"]

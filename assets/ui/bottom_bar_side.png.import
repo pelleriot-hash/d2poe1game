@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c7rceef5g6vn4"
-path="res://.godot/imported/angel.png-b061c0473b993a4330a1d39b6dac0434.ctex"
+uid="uid://ckv8wpkwxuwq3"
+path="res://.godot/imported/bottom_bar_side.png-fd5c17858d4a882b97e48e177a0fef98.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/angel.png"
-dest_files=["res://.godot/imported/angel.png-b061c0473b993a4330a1d39b6dac0434.ctex"]
+source_file="res://assets/ui/bottom_bar_side.png"
+dest_files=["res://.godot/imported/bottom_bar_side.png-fd5c17858d4a882b97e48e177a0fef98.ctex"]
 
 [params]
 

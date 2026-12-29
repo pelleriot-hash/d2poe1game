@@ -9,6 +9,11 @@ func _initialize() -> void:
 	var data: Node = root.get_node("GameData")
 	var characters: Node = root.get_node("Characters")
 
+	# The tests must not use or change the settings of whoever runs them.
+	var settings: Node = root.get_node("Settings")
+	settings.file = "user://test_settings.cfg"
+	settings.reset_keys()
+
 	check(data.errors.is_empty(), "shipped data has no problems: %s" % data.errors)
 
 	var broken: Dictionary = data.areas.duplicate(true)
@@ -27,13 +32,15 @@ func _initialize() -> void:
 	var no_classes: PackedStringArray = data.validate(data.game, { "x": {} }, data.areas)
 	check(no_classes.size() == 8, "an empty class is reported, not a crash")
 
-	check(data.starting_classes(data.classes) == ["northborn"], "Northborn is the only class offered for a new character")
+	check(data.starting_classes(data.classes) == ["northborn", "nobleman"], "Northborn and Nobleman are offered for a new character")
+	check(data.classes.nobleman.subclasses.keys() == ["aristocrat", "duelist"], "Nobleman has his two subclasses")
 	check(data.classes.northborn.subclasses.size() == 3, "Northborn has its three subclasses")
 	var odd: Dictionary = data.classes.duplicate(true)
 	odd.northborn.subclasses.viking.erase("name")
 	check(data.validate(data.game, odd, data.areas).size() == 1, "a subclass without a name is reported")
 	odd = data.classes.duplicate(true)
-	odd.northborn.hidden = true
+	for id: String in odd:
+		odd[id].hidden = true
 	check(data.validate(data.game, odd, data.areas).size() == 1, "hiding every class is reported")
 
 	odd = data.classes.duplicate(true)
@@ -64,7 +71,10 @@ func _initialize() -> void:
 	check_stat_effects(data)
 	check_defence(data)
 	check_inventory(data)
+	check_trade(data)
 	check_skills(data)
+	check_binds(data)
+	check_settings(settings)
 	await check_interface(data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
@@ -129,6 +139,9 @@ func _initialize() -> void:
 	characters.save_inventory(made.id, { "bag": [] })
 	check(characters.load_inventory(made.id) == { "bag": [] }, "an inventory is saved with its character")
 	check(characters.list() == [{ "id": made.id, "name": "Tester", "class": "northborn" }], "saving an inventory keeps the character")
+	characters.save_binds(made.id, { "q": "tab_1_skill_1" })
+	check(characters.load_binds(made.id) == { "q": "tab_1_skill_1" } and characters.load_inventory(made.id) == { "bag": [] },
+			"binds are saved next to the inventory")
 	check(characters.load_progress(made.id).is_empty(), "a new character has no saved progress yet")
 	characters.save_progress(made.id, { "level": 3 })
 	check(characters.load_progress(made.id) == { "level": 3.0 } and characters.load_inventory(made.id) == { "bag": [] },
@@ -331,7 +344,7 @@ func check_inventory(data: Node) -> void:
 	check(start.worn_sum() == { "armour": 5 }, "the tunic adds 5 armour")
 	check(start.describe({ "id": "short_sword" }) == "Short Sword\nOne-handed sword\nDamage: 2-5\nAttack speed: Fast (x1.15)", "the sword shows its damage and speed")
 	check(start.describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nArmour: 5", "the tunic shows its armour")
-	check(start.describe({ "id": "two_handed_axe" }) == "Two-Handed Axe\nTwo-handed axe", "the axe has no made-up numbers")
+	check(start.describe({ "id": "two_handed_axe" }) == "Two-Handed Axe\nTwo-handed axe\nRequires 20 strength", "the axe shows what it requires")
 	check(start.worn_weapon() == { "class": "sword", "damage": [2.0, 5.0], "speed": 1.15 }, "the sword's damage and speed reach the character")
 	start.click_slot("weapon")
 	check(start.worn_weapon().is_empty(), "empty hands have no weapon")
@@ -403,6 +416,27 @@ func check_inventory(data: Node) -> void:
 	check(not one.put_away() and one.held.id == "axe", "with no room, a held item stays held")
 
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(one.to_save()))
+	var picky: Dictionary = items.duplicate(true)
+	picky.axe.requires = { "strength": 20.0 }
+	picky.ring.adds = { "strength": 1.0 }
+	var worn: RefCounted = script.new(data.inventory, picky)
+	worn.stats = load("res://scripts/character_stats.gd").new(data.classes.northborn, data.stats)
+	worn.stats.attributes.strength = 19
+	worn.held = { "id": "axe" }
+	check(not worn.click_slot("weapon") and worn.held.id == "axe", "19 strength is not enough for the axe")
+	worn.equipped = { "ring_left": { "id": "ring" } } as Dictionary[String, Dictionary]
+	check(worn.click_slot("weapon"), "strength from other worn items counts")
+	worn = script.new(data.inventory, picky)
+	worn.stats = load("res://scripts/character_stats.gd").new(data.classes.northborn, data.stats)
+	worn.held = { "id": "axe" }
+	check(worn.click_slot("weapon"), "Northborn's 20 strength is enough for the axe")
+	worn.click_slot("weapon")
+	worn.stats.attributes.strength = 19
+	check(not worn.click_slot("weapon"), "one strength less is not")
+	worn.stats.spent.strength = 1
+	check(worn.click_slot("weapon"), "a stat point spent on strength counts")
+	picky.axe.requires = { "strenght": 20.0 }
+	check(problems.call(data.inventory, picky) == 1, "an unknown requirement is reported")
 	var again: RefCounted = script.new(data.inventory, items)
 	again.restore(saved)
 	check(again.grids == one.grids and again.equipped == one.equipped and again.held == one.held, "everything is back after saving and loading")
@@ -429,8 +463,8 @@ func check_interface(data: Node, characters: Node) -> void:
 	root.add_child(area)
 	await process_frame
 	var window: Control = area.get_node("Interface/Hud/StatWindow")
-	var life: Control = area.get_node("Interface/Hud/LifeGlobe")
-	var mana: Control = area.get_node("Interface/Hud/ManaGlobe")
+	var life: Control = area.get_node("Interface/Hud/Bar/LifeGlobe")
+	var mana: Control = area.get_node("Interface/Hud/Bar/ManaGlobe")
 	check(life.maximum == area.stats.max_life() and mana.maximum == area.stats.max_mana(), "the globes show the character's life and mana")
 	check(life.get_global_rect().end.x < mana.get_global_rect().position.x, "life is on the left and mana on the right")
 	area.stats.life -= 10
@@ -447,8 +481,8 @@ func check_interface(data: Node, characters: Node) -> void:
 	check(window.get_global_rect().end.x < root.get_visible_rect().get_center().x - 30.0, "the stat window leaves the character in view")
 	check(await click_reaches_ground(area, Vector2(900, 300)), "clicking the ground walks")
 	check(not await click_reaches_ground(area, window.get_global_rect().get_center()), "clicking the stat window does not walk")
-	check(not await click_reaches_ground(area, life.global_position + life.middle), "clicking a globe does not walk")
-	check(not life._has_point(Vector2(4, 4)) and life._has_point(Vector2(113, 60)), "a globe's statue catches clicks, the space around it does not")
+	check(not await click_reaches_ground(area, life.get_global_rect().get_center()), "clicking a globe does not walk")
+	await check_bar(area)
 	check_following(area.player)
 	check_attack_rules(area)
 	await check_attack_clicks(area)
@@ -459,12 +493,118 @@ func check_interface(data: Node, characters: Node) -> void:
 	check(not window.visible, "C closes the stat window again")
 	await check_inventory_window(area)
 	await check_skill_window(area)
-	await press_key(KEY_ESCAPE)
-	await press_key(KEY_C)
-	check(paused and not window.visible, "C does nothing while the menu is open")
-	paused = false
+	await check_skill_bar(area)
+	await check_talking(area)
+	await check_pause_menu(area, window)
 	area.queue_free()
 	await process_frame
+
+
+func check_settings(settings: Node) -> void:
+	for bus: String in settings.BUSES:
+		check(AudioServer.get_bus_index(bus) >= 0, "there is a %s volume" % bus)
+	for bus: String in ["Effects", "Speech", "Music"]:
+		check(AudioServer.get_bus_send(AudioServer.get_bus_index(bus)) == "Master", "the master volume also controls %s" % bus)
+	settings.set_volume("Music", 0.5)
+	settings.set_volume("Speech", 0.0)
+	var music := AudioServer.get_bus_index("Music")
+	check(absf(db_to_linear(AudioServer.get_bus_volume_db(music)) - 0.5) < 0.001, "half volume is half as strong")
+	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Speech")) and not AudioServer.is_bus_mute(music), "volume 0 is silent")
+
+	check(settings.set_key("inventory", KEY_B) == "" and settings.key_name("inventory") == "B", "a free key can be chosen")
+	check(settings.set_key("skill_q", KEY_T) == "skill_window" and settings.key_name("skill_window") == "Q", "a key in use swaps the two actions")
+	check(settings.set_key("skill_w", -MOUSE_BUTTON_XBUTTON1) == "" and settings.key_name("skill_w") == "Mouse 4", "extra mouse buttons can be used")
+	settings.set_key("skill_e", KEY_ESCAPE)
+	settings.set_key("skill_e", -MOUSE_BUTTON_LEFT)
+	check(settings.key_name("skill_e") == "E", "Esc and the left mouse button can't be taken")
+	settings.save_file()
+	var chosen: Dictionary = settings.keys.duplicate()
+	settings.reset_keys()
+	check(settings.key_name("skill_q") == "Q" and settings.key_name("inventory") == "I", "all keys can be reset")
+	settings.set_volume("Music", 1.0)
+	settings.load_file()
+	check(settings.keys == chosen and settings.volumes.Music == 0.5 and settings.volumes.Speech == 0.0, "keys and volumes are saved")
+
+	var config := ConfigFile.new()
+	config.set_value("audio", "Master", "loud")
+	config.set_value("audio", "Music", 7)
+	config.set_value("keys", "skill_q", KEY_C)
+	config.set_value("keys", "skill_w", KEY_C)
+	config.set_value("keys", "skill_e", "x")
+	config.save(settings.file)
+	settings.volumes.Master = 1.0
+	settings.load_file()
+	check(settings.volumes.Master == 1.0 and settings.volumes.Music == 1.0, "damaged volumes are not a crash")
+	check(settings.keys.skill_q == KEY_C and settings.keys.skill_w == KEY_W and settings.keys.skill_e == KEY_E and settings.key_name("stat_window") == "Not set",
+			"one key never does two things, even in a damaged file")
+	for bus: String in settings.BUSES:
+		settings.set_volume(bus, 1.0)
+	settings.reset_keys()
+	settings.save_file()
+
+
+## The Esc menu, with its keybinds and audio pages.
+func check_pause_menu(area: Node, window: Control) -> void:
+	var settings: Node = root.get_node("Settings")
+	var menu: Control = area.get_node("Interface/PauseMenu")
+	var keybinds: Control = menu.get_node("KeybindsMenu")
+	var audio: Control = menu.get_node("AudioMenu")
+	var player: Node2D = area.player
+	player.walk_to(player.grid_position + Vector2(3, 0))
+	if not player.is_walking():
+		player.walk_to(player.grid_position - Vector2(3, 0))
+	await process_frame
+	await press_key(KEY_ESCAPE)
+	var stood: Vector2 = player.grid_position
+	for i: int in 5:
+		await process_frame
+	check(paused and menu.visible and player.is_walking() and player.grid_position == stood, "Esc pauses the game, even in the middle of a walk")
+	await press_key(KEY_C)
+	check(not window.visible, "C does nothing while the menu is open")
+
+	await click(menu.get_node("Center/Box/Keybinds"))
+	check(keybinds.visible and not menu.get_node("Center").visible, "the Esc menu opens the keybinds")
+	check(root.get_visible_rect().encloses(keybinds.get_node("Center/Box").get_global_rect()), "the keybinds fit on the screen")
+	await click(keybinds.buttons.inventory)
+	await press_key(KEY_C)
+	check(settings.key_name("inventory") == "C" and keybinds.buttons.stat_window.text == "I" and keybinds.note.text.contains("Stat window had that key"),
+			"choosing a used key swaps them and says so")
+	await click(keybinds.buttons.skill_q)
+	await press_key(KEY_ESCAPE)
+	check(keybinds.visible and keybinds.buttons.skill_q.text == "Q", "Esc cancels choosing a key and stays in the keybinds")
+	await click(keybinds.buttons.skill_q)
+	await press_key(KEY_SPACE)
+	check(keybinds.buttons.skill_q.text == "Space" and keybinds._waiting == "", "Space can be chosen without pressing the button again")
+	await press_key(KEY_ESCAPE)
+	check(not keybinds.visible and menu.get_node("Center").visible and paused, "Esc goes back from the keybinds to the menu")
+
+	await click(menu.get_node("Center/Box/Audio"))
+	check(audio.visible and audio.sliders.size() == 4, "the Esc menu opens the four volumes")
+	audio.sliders.Effects.value = 30.0
+	check(is_equal_approx(settings.volumes.Effects, 0.3), "moving a slider changes the volume")
+	await press_key(KEY_ESCAPE)
+	await press_key(KEY_ESCAPE)
+	check(not paused and not menu.visible, "Esc in the menu goes on with the game")
+	var bar_buttons: Node = area.get_node("Interface/Hud/Bar/Buttons")
+	check(bar_buttons.get_node("Character").text == "Character (I)" and bar_buttons.get_node("Inventory").text == "Inventory (C)", "the bar's buttons show the new keys")
+	await press_key(KEY_C)
+	check(area.get_node("Interface/Hud/InventoryWindow").visible and not window.visible, "the new key works in the game")
+	await press_key(KEY_C)
+	settings.set_volume("Effects", 1.0)
+	settings.reset_keys()
+	settings.save_file()
+
+	area.menu_pauses = false
+	await press_key(KEY_ESCAPE)
+	check(menu.visible and not paused, "the pause can be turned off for multiplayer")
+	await press_key(KEY_ESCAPE)
+	area.menu_pauses = true
+
+
+func click(button: Control) -> void:
+	await process_frame
+	await mouse(button.get_global_rect().get_center(), true)
+	await mouse(button.get_global_rect().get_center(), false)
 
 
 ## Gains a level with the test key and spends its points with the mouse.
@@ -580,6 +720,8 @@ func check_attack_rules(area: Node) -> void:
 
 	# Walking away works at once, before and after the hit.
 	for moment: float in [0.2, 0.7]:
+		player.stop()
+		player.grid_position = target.grid_position + Vector2(0.6, 0.0)
 		hits[0] = 0
 		player.attack(target)
 		play.call(moment, 60)
@@ -621,13 +763,14 @@ func check_attack_clicks(area: Node) -> void:
 	var target: Node2D = area.targets[0]
 	player.stop()
 	player.grid_position = target.grid_position + Vector2(2.0, -1.0)
+	for child: Node in target.get_children():
+		if child is DamageNumber:
+			child.free()
 	await process_frame
 	await process_frame
 	var chest: Vector2 = area.get_canvas_transform() * (target.position + Vector2(0, -50))
 	await mouse(chest, true)
 	check(player._target == target and not area._holding, "pressing on the dummy attacks it instead of walking")
-	await process_frame
-	check(target._name.visible, "pointing at the dummy shows its name")
 	await mouse(chest, false)
 	check(player._target == target and not player._attack_held, "letting go keeps the one swing that was asked for")
 	var numbers := func() -> int: return target.get_children().filter(func(child: Node) -> bool: return child is DamageNumber).size()
@@ -653,6 +796,45 @@ func hold(player: Node2D, offset: Vector2, seconds: float, fps: int) -> int:
 	return still
 
 
+## The bar has to hold together and stay clear of every window at every resolution.
+func check_bar(area: Node) -> void:
+	var hud: Control = area.get_node("Interface/Hud")
+	var bar: Control = hud.get_node("Bar")
+	check(bar._has_point(Vector2(115, 60)) and bar._has_point(Vector2(640, 200)), "the statues and the bar catch clicks")
+	check(not bar._has_point(Vector2(640, 40)) and not bar._has_point(Vector2(3, 3)), "the space above the bar does not")
+	check(area.get_node("Interface/Help").get_global_rect().end.y <= bar.get_global_rect().end.y - bar.HEIGHT, "the help text ends above the bar")
+	check(not await click_reaches_ground(area, bar.global_position + Vector2(640, 170)), "clicking the bar does not walk")
+	var windows: Array[Control] = [hud.get_node("StatWindow"), hud.get_node("InventoryWindow"), hud.get_node("SkillWindow")]
+	var before: Array = windows.map(func(window: Control) -> bool: return window.visible)
+	var normal := root.size
+	for window: Control in windows:
+		window.show()
+	for size: Vector2i in root.get_node("Settings").SIZES:
+		root.size = size
+		await process_frame
+		await process_frame
+		var screen := root.get_visible_rect()
+		var rect := bar.get_global_rect()
+		check(rect.size.x == 1280.0 and absf(rect.get_center().x - screen.get_center().x) < 1.0 and is_equal_approx(rect.end.y, screen.end.y),
+				"the bar keeps its width, in the middle at the bottom, at %d x %d" % [size.x, size.y])
+		var clear := true
+		for window: Control in windows:
+			clear = clear and screen.encloses(window.get_global_rect()) and window.get_global_rect().end.y <= screen.end.y - bar.HEIGHT
+		check(clear, "no window covers the bar at %d x %d" % [size.x, size.y])
+	root.size = normal
+	for i: int in windows.size():
+		windows[i].visible = before[i]
+	await process_frame
+	await process_frame
+	for name: String in ["Inventory", "Skills"]:
+		var button: Button = bar.get_node("Buttons/" + name)
+		for down: bool in [true, false]:
+			await mouse(button.get_global_rect().get_center(), down)
+		check(hud.get_node(name.trim_suffix("s") + "Window").visible, "the %s button opens its window" % name)
+	for i: int in windows.size():
+		windows[i].visible = before[i]
+
+
 func check_inventory_window(area: Node) -> void:
 	var hud: Control = area.get_node("Interface/Hud")
 	var window: Control = hud.get_node("InventoryWindow")
@@ -671,7 +853,7 @@ func check_inventory_window(area: Node) -> void:
 		await process_frame
 		var rect := window.get_global_rect()
 		var clear := root.get_visible_rect().encloses(rect)
-		for other: String in ["StatWindow", "LifeGlobe", "ManaGlobe"]:
+		for other: String in ["StatWindow", "Bar/LifeGlobe", "Bar/ManaGlobe"]:
 			clear = clear and not rect.intersects(hud.get_node(other).get_global_rect())
 		check(clear, "the inventory fits next to everything at %d x %d" % [size.x, size.y])
 		check(rect.position.x > root.get_visible_rect().get_center().x + 25.0, "and leaves the character in view")
@@ -688,6 +870,7 @@ func check_inventory_window(area: Node) -> void:
 	await mouse(slot, true)
 	await mouse(slot, false)
 	check(bag.equipped.weapon.id == "two_handed_axe" and bag.held.id == "short_sword", "a second click equips it and hands over the sword")
+	check(bag.stats == area.stats, "requirements look at the character's own attributes")
 	var free: Vector2 = origin + view.grid_rect("bag").position + Vector2(10, 40)
 	await mouse(free, true)
 	await mouse(free, false)
@@ -760,7 +943,7 @@ func check_skill_window(area: Node) -> void:
 		await process_frame
 		var rect := window.get_global_rect()
 		var clear := root.get_visible_rect().encloses(rect) and rect.position.x > root.get_visible_rect().get_center().x + 25.0
-		for other: String in ["StatWindow", "LifeGlobe", "ManaGlobe"]:
+		for other: String in ["StatWindow", "Bar/LifeGlobe", "Bar/ManaGlobe"]:
 			clear = clear and not rect.intersects(hud.get_node(other).get_global_rect())
 		check(clear, "the skill window fits next to everything at %d x %d" % [size.x, size.y])
 	root.size = normal
@@ -782,13 +965,301 @@ func check_skill_window(area: Node) -> void:
 	check(not window.visible and not paused, "Esc closes the skill window")
 
 
-func mouse(at: Vector2, down: bool) -> void:
+func check_binds(data: Node) -> void:
+	var tabs: Array = data.skills.classes.northborn
+	var script: GDScript = load("res://scripts/skill_binds.gd")
+	var binds: RefCounted = script.new(tabs)
+	check(binds.SLOTS.size() == 10 and binds.at("left") == "attack" and binds.at("q") == "", "left click starts as attack, the rest empty")
+	check(binds.bind("q", "tab_5_skill_3") and binds.describe("q") == "Skill 3 (Tab 5)", "a skill from any tab can be bound to Q")
+	check(binds.bind("left", "tab_1_skill_1") and binds.bind("left", "move"), "left click can hold a skill or be move only")
+	check(binds.bind("w", "attack") and binds.describe("w") == "Attack", "the basic attack can go on any key")
+	check(not binds.bind("w", "move") and not binds.bind("left", "") and not binds.bind("w", "nothing") and not binds.bind("x", ""),
+			"only left click can be move only, and unknown skills are refused")
+	var again: RefCounted = script.new(tabs)
+	again.restore(JSON.parse_string(JSON.stringify(binds.to_save())))
+	check(again.to_save() == binds.to_save() and again.at("q") == "tab_5_skill_3", "binds are back after saving and loading")
+	again.restore({ "left": 5, "q": "gone", "w": "move" })
+	check(again.at("left") == "attack" and again.at("q") == "" and again.at("w") == "", "a damaged save or removed skill is not a crash")
+	check(SkillIcon.initials("Skill 10") == "S10" and SkillIcon.initials("Frost nova") == "FN", "skills without an icon show initials")
+
+
+func check_skill_bar(area: Node) -> void:
+	var hud: Control = area.get_node("Interface/Hud")
+	var bar: Control = hud.skill_bar
+	var picker: Control = hud.skill_picker
+	var binds: RefCounted = area.binds
+	var slot := func(id: String) -> Vector2: return bar.global_position + bar.slot_rect(id).get_center()
+	var click := func(at: Vector2) -> void:
+		await mouse(at, true)
+		await mouse(at, false)
+	var normal := root.size
+	for size: Vector2i in root.get_node("Settings").SIZES:
+		root.size = size
+		await process_frame
+		await process_frame
+		await click.call(slot.call("f"))
+		await process_frame
+		var clear := root.get_visible_rect().encloses(picker.get_global_rect()) and root.get_visible_rect().encloses(bar.get_global_rect())
+		clear = clear and not picker.get_global_rect().intersects(bar.get_global_rect())
+		check(picker.visible and clear, "the skill bar and its list fit at %d x %d" % [size.x, size.y])
+		picker.close()
+	root.size = normal
+	await process_frame
+	await process_frame
+
+	var used: Array = []
+	bar.used.connect(func(id: String, skill: String) -> void: used.append([id, skill]))
+	await press_key(KEY_Q)
+	check(used.is_empty(), "an empty key does nothing")
+	area.player.stop()
+	await click.call(slot.call("q"))
+	check(picker.visible and not area._holding and not area.player.is_walking(), "clicking a slot opens the list without walking")
+	await process_frame
+	await click.call(picker.view.global_position + picker.choices()["tab_2_skill_4"].get_center())
+	check(binds.at("q") == "tab_2_skill_4" and not picker.visible, "clicking a skill binds it and closes the list")
+	await press_key(KEY_Q)
+	check(used == [["q", "tab_2_skill_4"]], "Q uses its skill")
+	var settings: Node = root.get_node("Settings")
+	settings.set_key("skill_q", KEY_SPACE)
+	await press_key(KEY_Q)
+	await press_key(KEY_SPACE)
+	check(used.size() == 2 and used[1][0] == "q" and bar.slot_name("q") == "Space", "a slot follows its key when that is changed in the settings")
+	settings.set_key("skill_q", KEY_Q)
+	used.pop_back()
+	binds.bind("right", "tab_1_skill_1")
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_RIGHT
+	event.pressed = true
+	event.position = Vector2(640, 250)
+	event.global_position = event.position
+	root.push_input(event, true)
+	check(used.size() == 2 and used[1] == ["right", "tab_1_skill_1"], "right click uses its skill")
+	check(not area._holding, "right click does not walk")
+	var let_go: Array = []
+	bar.released.connect(func(id: String, what: String) -> void: let_go.append([id, what]))
+	event.pressed = false
+	root.push_input(event, true)
+	check(let_go == [["right", "tab_1_skill_1"]], "letting go of the right button is noticed")
+	for what: String in ["tab_1_skill_1", "move", "attack"]:
+		binds.bind("left", what)
+		check(await click_reaches_ground(area, Vector2(640, 250)), "left click walks when bound to %s" % what)
+	await click.call(slot.call("w"))
+	await click.call(slot.call("w"))
+	check(not picker.visible, "clicking the slot again closes the list")
+	await click.call(slot.call("w"))
+	await press_key(KEY_ESCAPE)
+	check(not picker.visible and not paused, "Esc closes the list")
+	await click.call(slot.call("w"))
+	await click.call(Vector2(640, 100))
+	check(not picker.visible, "clicking elsewhere closes the list")
+	area.player.stop()
+
+
+func check_trade(data: Node) -> void:
+	check(data.validate_trade(data.trade, data.inventory).is_empty() and data.validate_npcs(data.npcs, data.areas).is_empty() \
+			and data.validate_stock(data.npcs, data.trade, data.items).is_empty(), "the NPC and trade files have no problems")
+	check(not data.validate_trade({}, data.inventory).is_empty() and not data.validate_npcs({ "x": {}, "y": 3 }, {}).is_empty(),
+			"empty NPC and trade files are reported, not a crash")
+	var odd: Dictionary = data.areas.duplicate(true)
+	odd.test_area.npcs[0].at = [0.5, 0.5]
+	odd.test_area.npcs[1].id = "nobody"
+	odd.test_area.npcs[2].at = [4.5, 13.5]
+	check(data.validate_npcs(data.npcs, odd).size() == 3, "people in a wall, on the start or not in the file are reported")
+	odd = data.npcs.duplicate(true)
+	odd.merchant_1.stock = ["nothing", "short_sword"]
+	var unpriced: Dictionary = data.items.duplicate(true)
+	unpriced.short_sword.erase("price")
+	check(data.validate_stock(odd, data.trade, unpriced).size() == 3, "goods that don't exist or have no price are reported")
+
+	var stats: RefCounted = load("res://scripts/character_stats.gd").new(data.classes.northborn, data.stats)
+	var items := test_items()
+	items.sword.price = 100.0
+	items.axe.price = 90000.0
+	items.ring.price = 1.0
+	var bag: RefCounted = load("res://scripts/inventory.gd").new(data.inventory, items)
+	bag.gold = 150
+	var shop: RefCounted = load("res://scripts/shop.gd").new(data.trade, ["sword", "sword", "axe"], bag, stats)
+	check(shop.tabs[1].size() == 3 and shop.tabs[0].is_empty(), "goods go on the tab of their type")
+	check(shop.buy(1, 0) == "" and bag.gold == 50 and bag.grids.bag.size() == 1 and shop.tabs[1].size() == 2, "buying moves the item and takes the gold")
+	check(shop.buy(1, 0) != "" and bag.gold == 50 and bag.grids.bag.size() == 1, "too little gold buys nothing")
+	check(shop.sell("bag", 0) == "" and bag.gold == 75 and bag.grids.bag.is_empty() and shop.tabs[1].size() == 3, "selling pays a quarter, and the item can be bought back")
+	check(shop.sell_price({ "id": "axe" }) == 5000 and shop.sell_price({ "id": "ring" }) == 1, "an item sells for 1 to 5000 gold")
+	bag.held = { "id": "trinket" }
+	check(shop.sell_held() != "" and not bag.held.is_empty(), "an item without a price can't be sold")
+	bag.held = { "id": "axe" }
+	bag.gold = 9000
+	check(shop.sell_held() != "" and bag.held.id == "axe" and bag.gold == 9000, "a level 1 character can't go over 10000 gold")
+	stats.level = 2
+	check(shop.sell_held() == "" and bag.gold == 14000 and bag.held.is_empty(), "a level 2 character can")
+	for x: int in range(0, 12, 2):
+		bag.held = { "id": "axe" }
+		bag.click_grid("bag", Vector2i(x, 0))
+	check(shop.buy(1, 0) != "" and bag.gold == 14000 and shop.tabs[1].size() == 4, "a full bag buys nothing")
+	var again: RefCounted = load("res://scripts/inventory.gd").new(data.inventory, items)
+	again.restore(JSON.parse_string(JSON.stringify(bag.to_save())))
+	check(again.gold == 14000, "gold is saved")
+	again.gold = 500
+	again.restore({ "bag": [] })
+	check(again.gold == 500, "a character from before gold gets the starting gold")
+
+
+## Clicks a person in the test area, then talks and trades with real clicks.
+func check_talking(area: Node) -> void:
+	var hud: Control = area.get_node("Interface/Hud")
+	var menu: Control = hud.npc_menu
+	var trade: Control = hud.trade_view
+	var bag: RefCounted = area.inventory
+	var npc: Node2D = area._npcs[0]
+	area.player.stop()
+	area.player.grid_position = Vector2(4.5, 13.5)
+	await process_frame
+	await process_frame
+	await click_npc(npc)
+	check(area._going_to == npc and not menu.visible and not area._holding, "clicking someone far away walks to them first")
+	await wait_for(menu)
+	check(menu.visible and not area.player.is_walking(), "the menu opens on arrival")
+	check(area.player.grid_position.distance_to(npc.grid_position) <= area.TALK_DISTANCE, "next to them")
+	await process_frame
+	check(choices(menu) == ["Talk", "Trade", "Cancel"], "a merchant can be talked to and traded with")
+	await choose(menu, "Talk")
+	await choose(menu, "Topic 2")
+	check(hud.npc_text.visible and not menu.visible, "a topic opens its text")
+	for i: int in 200:
+		hud.npc_text._roll(10.0)
+	var label: Label = hud.npc_text.label
+	check(label.position.y + label.get_minimum_size().y <= hud.npc_text.box.size.y + 1.0, "the end of a long text comes into view")
+	await press_key(KEY_ESCAPE)
+	check(menu.visible and not hud.npc_text.visible, "Esc goes back from the text to the menu")
+	await press_key(KEY_SPACE)
+	check(not menu.visible and not paused, "Space closes the menu")
+
+	await click_npc(npc)
+	await wait_for(menu)
+	await press_key(KEY_C)
+	await choose(menu, "Trade")
+	await process_frame
+	check(hud.trade_window.visible and hud.inventory_window.visible and not hud.stat_window.visible, "Trade opens the goods beside the inventory")
+	var normal := root.size
+	for size: Vector2i in root.get_node("Settings").SIZES:
+		root.size = size
+		for i: int in 3:
+			await process_frame
+		var rect: Rect2 = hud.trade_window.get_global_rect()
+		var clear := root.get_visible_rect().encloses(rect)
+		for other: String in ["InventoryWindow", "Bar/LifeGlobe", "Bar/ManaGlobe"]:
+			clear = clear and not rect.intersects(hud.get_node(other).get_global_rect())
+		check(clear, "the trade window fits next to everything at %d x %d" % [size.x, size.y])
+	root.size = normal
+	for i: int in 3:
+		await process_frame
+
+	var origin := trade.global_position
+	var before: int = bag.grids.bag.size()
+	var worn: Dictionary = bag.equipped.duplicate(true)
+	var goods: int = trade.shop.tabs[1].size()
+	check(bag.gold == 500 and trade.open_tab == 1, "trading starts with 500 gold, on the first tab with goods")
+	var sword: Vector2 = origin + trade.goods_rect(trade.shop.tabs[1][0]).get_center()
+	await press_at(sword)
+	check(hud.question.visible and bag.gold == 500, "clicking goods asks first")
+	await press_key(KEY_I)
+	check(hud.trade_window.visible, "other keys wait for the answer")
+	var pressed: Array = []
+	area.binds.bind("q", "attack")
+	hud.skill_bar.used.connect(func(id: String, _what: String) -> void: pressed.append(id))
+	await press_key(KEY_Q)
+	check(pressed.is_empty(), "skill keys do nothing while trading")
+	await press_at(hud.question.find_child("No").get_global_rect().get_center())
+	check(not hud.question.visible and bag.gold == 500, "No buys nothing")
+	await press_at(sword)
+	await press_at(hud.question.find_child("Yes").get_global_rect().get_center())
+	check(bag.gold == 440 and bag.grids.bag.size() == before + 1, "Yes buys the sword for 60 gold")
+	sword = origin + trade.goods_rect(trade.shop.tabs[1][0]).get_center()
+	await press_at(sword, MOUSE_BUTTON_RIGHT)
+	check(bag.gold == 380 and bag.grids.bag.size() == before + 2 and trade.shop.tabs[1].size() == goods - 2, "a right click buys at once")
+
+	var view: Control = hud.inventory_view
+	var last := func() -> Vector2:
+		var entry: Dictionary = bag.grids.bag[-1]
+		return view.global_position + view._spaces_rect("bag", entry.at, entry.item).get_center()
+	await press_at(last.call(), MOUSE_BUTTON_LEFT, true)
+	check(bag.gold == 395 and bag.grids.bag.size() == before + 1, "Ctrl and click sells at once, for 15 gold")
+	await press_at(origin + trade.button_rect(1).get_center())
+	await process_frame
+	await press_at(last.call())
+	check(hud.question.visible and bag.held.is_empty(), "with the Sell button on, clicking an item asks first")
+	await press_key(KEY_ENTER)
+	check(bag.gold == 410 and bag.grids.bag.size() == before, "Enter says yes")
+	await press_at(origin + trade.button_rect(1).get_center())
+	await process_frame
+	check(trade.mode == 0, "clicking Sell again turns it off")
+	await press_at(origin + trade.goods_rect(trade.shop.tabs[1][-1]).get_center(), MOUSE_BUTTON_RIGHT)
+	await mouse(last.call(), true)
+	check(not bag.held.is_empty(), "an item can still be picked up")
+	await mouse(origin + trade.grid_rect().get_center(), false)
+	check(bag.held.is_empty() and bag.gold == 365, "dragging an item onto the goods sells it")
+	check(bag.equipped == worn, "worn items stayed on")
+
+	await press_key(KEY_ESCAPE)
+	check(not hud.trade_window.visible and not hud.inventory_window.visible and not paused, "Esc closes both windows")
+	await press_key(KEY_I)
+	check(view.shop == null and not "Sells" in view._describe({ "id": "short_sword" }), "prices are only shown while trading")
+	await press_key(KEY_I)
+	await click_npc(npc)
+	await wait_for(menu)
+	await choose(menu, "Trade")
+	await press_at(Vector2(620, 30))
+	check(not hud.trade_window.visible and not hud.inventory_window.visible, "walking away closes the trade")
+	area.player.stop()
+
+	area.player.grid_position = Vector2(11.5, 13.5)
+	await process_frame
+	await process_frame
+	await click_npc(area._npcs[2])
+	await wait_for(menu)
+	check(choices(menu) == ["Talk", "Cancel"], "someone without goods can't be traded with")
+	await choose(menu, "Cancel")
+	check(not menu.visible, "Cancel closes the menu")
+
+
+func click_npc(npc: Node2D) -> void:
+	await press_at(npc.get_global_transform_with_canvas() * Vector2(0, -50))
+
+
+## Waits up to ten seconds for a window to open.
+func wait_for(window: Control) -> void:
+	var began := Time.get_ticks_msec()
+	while not window.visible and Time.get_ticks_msec() - began < 10000:
+		await process_frame
+
+
+func choices(menu: Control) -> Array:
+	return menu.box.get_children().filter(func(child: Node) -> bool: return child is Button) \
+			.map(func(button: Button) -> String: return button.text)
+
+
+func choose(menu: Control, text: String) -> void:
+	await process_frame
+	await process_frame
+	for button: Node in menu.box.get_children():
+		if button is Button and button.text == text:
+			await press_at(button.get_global_rect().get_center())
+			return
+	check(false, "the menu has %s" % text)
+
+
+func press_at(at: Vector2, button := MOUSE_BUTTON_LEFT, ctrl := false) -> void:
+	await mouse(at, true, button, ctrl)
+	await mouse(at, false, button, ctrl)
+
+
+func mouse(at: Vector2, down: bool, button := MOUSE_BUTTON_LEFT, ctrl := false) -> void:
 	var move := InputEventMouseMotion.new()
 	move.position = at
 	move.global_position = at
 	root.push_input(move, true)
 	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_index = button
+	event.ctrl_pressed = ctrl
 	event.position = at
 	event.global_position = at
 	event.pressed = down

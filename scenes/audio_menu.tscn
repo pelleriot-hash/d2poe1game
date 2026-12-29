@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/audio_menu.gd" id="1"]
+
+[node name="AudioMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(560, 0)
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Box"]
+text = "Audio"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 32
+
+[node name="Options" type="GridContainer" parent="Center/Box"]
+columns = 3
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 14
+
+[node name="Back" type="Button" parent="Center/Box"]
+custom_minimum_size = Vector2(170, 48)
+size_flags_horizontal = 4
+text = "Back"
+
+[connection signal="pressed" from="Center/Box/Back" to="." method="close"]

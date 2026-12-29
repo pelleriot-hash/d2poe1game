@@ -76,6 +76,15 @@ func save_progress(id: String, progress: Dictionary) -> void:
 	_save_part(id, "progress", progress)
 
 
+## What the mouse buttons and keys are bound to, or nothing if that was never changed.
+func load_binds(id: String) -> Dictionary:
+	return _load_part(id, "binds")
+
+
+func save_binds(id: String, binds: Dictionary) -> void:
+	_save_part(id, "binds", binds)
+
+
 func _load_part(id: String, part: String) -> Dictionary:
 	var saved: Variant = _read(id).get(part)
 	return saved if saved is Dictionary else {}

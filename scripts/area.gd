@@ -3,13 +3,21 @@ extends Node2D
 
 ## A press shorter than this is a click on one spot. Longer, and the character follows the cursor.
 const CLICK_SECONDS := 0.12
+## How near someone the character has to be to talk, in tiles.
+const TALK_DISTANCE := 1.0
 
 var map: AreaMap
 var stats: CharacterStats
 var inventory: Inventory
 var targets: Array[Target] = []
+var binds: SkillBinds
+## Other players would not wait, so a multiplayer game has to turn this off.
+var menu_pauses := true
 var _holding := false
 var _held_for := 0.0
+var _npcs: Array[Npc] = []
+## The person the character is walking to, to talk.
+var _going_to: Npc
 
 @onready var floor_layer: Node2D = $Floor
 @onready var objects: Node2D = $Objects
@@ -44,6 +52,8 @@ func _ready() -> void:
 	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
 	stats = CharacterStats.new(GameData.classes[character.class], GameData.stats)
 	inventory = Inventory.new(GameData.inventory, GameData.items)
+	inventory.gold = int(GameData.trade.starting_gold)
+	inventory.stats = stats
 	var saved := Characters.load_inventory(character.id)
 	if saved.is_empty():
 		inventory.start_with(GameData.classes[character.class])
@@ -55,15 +65,40 @@ func _ready() -> void:
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
-	$Interface/Hud/SkillWindow/View.setup(GameData.skills, character.class)
+	binds = SkillBinds.new(SkillView.tabs_of(GameData.skills, character.class))
+	binds.restore(Characters.load_binds(character.id))
+	binds.changed.connect(func() -> void: Characters.save_binds(Characters.current.id, binds.to_save()))
+	$Interface/Hud.setup_skills(GameData.skills, character.class, binds)
+	$Interface/Hud.skill_bar.used.connect(_on_slot_used)
+	$Interface/Hud.skill_bar.released.connect(_on_slot_released)
 	# These two windows reach down to where the help text is.
 	var windows: Array[Control] = [$Interface/Hud/InventoryWindow, $Interface/Hud/SkillWindow]
 	for window: Control in windows:
 		window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not (windows[0].visible or windows[1].visible))
+	for npc: Dictionary in area.get("npcs", []):
+		_add_npc(GameData.npcs[npc.id], Vector2(npc.at[0], npc.at[1]))
 	if GameData.game.get("test_keys", false):
-		$Interface/Help.text += "\nTest only: L gives you a level."
-		$Interface/Help.offset_top -= 24.0
+		$Interface/Help.offset_top -= 34.0
+	Settings.keys_changed.connect(_show_help)
+	_show_help()
 	pause_menu.hide()
+
+
+func _add_npc(data: Dictionary, at: Vector2) -> void:
+	var npc := Npc.new()
+	npc.setup(data, at)
+	npc.face(player.grid_position)
+	if data.has("stock"):
+		npc.shop = Shop.new(GameData.trade, data.stock, inventory, stats)
+	map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
+	objects.add_child(npc)
+	_npcs.append(npc)
+
+
+func _show_help() -> void:
+	$Interface/Help.text = "Click or hold the left mouse button to walk. Click the training dummy to attack it."
+	if GameData.game.get("test_keys", false):
+		$Interface/Help.text += "\nTest only: %s gives you a level." % Settings.key_name("test_level_up")
 
 
 ## Images stand on their tile: the bottom of the image is the tile's front corner.
@@ -75,10 +110,38 @@ func _place(parent: Node2D, image: String, middle: Vector2) -> void:
 	parent.add_child(sprite)
 
 
+## The person under the cursor, or null. Someone standing in front of another comes first.
+func npc_under(point: Vector2) -> Npc:
+	var found: Npc = null
+	for npc: Npc in _npcs:
+		if npc.is_under(point) and (found == null or npc.position.y > found.position.y):
+			found = npc
+	return found
+
+
+## Starts talking once the character is near enough.
+func _approach() -> void:
+	if player.grid_position.distance_to(_going_to.grid_position) <= TALK_DISTANCE:
+		player.stop()
+		player.face(_going_to.grid_position - player.grid_position)
+		_going_to.face(player.grid_position)
+		$Interface/Hud.talk_to(_going_to)
+		_going_to = null
+	elif not player.is_walking():
+		_going_to = null
+
+
 func _process(delta: float) -> void:
-	var pointed_at := target_under_cursor()
+	var mouse := get_global_mouse_position()
+	var on_ground := get_viewport().gui_get_hovered_control() == null
+	var pointed := npc_under(mouse) if on_ground else null
+	for npc: Npc in _npcs:
+		npc.highlight(npc == pointed)
+	var pointed_target := target_under(mouse) if on_ground and pointed == null else null
 	for target: Target in targets:
-		target.show_pointed_at(target == pointed_at)
+		target.highlight(target == pointed_target)
+	if _going_to != null:
+		_approach()
 	if not _holding:
 		return
 	_held_for += delta
@@ -86,25 +149,29 @@ func _process(delta: float) -> void:
 		player.follow(get_global_mouse_position(), delta)
 
 
-## The attackable thing under the cursor, or null. Of things behind each other, the front one.
-func target_under_cursor() -> Target:
-	if get_viewport().gui_get_hovered_control() != null or get_tree().paused:
-		return null
+## The attackable thing at a point, or null. Of things behind each other, the front one.
+func target_under(point: Vector2) -> Target:
 	var found: Target = null
 	for target: Target in targets:
-		if target.is_under(get_global_mouse_position()) and (found == null or target.position.y > found.position.y):
+		if target.is_under(point) and (found == null or target.position.y > found.position.y):
 			found = target
 	return found
 
 
-## Attacks what the cursor is on. Returns false, and does nothing, when that is nothing.
-func attack_under_cursor() -> bool:
-	var target := target_under_cursor()
+## Walks up to what is at a point and attacks it. Returns false, and does nothing, when nothing is there.
+func _attack_at(point: Vector2) -> bool:
+	var target := target_under(point)
 	if target == null:
 		return false
 	_holding = false
+	_going_to = null
 	player.attack(target)
 	return true
+
+
+## The same for the cursor, unless it is on a window.
+func attack_under_cursor() -> bool:
+	return get_viewport().gui_get_hovered_control() == null and _attack_at(get_global_mouse_position())
 
 
 ## Call this when the button or key that attacks goes up.
@@ -119,16 +186,36 @@ func _on_player_struck(target: Target) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if not event.pressed:
-			_holding = false
 			release_attack()
-		elif not attack_under_cursor():
-			_holding = true
+		_holding = event.pressed
+		if event.pressed:
+			$Interface/Hud.stop_talking()
+			var point: Vector2 = make_input_local(event).position
+			_going_to = npc_under(point)
+			if _going_to != null:
+				_holding = false
+				player.cancel_attack()
+				player.walk_to(_going_to.grid_position)
+				return
+			if binds.at("left") == SkillBinds.ATTACK and _attack_at(point):
+				_holding = false
+				return
 			_held_for = 0.0
-			player.go_to(get_global_mouse_position())
+			player.go_to(point)
 	elif event.is_action_pressed("test_level_up") and GameData.game.get("test_keys", false):
 		stats.add_xp(stats.xp_to_next_level())
 	elif event.is_action_pressed("ui_cancel"):
-		_set_paused(not get_tree().paused)
+		_set_menu_open(not pause_menu.visible)
+
+
+func _on_slot_used(_slot: String, what: String) -> void:
+	if what == SkillBinds.ATTACK:
+		attack_under_cursor()
+
+
+func _on_slot_released(_slot: String, what: String) -> void:
+	if what == SkillBinds.ATTACK:
+		release_attack()
 
 
 func _on_inventory_changed() -> void:
@@ -155,17 +242,32 @@ func _notification(what: int) -> void:
 			release_attack()
 
 
-func _set_paused(paused: bool) -> void:
+func _set_menu_open(open: bool) -> void:
 	_holding = false
 	release_attack()
-	get_tree().paused = paused
-	pause_menu.visible = paused
-	if paused:
+	get_tree().paused = open and menu_pauses
+	pause_menu.visible = open
+	if open:
 		$Interface/PauseMenu/Center/Box/Resume.grab_focus()
 
 
 func _on_resume_pressed() -> void:
-	_set_paused(false)
+	_set_menu_open(false)
+
+
+func _on_keybinds_pressed() -> void:
+	$Interface/PauseMenu/Center.hide()
+	$Interface/PauseMenu/KeybindsMenu.open()
+
+
+func _on_audio_pressed() -> void:
+	$Interface/PauseMenu/Center.hide()
+	$Interface/PauseMenu/AudioMenu.open()
+
+
+func _on_submenu_closed() -> void:
+	$Interface/PauseMenu/Center.show()
+	$Interface/PauseMenu/Center/Box/Resume.grab_focus()
 
 
 func _on_leave_pressed() -> void:

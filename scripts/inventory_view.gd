@@ -10,10 +10,20 @@ const LINE_COLOR := Color(0.24, 0.215, 0.18, 0.75)
 const EDGE_COLOR := Color(0.42, 0.37, 0.29)
 const ITEM_COLOR := Color(0.2, 0.22, 0.3, 0.4)
 const TITLE_COLOR := Color(0.7, 0.66, 0.58)
+const GOLD_COLOR := Color(0.92, 0.77, 0.42)
 const YES_COLOR := Color(0.3, 0.7, 0.3, 0.3)
 const NO_COLOR := Color(0.8, 0.15, 0.1, 0.3)
 
+## An item was dragged and let go outside this window.
+signal dropped_outside(at: Vector2)
+## A click on an item in the bag or charm inventory while trading that should sell it.
+signal sell_clicked(grid: String, index: int, at_once: bool)
+
 var inventory: Inventory
+## The merchant's shop while trading, otherwise null.
+var shop: Shop
+## Whether a normal click sells, because the Sell button is on.
+var selling := false
 var _cell := 28.0
 var _slots_size := Vector2.ZERO
 var _picked_at := Vector2.INF
@@ -24,6 +34,7 @@ var _pictures: Dictionary[String, Texture2D] = {}
 func setup(new_inventory: Inventory) -> void:
 	inventory = new_inventory
 	inventory.changed.connect(queue_redraw)
+	inventory.stats.progressed.connect(queue_redraw)
 	_cell = inventory.rules.cell_pixels
 	for id: String in inventory.rules.slots:
 		_slots_size = _slots_size.max(_slot_place(id).end)
@@ -61,11 +72,21 @@ func _gui_input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	if event.pressed:
+		if shop != null and inventory.held.is_empty() and (selling or event.is_command_or_control_pressed()):
+			var grid := _grid_under(event.position)
+			var index := inventory.item_at(grid, _space_under(grid, event.position)) if grid != "" else Inventory.EMPTY
+			if index != Inventory.EMPTY:
+				sell_clicked.emit(grid, index, event.is_command_or_control_pressed())
+			accept_event()
+			return
 		var was_empty := inventory.held.is_empty()
 		_click(event.position)
 		_picked_at = event.position if was_empty and not inventory.held.is_empty() else Vector2.INF
 	elif _picked_at.is_finite() and event.position.distance_to(_picked_at) > DRAG_DISTANCE:
-		_click(event.position)
+		if Rect2(Vector2.ZERO, size).has_point(event.position):
+			_click(event.position)
+		else:
+			dropped_outside.emit(global_position + event.position)
 		_picked_at = Vector2.INF
 	accept_event()
 
@@ -108,14 +129,22 @@ func _get_tooltip(at: Vector2) -> String:
 		return ""
 	var slot := _slot_under(at)
 	if slot != "":
-		return inventory.describe(inventory.equipped[slot]) if inventory.equipped.has(slot) else str(inventory.rules.slots[slot].name)
+		return _describe(inventory.equipped[slot]) if inventory.equipped.has(slot) else str(inventory.rules.slots[slot].name)
 	var grid := _grid_under(at)
 	if grid == "":
 		return ""
 	var index := inventory.item_at(grid, _space_under(grid, at))
 	if index != Inventory.EMPTY:
-		return inventory.describe(inventory.grids[grid][index].item)
+		return _describe(inventory.grids[grid][index].item)
 	return "Charms" if grid == "charms" else ""
+
+
+func _describe(item: Dictionary) -> String:
+	var text := inventory.describe(item)
+	if shop != null:
+		var pays := shop.sell_price(item)
+		text += "\nSells for: %d gold" % pays if pays > 0 else "\nCan't be sold"
+	return text
 
 
 func _draw() -> void:
@@ -128,6 +157,8 @@ func _draw() -> void:
 	var charms := grid_rect("charms")
 	draw_string(get_theme_default_font(), Vector2(0, charms.get_center().y + 5), "Charms",
 			HORIZONTAL_ALIGNMENT_RIGHT, charms.position.x - GAP, 15, TITLE_COLOR)
+	draw_string(get_theme_default_font(), Vector2(charms.end.x + GAP, charms.get_center().y + 5), "Gold: %d" % inventory.gold,
+			HORIZONTAL_ALIGNMENT_LEFT, size.x - charms.end.x - GAP, 15, GOLD_COLOR)
 	if not inventory.held.is_empty():
 		_draw_held(get_local_mouse_position())
 
@@ -155,7 +186,9 @@ func _draw_grid(grid: String) -> void:
 	var rect := grid_rect(grid)
 	draw_rect(rect, SPACE_COLOR)
 	for entry: Dictionary in inventory.grids[grid]:
-		draw_rect(_spaces_rect(grid, entry.at, entry.item), ITEM_COLOR)
+		# Red when the character can't use it yet.
+		var back := ITEM_COLOR if inventory.meets_requirements(entry.item) else NO_COLOR
+		draw_rect(_spaces_rect(grid, entry.at, entry.item), back)
 	for x: int in range(1, inventory.size(grid).x):
 		draw_line(rect.position + Vector2(x * _cell, 0), Vector2(rect.position.x + x * _cell, rect.end.y), LINE_COLOR)
 	for y: int in range(1, inventory.size(grid).y):
@@ -172,7 +205,7 @@ func _draw_held(mouse: Vector2) -> void:
 	var slot := _slot_under(mouse)
 	var grid := _grid_under(mouse)
 	if slot != "":
-		draw_rect(slot_rect(slot), YES_COLOR if inventory.slot_accepts(slot, held) else NO_COLOR)
+		draw_rect(slot_rect(slot), YES_COLOR if inventory.can_wear(slot, held) else NO_COLOR)
 	elif grid != "":
 		var at := _space_under(grid, mouse)
 		var target := _spaces_rect(grid, at, held).intersection(grid_rect(grid))
@@ -192,6 +225,10 @@ func _draw_icon(item: Dictionary, rect: Rect2, tint := Color.WHITE) -> void:
 ## As large as fits in the rect without stretching.
 func _draw_fitted(path: String, rect: Rect2, tint: Color) -> void:
 	var picture: Texture2D = _pictures.get_or_add(path, load(path))
+	draw_texture_rect(picture, fitted(picture, rect), false, tint)
+
+
+static func fitted(picture: Texture2D, rect: Rect2) -> Rect2:
 	var whole := picture.get_size()
 	var drawn := whole * minf(rect.size.x / whole.x, rect.size.y / whole.y)
-	draw_texture_rect(picture, Rect2(rect.get_center() - drawn / 2.0, drawn), false, tint)
+	return Rect2(rect.get_center() - drawn / 2.0, drawn)

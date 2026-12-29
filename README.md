@@ -2,7 +2,7 @@
 Diablo 2 and Path of Exile 1 inspired game in development
 
 Everything you see right now is a placeholder: the title, area, colours and models.
-The first real class is the Northborn. What is decided about classes so far is in [docs/classes.md](docs/classes.md), and what the stats do is in [docs/stats.md](docs/stats.md).
+The first real classes are the Northborn and the Nobleman. What is decided about classes so far is in [docs/classes.md](docs/classes.md), and what the stats do is in [docs/stats.md](docs/stats.md).
 
 ## Run the game
 
@@ -10,7 +10,14 @@ The first real class is the Northborn. What is decided about classes so far is i
 2. Click **Import**, go to this folder, pick `project.godot`, and confirm.
 3. When the editor opens, press **F5** (or the play button at the top right).
 
-Click or hold the left mouse button to walk. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu.
+Click or hold the left mouse button to walk. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
+Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
+Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
+Click a person to walk up and talk to them.
+Click the training dummy to walk up and hit it once, or hold the button to keep hitting.
+
+While trading, click goods to buy them, or right-click to buy at once. To sell, drop an item on the merchant's goods,
+use the Sell button, or hold Ctrl and click the item. Esc closes the trade.
 
 Godot normally runs the game inside its own editor, where the display settings can't take effect.
 To give the game its own window, open Godot's **Game** tab, click the last of the three small
@@ -22,27 +29,37 @@ Game content is in the `data` folder, as text files you can open in any text edi
 
 | File | What it holds |
 |------|---------------|
-| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), camera zoom (lower shows more), starting area, `test_keys` (set to `false` to turn off the L key that gives a level) |
+| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far a swing reaches (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `test_keys` (set to `false` to turn off the L key that gives a level) |
 | `data/classes.json` | Classes: name, description, sprite, colour tint, life per vitality, mana per energy, starting attributes, starting equipment and bag, subclasses |
 | `data/stats.json` | XP and stat points per level, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
 | `data/items.json` | Items: name, type, size in the bag, icon, and for weapons their class, damage and attack speed |
 | `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
+| `data/targets.json` | Things that can be attacked, for now the training dummy: name, image, shadow and how much ground it takes up (`size`, in tiles) |
+| `data/npcs.json` | People: name, look, what they say about each topic, and the items a merchant sells |
+| `data/trade.json` | Starting gold, how much gold can be carried, what merchants pay, and the tabs and size of their window |
 
 Going from level N to the next takes N times `xp_per_level` XP.
 In `per_point`, `"physical_damage": 0.5` means every point adds 0.5%. An effect can be moved to another attribute.
 An item with `"adds": { "move_penalty": 10 }` slows its wearer by 10%, before strength takes some of that away.
 
 In a map, each symbol is one tile. A tile type with an `object` blocks the way.
+`targets` in an area lists what stands there to be attacked: an `id` from `targets.json` and `at`, a position in tiles.
 `object_size` is how much of the tile it takes up: 1 is the whole tile, 0.5 is half as wide.
 An item's `type` decides where it can be worn: it must match what a slot in `inventory.json` `accepts`.
 `size` and all bag sizes are width first, then height. `adds` is what a worn item gives, such as
-`{ "armour": 5 }`, using the ids in `stats.json` and the attributes. Only items of type `charm` go in the charm inventory.
+`{ "armour": 5 }`, using the ids in `stats.json` and the attributes. `requires` is what the character needs to wear it, such as `{ "strength": 20 }`.
+Only items of type `charm` go in the charm inventory.
+An item's `price` is what a merchant asks for it. Merchants pay `sell_fraction` of that (0.25 is a quarter), at most
+`highest_sell_price`. An item without a `price` can't be bought or sold. A character carries up to `gold_per_level` gold per level.
+In an area, `npcs` lists who stands where: `{ "id": "merchant_1", "at": [6.5, 10.5] }`, in tiles, where .5 is the middle of a tile.
+A person without `stock` has no Trade button. Merchants get their starting goods back each time you enter the game.
 Changed starting items only apply to characters whose inventory was never changed.
 In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
 skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
 A class that isn't in the file gets empty tabs. The arrows and rows are only a drawing so far: skills can't be learned or used yet.
+Every skill can be put on the skill bar for now. A skill without an `icon` shows its initials there.
 A class with `"hidden": true` is not offered for new characters, but existing characters keep it.
 Keep the ids (such as `northborn` or `short_sword`) once characters use them; change `name` instead.
 If a file has a mistake, the main menu says which file and where.
@@ -60,13 +77,24 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   Column 1 is standing and columns 2 to 13 are one full
   cycle of two steps, covering 1.6 tiles. If the art covers another distance, change `STRIDE`
   in `scripts/player.gd` to match, or the feet will slide.
+- **Attacks:** a second sheet (`attack_sprite` in `classes.json`) with the same 8 rows and 10 columns: one swing.
+  The blow has to land 40% of the way through. Placeholder frames are 192 x 176 pixels.
+- **Weapons in the hand:** `weapon_sprites` has two sheets per weapon class, drawn over the walking and attack sheets.
 
 `tools/make_placeholders.py` draws the current grey placeholders.
+`tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
-`tools/make_globe_statues.py` sculpts and renders the demon and the angel that hold the globes.
+`tools/make_bottom_bar.py` sculpts and renders the bottom bar with the demon and the angel.
+
+`tools/make_trade_art.py` draws the two cursors for buying and selling.
 
 `tools/make_item_art.py` draws the item pictures and the faint shapes in empty equipment slots.
 Item pictures are 64 pixels per inventory space, so a 2 x 8 item is 128 x 512.
+
+## Add sounds
+
+There are no sounds yet. When adding one, set the `bus` of its AudioStreamPlayer to `Effects`, `Speech` or `Music`,
+and the volume sliders control it.
 
 ## Check the game
 

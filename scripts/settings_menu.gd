@@ -53,3 +53,18 @@ func _changed() -> void:
 
 func _on_back_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+
+
+func _on_keybinds_pressed() -> void:
+	$Center.hide()
+	$KeybindsMenu.open()
+
+
+func _on_audio_pressed() -> void:
+	$Center.hide()
+	$AudioMenu.open()
+
+
+func _on_submenu_closed() -> void:
+	$Center.show()
+	$Center/Box/Back.grab_focus()

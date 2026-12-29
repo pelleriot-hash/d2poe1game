@@ -3,6 +3,11 @@
 		"name": "Test Area",
 		"start": [4, 13],
 		"targets": [{ "id": "training_dummy", "at": [6.5, 12.5] }],
+		"npcs": [
+			{ "id": "merchant_1", "at": [6.5, 10.5] },
+			{ "id": "merchant_2", "at": [2.6, 9.6] },
+			{ "id": "townsperson_1", "at": [12.5, 13.6] }
+		],
 		"tiles": {
 			".": { "floor": "res://assets/placeholder/floor.png" },
 			",": { "floor": "res://assets/placeholder/path.png" },

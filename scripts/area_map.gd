@@ -35,9 +35,9 @@ func _init(area: Dictionary) -> void:
 				_paths.set_point_solid(Vector2i(x, y))
 
 
-## Makes the ground under something solid, such as Rect2(4.0, 2.0, 0.5, 0.5).
-func block(footprint: Rect2) -> void:
-	var rect := footprint.grow(BODY)
+## Makes a space solid after the map is built, such as where a person stands.
+func block(space: Rect2) -> void:
+	var rect := space.grow(BODY)
 	_blocked.append(rect)
 	for y: int in _paths.region.size.y:
 		for x: int in _paths.region.size.x:

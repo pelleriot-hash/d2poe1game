@@ -16,9 +16,12 @@ var grids: Dictionary[String, Array] = { "bag": [], "charms": [] }
 var equipped: Dictionary[String, Dictionary] = {}
 ## The item on the cursor, or empty.
 var held: Dictionary = {}
+var gold := 0
 ## Saved items that have no place now, for example because the data files changed. Tried again on every load.
 var lost: Array = []
 var rules: Dictionary
+## The character wearing it all, for what items require.
+var stats: CharacterStats
 var _items: Dictionary
 ## Where the held item was picked up: { "slot" } or { "grid", "at" }.
 var _held_from: Dictionary = {}
@@ -73,6 +76,29 @@ func slot_accepts(slot: String, item: Dictionary) -> bool:
 	return rules.slots[slot].accepts == data(item).type
 
 
+## Whether the character has the attributes an item requires. What worn items add
+## counts too, except for those about to come off.
+func meets_requirements(item: Dictionary, ignored_slots: Array[String] = []) -> bool:
+	var needs: Dictionary = data(item).get("requires", {})
+	if needs.is_empty():
+		return true
+	var sum := worn_sum(ignored_slots)
+	return needs.keys().all(func(id: String) -> bool:
+		return stats.attributes[id] + stats.spent[id] + sum.get(id, 0) >= needs[id])
+
+
+func can_wear(slot: String, item: Dictionary) -> bool:
+	return slot_accepts(slot, item) and meets_requirements(item, _leaving(slot, item))
+
+
+## The worn items that come off when this one goes in a slot, the one in that slot first.
+func _leaving(slot: String, item: Dictionary) -> Array[String]:
+	var leaving := _conflicts(item)
+	if equipped.has(slot) and not slot in leaving:
+		leaving.push_front(slot)
+	return leaving
+
+
 ## Picks up the item in a space, or puts the held one down with its top left there.
 ## Returns whether anything moved.
 func click_grid(grid: String, at: Vector2i) -> bool:
@@ -103,11 +129,9 @@ func click_slot(slot: String) -> bool:
 		equipped.erase(slot)
 		_held_from = { "slot": slot }
 	else:
-		if not slot_accepts(slot, held):
+		if not can_wear(slot, held):
 			return false
-		var leaving := _conflicts(held)
-		if equipped.has(slot) and not slot in leaving:
-			leaving.push_front(slot)
+		var leaving := _leaving(slot, held)
 		# One item goes to the cursor. A second one needs room in the bag.
 		if leaving.size() > 1:
 			var second: Dictionary = equipped[leaving[1]]
@@ -137,11 +161,36 @@ func put_away() -> bool:
 	return true
 
 
+## Puts a new item in the bag and changes the gold, or returns false if there is no room.
+func add(item: Dictionary, gold_change: int) -> bool:
+	if not _put_in_bag(item):
+		return false
+	gold += gold_change
+	changed.emit()
+	return true
+
+
+## Removes an item from a grid and changes the gold.
+func take(grid: String, index: int, gold_change: int) -> void:
+	grids[grid].remove_at(index)
+	gold += gold_change
+	changed.emit()
+
+
+## Removes the item on the cursor and changes the gold.
+func take_held(gold_change: int) -> void:
+	_hold_swapped({})
+	gold += gold_change
+	changed.emit()
+
+
 ## What all worn items add together, such as { "armour": 5 }.
-func worn_sum() -> Dictionary:
+func worn_sum(ignored_slots: Array[String] = []) -> Dictionary:
 	var sum := {}
-	for item: Dictionary in equipped.values():
-		var adds: Dictionary = data(item).get("adds", {})
+	for slot: String in equipped:
+		if slot in ignored_slots:
+			continue
+		var adds: Dictionary = data(equipped[slot]).get("adds", {})
 		for id: String in adds:
 			sum[id] = sum.get(id, 0) + int(adds[id])
 	return sum
@@ -188,6 +237,9 @@ func describe(item: Dictionary) -> String:
 			continue
 		var percent := id in CharacterStats.BONUSES and not id in CharacterStats.PLAIN_BONUSES
 		lines.append("%s: %d%s" % [id.capitalize(), adds[id], "%" if percent else ""])
+	var needs: Dictionary = about.get("requires", {})
+	for id: String in needs:
+		lines.append("Requires %d %s" % [needs[id], id])
 	return "\n".join(lines)
 
 
@@ -201,7 +253,7 @@ func start_with(class_data: Dictionary) -> void:
 
 
 func to_save() -> Dictionary:
-	var saved := { "equipped": equipped, "held": held, "lost": lost }
+	var saved := { "equipped": equipped, "held": held, "lost": lost, "gold": gold }
 	for grid: String in GRIDS:
 		saved[grid] = grids[grid].map(func(entry: Dictionary) -> Dictionary:
 			return { "item": entry.item, "at": [entry.at.x, entry.at.y] })
@@ -210,6 +262,9 @@ func to_save() -> Dictionary:
 
 ## Loads what `to_save` made. Anything that no longer fits goes to the bag, or to `lost`.
 func restore(saved: Dictionary) -> void:
+	# Characters from before there was gold keep what the inventory was given.
+	if saved.get("gold") is float:
+		gold = maxi(0, int(saved.gold))
 	var homeless: Array = []
 	for grid: String in GRIDS:
 		grids[grid].clear()
