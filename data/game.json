@@ -1,6 +1,6 @@
 {
 	"title": "Untitled ARPG",
-	"starting_area": "test_area",
+	"starting_area": "camp",
 	"walk_speed": 3.5,
 	"even_speed": 0.5,
 	"attack_reach": 0.5,

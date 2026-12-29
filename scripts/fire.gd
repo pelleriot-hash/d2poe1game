@@ -1,0 +1,70 @@
+class_name Fire
+extends Node2D
+## A flame, its sparks and its flickering light. The settings are the "fire" block in data/objects.json.
+
+const FRAMES := 16
+const FRAMES_PER_SECOND := 14.0
+const LIGHT: Texture2D = preload("res://assets/camp/light.png")
+
+var _light := PointLight2D.new()
+var _flame: Sprite2D
+var _strength := 1.0
+var _time := randf() * 100.0
+
+
+## `at` is the spot on the ground, on the screen. `front` is how far in front of it the fire is sorted.
+func setup(fire: Dictionary, at: Vector2, front: float) -> void:
+	position = at + Vector2(0, front)
+	var middle := Vector2(0, -front - fire.height * 78.4)
+	_strength = fire.strength
+	_light.texture = LIGHT
+	_light.texture_scale = fire.light * 2.0 * AreaMap.TILE.x / LIGHT.get_width()
+	_light.color = Color(fire.color)
+	_light.position = Vector2(0, -front)
+	add_child(_light)
+	if fire.has("image"):
+		_flame = Sprite2D.new()
+		_flame.texture = load(fire.image)
+		_flame.hframes = FRAMES
+		_flame.material = _glowing()
+		_flame.offset.y = -_flame.texture.get_height() / 2.0 + 6.0
+		_flame.position = middle
+		add_child(_flame)
+		_add_sparks(middle, _flame.texture.get_height() / 128.0)
+
+
+static func _glowing() -> CanvasItemMaterial:
+	var glowing := CanvasItemMaterial.new()
+	glowing.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	return glowing
+
+
+func _add_sparks(from: Vector2, size: float) -> void:
+	var sparks := CPUParticles2D.new()
+	sparks.position = from - Vector2(0, 30.0 * size)
+	sparks.amount = maxi(3, int(9 * size))
+	sparks.lifetime = 1.6
+	sparks.preprocess = 2.0
+	sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	sparks.emission_sphere_radius = 14.0 * size
+	sparks.direction = Vector2.UP
+	sparks.spread = 22.0
+	sparks.gravity = Vector2(6, -30)
+	sparks.initial_velocity_min = 20.0
+	sparks.initial_velocity_max = 60.0 * maxf(size, 0.6)
+	sparks.scale_amount_min = 1.0
+	sparks.scale_amount_max = 2.2
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1.0, 0.75, 0.3))
+	fade.set_color(1, Color(0.8, 0.15, 0.0, 0.0))
+	sparks.color_ramp = fade
+	sparks.material = _glowing()
+	add_child(sparks)
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if _flame != null:
+		_flame.frame = int(_time * FRAMES_PER_SECOND) % FRAMES
+	var flicker := sin(_time * 9.0) * 0.4 + sin(_time * 14.7 + 1.0) * 0.35 + sin(_time * 23.0 + 2.0) * 0.25
+	_light.energy = _strength * (1.0 + 0.09 * flicker)

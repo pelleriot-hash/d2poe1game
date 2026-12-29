@@ -15,6 +15,9 @@ func _initialize() -> void:
 	settings.reset_keys()
 
 	check(data.errors.is_empty(), "shipped data has no problems: %s" % data.errors)
+	await load("res://tests/camp_tests.gd").new().run(self, data, characters)
+	# The other tests walk around in the plain test area.
+	data.game.starting_area = "test_area"
 
 	var broken: Dictionary = data.areas.duplicate(true)
 	broken.test_area.start = [0.0, 0.0]

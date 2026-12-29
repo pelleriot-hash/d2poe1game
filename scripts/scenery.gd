@@ -1,0 +1,119 @@
+class_name Scenery
+extends Node2D
+## One thing standing or lying in an area, such as a tent. What there is comes from data/objects.json.
+##
+## Characters have to be drawn behind the far side of a thing and in front of its near side, also when
+## it is long or wide. So its picture is cut into upright strips, and each strip is sorted by where the
+## thing stands on the ground in that strip.
+
+const STRIP := 32
+## Fades while it hides the player.
+const FADED := 0.35
+const FADE_SECONDS := 0.2
+## The points of the player, above the feet, that should stay visible.
+const WATCHED: Array[Vector2] = [Vector2(0, -20), Vector2(0, -50), Vector2(0, -78)]
+const ORIGINS := "res://assets/camp/origins.json"
+
+static var _origins: Dictionary = {}
+
+var _pieces: Array[Dictionary] = []
+
+
+## For every picture, the pixel that stands on the spot where the thing is placed.
+static func origins() -> Dictionary:
+	if _origins.is_empty():
+		_origins = JSON.parse_string(FileAccess.get_file_as_string(ORIGINS))
+	return _origins
+
+
+## The space, in tiles, that the objects of an area really take up.
+static func solids_of(area: Dictionary, catalogue: Dictionary) -> Array[Rect2]:
+	var found: Array[Rect2] = []
+	for placed: Dictionary in area.get("objects", []):
+		for box: Array in catalogue[placed.id].get("solid", []):
+			found.append(Rect2(placed.at[0] + box[0], placed.at[1] + box[1], box[2] - box[0], box[3] - box[1]))
+	return found
+
+
+static func parts_of(thing: Dictionary) -> Array:
+	return thing.get("parts", [thing])
+
+
+## Puts a thing in the area: flat things in `ground`, shadows in `shadows`, the rest in this node.
+func setup(thing: Dictionary, at: Vector2, ground: Node2D, shadows: Node2D) -> void:
+	y_sort_enabled = true
+	var spot := AreaMap.to_screen(at).round()
+	var space := Rect2(thing.space[0], thing.space[1], thing.space[2] - thing.space[0], thing.space[3] - thing.space[1])
+	for part: Dictionary in parts_of(thing):
+		var id: String = part.image.get_file().get_basename()
+		var shadow: String = part.image.get_basename() + "_shadow.png"
+		if origins().has(id + "_shadow"):
+			_lay(shadows, load(shadow), id + "_shadow", spot)
+		if thing.get("flat", false):
+			_lay(ground, load(part.image), id, spot)
+		else:
+			_stand(load(part.image), id, spot, space, part.get("sort", "middle"))
+
+
+static func _lay(layer: Node2D, texture: Texture2D, id: String, spot: Vector2) -> void:
+	var sprite := Sprite2D.new()
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.position = spot - Vector2(origins()[id][0], origins()[id][1])
+	layer.add_child(sprite)
+
+
+func _stand(texture: Texture2D, id: String, spot: Vector2, space: Rect2, sort: String) -> void:
+	var origin := Vector2(origins()[id][0], origins()[id][1])
+	var piece := Node2D.new()
+	piece.y_sort_enabled = true
+	add_child(piece)
+	var left := -origin.x
+	while left < texture.get_width() - origin.x:
+		var right := minf((floorf(left / STRIP) + 1.0) * STRIP, texture.get_width() - origin.x)
+		var base := roundf(ground_line(space, (left + right) / 2.0, sort))
+		var strip := Sprite2D.new()
+		strip.texture = texture
+		strip.centered = false
+		strip.region_enabled = true
+		strip.region_rect = Rect2(left + origin.x, 0, right - left, texture.get_height())
+		strip.position = spot + Vector2(left, base)
+		strip.offset.y = -origin.y - base
+		piece.add_child(strip)
+		left = right
+	# Low things never hide enough of a character to matter.
+	if origin.y > 90:
+		_pieces.append({ "node": piece, "image": texture.get_image(), "corner": spot - origin, "spot": spot, "space": space, "sort": sort })
+
+
+## How far down the screen a thing meets the ground, `x` pixels to the right of where it is placed.
+static func ground_line(space: Rect2, x: float, sort: String) -> float:
+	var across := clampf(x / (AreaMap.TILE.x / 2.0), space.position.x - space.end.y, space.end.x - space.position.y)
+	var near := 2.0 * minf(space.end.x, across + space.end.y) - across
+	var far := 2.0 * maxf(space.position.x, across + space.position.y) - across
+	var line := { "front": near, "back": far, "middle": (near + far) / 2.0 }
+	return line[sort] * AreaMap.TILE.y / 2.0
+
+
+## Fades the parts that hide the player, who stands at `feet` on the screen.
+func uncover(feet: Vector2, delta: float) -> void:
+	for piece: Dictionary in _pieces:
+		var goal := FADED if _hides(piece, feet) else 1.0
+		var node: Node2D = piece.node
+		if node.modulate.a != goal:
+			node.modulate.a = move_toward(node.modulate.a, goal, delta * (1.0 - FADED) / FADE_SECONDS)
+
+
+static func _hides(piece: Dictionary, feet: Vector2) -> bool:
+	var image: Image = piece.image
+	var at: Vector2 = feet - piece.corner
+	if at.x < 0 or at.y < 0 or at.x >= image.get_width() or at.y + WATCHED[-1].y >= image.get_height():
+		return false
+	if feet.y > piece.spot.y + ground_line(piece.space, feet.x - piece.spot.x, piece.sort):
+		return false
+	var hidden := 0
+	for point: Vector2 in WATCHED:
+		var pixel := Vector2i(at + point)
+		if Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a > 0.5:
+			hidden += 1
+	return hidden >= 2

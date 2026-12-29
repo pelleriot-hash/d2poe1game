@@ -12,37 +12,49 @@ const STEPS_PER_TILE := 4 # How finely routes are searched.
 
 var size: Vector2i
 ## The space each object takes up, grown by BODY: where a character's middle can't be.
-var _blocked: Array[Rect2] = []
+## Listed under every tile it touches, so that only what is near has to be checked.
+var _blocked: Dictionary[Vector2i, Array] = {}
 var _paths := AStarGrid2D.new()
 
 
 func _init(area: Dictionary) -> void:
 	var rows: Array = area.map
 	size = Vector2i(rows[0].length(), rows.size())
+	_paths.region = Rect2i(Vector2i.ZERO, size * STEPS_PER_TILE)
+	_paths.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_paths.update()
 	for y: int in size.y:
 		for x: int in size.x:
 			var tile: Dictionary = area.tiles[rows[y][x]]
 			if tile.has("object"):
-				var half: float = tile.get("object_size", 1.0) / 2.0 + BODY
-				var middle := Vector2(x + 0.5, y + 0.5)
-				_blocked.append(Rect2(middle - Vector2(half, half), Vector2(half, half) * 2.0))
-	_paths.region = Rect2i(Vector2i.ZERO, size * STEPS_PER_TILE)
-	_paths.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_paths.update()
+				var half: float = tile.get("object_size", 1.0) / 2.0
+				block(Rect2(x + 0.5, y + 0.5, 0.0, 0.0).grow(half))
+	for space: Rect2 in area.get("solids", []):
+		block(space)
+	# Along the edge of the map there is no room for a whole body.
 	for y: int in _paths.region.size.y:
 		for x: int in _paths.region.size.x:
-			if not fits(_step_point(Vector2i(x, y))):
+			if (x == 0 or y == 0 or x == _paths.region.size.x - 1 or y == _paths.region.size.y - 1) and not fits(_step_point(Vector2i(x, y))):
 				_paths.set_point_solid(Vector2i(x, y))
 
 
-## Makes a space solid after the map is built, such as where a person stands.
+## Makes a space solid, such as where a tent or a person stands.
 func block(space: Rect2) -> void:
 	var rect := space.grow(BODY)
-	_blocked.append(rect)
-	for y: int in _paths.region.size.y:
-		for x: int in _paths.region.size.x:
+	var tiles := Rect2i(Vector2i.ZERO, size).intersection(_tiles_of(rect))
+	for y: int in range(tiles.position.y, tiles.end.y):
+		for x: int in range(tiles.position.x, tiles.end.x):
+			_blocked.get_or_add(Vector2i(x, y), []).append(rect)
+	var steps := Rect2i(tiles.position * STEPS_PER_TILE, tiles.size * STEPS_PER_TILE)
+	for y: int in range(steps.position.y, steps.end.y):
+		for x: int in range(steps.position.x, steps.end.x):
 			if rect.has_point(_step_point(Vector2i(x, y))):
 				_paths.set_point_solid(Vector2i(x, y))
+
+
+static func _tiles_of(rect: Rect2) -> Rect2i:
+	var from := Vector2i(rect.position.floor())
+	return Rect2i(from, Vector2i(rect.end.floor()) - from + Vector2i.ONE)
 
 
 static func to_screen(point: Vector2) -> Vector2:
@@ -62,7 +74,7 @@ static func _step_point(step: Vector2i) -> Vector2:
 func fits(point: Vector2) -> bool:
 	if point.x < BODY or point.y < BODY or point.x > size.x - BODY or point.y > size.y - BODY:
 		return false
-	for rect: Rect2 in _blocked:
+	for rect: Rect2 in _blocked.get(Vector2i(point.floor()), []):
 		if rect.has_point(point):
 			return false
 	return true
@@ -71,11 +83,20 @@ func fits(point: Vector2) -> bool:
 func can_walk_straight(from: Vector2, to: Vector2) -> bool:
 	if not fits(from) or not fits(to):
 		return false
-	var bounds := Rect2(from, Vector2.ZERO).expand(to).grow(0.001)
-	for rect: Rect2 in _blocked:
-		# Touching an edge is fine, so walking along a wall is allowed.
-		if rect.intersects(bounds) and _crosses(rect.grow(-0.0001), from, to):
-			return false
+	# Row by row, the tiles that the line passes through.
+	var first := floori(minf(from.y, to.y))
+	var last := floori(maxf(from.y, to.y))
+	for y: int in range(first, last + 1):
+		var a := from.x
+		var b := to.x
+		if first != last:
+			a = lerpf(from.x, to.x, clampf((y - from.y) / (to.y - from.y), 0.0, 1.0))
+			b = lerpf(from.x, to.x, clampf((y + 1 - from.y) / (to.y - from.y), 0.0, 1.0))
+		for x: int in range(floori(minf(a, b) - 0.001), floori(maxf(a, b) + 0.001) + 1):
+			for rect: Rect2 in _blocked.get(Vector2i(x, y), []):
+				# Touching an edge is fine, so walking along a wall is allowed.
+				if _crosses(rect.grow(-0.0001), from, to):
+					return false
 	return true
 
 

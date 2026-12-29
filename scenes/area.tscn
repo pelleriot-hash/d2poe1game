@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/keybinds_menu.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/audio_menu.tscn" id="5"]
+[ext_resource type="Texture2D" path="res://assets/camp/light.png" id="6"]
 
 [node name="Area" type="Node2D"]
 texture_filter = 2
@@ -27,6 +28,13 @@ script = ExtResource("2")
 [node name="Weapon" type="Sprite2D" parent="Objects/Player"]
 
 [node name="Camera" type="Camera2D" parent="Objects/Player"]
+
+[node name="Light" type="PointLight2D" parent="Objects/Player"]
+visible = false
+color = Color(0.86, 0.9, 1, 1)
+energy = 0.42
+texture = ExtResource("6")
+texture_scale = 7.0
 
 [node name="Interface" type="CanvasLayer" parent="."]
 

@@ -1,0 +1,87 @@
+{
+	"palisade_x1": { "image": "res://assets/camp/palisade_x1.png", "space": [0, -0.28, 2, 0.28], "solid": [[-0.15, -0.28, 2.15, 0.28]] },
+	"palisade_x2": { "image": "res://assets/camp/palisade_x2.png", "space": [0, -0.28, 2, 0.28], "solid": [[-0.15, -0.28, 2.15, 0.28]] },
+	"palisade_x3": { "image": "res://assets/camp/palisade_x3.png", "space": [0, -0.28, 2, 0.5], "solid": [[-0.15, -0.28, 2.15, 0.28], [0.2, 0.28, 1.8, 0.48]] },
+	"palisade_y1": { "image": "res://assets/camp/palisade_y1.png", "space": [-0.28, 0, 0.28, 2], "solid": [[-0.28, -0.15, 0.28, 2.15]] },
+	"palisade_y2": { "image": "res://assets/camp/palisade_y2.png", "space": [-0.28, 0, 0.28, 2], "solid": [[-0.28, -0.15, 0.28, 2.15]] },
+	"palisade_y3": { "image": "res://assets/camp/palisade_y3.png", "space": [-0.28, 0, 0.5, 2], "solid": [[-0.28, -0.15, 0.28, 2.15], [0.28, 0.2, 0.48, 1.8]] },
+	"palisade_post": { "image": "res://assets/camp/palisade_post.png", "space": [-0.16, -0.16, 0.16, 0.16], "solid": [[-0.16, -0.16, 0.16, 0.16]] },
+	"fence_x1": { "image": "res://assets/camp/fence_x1.png", "space": [0, -0.28, 2, 0.28], "solid": [[-0.15, -0.28, 2.15, 0.28]] },
+	"fence_x2": { "image": "res://assets/camp/fence_x2.png", "space": [0, -0.28, 2, 0.28], "solid": [[-0.15, -0.28, 2.15, 0.28]] },
+	"fence_y1": { "image": "res://assets/camp/fence_y1.png", "space": [-0.28, 0, 0.28, 2], "solid": [[-0.28, -0.15, 0.28, 2.15]] },
+	"fence_y2": { "image": "res://assets/camp/fence_y2.png", "space": [-0.28, 0, 0.28, 2], "solid": [[-0.28, -0.15, 0.28, 2.15]] },
+	"fence_post": { "image": "res://assets/camp/fence_post.png", "space": [-0.15, -0.15, 0.15, 0.15], "solid": [[-0.15, -0.15, 0.15, 0.15]] },
+	"drystone_x1": { "image": "res://assets/camp/drystone_x1.png", "space": [0, -0.3, 2, 0.3], "solid": [[-0.1, -0.3, 2.1, 0.3]] },
+	"drystone_x2": { "image": "res://assets/camp/drystone_x2.png", "space": [0, -0.3, 2, 0.3], "solid": [[-0.1, -0.3, 2.1, 0.3]] },
+	"drystone_y1": { "image": "res://assets/camp/drystone_y1.png", "space": [-0.3, 0, 0.3, 2], "solid": [[-0.3, -0.1, 0.3, 2.1]] },
+	"drystone_y2": { "image": "res://assets/camp/drystone_y2.png", "space": [-0.3, 0, 0.3, 2], "solid": [[-0.3, -0.1, 0.3, 2.1]] },
+	"stakes": { "image": "res://assets/camp/stakes.png", "space": [-0.54, -0.42, 0.52, 0.42], "solid": [[-0.54, 0.18, -0.3, 0.42], [-0.12, -0.1, 0.12, 0.14], [0.28, -0.42, 0.52, -0.18]] },
+	"barricade": { "image": "res://assets/camp/barricade.png", "space": [-0.44, -1.3, 0.44, 1.3], "solid": [[-0.44, -1.3, 0.44, 1.3]] },
+
+	"big_tent": { "image": "res://assets/camp/big_tent.png", "space": [-1.8, -1.5, 1.85, 1.5], "solid": [[-1.8, -1.5, 1.85, 1.5]] },
+	"hide_tent": { "image": "res://assets/camp/hide_tent.png", "space": [-1.35, -1.35, 1.15, 1.15], "solid": [[-1.4, -0.8, 1.1, 0.8], [-0.8, -1.4, 0.8, 1.1], [-1.1, -1.1, 1.0, 1.0]] },
+	"small_tent": { "image": "res://assets/camp/small_tent.png", "space": [-1, -0.85, 1.15, 0.85], "solid": [[-1, -0.85, 1.15, 0.85]] },
+	"smithy": {
+		"parts": [
+			{ "image": "res://assets/camp/smithy_back.png", "sort": "back" },
+			{ "image": "res://assets/camp/smithy_roof.png", "sort": "front" }
+		],
+		"space": [-1.98, -1.03, 1.98, 1.03],
+		"solid": [[-2, -1.05, 2, -0.7], [-1.55, -0.75, 0.05, -0.28], [-1.98, 0.87, -1.82, 1.03], [-0.18, 0.87, -0.02, 1.03], [1.82, 0.87, 1.98, 1.03]]
+	},
+	"stable": {
+		"parts": [
+			{ "image": "res://assets/camp/stable_back.png", "sort": "back" },
+			{ "image": "res://assets/camp/stable_roof.png", "sort": "front" }
+		],
+		"space": [-2.55, -1.85, 2.48, 1.78],
+		"solid": [[-2.56, -1.86, 2.48, -1.54], [-2.56, -1.86, -2.24, 1.65], [-1.96, -0.25, 0.9, -0.14], [-2.48, 1.62, -2.32, 1.78], [-0.88, 1.62, -0.72, 1.78], [0.72, 1.62, 0.88, 1.78], [2.32, 1.62, 2.48, 1.78], [2.32, -0.08, 2.48, 0.08]]
+	},
+
+	"wagon": { "image": "res://assets/camp/wagon.png", "space": [-1.4, -0.82, 1.4, 0.82], "solid": [[-1.4, -0.82, 1.4, 0.82], [1.4, -0.06, 2.45, 0.1], [2.2, -0.38, 2.4, 0.45]] },
+	"cart": { "image": "res://assets/camp/cart.png", "space": [-1, -0.7, 1, 0.7], "solid": [[-1, -0.55, 1, 0.55], [-0.4, -0.72, 0.4, 0.72], [1, 0.32, 2.05, 0.46], [1, -0.46, 2.05, -0.32]] },
+	"stall": { "image": "res://assets/camp/stall.png", "space": [-1.07, -0.45, 1.07, 0.54], "solid": [[-1.07, -0.45, 1.07, 0.54]] },
+
+	"campfire": { "image": "res://assets/camp/campfire.png", "space": [-0.6, -0.6, 0.6, 0.6], "solid": [[-0.6, -0.35, 0.6, 0.35], [-0.35, -0.6, 0.35, 0.6], [-0.5, -0.5, 0.5, 0.5]], "fire": { "image": "res://assets/camp/flame_campfire.png", "height": 0.1, "light": 7.5, "color": "#ffb06a", "strength": 0.85 } },
+	"embers": { "image": "res://assets/camp/embers.png", "flat": true, "space": [-0.5, -0.45, 0.5, 0.45], "fire": { "height": 0, "light": 2.6, "color": "#ff8040", "strength": 0.6 } },
+	"cauldron": { "image": "res://assets/camp/cauldron.png", "space": [-0.5, -0.5, 0.55, 0.55], "solid": [[-0.45, -0.45, 0.5, 0.5]], "fire": { "height": 0.1, "light": 3.6, "color": "#ff9050", "strength": 0.6 } },
+	"torch": { "image": "res://assets/camp/torch.png", "space": [-0.2, -0.2, 0.2, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]], "fire": { "image": "res://assets/camp/flame_torch.png", "height": 1.38, "light": 4.6, "color": "#ffb878", "strength": 0.62 } },
+	"forge": { "image": "res://assets/camp/forge.png", "space": [-0.6, -0.52, 0.6, 0.52], "solid": [[-0.6, -0.4, 0.6, 0.4], [-0.45, -0.52, 0.45, 0.52], [-0.92, -0.14, -0.6, 0.24]], "fire": { "height": 0.5, "light": 3.4, "color": "#ff8038", "strength": 0.85 } },
+
+	"anvil": { "image": "res://assets/camp/anvil.png", "space": [-0.2, -0.2, 0.2, 0.2], "solid": [[-0.21, -0.2, 0.3, 0.2]] },
+	"weapon_rack": { "image": "res://assets/camp/weapon_rack.png", "space": [-0.85, -0.2, 0.85, 0.35], "solid": [[-0.82, -0.2, 0.82, 0.35]] },
+	"barrels": { "image": "res://assets/camp/barrels.png", "space": [-0.45, -0.42, 0.5, 0.47], "solid": [[-0.46, -0.41, 0.49, 0.1], [-0.12, 0.1, 0.27, 0.47]] },
+	"crates": { "image": "res://assets/camp/crates.png", "space": [-0.55, -0.35, 0.56, 0.45], "solid": [[-0.56, -0.34, 0.57, 0.24], [0.06, 0.24, 0.45, 0.48]] },
+	"sacks": { "image": "res://assets/camp/sacks.png", "space": [-0.5, -0.3, 0.5, 0.45], "solid": [[-0.5, -0.27, 0.48, 0.2], [-0.18, 0.2, 0.28, 0.44]] },
+	"pots": { "image": "res://assets/camp/pots.png", "space": [-0.5, -0.36, 0.52, 0.5], "solid": [[-0.5, -0.14, 0.52, 0.24], [-0.08, -0.36, 0.28, -0.14], [-0.22, 0.24, 0.26, 0.52]] },
+	"baskets": { "image": "res://assets/camp/baskets.png", "space": [-0.4, -0.2, 0.42, 0.26], "solid": [[-0.4, -0.2, 0.42, 0.26]] },
+	"chest": { "image": "res://assets/camp/chest.png", "space": [-0.38, -0.25, 0.38, 0.27], "solid": [[-0.38, -0.25, 0.38, 0.27]] },
+	"well": { "image": "res://assets/camp/well.png", "space": [-0.66, -0.66, 0.66, 0.66], "solid": [[-0.66, -0.36, 0.66, 0.36], [-0.36, -0.66, 0.36, 0.66], [-0.52, -0.52, 0.52, 0.52]] },
+	"trough": { "image": "res://assets/camp/trough.png", "space": [-0.72, -0.27, 0.72, 0.27], "solid": [[-0.72, -0.27, 0.72, 0.27]] },
+	"drying_rack": { "image": "res://assets/camp/drying_rack.png", "space": [-0.95, -0.3, 0.95, 0.3], "solid": [[-0.9, -0.3, -0.7, 0.3], [0.7, -0.3, 0.9, 0.3], [-0.7, -0.1, 0.7, 0.1]] },
+	"stump": { "image": "res://assets/camp/stump.png", "space": [-0.27, -0.27, 0.27, 0.27], "solid": [[-0.27, -0.27, 0.27, 0.27]] },
+	"firewood": { "image": "res://assets/camp/firewood.png", "space": [-0.48, -0.6, 0.48, 0.6], "solid": [[-0.48, -0.6, 0.48, 0.6]] },
+	"hay": { "image": "res://assets/camp/hay.png", "space": [-0.55, -0.48, 0.55, 0.48], "solid": [[-0.55, -0.38, 0.55, 0.38], [-0.4, -0.48, 0.4, 0.48]] },
+	"log_seat": { "image": "res://assets/camp/log_seat.png", "space": [-0.85, -0.2, 0.85, 0.22], "solid": [[-0.87, -0.2, 0.87, 0.22]] },
+	"log_seat_y": { "image": "res://assets/camp/log_seat_y.png", "space": [-0.2, -0.85, 0.22, 0.85], "solid": [[-0.2, -0.87, 0.22, 0.87]] },
+	"bedroll": { "image": "res://assets/camp/bedroll.png", "flat": true, "space": [-0.67, -0.3, 0.67, 0.3] },
+	"spare_wheel": { "image": "res://assets/camp/spare_wheel.png", "space": [-0.45, -0.5, 0.45, 0.45], "solid": [[-0.43, -0.48, 0.43, 0.42]] },
+
+	"stream": { "image": "res://assets/camp/stream.png", "flat": true, "space": [-1.1, -4, 1.1, 4], "solid": [[-1.1, -4, 1.1, 4]] },
+	"stream_bridged": { "image": "res://assets/camp/stream.png", "flat": true, "space": [-1.1, -4, 1.1, 4], "solid": [[-1.1, -4, 1.1, -1.6], [-1.1, 1.6, 1.1, 4]] },
+	"bridge_deck": { "image": "res://assets/camp/bridge_deck.png", "flat": true, "space": [-2, -1.4, 2, 1.4] },
+	"bridge_far": { "image": "res://assets/camp/bridge_far.png", "space": [-2.4, -0.26, 2.4, 0.26], "solid": [[-2.12, -0.24, 2.12, 0.24], [-2.52, -0.31, -1.92, 0.31], [1.92, -0.31, 2.52, 0.31]] },
+	"bridge_near": { "image": "res://assets/camp/bridge_near.png", "space": [-2.4, -0.26, 2.4, 0.26], "solid": [[-2.12, -0.24, 2.12, 0.24], [-2.52, -0.31, -1.92, 0.31], [1.92, -0.31, 2.52, 0.31]] },
+
+	"boulder": { "image": "res://assets/camp/boulder.png", "space": [-0.5, -0.42, 0.62, 0.44], "solid": [[-0.48, -0.4, 0.5, 0.4], [0.3, 0.1, 0.62, 0.44]] },
+	"rocks": { "image": "res://assets/camp/rocks.png", "flat": true, "space": [-0.3, -0.3, 0.3, 0.3] },
+	"dead_tree1": { "image": "res://assets/camp/dead_tree1.png", "space": [-0.2, -0.2, 0.2, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]] },
+	"dead_tree2": { "image": "res://assets/camp/dead_tree2.png", "space": [-0.2, -0.2, 0.2, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]] },
+	"tree1": { "image": "res://assets/camp/tree1.png", "space": [-0.2, -0.2, 0.2, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]] },
+	"tree2": { "image": "res://assets/camp/tree2.png", "space": [-0.2, -0.2, 0.2, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]] },
+	"pine": { "image": "res://assets/camp/pine.png", "space": [-0.17, -0.17, 0.17, 0.17], "solid": [[-0.17, -0.17, 0.17, 0.17]] },
+	"bush": { "image": "res://assets/camp/bush.png", "space": [-0.4, -0.4, 0.4, 0.4], "solid": [[-0.3, -0.3, 0.3, 0.3]] },
+	"fern": { "image": "res://assets/camp/fern.png", "space": [-0.1, -0.1, 0.1, 0.1] },
+	"tall_grass1": { "image": "res://assets/camp/tall_grass1.png", "space": [-0.1, -0.1, 0.1, 0.1] },
+	"tall_grass2": { "image": "res://assets/camp/tall_grass2.png", "space": [-0.1, -0.1, 0.1, 0.1] }
+}

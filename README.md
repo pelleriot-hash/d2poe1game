@@ -36,6 +36,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
+| `data/objects.json` | Things that stand in an area, such as tents: picture, solid space and fire |
 | `data/targets.json` | Things that can be attacked, for now the training dummy: name, image, shadow and how much ground it takes up (`size`, in tiles) |
 | `data/npcs.json` | People: name, look, what they say about each topic, and the items a merchant sells |
 | `data/trade.json` | Starting gold, how much gold can be carried, what merchants pay, and the tabs and size of their window |
@@ -64,6 +65,22 @@ A class with `"hidden": true` is not offered for new characters, but existing ch
 Keep the ids (such as `northborn` or `short_sword`) once characters use them; change `name` instead.
 If a file has a mistake, the main menu says which file and where.
 
+## Change the camp
+
+The camp is the area `camp` in `data/areas.json`. Its `map` paints only the ground: `.` is grass, `,` is dirt
+and `m` is mud. `darkness` tints everything the fires don't light (lighter means brighter), and `rain` is the
+number of drops, 0 for dry weather.
+
+`objects` lists what stands there. To move something, change its `at`: tiles to the lower right, then tiles to
+the lower left, with decimals. To add something, copy a line and use any id from `data/objects.json`.
+
+In `data/objects.json`, all boxes are left, top, right, bottom in tiles, measured from where the thing is placed:
+
+- `space` is the ground it covers. It decides whether a character is drawn in front of it or behind it.
+- `solid` are the boxes that block the way. Leave it out for things that can be walked through.
+- `flat` things lie on the ground, under everyone's feet.
+- `fire` gives it a flame and a light: `light` is how many tiles far it shines, `strength` how bright.
+
 ## Replace the placeholder art
 
 Art is made as 3D models in Blender and saved as flat 2D images. To match the game:
@@ -83,6 +100,7 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 
 `tools/make_placeholders.py` draws the current grey placeholders.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
+`tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
 `tools/make_bottom_bar.py` sculpts and renders the bottom bar with the demon and the angel.
 
