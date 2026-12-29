@@ -1,4 +1,4 @@
-"""Draws the grim background and frame shared by all game windows, in assets/ui.
+"""Draws the grim background and frame shared by all game windows, and the frame around skills, in assets/ui.
 
 Needs Python with numpy, scipy and Pillow.
 """
@@ -104,7 +104,30 @@ def frame(n=256, corner=64, wide=14):
     save(np.where(solid[..., None], rgb, 0), alpha * 255, "window_frame.png")
 
 
+def skill_frame(n=128, wide=15):
+    """A worn iron square with a rivet in each corner and an empty middle."""
+    y, x = np.mgrid[:n, :n].astype(float)
+    a, b = np.minimum(x, n - 1 - x), np.minimum(y, n - 1 - y)
+    d, far = np.minimum(a, b), np.maximum(a, b)
+    rough, fine = clouds(n, 1.1, 2), clouds(n, 0.5, 8)
+    solid = (d > 1.2 + 0.7 * np.maximum(rough, 0)) & (d + rough * 0.6 < wide)
+    height = np.where(solid, 4.5 * np.exp(-((d - 7.5) / 5.5) ** 4), -7)
+    r = np.hypot(a - 11, b - 11)
+    plate = (a + b < 38) & (d > 2)
+    solid |= plate
+    height = np.where(plate, 5.5, height)
+    height = np.where(r < 6, 5.5 + 0.8 * np.sqrt(np.maximum(36 - r ** 2, 0)), height)
+    height += np.where(solid, rough * 0.4 + fine * 0.25, 0)
+    shade = light(gaussian_filter(height, 0.7), 0.5)
+    rust = np.clip(rough * 0.45 + 0.3, 0, 1)[..., None]
+    metal = np.array([92, 85, 75]) * (1 - rust) + np.array([88, 60, 42]) * rust
+    shadow = 0.8 * np.exp(-np.maximum(d - wide, 0) / 9) * (d > 1)
+    save(np.where(solid[..., None], metal * (shade * (1 + fine * 0.06))[..., None], 0),
+         np.where(solid, 1, shadow) * 255, "skill_frame.png")
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     background()
     frame()
+    skill_frame()
