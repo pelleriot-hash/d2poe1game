@@ -1,0 +1,171 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/bottom_bar.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/globe.gd" id="2"]
+[ext_resource type="Texture2D" path="res://assets/ui/bottom_bar.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/ui/bottom_bar_side.png" id="4"]
+
+[sub_resource type="StyleBoxFlat" id="button"]
+bg_color = Color(0.05, 0.045, 0.04, 0.75)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.26, 0.2, 1)
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.16, 0.13, 0.1, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.62, 0.52, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="pressed"]
+bg_color = Color(0.02, 0.018, 0.016, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.62, 0.52, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="empty"]
+bg_color = Color(0.02, 0.018, 0.016, 0.6)
+
+[sub_resource type="StyleBoxFlat" id="xp"]
+bg_color = Color(0.62, 0.43, 0.13, 1)
+border_width_top = 3
+border_color = Color(0.82, 0.62, 0.26, 1)
+
+[node name="Bar" type="Control"]
+layout_mode = 3
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -640.0
+offset_top = -230.0
+offset_right = 640.0
+script = ExtResource("1")
+side = ExtResource("4")
+
+[node name="LifeGlobe" type="Control" parent="." node_paths=PackedStringArray("numbers")]
+offset_left = 52.0
+offset_top = 95.0
+offset_right = 178.0
+offset_bottom = 221.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.78, 0.06, 0.05, 1)
+numbers = NodePath("../LifeNumbers")
+
+[node name="ManaGlobe" type="Control" parent="." node_paths=PackedStringArray("numbers")]
+offset_left = 1102.0
+offset_top = 95.0
+offset_right = 1228.0
+offset_bottom = 221.0
+mouse_filter = 2
+script = ExtResource("2")
+color = Color(0.1, 0.25, 0.85, 1)
+numbers = NodePath("../ManaNumbers")
+
+[node name="Frame" type="TextureRect" parent="."]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1280.0
+offset_bottom = 230.0
+mouse_filter = 2
+texture = ExtResource("3")
+
+[node name="LifeNumbers" type="Label" parent="."]
+offset_left = 53.0
+offset_top = 144.0
+offset_right = 177.0
+offset_bottom = 172.0
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 16
+theme_override_constants/outline_size = 6
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+
+[node name="ManaNumbers" type="Label" parent="."]
+offset_left = 1103.0
+offset_top = 144.0
+offset_right = 1227.0
+offset_bottom = 172.0
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 16
+theme_override_constants/outline_size = 6
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+
+[node name="Xp" type="ProgressBar" parent="."]
+offset_left = 461.0
+offset_top = 205.0
+offset_right = 819.0
+offset_bottom = 217.0
+mouse_filter = 1
+theme_override_styles/background = SubResource("empty")
+theme_override_styles/fill = SubResource("xp")
+theme_override_font_sizes/font_size = 1
+show_percentage = false
+
+[node name="Buttons" type="GridContainer" parent="."]
+offset_left = 234.0
+offset_top = 155.0
+offset_right = 430.0
+offset_bottom = 223.0
+mouse_filter = 2
+columns = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+
+[node name="Character" type="Button" parent="Buttons"]
+custom_minimum_size = Vector2(96, 32)
+focus_mode = 0
+text = "Character (C)"
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.78, 0.72, 0.6, 1)
+theme_override_styles/normal = SubResource("button")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("pressed")
+
+[node name="Inventory" type="Button" parent="Buttons"]
+custom_minimum_size = Vector2(96, 32)
+focus_mode = 0
+text = "Inventory (I)"
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.78, 0.72, 0.6, 1)
+theme_override_styles/normal = SubResource("button")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("pressed")
+
+[node name="Skills" type="Button" parent="Buttons"]
+custom_minimum_size = Vector2(96, 32)
+focus_mode = 0
+text = "Skills (T)"
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.78, 0.72, 0.6, 1)
+theme_override_styles/normal = SubResource("button")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("pressed")
+
+[node name="Menu" type="Button" parent="Buttons"]
+custom_minimum_size = Vector2(96, 32)
+focus_mode = 0
+text = "Menu (Esc)"
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.78, 0.72, 0.6, 1)
+theme_override_styles/normal = SubResource("button")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("pressed")
+
+[node name="SkillBarPlace" type="Control" parent="."]
+offset_left = 848.0
+offset_top = 154.0
+offset_right = 1048.0
+offset_bottom = 224.0
+mouse_filter = 2
