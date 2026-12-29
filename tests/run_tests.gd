@@ -681,16 +681,17 @@ func check_binds(data: Node) -> void:
 	var tabs: Array = data.skills.classes.northborn
 	var script: GDScript = load("res://scripts/skill_binds.gd")
 	var binds: RefCounted = script.new(tabs)
-	check(binds.SLOTS.size() == 10 and binds.at("left") == "move" and binds.at("q") == "", "left click starts as move only, the rest empty")
+	check(binds.SLOTS.size() == 10 and binds.at("left") == "attack" and binds.at("q") == "", "left click starts as attack, the rest empty")
 	check(binds.bind("q", "tab_5_skill_3") and binds.describe("q") == "Skill 3 (Tab 5)", "a skill from any tab can be bound to Q")
-	check(binds.bind("left", "tab_1_skill_1") and binds.bind("left", "move"), "left click can hold a skill or go back to move only")
+	check(binds.bind("left", "tab_1_skill_1") and binds.bind("left", "move"), "left click can hold a skill or be move only")
+	check(binds.bind("w", "attack") and binds.describe("w") == "Attack", "the basic attack can go on any key")
 	check(not binds.bind("w", "move") and not binds.bind("left", "") and not binds.bind("w", "nothing") and not binds.bind("x", ""),
 			"only left click can be move only, and unknown skills are refused")
 	var again: RefCounted = script.new(tabs)
 	again.restore(JSON.parse_string(JSON.stringify(binds.to_save())))
 	check(again.to_save() == binds.to_save() and again.at("q") == "tab_5_skill_3", "binds are back after saving and loading")
 	again.restore({ "left": 5, "q": "gone", "w": "move" })
-	check(again.at("left") == "move" and again.at("q") == "" and again.at("w") == "", "a damaged save or removed skill is not a crash")
+	check(again.at("left") == "attack" and again.at("q") == "" and again.at("w") == "", "a damaged save or removed skill is not a crash")
 	check(SkillIcon.initials("Skill 10") == "S10" and SkillIcon.initials("Frost nova") == "FN", "skills without an icon show initials")
 
 
@@ -739,7 +740,12 @@ func check_skill_bar(area: Node) -> void:
 	root.push_input(event, true)
 	check(used.size() == 2 and used[1] == ["right", "tab_1_skill_1"], "right click uses its skill")
 	check(not area._holding, "right click does not walk")
-	for what: String in ["tab_1_skill_1", "move"]:
+	var let_go: Array = []
+	bar.released.connect(func(id: String, what: String) -> void: let_go.append([id, what]))
+	event.pressed = false
+	root.push_input(event, true)
+	check(let_go == [["right", "tab_1_skill_1"]], "letting go of the right button is noticed")
+	for what: String in ["tab_1_skill_1", "move", "attack"]:
 		binds.bind("left", what)
 		check(await click_reaches_ground(area, Vector2(640, 250)), "left click walks when bound to %s" % what)
 	await click.call(slot.call("w"))

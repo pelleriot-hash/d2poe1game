@@ -3,8 +3,11 @@ extends Control
 ## The ten slots on the bottom bar. Clicking one asks for the list to choose what is bound there.
 
 signal slot_clicked(slot: String)
-## A bound button or key was pressed. Nothing can be done with skills yet, so for now the slot only lights up.
-signal used(slot: String, skill: String)
+## A bound button or key other than the left button went down. `what` is a skill id or "attack".
+## Nothing can be done with skills yet, so for them the slot only lights up.
+signal used(slot: String, what: String)
+## It went up again, even if something else is bound by now.
+signal released(slot: String, what: String)
 
 const COLUMNS := 5
 const SLOT := 34.0
@@ -23,6 +26,8 @@ var choosing := "":
 		queue_redraw()
 var _hovered := ""
 var _lit: Dictionary[String, float] = {}
+## What each button or key that is down was used for.
+var _down: Dictionary[String, String] = {}
 
 
 func setup(new_binds: SkillBinds) -> void:
@@ -39,12 +44,28 @@ func slot_rect(slot: String) -> Rect2:
 
 ## Uses what is bound to a slot, if there is something.
 func press(slot: String) -> void:
-	var skill := binds.at(slot)
-	if skill == SkillBinds.EMPTY or skill == SkillBinds.MOVE:
+	var what := binds.at(slot)
+	if what == SkillBinds.EMPTY:
 		return
+	_down[slot] = what
 	_lit[slot] = LIT_SECONDS
 	queue_redraw()
-	used.emit(slot, skill)
+	used.emit(slot, what)
+
+
+func release(slot: String) -> void:
+	if _down.has(slot):
+		var what := _down[slot]
+		_down.erase(slot)
+		released.emit(slot, what)
+
+
+## Releases are caught here, so one above a window is not missed.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed:
+		release("right")
+	elif event is InputEventKey and not event.pressed and SkillBinds.KEYS.has(event.keycode):
+		release(SkillBinds.KEYS[event.keycode])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -78,6 +99,10 @@ func _gui_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_MOUSE_EXIT:
 		_hover(Vector2.INF)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_PAUSED:
+		# The key may go up while the game can't see it.
+		for slot: String in _down.keys():
+			release(slot)
 
 
 func _hover(at: Vector2) -> void:
@@ -110,6 +135,8 @@ func _draw() -> void:
 		var lit := slot == _hovered or slot == choosing or _lit.has(slot)
 		if what == SkillBinds.MOVE:
 			SkillIcon.draw_move(self, rect, lit)
+		elif what == SkillBinds.ATTACK:
+			SkillIcon.draw_attack(self, rect, lit)
 		else:
 			SkillIcon.draw(self, rect, binds.skills.get(what, {}), lit)
 		if _lit.has(slot):

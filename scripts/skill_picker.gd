@@ -11,6 +11,8 @@ const TITLE_COLOR := Color(0.88, 0.82, 0.7)
 const QUIET_COLOR := Color(0.62, 0.58, 0.5)
 ## Space between the bar and this list.
 const ABOVE := 8.0
+## Room for the name in front of a choice that is not a skill.
+const BASIC_NAME := 88.0
 
 var binds: SkillBinds
 var _bar: SkillBar
@@ -60,10 +62,14 @@ func _input(event: InputEvent) -> void:
 			close()
 
 
-## Everything that can be chosen, with its place: skill ids, and "move" or "" for no skill.
+## Everything that can be chosen, with its place: "attack", "move" or "" and the skill ids.
 func choices() -> Dictionary[String, Rect2]:
 	var found: Dictionary[String, Rect2] = {}
-	found[SkillBinds.nothing(_slot)] = Rect2(view.custom_minimum_size.x - ICON, 0, ICON, ICON)
+	var x := view.custom_minimum_size.x
+	for basic: String in SkillBinds.basics(_slot):
+		x -= ICON
+		found[basic] = Rect2(x, 0, ICON, ICON)
+		x -= BASIC_NAME
 	for row: int in _tabs.size():
 		var column := 0
 		for id: String in _tabs[row].skills:
@@ -90,23 +96,29 @@ func tooltip(at: Vector2) -> String:
 	if what == null:
 		return ""
 	if not binds.skills.has(what):
-		return "Move only: left click never uses a skill" if what == SkillBinds.MOVE else "Leave this empty"
+		match what:
+			SkillBinds.ATTACK: return "Attack with your weapon"
+			SkillBinds.MOVE: return "Only walk, never attack or use a skill"
+		return "Leave this empty"
 	return SkillView.describe(binds.skills[what])
 
 
 func draw_on(on: Control, mouse: Vector2) -> void:
 	var font := on.get_theme_default_font()
 	on.draw_string(font, Vector2(0, 24), SkillBinds.SLOTS.get(_slot, ""), HORIZONTAL_ALIGNMENT_LEFT, 130, 18, TITLE_COLOR)
-	on.draw_string(font, Vector2(on.size.x - ICON - 108, 23), "Move only" if _slot == "left" else "Empty",
-			HORIZONTAL_ALIGNMENT_RIGHT, 100, FONT_SIZE, QUIET_COLOR)
 	for row: int in _tabs.size():
 		on.draw_string(font, Vector2(0, HEAD + row * STEP + ICON / 2.0 + 5.0), _tabs[row].name,
 				HORIZONTAL_ALIGNMENT_LEFT, NAME_WIDTH - 8.0, FONT_SIZE, QUIET_COLOR)
 	var all := choices()
+	for basic: String in SkillBinds.basics(_slot):
+		on.draw_string(font, Vector2(all[basic].position.x - BASIC_NAME, 23), SkillBinds.choice_name(basic),
+				HORIZONTAL_ALIGNMENT_RIGHT, BASIC_NAME - 8.0, FONT_SIZE, QUIET_COLOR)
 	for what: String in all:
 		var lit := all[what].has_point(mouse)
 		if what == SkillBinds.MOVE:
 			SkillIcon.draw_move(on, all[what], lit)
+		elif what == SkillBinds.ATTACK:
+			SkillIcon.draw_attack(on, all[what], lit)
 		else:
 			SkillIcon.draw(on, all[what], binds.skills.get(what, {}), lit)
 		if _slot != "" and what == binds.at(_slot):

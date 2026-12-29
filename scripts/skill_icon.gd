@@ -32,6 +32,16 @@ static func initials(title: String) -> String:
 	return letters.left(3)
 
 
+## A sword, for the basic attack.
+static func draw_attack(on: Control, rect: Rect2, lit := false) -> void:
+	draw(on, rect, {}, lit)
+	var unit := rect.size.x / 34.0
+	var place := func(x: float, y: float) -> Vector2: return rect.get_center() + Vector2(x, y).rotated(PI / 4.0) * unit
+	on.draw_colored_polygon([place.call(-1.8, 4), place.call(-1.8, -9), place.call(0, -12), place.call(1.8, -9), place.call(1.8, 4)], TEXT_COLOR)
+	on.draw_line(place.call(-4.5, 4.5), place.call(4.5, 4.5), TEXT_COLOR, 2.0 * unit)
+	on.draw_line(place.call(0, 4.5), place.call(0, 10), TEXT_COLOR.darkened(0.25), 2.4 * unit)
+
+
 ## Arrows in four directions, for walking.
 static func draw_move(on: Control, rect: Rect2, lit := false) -> void:
 	draw(on, rect, {}, lit)
