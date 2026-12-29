@@ -1,0 +1,84 @@
+{
+	"columns": 3,
+	"rows": 6,
+	"tabs": 5,
+	"classes": {
+		"northborn": [
+			{
+				"name": "Tab 1",
+				"skills": {
+					"tab_1_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [0, 0] },
+					"tab_1_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [1, 0] },
+					"tab_1_skill_3": { "name": "Skill 3", "description": "Placeholder. You decide what this is.", "at": [2, 1] },
+					"tab_1_skill_4": { "name": "Skill 4", "description": "Placeholder. You decide what this is.", "at": [0, 1], "after": ["tab_1_skill_1"] },
+					"tab_1_skill_5": { "name": "Skill 5", "description": "Placeholder. You decide what this is.", "at": [1, 2], "after": ["tab_1_skill_2"] },
+					"tab_1_skill_6": { "name": "Skill 6", "description": "Placeholder. You decide what this is.", "at": [2, 3], "after": ["tab_1_skill_3"] },
+					"tab_1_skill_7": { "name": "Skill 7", "description": "Placeholder. You decide what this is.", "at": [0, 3], "after": ["tab_1_skill_4"] },
+					"tab_1_skill_8": { "name": "Skill 8", "description": "Placeholder. You decide what this is.", "at": [1, 4], "after": ["tab_1_skill_5"] },
+					"tab_1_skill_9": { "name": "Skill 9", "description": "Placeholder. You decide what this is.", "at": [0, 5], "after": ["tab_1_skill_7"] },
+					"tab_1_skill_10": { "name": "Skill 10", "description": "Placeholder. You decide what this is.", "at": [2, 5], "after": ["tab_1_skill_6", "tab_1_skill_8"] }
+				}
+			},
+			{
+				"name": "Tab 2",
+				"skills": {
+					"tab_2_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [1, 0] },
+					"tab_2_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [2, 0] },
+					"tab_2_skill_3": { "name": "Skill 3", "description": "Placeholder. You decide what this is.", "at": [0, 1] },
+					"tab_2_skill_4": { "name": "Skill 4", "description": "Placeholder. You decide what this is.", "at": [1, 1], "after": ["tab_2_skill_1"] },
+					"tab_2_skill_5": { "name": "Skill 5", "description": "Placeholder. You decide what this is.", "at": [2, 2], "after": ["tab_2_skill_2"] },
+					"tab_2_skill_6": { "name": "Skill 6", "description": "Placeholder. You decide what this is.", "at": [0, 3], "after": ["tab_2_skill_3"] },
+					"tab_2_skill_7": { "name": "Skill 7", "description": "Placeholder. You decide what this is.", "at": [1, 3], "after": ["tab_2_skill_4"] },
+					"tab_2_skill_8": { "name": "Skill 8", "description": "Placeholder. You decide what this is.", "at": [2, 4], "after": ["tab_2_skill_5"] },
+					"tab_2_skill_9": { "name": "Skill 9", "description": "Placeholder. You decide what this is.", "at": [1, 5], "after": ["tab_2_skill_7"] },
+					"tab_2_skill_10": { "name": "Skill 10", "description": "Placeholder. You decide what this is.", "at": [0, 5], "after": ["tab_2_skill_6"] }
+				}
+			},
+			{
+				"name": "Tab 3",
+				"skills": {
+					"tab_3_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [0, 0] },
+					"tab_3_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [2, 0] },
+					"tab_3_skill_3": { "name": "Skill 3", "description": "Placeholder. You decide what this is.", "at": [1, 1] },
+					"tab_3_skill_4": { "name": "Skill 4", "description": "Placeholder. You decide what this is.", "at": [0, 2], "after": ["tab_3_skill_1"] },
+					"tab_3_skill_5": { "name": "Skill 5", "description": "Placeholder. You decide what this is.", "at": [2, 2], "after": ["tab_3_skill_2"] },
+					"tab_3_skill_6": { "name": "Skill 6", "description": "Placeholder. You decide what this is.", "at": [1, 3], "after": ["tab_3_skill_3"] },
+					"tab_3_skill_7": { "name": "Skill 7", "description": "Placeholder. You decide what this is.", "at": [0, 4], "after": ["tab_3_skill_4"] },
+					"tab_3_skill_8": { "name": "Skill 8", "description": "Placeholder. You decide what this is.", "at": [2, 4], "after": ["tab_3_skill_5"] },
+					"tab_3_skill_9": { "name": "Skill 9", "description": "Placeholder. You decide what this is.", "at": [1, 5], "after": ["tab_3_skill_6"] },
+					"tab_3_skill_10": { "name": "Skill 10", "description": "Placeholder. You decide what this is.", "at": [2, 5], "after": ["tab_3_skill_8"] }
+				}
+			},
+			{
+				"name": "Tab 4",
+				"skills": {
+					"tab_4_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [1, 0] },
+					"tab_4_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [0, 1] },
+					"tab_4_skill_3": { "name": "Skill 3", "description": "Placeholder. You decide what this is.", "at": [2, 1] },
+					"tab_4_skill_4": { "name": "Skill 4", "description": "Placeholder. You decide what this is.", "at": [1, 2], "after": ["tab_4_skill_1"] },
+					"tab_4_skill_5": { "name": "Skill 5", "description": "Placeholder. You decide what this is.", "at": [0, 2], "after": ["tab_4_skill_2"] },
+					"tab_4_skill_6": { "name": "Skill 6", "description": "Placeholder. You decide what this is.", "at": [2, 3], "after": ["tab_4_skill_3"] },
+					"tab_4_skill_7": { "name": "Skill 7", "description": "Placeholder. You decide what this is.", "at": [0, 4], "after": ["tab_4_skill_5"] },
+					"tab_4_skill_8": { "name": "Skill 8", "description": "Placeholder. You decide what this is.", "at": [1, 4], "after": ["tab_4_skill_4"] },
+					"tab_4_skill_9": { "name": "Skill 9", "description": "Placeholder. You decide what this is.", "at": [2, 5], "after": ["tab_4_skill_6"] },
+					"tab_4_skill_10": { "name": "Skill 10", "description": "Placeholder. You decide what this is.", "at": [0, 5], "after": ["tab_4_skill_7"] }
+				}
+			},
+			{
+				"name": "Tab 5",
+				"skills": {
+					"tab_5_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [0, 0] },
+					"tab_5_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [1, 0] },
+					"tab_5_skill_3": { "name": "Skill 3", "description": "Placeholder. You decide what this is.", "at": [2, 0] },
+					"tab_5_skill_4": { "name": "Skill 4", "description": "Placeholder. You decide what this is.", "at": [1, 1], "after": ["tab_5_skill_2"] },
+					"tab_5_skill_5": { "name": "Skill 5", "description": "Placeholder. You decide what this is.", "at": [0, 2], "after": ["tab_5_skill_1"] },
+					"tab_5_skill_6": { "name": "Skill 6", "description": "Placeholder. You decide what this is.", "at": [2, 2], "after": ["tab_5_skill_3"] },
+					"tab_5_skill_7": { "name": "Skill 7", "description": "Placeholder. You decide what this is.", "at": [1, 3], "after": ["tab_5_skill_4"] },
+					"tab_5_skill_8": { "name": "Skill 8", "description": "Placeholder. You decide what this is.", "at": [0, 4], "after": ["tab_5_skill_5"] },
+					"tab_5_skill_9": { "name": "Skill 9", "description": "Placeholder. You decide what this is.", "at": [2, 4], "after": ["tab_5_skill_6"] },
+					"tab_5_skill_10": { "name": "Skill 10", "description": "Placeholder. You decide what this is.", "at": [1, 5], "after": ["tab_5_skill_7"] }
+				}
+			}
+		]
+	}
+}

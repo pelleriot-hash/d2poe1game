@@ -45,8 +45,11 @@ func _ready() -> void:
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
-	var inventory_window: Control = $Interface/Hud/InventoryWindow
-	inventory_window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not inventory_window.visible)
+	$Interface/Hud/SkillWindow/View.setup(GameData.skills, character.class)
+	# These two windows reach down to where the help text is.
+	var windows: Array[Control] = [$Interface/Hud/InventoryWindow, $Interface/Hud/SkillWindow]
+	for window: Control in windows:
+		window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not (windows[0].visible or windows[1].visible))
 	if GameData.game.get("test_keys", false):
 		$Interface/Help.text += "\nTest only: L gives you a level."
 		$Interface/Help.offset_top -= 24.0

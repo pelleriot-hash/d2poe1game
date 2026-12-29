@@ -39,8 +39,8 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -76.0
-text = "Click or hold the left mouse button to walk.\nC shows your stats. I opens the inventory. Esc opens the menu."
+offset_top = -48.0
+text = "Click or hold the left mouse button to walk. C: stats. I: inventory. T: skills. Esc: menu."
 horizontal_alignment = 1
 mouse_filter = 2
 
