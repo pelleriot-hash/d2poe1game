@@ -1365,6 +1365,37 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 	var taken: Vector2 = hud.inventory_view.global_position + hud.inventory_view._spaces_rect("bag", bag.grids.bag[-1].at, got).get_center()
 	await press_at(taken, MOUSE_BUTTON_LEFT, true)
 	check(bag.gold == gold and bag.grids.bag.size() == before, "giving it back makes room")
+	await press_at(origin + trade.choice_rect(2).get_center())
+	var rares: Array = []
+	for tab: int in shop.tabs.size():
+		for page: Dictionary in shop.pages[tab]:
+			rares.append_array(page.goods)
+	check(shop.rarity == "rare" and rares.size() == data.items.size() and rares.all(func(entry: Dictionary) -> bool:
+			return entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item can be had as a rare")
+	check(shop.page(1) == 0, "and the page stays the same")
+	var rare: Dictionary = shop.tabs[1][0].item.duplicate(true)
+	await press_at(origin + trade.goods_rect(shop.tabs[1][0]).get_center())
+	got = bag.grids.bag[-1].item.duplicate(true)
+	got.erase("any_level")
+	check(got == rare and bag.meets_requirements(bag.grids.bag[-1].item), "the rare taken is the one that was shown, and it can be worn")
+	check(shop.tabs[1][0].item.id == rare.id and shop.tabs[1][0].item != rare, "the next one has other modifiers")
+	bag.take("bag", bag.grids.bag.size() - 1, 0)
+	var rolls: String = str(shop.tabs[1])
+	await press_at(origin + trade.choice_rect(4).get_center())
+	check(str(shop.tabs[1]) != rolls and shop.rarity == "rare", "Reroll changes the modifiers")
+	await press_at(origin + trade.choice_rect(3).get_center())
+	var uniques: Array = []
+	for tab: int in shop.tabs.size():
+		for page: Dictionary in shop.pages[tab]:
+			for entry: Dictionary in page.goods:
+				uniques.append(entry.item.unique)
+	uniques.sort()
+	var all_uniques: Array = data.uniques.keys()
+	all_uniques.sort()
+	check(uniques == all_uniques, "every unique is there")
+	var began := Time.get_ticks_msec()
+	await press_at(origin + trade.choice_rect(0).get_center())
+	check(shop.rarity == "normal" and Time.get_ticks_msec() - began < 300, "going back to normal is quick (%d ms)" % (Time.get_ticks_msec() - began))
 	await press_key(KEY_ESCAPE)
 	hud.inventory_view.shop = area._npcs[0].shop
 	trade.open("x", area._npcs[0].shop)
