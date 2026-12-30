@@ -107,6 +107,7 @@ func _ready() -> void:
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
 	$Interface/Hud/InventoryWindow/View.use_asked.connect(_on_use_asked)
+	$Interface/Hud.dropped_to_ground.connect(drop_held)
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
 	$Interface/Hud/Bar/FlaskBar.setup(flasks, inventory)
 	$Interface/Hud.setup_stash(inventory, int(GameData.trade.gold_per_level))
@@ -572,7 +573,7 @@ func _show_help() -> void:
 	$Interface/Help.text = "Click or hold the left mouse button to walk. Click an enemy to attack it. %s: big map. %s: quests." % [Settings.key_name("map_overlay"), Settings.key_name("quest_journal")]
 	if GameData.game.get("test_keys", false):
 		$Interface/Help.text += "
-Test only: %s gives a level, with Shift level %d. %s shows every weapon.
+Test only: %s gives a level, with Shift level %d. %s shows every item.
 %s drops random items of your level, with Shift of level %d." % [
 				Settings.key_name("test_level_up"), skills.subclass_level(), Settings.key_name("test_weapons"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
 
@@ -719,6 +720,16 @@ func _approach() -> void:
 		_going_to = null
 	elif not player.is_walking():
 		_going_to = null
+
+
+## Lays the item on the cursor on the ground by the character, where it can be picked up again.
+func drop_held() -> void:
+	if inventory.held.is_empty() or player.is_dead():
+		return
+	var item := inventory.held
+	item.erase("charges") # Only worn flasks have them.
+	inventory.take_held(0)
+	drop_item(item, player.grid_position)
 
 
 ## Puts an item on the ground near a point, where the character can walk to.
@@ -962,6 +973,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if player.is_dead():
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		# A click outside the windows with an item on the cursor drops it, and does nothing else.
+		if event.pressed and not inventory.held.is_empty():
+			_holding = false
+			drop_held()
+			get_viewport().set_input_as_handled()
+			return
 		if not event.pressed:
 			release_attack()
 		_holding = event.pressed
