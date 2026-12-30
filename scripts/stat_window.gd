@@ -3,7 +3,6 @@ extends PanelContainer
 ## Everything about the character, in carved boxes. Each stat has a line in one of the lists
 ## below, and what it shows is filled in by _refresh.
 
-const FONT := preload("res://assets/fonts/cinzel.woff2")
 const BOX := preload("res://scenes/stat_box.tres")
 const MOUNT := preload("res://assets/ui/stat_mount.png")
 const TITLE_COLOR := Color(0.8, 0.7, 0.5)
@@ -133,7 +132,6 @@ func _add_label(parent: Control, place: Rect2, font_size: int, color: Color) -> 
 	label.clip_text = true
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", FONT)
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	label.set_meta("letters", font_size)
@@ -186,7 +184,7 @@ func _show(title: String, text: String) -> void:
 		return
 	label.text = text
 	var letters: int = label.get_meta("letters")
-	while letters > 8 and FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > label.size.x:
+	while letters > 8 and label.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > label.size.x:
 		letters -= 1
 	label.add_theme_font_size_override("font_size", letters)
 
