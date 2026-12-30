@@ -3,6 +3,7 @@
 Run: python make_minimap_art.py
 All shapes are traced on the drawing cropped to CROP and doubled in size."""
 import os
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -60,6 +61,32 @@ def bright(art, box, least=70):
     return mask
 
 
+def stone_colours(image):
+    """The colours of its pixels that are neither see-through nor strongly coloured."""
+    px = np.array(image.convert("RGBA"), float).reshape(-1, 4)
+    colour = px[px[:, 3] > 240][:, :3]
+    return colour[colour.max(1) - colour.min(1) < 45]
+
+
+def match_bar(image, reference, ratio, strength=0.75):
+    """Brings the light and the tint of the drawn stone to those of the stone on the bottom bar."""
+    px = np.array(image.convert("RGBA"), float)
+    light = px[..., :3] @ [0.299, 0.587, 0.114]
+    steps = np.linspace(0, 100, 41)
+    wanted = np.interp(light, np.percentile(reference[0], steps), np.percentile(reference[1], steps))
+    wanted = light + (wanted - light) * strength
+    tinted = wanted[..., None] * ratio
+    px[..., :3] = np.clip(px[..., :3] * (1 - strength) * (wanted / np.maximum(light, 1.0))[..., None] + tinted * strength, 0, 255)
+    return Image.fromarray(px.astype(np.uint8), "RGBA")
+
+
+def bronze(image):
+    """The rim that the buttons on the bottom bar have."""
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((1, 1, image.width - 2, image.height - 2), outline=(128, 104, 62, 255), width=2)
+    return image
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     art = Image.open(os.path.join(HERE, "art", "minimap.png")).convert("RGBA").crop(CROP)
@@ -78,9 +105,18 @@ def main():
         ImageDraw.Draw(buttons).rectangle(box, fill=255)
     frame.putalpha(ImageChops.lighter(alpha, buttons))
     left, top, right, bottom = 22, 10, 1795, 1646
-    save(small(frame.crop((left, top, right, bottom))), "frame")
+    frame = small(frame.crop((left, top, right, bottom)))
+    bar = stone_colours(Image.open(os.path.join(HERE, "..", "assets", "ui", "bottom_bar.png")))
+    lights = [stone_colours(frame) @ [0.299, 0.587, 0.114], bar @ [0.299, 0.587, 0.114]]
+    ratio = bar.mean(0) / (bar.mean(0) @ [0.299, 0.587, 0.114])
+    frame = match_bar(frame, lights, ratio)
     for name, box in BUTTONS.items():
-        save(small(art.crop(box)), name)
+        # The same buttons on the frame and on their own.
+        button = bronze(match_bar(small(art.crop(box)), lights, ratio))
+        frame.paste(button, (round((box[0] - left) * SHRINK), round((box[1] - top) * SHRINK)))
+        save(button, name)
+    save(frame, "frame")
+    for name, box in BUTTONS.items():
         print(name, [round((box[0] - left) * SHRINK / 2), round((box[1] - top) * SHRINK / 2),
             round((box[2] - box[0]) * SHRINK / 2), round((box[3] - box[1]) * SHRINK / 2)])
     for name, box in (("plate", PLATE), ("window", (100, 218, 1718, 1388))):
