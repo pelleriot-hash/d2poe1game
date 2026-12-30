@@ -13,8 +13,8 @@ const BONUSES: Array[String] = ["armour", "dodge", "evasion", "magical_shield", 
 ## The bonuses that are plain numbers. The others are percentages.
 const PLAIN_BONUSES: Array[String] = ["armour", "evasion", "magical_shield"]
 ## What only the modifiers of items give, with their texts in modifiers.json.
-const ITEM_BONUSES: Array[String] = ["life", "mana", "life_on_hit", "life_on_kill", "mana_on_hit", "accuracy", "critical_damage",
-		"attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels", "area_of_effect"]
+const ITEM_BONUSES: Array[String] = ["life", "mana", "life_on_hit", "life_on_kill", "life_steal", "current_life_damage", "no_healing", "mana_on_hit", "accuracy",
+		"critical_damage", "attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels", "area_of_effect"]
 ## How many percent heavy armour slows its wearer. Only items have it.
 const MOVE_PENALTY := "move_penalty"
 ## What fighting with a weapon in each hand gives, in percent. "dual_wield" in stats.json has it for
@@ -194,6 +194,28 @@ func roll_critical(left := false) -> bool:
 func accuracy(raised := 0) -> int:
 	var plain := int(_rules.accuracy + _rules.accuracy_per_level * (level - 1)) + int(worn.get("accuracy", 0))
 	return roundi(plain * (1.0 + raised / 100.0))
+
+
+## Life that was stolen but doesn't make a whole point yet.
+var _stolen := 0.0
+
+
+## The extra damage on an enemy that has this much life left.
+func current_life_damage(enemy_life: int) -> int:
+	return ceili(enemy_life * int(worn.get("current_life_damage", 0)) / 100.0)
+
+
+## For how many seconds a hit stops an enemy from regaining life.
+func no_healing_seconds() -> int:
+	return int(worn.get("no_healing", 0))
+
+
+## Call this with the life that an attack takes from an enemy.
+func steal_life(damage: int) -> void:
+	_stolen += damage * int(worn.get("life_steal", 0)) / 100.0
+	var whole := int(_stolen)
+	_stolen -= whole
+	life = mini(life + whole, max_life())
 
 
 ## Call this for every enemy that dies.

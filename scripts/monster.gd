@@ -40,6 +40,7 @@ var powers: PackedStringArray = []
 ## The elements its blows do on top, and how many times the life they take it gets back.
 var extra_damage: PackedStringArray = []
 var leech := 0.0
+var _no_healing_until := 0
 var _tint := Color.WHITE
 ## Its id in monsters.json.
 var kind := ""
@@ -110,8 +111,13 @@ func promote(new_rank: String, chosen: Array, ranks: Dictionary, own_name := "")
 	_sprite.self_modulate = _tint
 
 
+## For this long it can't get any life back.
+func stop_healing(seconds: float) -> void:
+	_no_healing_until = Time.get_ticks_msec() + int(seconds * 1000.0)
+
+
 func heal(amount: int) -> void:
-	if not is_dead():
+	if not is_dead() and Time.get_ticks_msec() >= _no_healing_until:
 		life = mini(max_life, life + amount)
 
 

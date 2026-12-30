@@ -47,6 +47,16 @@ func manifestation(item: Dictionary) -> String:
 	return Sockets.manifestation_of(sockets, item)
 
 
+## The two colours of the light around an item with a manifestation that glows, or empty.
+func glow(item: Dictionary) -> Array[Color]:
+	var colors: Array[Color] = []
+	var made := manifestation(item)
+	if made != "":
+		for color: String in sockets.manifestations[made].get("glow", []):
+			colors.append(Color(color))
+	return colors
+
+
 ## The name of the gem or axiom with this id.
 func insert_name(id: String) -> String:
 	return _inserts[id].name if _inserts.has(id) else id

@@ -37,7 +37,6 @@ const KEY_ACTIONS := {
 	"test_level_up": "Gain a level (test)",
 	"test_weapons": "Every weapon (test)",
 	"test_drop_items": "Drop random items (test)",
-	"test_half_life": "Lose half life and mana (test)",
 }
 const MOUSE_NAMES := {
 	MOUSE_BUTTON_MIDDLE: "Middle mouse",

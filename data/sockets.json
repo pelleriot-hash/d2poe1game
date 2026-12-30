@@ -153,13 +153,16 @@
 	},
 	"manifestation_color": "#59d3c2",
 	"manifestations": {
-		"revenance": {
-			"name": "Revenance",
-			"axioms": ["vitae", "mortis"],
+		"duality": {
+			"name": "Duality",
+			"axioms": ["mortis", "vitae"],
+			"any_order": true,
 			"on": ["weapon"],
-			"gives": ["life_on_kill", "vitality", "local_physical"],
-			"values": [10, 8, 25]
+			"gives": ["local_physical", "life_steal", "life_on_hit", "current_life_damage", "no_healing"],
+			"values": [60, 3, 4, 2, 5],
+			"sample": "two_handed_axe",
+			"glow": ["#ff3b4e", "#7dffb0"]
 		},
-		"bastion": {"name": "Bastion", "axioms": ["ordo", "vinculum"], "on": ["chest"], "gives": ["life", "armour", "block"], "values": [30, 35, 5]}
+		"bastion": {"name": "Bastion", "axioms": ["ordo", "vinculum"], "on": ["chest"], "gives": ["life", "armour", "block"], "values": [30, 35, 5], "sample": "peasant_tunic"}
 	}
 }
