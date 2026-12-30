@@ -25,13 +25,17 @@ static func items_of(rules: Dictionary) -> Dictionary:
 	return items
 
 
-## The pictures are found by their file names, so new ones only have to be saved.
+## The pictures are found by their file names, so new ones only have to be saved. The
+## inventory's comes first. Until the one for the hand is there too, a stand-in is held.
 static func _add_pictures(item: Dictionary, id: String) -> void:
 	var art: String = item.get("art", id)
-	if not ["", "_walk", "_attack"].all(func(end: String) -> bool: return ResourceLoader.exists(PICTURES % (art + end))):
-		art = STAND_INS[1 if item.get("two_handed", false) else 0]
+	var stand_in: String = STAND_INS[1 if item.get("two_handed", false) else 0]
+	var has_icon := ResourceLoader.exists(PICTURES % art)
+	if not has_icon:
 		item.stand_in = true
-	item.icon = PICTURES % art
+	item.icon = PICTURES % (art if has_icon else stand_in)
+	if not ["_walk", "_attack"].all(func(end: String) -> bool: return ResourceLoader.exists(PICTURES % (art + end))):
+		art = stand_in
 	item.in_hand = { "walk": PICTURES % (art + "_walk"), "attack": PICTURES % (art + "_attack") }
 
 
