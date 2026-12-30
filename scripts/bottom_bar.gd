@@ -50,6 +50,16 @@ func _show_keys() -> void:
 		button.text = "%s (%s)" % [button.name, Settings.key_name(action) if action != "ui_cancel" else "Esc"]
 
 
+## Makes the text of a button golden, because there is something to do there.
+func point_out(button: String, on: bool) -> void:
+	if on:
+		for state: String in ["font_color", "font_hover_color"]:
+			$Buttons.get_node(button).add_theme_color_override(state, Color(1.0, 0.72, 0.25))
+	else:
+		$Buttons.get_node(button).add_theme_color_override("font_color", Color(0.78, 0.72, 0.6))
+		$Buttons.get_node(button).remove_theme_color_override("font_hover_color")
+
+
 ## The buttons do the same as the keys.
 func _press(action: String) -> void:
 	for down: bool in [true, false]:

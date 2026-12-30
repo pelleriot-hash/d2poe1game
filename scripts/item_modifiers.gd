@@ -1,0 +1,197 @@
+class_name ItemModifiers
+extends RefCounted
+## What the rarity and modifiers of an item mean. The lists are in data/modifiers.json and data/uniques.json.
+## A rolled item is a Dictionary with, next to its "id":
+## - "rarity": an id from "rarities"
+## - "level": the item level, which decided how good its modifiers could be
+## - "mods": a list of { "id", "tier", "values" }. Tier 1 is the best. Those of a unique item have only "values".
+## - "name" for a rare item, and "unique" for a unique one: its id in uniques.json.
+## An item without these is a normal one.
+
+const NORMAL := "normal"
+## The defences an item can have of its own. A "local_" effect with the same name improves only those.
+const DEFENCES := ["armour", "evasion", "magical_shield"]
+## Effects on the numbers of the item itself, instead of on the character.
+const LOCAL := ["local_physical", "local_attack_speed", "local_critical_chance", "local_armour", "local_evasion", "local_magical_shield",
+		"added_physical", "added_fire", "added_cold", "added_lightning"]
+const ELEMENTS := ["fire", "cold", "lightning"]
+## Effects that stand for several stats.
+const TOGETHER := {
+	"all_attributes": ["strength", "dexterity", "vitality", "energy", "charisma", "intelligence", "wisdom"],
+	"elemental_resistances": ["fire_resistance", "cold_resistance", "lightning_resistance"],
+}
+## An item asks for this part of the level of its best modifier.
+const LEVEL_NEEDED := 0.8
+
+var rules: Dictionary
+var uniques: Dictionary
+
+
+func _init(new_rules: Dictionary = {}, new_uniques: Dictionary = {}) -> void:
+	rules = new_rules
+	uniques = new_uniques
+
+
+## The two numbers in a text like "Adds {0} to {1} fire damage" are 2, and so on.
+static func values_in(text: String) -> int:
+	return text.count("{")
+
+
+func rarity(item: Dictionary) -> Dictionary:
+	return rules.get("rarities", {}).get(item.get("rarity", NORMAL), {})
+
+
+func color(item: Dictionary) -> Color:
+	return Color(rarity(item).get("color", "#ffffff"))
+
+
+func is_normal(item: Dictionary) -> bool:
+	return item.get("rarity", NORMAL) == NORMAL
+
+
+## Each modifier of an item as { "gives", "values", "tier" }, with tier 0 when it has none.
+func modifiers(item: Dictionary) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var mods: Array = item.get("mods", [])
+	for i: int in mods.size():
+		var gives: Array = uniques[item.unique].modifiers[i].gives if item.has("unique") else rules.modifiers[mods[i].id].gives
+		found.append({ "gives": gives, "values": mods[i].values, "tier": int(mods[i].get("tier", 0)) })
+	return found
+
+
+## The sum of everything the modifiers do: a list of values by effect id.
+func effects(item: Dictionary) -> Dictionary:
+	var sums := {}
+	for mod: Dictionary in modifiers(item):
+		var next := 0
+		for effect: String in mod.gives:
+			var sum: Array = sums.get_or_add(effect, [])
+			for i: int in values_in(rules.effects[effect]):
+				if i == sum.size():
+					sum.append(0)
+				sum[i] += int(mod.values[next])
+				next += 1
+	return sums
+
+
+## What the modifiers give the character, by stat, such as { "life": 20 }. Local ones are left out.
+func for_character(item: Dictionary) -> Dictionary:
+	var sum := {}
+	var all := effects(item)
+	for effect: String in all:
+		if not effect in LOCAL:
+			for stat: String in TOGETHER.get(effect, [effect]):
+				sum[stat] = sum.get(stat, 0) + all[effect][0]
+	return sum
+
+
+## What an item adds to its wearer: its own numbers, made better by its local modifiers, and the others.
+func adds(item: Dictionary, about: Dictionary) -> Dictionary:
+	var sum := for_character(item)
+	for id: String in about.get("adds", {}):
+		sum[id] = sum.get(id, 0) + int(about.adds[id])
+	var all := effects(item)
+	for id: String in DEFENCES:
+		if sum.has(id) and all.has("local_" + id):
+			sum[id] = roundi(sum[id] * (1.0 + all["local_" + id][0] / 100.0))
+	return sum
+
+
+## The numbers of a weapon with its local modifiers: "damage" as [lowest, highest], "elements" with the same for each
+## element it has, "speed" to multiply its attack speed with, and "critical", the percent its critical chance goes up.
+func weapon(item: Dictionary, about: Dictionary) -> Dictionary:
+	var all := effects(item)
+	var found := {
+		"speed": 1.0 + all.get("local_attack_speed", [0])[0] / 100.0,
+		"critical": all.get("local_critical_chance", [0])[0],
+		"elements": {},
+	}
+	if about.has("damage") and not all.has("added_physical") and not all.has("local_physical"):
+		found.damage = about.damage
+	elif about.has("damage"):
+		var added: Array = all.get("added_physical", [0, 0])
+		var more: float = 1.0 + all.get("local_physical", [0])[0] / 100.0
+		found.damage = [roundi((about.damage[0] + added[0]) * more), roundi((about.damage[1] + added[1]) * more)]
+	for element: String in ELEMENTS:
+		if all.has("added_" + element):
+			found.elements[element] = all["added_" + element]
+	return found
+
+
+## The character level an item asks for because of its modifiers.
+func level_needed(item: Dictionary) -> int:
+	if item.has("unique"):
+		return int(uniques[item.unique].level)
+	var highest := 1
+	for mod: Dictionary in item.get("mods", []):
+		var tiers: Array = rules.modifiers[mod.id].tiers
+		highest = maxi(highest, int(tiers[clampi(int(mod.tier), 1, tiers.size()) - 1].level * LEVEL_NEEDED))
+	return highest
+
+
+## The name in the colour of its rarity, such as "Cruel Great Axe of Haste".
+func title(item: Dictionary, base_name: String) -> String:
+	if item.has("unique"):
+		return uniques[item.unique].name
+	if item.has("name"):
+		return item.name
+	var before := ""
+	var after := ""
+	for mod: Dictionary in item.get("mods", []):
+		var about: Dictionary = rules.modifiers[mod.id]
+		var tiers: int = about.tiers.size()
+		var from_worst := tiers - clampi(int(mod.tier), 1, tiers)
+		var word: String = about.names[from_worst * about.names.size() / tiers]
+		if about.kind == "prefix":
+			before = word + " "
+		else:
+			after = " " + word
+	return before + base_name + after
+
+
+## One line of text for each thing the modifiers do, as { "text", "tier" }.
+func lines(item: Dictionary) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for mod: Dictionary in modifiers(item):
+		var next := 0
+		for effect: String in mod.gives:
+			var text: String = rules.effects[effect]
+			var count := values_in(text)
+			var values: Array = mod.values.slice(next, next + count).map(func(value: float) -> int: return int(value))
+			found.append({ "text": text.format(values), "tier": mod.tier })
+			next += count
+	return found
+
+
+## A saved item without anything that no longer exists, so that changing the data files never breaks a character.
+func clean(item: Dictionary) -> Dictionary:
+	if not item.has("rarity"):
+		return item
+	var good := item.duplicate(true)
+	var mods: Array = good.mods if good.get("mods") is Array else []
+	if not good.rarity is String or not rules.get("rarities", {}).has(good.rarity):
+		return { "id": item.id }
+	if good.has("unique"):
+		if not uniques.has(good.unique) or uniques[good.unique].item != item.id:
+			return { "id": item.id }
+		var wanted: Array = uniques[good.unique].modifiers
+		good.mods = []
+		for i: int in wanted.size():
+			var values: Variant = mods[i].get("values") if i < mods.size() and mods[i] is Dictionary else null
+			# A modifier that was added or changed later gets its lowest roll.
+			good.mods.append({ "values": values if _fits(wanted[i], values) else wanted[i].rolls.map(func(roll: Array) -> float: return roll[0]) })
+		return good
+	good.mods = mods.filter(func(mod: Variant) -> bool:
+		return mod is Dictionary and mod.get("id") is String and rules.modifiers.has(mod.id) and mod.get("tier") is float \
+				and _fits(rules.modifiers[mod.id], mod.get("values")))
+	if not good.get("name", "") is String:
+		good.erase("name")
+	return good
+
+
+## Whether there is a number for everything a modifier gives.
+func _fits(mod: Dictionary, values: Variant) -> bool:
+	var count := 0
+	for effect: String in mod.gives:
+		count += values_in(rules.effects[effect])
+	return values is Array and values.size() == count and values.all(func(value: Variant) -> bool: return value is float or value is int)

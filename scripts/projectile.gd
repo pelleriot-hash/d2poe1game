@@ -22,17 +22,19 @@ var _from: Vector2
 var _at: Vector2
 var _target: Target
 var _damage: int
+var _critical: bool
 var _age := 0.0
 var _thrown: Sprite2D
 
 
-func _init(weapon: Dictionary, from: Vector2, target: Target, damage: int) -> void:
+func _init(weapon: Dictionary, from: Vector2, target: Target, damage: int, critical := false) -> void:
 	_kind = weapon.projectile
 	_speed = weapon.projectile_speed
 	_from = from
 	_at = from
 	_target = target
 	_damage = damage
+	_critical = critical
 	position = AreaMap.to_screen(_at)
 	if _kind == "thrown":
 		_thrown = Sprite2D.new()
@@ -53,7 +55,7 @@ func _process(delta: float) -> void:
 	_at = _at.move_toward(_target.grid_position, _speed * delta)
 	position = AreaMap.to_screen(_at)
 	if _target.distance_from(_at) <= 0.0:
-		_target.take_hit(_damage, _from)
+		_target.take_hit(_damage, _from, _critical)
 		queue_free()
 		return
 	if _thrown != null:

@@ -11,10 +11,12 @@ var targets: Dictionary = {}
 var stats: Dictionary = {}
 ## The equipment slots, the size of the bag and charm inventory, and the weapon speeds.
 var inventory: Dictionary = {}
-## Everything that can be carried, with the weapons from weapons.json included.
+## Everything that can be carried, with the weapons from weapons.json and the armour from armour.json included.
 var items: Dictionary = {}
 ## The weapon types, and which kinds of bonuses each can get. The weapons in it are in `items` too.
 var weapons: Dictionary = {}
+## The kinds of armour for each slot, in the same way.
+var armour: Dictionary = {}
 ## The skill tabs of each class, and how large a tab is.
 var skills: Dictionary = {}
 ## The people in the areas: name, look, what they say and what they sell.
@@ -23,6 +25,9 @@ var npcs: Dictionary = {}
 var trade: Dictionary = {}
 ## The things that can stand in an area, such as tents: picture, shadow, solid space and fire.
 var objects: Dictionary = {}
+## Rarities, and the random modifiers of items with their tiers.
+var modifiers: Dictionary = {}
+var uniques: Dictionary = {}
 var errors: PackedStringArray = []
 
 
@@ -35,6 +40,9 @@ func _init() -> void:
 	inventory = _load_json("res://data/inventory.json")
 	items = _load_json("res://data/items.json")
 	weapons = _load_json("res://data/weapons.json")
+	armour = _load_json("res://data/armour.json")
+	modifiers = _load_json("res://data/modifiers.json")
+	uniques = _load_json("res://data/uniques.json")
 	skills = _load_json("res://data/skills.json")
 	npcs = _load_json("res://data/npcs.json")
 	trade = _load_json("res://data/trade.json")
@@ -43,6 +51,9 @@ func _init() -> void:
 		errors = validate_objects(objects, areas) + Weapons.validate(weapons, items)
 	if errors.is_empty():
 		items.merge(Weapons.items_of(weapons))
+		errors = Armour.validate(armour, items)
+	if errors.is_empty():
+		items.merge(Armour.items_of(armour))
 		for area: Variant in areas.values():
 			if area is Dictionary and area.has("objects"):
 				area.solids = Scenery.solids_of(area, objects)
@@ -52,7 +63,7 @@ func _init() -> void:
 		errors = validate_starting_items(classes, inventory, items) + validate_skills(skills, classes) \
 				+ validate_trade(trade, inventory) + validate_npcs(npcs, areas)
 	if errors.is_empty():
-		errors = validate_stock(npcs, trade, items)
+		errors = validate_stock(npcs, trade, items) + validate_modifiers(modifiers, uniques, items)
 
 
 func _load_json(path: String) -> Dictionary:
@@ -170,7 +181,9 @@ static func _is_box(value: Variant) -> bool:
 static func validate_stats(stats_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
 	_check_whole_numbers(found, "stats.json", stats_, ["xp_per_level", "points_per_level"], 1)
-	_check_whole_numbers(found, "stats.json, \"caps\"", stats_.get("caps"), ["dodge", "block", "spell_block"])
+	_check_whole_numbers(found, "stats.json, \"caps\"", stats_.get("caps"), ["dodge", "block", "spell_block", "damage_reduction"])
+	_check_whole_numbers(found, "stats.json", stats_, ["defence_per_damage"], 1)
+	_check_whole_numbers(found, "stats.json", stats_, ["critical_chance", "critical_damage", "accuracy", "accuracy_per_level"])
 	if not stats_.get("base_attacks_per_second") is float or stats_.base_attacks_per_second <= 0:
 		found.append("stats.json: \"base_attacks_per_second\" must be a number above 0.")
 	if not _are_numbers(stats_.get("bare_hands_damage"), 0, true) or stats_.bare_hands_damage[0] > stats_.bare_hands_damage[1]:
@@ -246,7 +259,12 @@ static func validate_inventory(rules: Dictionary, items_: Dictionary) -> PackedS
 
 
 static func _check_item(found: PackedStringArray, id: String, item: Variant, rules: Dictionary, types: Array) -> void:
-	var where := "%s: %s" % ["weapons.json" if item is Dictionary and item.has("weapon_type") else "items.json", id]
+	var file := "items.json"
+	if item is Dictionary and item.has("weapon_type"):
+		file = "weapons.json"
+	elif item is Dictionary and item.has("armour_type"):
+		file = "armour.json"
+	var where := "%s: %s" % [file, id]
 	if not item is Dictionary:
 		found.append("%s must be a { } block." % where)
 		return
@@ -319,9 +337,16 @@ static func validate_starting_items(classes_: Dictionary, rules: Dictionary, ite
 
 static func validate_skills(rules: Dictionary, classes_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
-	_check_whole_numbers(found, "skills.json", rules, ["columns", "rows", "tabs"], 1)
+	_check_whole_numbers(found, "skills.json", rules, ["columns", "rows", "points_per_level", "max_points"], 1)
 	if not rules.get("classes") is Dictionary:
 		found.append("skills.json: \"classes\" must be a { } block.")
+	if not rules.get("tabs") is Array or rules.tabs.is_empty() or not rules.tabs.all(func(tab: Variant) -> bool:
+			return tab is Dictionary and tab.get("name") is String and tab.get("passive") is bool):
+		found.append("skills.json: \"tabs\" must be a [ ] list, each with a \"name\" and \"passive\" true or false.")
+	var levels: Variant = rules.get("row_levels")
+	if not levels is Array or levels.size() != rules.get("rows") \
+			or not levels.all(func(level: Variant) -> bool: return level is float and level >= 1 and level == floorf(level)):
+		found.append("skills.json: \"row_levels\" must be a [ ] list with one whole number, 1 or higher, for each row.")
 	if not found.is_empty():
 		return found
 	for class_id: String in rules.classes:
@@ -329,8 +354,8 @@ static func validate_skills(rules: Dictionary, classes_: Dictionary) -> PackedSt
 		var tabs: Variant = rules.classes[class_id]
 		if not classes_.has(class_id):
 			found.append("%s is not a class in classes.json." % where)
-		if not tabs is Array or tabs.size() != int(rules.tabs):
-			found.append("%s must be a [ ] list of %d tabs." % [where, rules.tabs])
+		if not tabs is Array or tabs.size() != rules.tabs.size():
+			found.append("%s must be a [ ] list of %d tabs." % [where, rules.tabs.size()])
 			continue
 		var ids: Array[String] = []
 		for i: int in tabs.size():
@@ -456,6 +481,83 @@ static func validate_stock(npcs_: Dictionary, rules: Dictionary, items_: Diction
 			elif items_[item].size[0] > rules.grid[0] or items_[item].size[1] > rules.grid[1]:
 				found.append("%s, which is too big for the \"grid\" in trade.json." % where)
 	return found
+
+
+static func validate_modifiers(rules: Dictionary, uniques_: Dictionary, items_: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for part: String in ["rarities", "effects", "rare_names", "modifiers"]:
+		if not rules.get(part) is Dictionary:
+			found.append("modifiers.json: \"%s\" must be a { } block." % part)
+	if not found.is_empty():
+		return found
+	for id: String in ["normal", "magic", "rare", "unique", "legendary"]:
+		var rarity: Variant = rules.rarities.get(id)
+		if not rarity is Dictionary or not rarity.get("name") is String or not rarity.get("color") is String \
+				or not Color.html_is_valid(rarity.color) or not _is_above(rarity.get("chance"), 0, true) or not _is_above(rarity.get("price"), 0):
+			found.append("modifiers.json: the rarity %s needs a \"name\", a \"color\" like \"#ffff64\", a \"chance\" and a \"price\"." % id)
+		elif id in ["magic", "rare"]:
+			_check_whole_numbers(found, "modifiers.json: " + id, rarity, ["most_of_a_kind"], 1)
+			var counts: Variant = rarity.get("modifiers")
+			if not counts is Dictionary or counts.is_empty() or not counts.keys().all(func(count: String) -> bool: return count.is_valid_int()) \
+					or not counts.values().all(func(chance: Variant) -> bool: return _is_above(chance, 0)):
+				found.append("modifiers.json: %s: \"modifiers\" must say how likely each number of modifiers is, like { \"1\": 2, \"2\": 1 }." % id)
+	for id: String in rules.effects:
+		var known: bool = id in ItemModifiers.LOCAL or ItemModifiers.TOGETHER.has(id) or id in CharacterStats.ATTRIBUTES \
+				or id in CharacterStats.BONUSES or id in CharacterStats.ITEM_BONUSES
+		if not known or not rules.effects[id] is String:
+			found.append("modifiers.json, \"effects\": \"%s\" is not something the game knows, or has no text." % id)
+	var names: Dictionary = rules.rare_names
+	if not names.get("last") is Dictionary or not names.last.has("other") \
+			or not ([names.get("first")] + names.last.values()).all(func(list: Variant) -> bool: return list is Array and not list.is_empty()):
+		found.append("modifiers.json: \"rare_names\" needs a list \"first\", and lists in \"last\", one of them called \"other\".")
+	if not found.is_empty():
+		return found
+	for id: String in rules.modifiers:
+		var where := "modifiers.json: " + id
+		var mod: Variant = rules.modifiers[id]
+		if not mod is Dictionary or not mod.get("kind") in ["prefix", "suffix"] or not mod.get("on") is Array or not _is_above(mod.get("common"), 0) \
+				or not mod.get("names") is Array or mod.names.is_empty() or not mod.get("tiers") is Array or mod.tiers.is_empty():
+			found.append("%s needs \"kind\" (prefix or suffix), \"on\", \"gives\", \"common\", \"names\" and \"tiers\"." % where)
+			continue
+		var level := INF
+		for tier: Variant in mod.tiers:
+			if not tier is Dictionary or not _is_above(tier.get("level"), 0) or not _is_above(tier.get("weight"), 0):
+				found.append("%s: every tier needs a \"level\", a \"weight\" and \"rolls\"." % where)
+				break
+			if tier.level >= level:
+				found.append("%s: the tiers must go from the best, with the highest level, to the worst." % where)
+			level = tier.level
+			_check_rolls(found, where, mod.get("gives"), tier.get("rolls"), rules.effects)
+	for id: String in uniques_:
+		var where := "uniques.json: " + id
+		var unique: Variant = uniques_[id]
+		if not unique is Dictionary or not unique.get("name") is String or not items_.has(unique.get("item")) or not _is_above(unique.get("level"), 0) \
+				or not _is_above(unique.get("common"), 0) or not unique.get("modifiers") is Array or unique.modifiers.size() > 6:
+			found.append("%s needs a \"name\", an \"item\" from the item list, a \"level\", \"common\", and up to 6 \"modifiers\"." % where)
+			continue
+		for mod: Variant in unique.modifiers:
+			if mod is Dictionary:
+				_check_rolls(found, where, mod.get("gives"), mod.get("rolls"), rules.effects)
+			else:
+				found.append("%s: every modifier must be a { } block." % where)
+	return found
+
+
+## There must be a lowest and highest roll for every number in the texts of what a modifier gives.
+static func _check_rolls(found: PackedStringArray, where: String, gives: Variant, rolls: Variant, effects: Dictionary) -> void:
+	if not gives is Array or gives.is_empty() or not gives.all(func(id: Variant) -> bool: return effects.has(id)):
+		found.append("%s: \"gives\" must be a list of \"effects\" in modifiers.json." % where)
+		return
+	var count := 0
+	for id: String in gives:
+		count += ItemModifiers.values_in(effects[id])
+	if not rolls is Array or rolls.size() != count \
+			or not rolls.all(func(roll: Variant) -> bool: return _are_numbers(roll, 0, true) and roll[0] <= roll[1]):
+		found.append("%s: \"rolls\" must be %d times a lowest and highest whole number, like [[5, 10]]." % [where, count])
+
+
+static func _is_above(value: Variant, limit: float, or_equal := false) -> bool:
+	return value is float and (value > limit or or_equal and value == limit)
 
 
 static func _are_numbers(value: Variant, lowest: float, whole := false) -> bool:
