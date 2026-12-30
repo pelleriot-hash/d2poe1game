@@ -39,7 +39,11 @@ func _drop_gear(level: int, magic_find: float) -> Dictionary:
 			return roll_unique(pick(chances), level)
 		# Nothing unique exists for this level yet.
 		rarity = "rare"
-	return roll(_pick_base(level), level, rarity)
+	var id := _pick_base(level)
+	# A charm is nothing without its modifiers.
+	if _items[id].type == "charm":
+		rarity = "magic"
+	return roll(id, level, rarity)
 
 
 ## Magic find makes everything better than normal more likely.
@@ -50,15 +54,16 @@ func roll_rarity(magic_find := 0.0) -> String:
 	return pick(chances)
 
 
-## An item with random modifiers. Normal ones have none, nor do things such as scrolls. Flasks are never rare, as in Path of Exile.
+## An item with random modifiers. Normal ones have none, nor do things such as scrolls. Flasks are never rare, as in Path of Exile,
+## and neither are charms.
 func roll(id: String, level: int, rarity: String) -> Dictionary:
-	if rarity == "rare" and _items[id].type == "flask":
+	if rarity == "rare" and _items[id].type in ["flask", "charm"]:
 		rarity = "magic"
 	if rarity == ItemModifiers.NORMAL or _items[id].has("use"):
 		return { "id": id }
 	var about: Dictionary = _rules.rarities[rarity]
 	var item := { "id": id, "rarity": rarity, "level": level, "mods": [] }
-	var left := int(pick(about.modifiers))
+	var left := int(pick(_items[id].get("mod_counts", about.modifiers)))
 	var room := { "prefix": int(about.most_of_a_kind), "suffix": int(about.most_of_a_kind) }
 	var possible := possible_modifiers(id, level)
 	while left > 0:
@@ -72,7 +77,11 @@ func roll(id: String, level: int, rarity: String) -> Dictionary:
 		possible.erase(chosen)
 		room[_rules.modifiers[chosen].kind] -= 1
 		left -= 1
-		item.mods.append(_roll_modifier(chosen, level))
+		var mod := _roll_modifier(chosen, level)
+		# A bigger charm has bigger numbers.
+		var power: float = _items[id].get("power", 1.0)
+		mod.values = mod.values.map(func(value: int) -> int: return roundi(value * power))
+		item.mods.append(mod)
 	# The ones in the name come first, as in Path of Exile.
 	var prefixes: Array = item.mods.filter(func(mod: Dictionary) -> bool: return _rules.modifiers[mod.id].kind == "prefix")
 	item.mods = prefixes + item.mods.filter(func(mod: Dictionary) -> bool: return not mod in prefixes)
@@ -130,13 +139,17 @@ static func kinds_of(about: Dictionary) -> Array[String]:
 	return kinds
 
 
-## Each kind of item is equally likely, however many different ones there are.
+## Each kind of item is equally likely, however many different ones there are, except for those
+## with a "drop_weight", which says how many times as likely they are.
 func _pick_base(level: int) -> String:
 	var types := {}
 	for id: String in _items:
 		if not _items[id].has("use") and _items[id].get("requires", {}).get("level", 1) <= level:
 			types.get_or_add(_items[id].get("type_name", _items[id].type), []).append(id)
-	var chosen: Array = types.values()[random.randi() % types.size()]
+	var weights := {}
+	for type: String in types:
+		weights[type] = _items[types[type][0]].get("drop_weight", 1.0)
+	var chosen: Array = types[pick(weights)]
 	return chosen[random.randi() % chosen.size()]
 
 

@@ -348,7 +348,7 @@ static func _check_item(found: PackedStringArray, id: String, item: Variant, rul
 		found.append("%s: \"adds\" must be a { } block." % where)
 	else:
 		for bonus: String in adds:
-			if not (bonus in CharacterStats.ATTRIBUTES or bonus in CharacterStats.BONUSES or bonus == CharacterStats.MOVE_PENALTY):
+			if not (bonus in CharacterStats.ATTRIBUTES or bonus in CharacterStats.BONUSES or bonus in CharacterStats.ITEM_BONUSES or bonus == CharacterStats.MOVE_PENALTY):
 				found.append("%s: \"adds\" has \"%s\", which is not a known stat." % [where, bonus])
 			elif not adds[bonus] is float or adds[bonus] != floorf(adds[bonus]):
 				found.append("%s: \"%s\" must be a whole number." % [where, bonus])

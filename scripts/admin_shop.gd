@@ -52,9 +52,9 @@ func _fill() -> void:
 	changed.emit()
 
 
-## An item in the chosen rarity. There can be no unique version, or several. Flasks are never rare.
+## An item in the chosen rarity. There can be no unique version, or several. Flasks and charms are never rare.
 func _versions_of(id: String) -> Array[Dictionary]:
-	if rarity == "rare" and inventory.data({ "id": id }).type == "flask":
+	if rarity == "rare" and inventory.data({ "id": id }).type in ["flask", "charm"]:
 		return []
 	var found: Array[Dictionary] = []
 	if rarity == "unique":

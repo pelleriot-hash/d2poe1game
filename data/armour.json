@@ -389,6 +389,134 @@
 				"gothic_sabatons": {"name": "Gothic Sabatons", "about": "Fluted steel with long pointed toes", "adds": {"armour": 54, "move_penalty": 2}, "requires": {"level": 45, "strength": 90}, "price": 3370},
 				"dreadplate_sabatons": {"name": "Dreadplate Sabatons", "about": "Black plate boots with spiked knees", "adds": {"armour": 79, "move_penalty": 2}, "requires": {"level": 63, "strength": 125}, "price": 5400}
 			}
+		},
+		"light_shield": {
+			"name": "Light shield",
+			"plural": "Light shields",
+			"type": "shield",
+			"armour_class": "light",
+			"armour_kind": "light",
+			"size": [2, 2],
+			"can_roll": ["evasion"],
+			"pieces": {
+				"hide_buckler": {"name": "Hide Buckler", "about": "Small round shield of stretched hide", "adds": {"evasion": 10, "block": 16}, "requires": {"dexterity": 14}, "price": 160},
+				"hunters_targe": {"name": "Hunter's Targe", "about": "Leather targe with a bronze boss", "adds": {"evasion": 29, "block": 18}, "requires": {"level": 13, "dexterity": 34}, "price": 1360},
+				"wolfhide_targe": {"name": "Wolfhide Targe", "about": "Grey fur stretched over a wooden frame", "adds": {"evasion": 60, "block": 20}, "requires": {"level": 29, "dexterity": 64}, "price": 3200},
+				"raven_targe": {"name": "Raven Targe", "about": "Black targe with a beaked boss", "adds": {"evasion": 102, "block": 22}, "requires": {"level": 47, "dexterity": 94}, "price": 6000},
+				"nightstalker_buckler": {"name": "Nightstalker Buckler", "about": "Blackened buckler with studded rim", "adds": {"evasion": 150, "block": 24}, "requires": {"level": 65, "dexterity": 128}, "price": 9600}
+			}
+		},
+		"magical_shield": {
+			"name": "Magical light shield",
+			"plural": "Magical light shields",
+			"type": "shield",
+			"armour_class": "light",
+			"armour_kind": "magical",
+			"size": [2, 3],
+			"can_roll": ["magical_shield", "spell"],
+			"pieces": {
+				"carved_ward": {"name": "Carved Ward", "about": "Wooden disc carved with signs", "adds": {"magical_shield": 10, "armour": 1, "evasion": 1, "block": 14}, "requires": {"intelligence": 14}, "price": 160},
+				"acolytes_ward": {"name": "Acolyte's Ward", "about": "Painted ward hung with prayer cords", "adds": {"magical_shield": 29, "armour": 4, "evasion": 4, "block": 16}, "requires": {"level": 13, "intelligence": 34}, "price": 1360},
+				"seers_mirror": {"name": "Seer's Mirror", "about": "Polished silver disc on a dark frame", "adds": {"magical_shield": 60, "armour": 7, "evasion": 7, "block": 18}, "requires": {"level": 29, "intelligence": 60}, "price": 3200},
+				"ribcage_ward": {"name": "Ribcage Ward", "about": "Ribs bound around a pale stone", "adds": {"magical_shield": 102, "armour": 12, "evasion": 12, "block": 20}, "requires": {"level": 47, "intelligence": 89}, "price": 6000},
+				"archons_aegis": {"name": "Archon's Aegis", "about": "Gilded ward with a burning eye", "adds": {"magical_shield": 150, "armour": 18, "evasion": 18, "block": 22}, "requires": {"level": 65, "intelligence": 123}, "price": 9600}
+			}
+		},
+		"medium_shield": {
+			"name": "Medium shield",
+			"plural": "Medium shields",
+			"type": "shield",
+			"armour_class": "medium",
+			"armour_kind": "medium",
+			"size": [2, 3],
+			"can_roll": ["armour", "evasion"],
+			"pieces": {
+				"studded_round_shield": {"name": "Studded Round Shield", "about": "Round wooden shield with iron studs", "adds": {"evasion": 6, "armour": 5, "block": 20}, "requires": {"strength": 8, "dexterity": 9}, "price": 160},
+				"chainbound_shield": {"name": "Chainbound Shield", "about": "Round shield wrapped in chain", "adds": {"armour": 20, "evasion": 13, "block": 22}, "requires": {"level": 13, "strength": 23, "dexterity": 15}, "price": 1360},
+				"raiders_shield": {"name": "Raider's Shield", "about": "Painted board with a heavy boss", "adds": {"armour": 41, "evasion": 28, "block": 24}, "requires": {"level": 29, "strength": 42, "dexterity": 30}, "price": 3200},
+				"skullface_shield": {"name": "Skullface Shield", "about": "Shield faced with a horned skull", "adds": {"evasion": 70, "armour": 47, "block": 26}, "requires": {"level": 47, "strength": 42, "dexterity": 64}, "price": 6000},
+				"wardens_heater": {"name": "Warden's Heater", "about": "Steel-rimmed heater shield", "adds": {"armour": 103, "evasion": 69, "block": 28}, "requires": {"level": 65, "strength": 89, "dexterity": 60}, "price": 9600}
+			}
+		},
+		"heavy_shield": {
+			"name": "Heavy shield",
+			"plural": "Heavy shields",
+			"type": "shield",
+			"armour_class": "heavy",
+			"armour_kind": "heavy",
+			"size": [2, 4],
+			"can_roll": ["armour"],
+			"pieces": {
+				"iron_kite_shield": {"name": "Iron Kite Shield", "about": "Long iron shield that guards the legs", "adds": {"armour": 10, "block": 24, "move_penalty": 2}, "requires": {"strength": 17}, "price": 160},
+				"soldiers_kite_shield": {"name": "Soldier's Kite Shield", "about": "Steel kite shield with a ridge", "adds": {"armour": 30, "block": 26, "move_penalty": 2}, "requires": {"level": 13, "strength": 38}, "price": 1360},
+				"knights_greatshield": {"name": "Knight's Greatshield", "about": "Broad shield bearing a faded crest", "adds": {"armour": 63, "block": 28, "move_penalty": 2}, "requires": {"level": 29, "strength": 72}, "price": 3200},
+				"gothic_pavise": {"name": "Gothic Pavise", "about": "Tall fluted shield with pointed crown", "adds": {"armour": 107, "block": 30, "move_penalty": 2}, "requires": {"level": 47, "strength": 110}, "price": 6000},
+				"dreadplate_bulwark": {"name": "Dreadplate Bulwark", "about": "Black wall of spiked steel", "adds": {"armour": 157, "block": 32, "move_penalty": 2}, "requires": {"level": 65, "strength": 149}, "price": 9600}
+			}
+		},
+		"light_cloak": {
+			"name": "Light cloak",
+			"plural": "Light cloaks",
+			"type": "back",
+			"armour_class": "light",
+			"armour_kind": "light",
+			"size": [2, 3],
+			"can_roll": ["evasion"],
+			"pieces": {
+				"travel_cloak": {"name": "Travel Cloak", "about": "Plain brown cloak with a clasp", "adds": {"evasion": 6}, "requires": {"dexterity": 12}, "price": 140},
+				"hunters_cloak": {"name": "Hunter's Cloak", "about": "Short green cloak with a hood", "adds": {"evasion": 17}, "requires": {"level": 15, "dexterity": 28}, "price": 1190},
+				"wolfskin_cloak": {"name": "Wolfskin Cloak", "about": "Grey pelt worn over the back", "adds": {"evasion": 35}, "requires": {"level": 31, "dexterity": 52}, "price": 2800},
+				"raven_cloak": {"name": "Raven Cloak", "about": "Cloak of black feathers", "adds": {"evasion": 59}, "requires": {"level": 49, "dexterity": 77}, "price": 5250},
+				"nightstalker_cloak": {"name": "Nightstalker Cloak", "about": "Deep black cloak with a ragged hem", "adds": {"evasion": 88}, "requires": {"level": 67, "dexterity": 105}, "price": 8400}
+			}
+		},
+		"magical_cloak": {
+			"name": "Magical light cloak",
+			"plural": "Magical light cloaks",
+			"type": "back",
+			"armour_class": "light",
+			"armour_kind": "magical",
+			"size": [2, 3],
+			"can_roll": ["magical_shield", "spell"],
+			"pieces": {
+				"linen_cape": {"name": "Linen Cape", "about": "Pale cape sewn with simple signs", "adds": {"magical_shield": 6, "armour": 1, "evasion": 1}, "requires": {"intelligence": 11}, "price": 140},
+				"acolytes_cape": {"name": "Acolyte's Cape", "about": "Dark red cape with a corded collar", "adds": {"magical_shield": 17, "armour": 2, "evasion": 2}, "requires": {"level": 15, "intelligence": 28}, "price": 1190},
+				"seers_cape": {"name": "Seer's Cape", "about": "Blue cape scattered with stars", "adds": {"magical_shield": 35, "armour": 4, "evasion": 4}, "requires": {"level": 31, "intelligence": 49}, "price": 2800},
+				"bone_shroud": {"name": "Bone Shroud", "about": "Grey shroud hung with small bones", "adds": {"magical_shield": 59, "armour": 7, "evasion": 7}, "requires": {"level": 49, "intelligence": 74}, "price": 5250},
+				"archons_shroud": {"name": "Archon's Shroud", "about": "White shroud edged in gold", "adds": {"magical_shield": 88, "armour": 10, "evasion": 10}, "requires": {"level": 67, "intelligence": 102}, "price": 8400}
+			}
+		},
+		"medium_cloak": {
+			"name": "Medium cloak",
+			"plural": "Medium cloaks",
+			"type": "back",
+			"armour_class": "medium",
+			"armour_kind": "medium",
+			"size": [2, 3],
+			"can_roll": ["armour", "evasion"],
+			"pieces": {
+				"studded_cape": {"name": "Studded Cape", "about": "Leather cape with rows of studs", "adds": {"evasion": 4, "armour": 3}, "requires": {"strength": 6, "dexterity": 8}, "price": 140},
+				"chainhemmed_cloak": {"name": "Chainhemmed Cloak", "about": "Wool cloak weighted with chain", "adds": {"armour": 12, "evasion": 8}, "requires": {"level": 15, "strength": 19, "dexterity": 13}, "price": 1190},
+				"raiders_cloak": {"name": "Raider's Cloak", "about": "Fur-collared cloak of a northern raider", "adds": {"armour": 24, "evasion": 16}, "requires": {"level": 31, "strength": 35, "dexterity": 24}, "price": 2800},
+				"scaled_cloak": {"name": "Scaled Cloak", "about": "Cloak sewn with overlapping scales", "adds": {"evasion": 41, "armour": 27}, "requires": {"level": 49, "strength": 35, "dexterity": 52}, "price": 5250},
+				"wardens_cloak": {"name": "Warden's Cloak", "about": "Heavy cloak with a steel collar", "adds": {"armour": 60, "evasion": 40}, "requires": {"level": 67, "strength": 74, "dexterity": 49}, "price": 8400}
+			}
+		},
+		"heavy_cloak": {
+			"name": "Heavy cloak",
+			"plural": "Heavy cloaks",
+			"type": "back",
+			"armour_class": "heavy",
+			"armour_kind": "heavy",
+			"size": [2, 3],
+			"can_roll": ["armour"],
+			"pieces": {
+				"ironlined_cape": {"name": "Ironlined Cape", "about": "Thick cape with iron plates sewn inside", "adds": {"armour": 6, "move_penalty": 1}, "requires": {"strength": 14}, "price": 140},
+				"soldiers_greatcloak": {"name": "Soldier's Greatcloak", "about": "Campaign cloak with plated shoulders", "adds": {"armour": 18, "move_penalty": 1}, "requires": {"level": 15, "strength": 31}, "price": 1190},
+				"knights_greatcloak": {"name": "Knight's Greatcloak", "about": "Long cloak over a steel gorget", "adds": {"armour": 37, "move_penalty": 1}, "requires": {"level": 31, "strength": 59}, "price": 2800},
+				"gothic_greatcloak": {"name": "Gothic Greatcloak", "about": "Cloak with fluted steel collar plates", "adds": {"armour": 62, "move_penalty": 1}, "requires": {"level": 49, "strength": 91}, "price": 5250},
+				"dreadplate_greatcloak": {"name": "Dreadplate Greatcloak", "about": "Black cloak lined with mail and spikes", "adds": {"armour": 92, "move_penalty": 1}, "requires": {"level": 67, "strength": 122}, "price": 8400}
+			}
 		}
 	}
 }

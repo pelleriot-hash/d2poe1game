@@ -41,7 +41,8 @@ First, each scroll and book has its own chance to drop instead of gear. For gear
 
 1. The rarity, from the `chance` numbers. A unique then picks one from `uniques.json` that fits the level. If none does, the
    item becomes rare.
-2. The item. Every weapon type and every kind of armour is equally likely, then every grade that the level allows.
+2. The item. Every weapon type and every kind of armour is equally likely, then every grade that the level allows. Rings are
+   4 times as likely as one such type, amulets and charms twice (`drop_weight` in `data/items.json`).
 3. How many modifiers, and which. `common` says how often a modifier appears compared to the others.
 4. The tier of each. Tier 1 is the best. Every tier has the item level it needs and a `weight`: for physical damage, tier 10
    has 1000 and tier 1 has 24.
@@ -73,11 +74,21 @@ A unique item names the normal item it is made from (`item`), its `level`, how `
 "Test Blade" is only there to try them out. Items that characters already have keep their numbers when tiers change. If a modifier is
 removed, it disappears from them.
 
+## Jewellery and charms
+
+WB asked for rings, amulets, cloaks, shields and charms. The names and numbers are first guesses. Shields and cloaks are in
+[armour.md](armour.md). The others are in `data/items.json`, with placeholder pictures.
+
+- **Rings** (8, two can be worn): each gives one thing of its own, such as life, mana or a resistance.
+- **Amulets** (7): each raises one attribute.
+- **Charms** work while they are identified and in the charm inventory, if the character has their level. They are always
+  magic, and have weak modifiers of their own (`charm_...`). The Knucklebone Charm is 1 x 1 with 1 modifier, the Antler
+  Charm 1 x 2 with 1 or 2, and the Effigy Charm 1 x 3 with 2. `power` makes the numbers of the bigger ones bigger.
+
 ## Still open
 
 - The real unique items, and what makes legendary ones special
-- Rings, amulets, shields, cloaks and so on have their modifiers ready, but those items don't exist yet
-- Charms and trinkets have no modifiers yet
+- Trinkets don't exist yet
 
 ## In the code
 

@@ -6,6 +6,8 @@ const CLASSES: Array[String] = ["light", "medium", "heavy"]
 const PICTURES := "res://assets/armour/%s.png"
 ## Shown for a piece whose own picture isn't made yet: the faint shape of its slot.
 const STAND_INS := "res://assets/ui/slots/%s.png"
+## Shields and cloaks have a stand-in of their own, by type, so that a worn one doesn't look like an empty slot.
+const PLACEHOLDERS := "res://assets/placeholder/items/%s.png"
 
 
 ## Every piece as an item, by id, in the order of the file.
@@ -22,7 +24,9 @@ static func items_of(rules: Dictionary) -> Dictionary:
 			item.merge(rules.types[type].pieces[id], true)
 			item.icon = PICTURES % id
 			if not ResourceLoader.exists(item.icon):
-				item.icon = STAND_INS % item.type
+				item.icon = PLACEHOLDERS % item.type
+				if not ResourceLoader.exists(item.icon):
+					item.icon = STAND_INS % item.type
 				item.stand_in = true
 			items[id] = item
 	return items

@@ -893,7 +893,8 @@ func _on_inventory_changed() -> void:
 
 
 func _on_progressed() -> void:
-	_on_stats_changed()
+	# A new level can put a charm to work.
+	_wear()
 	Characters.save_progress(Characters.current.id, stats.to_save())
 
 
