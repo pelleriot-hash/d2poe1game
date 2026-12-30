@@ -45,3 +45,5 @@ These are starting points, not decisions. Use them so that new areas match.
 - Compare new art in the game, next to the camp, and not on its own: the darkness of the area comes on top.
 - Flames are pictures of a simulated 3D fire (`burn()` in `tools/make_camp_art.py`), see-through and never white.
   Their light reaches far but is weak, has no visible edge or bright middle, and wavers slowly (`scripts/fire.gd`).
+- Magic is cold and dim, not colourful: waypoints and town portals are grey-blue and nearly black, their light is weaker
+  than a torch's, and nothing in them is white (`tools/make_travel_art.py`).

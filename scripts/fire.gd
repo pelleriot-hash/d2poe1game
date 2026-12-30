@@ -6,7 +6,8 @@ const FRAMES := 32
 const FRAMES_PER_SECOND := 18.0
 const LIGHT: Texture2D = preload("res://assets/camp/firelight.png")
 
-var _light := PointLight2D.new()
+## Null for a flame without a light of its own.
+var _light: PointLight2D
 var _flame: Sprite2D
 var _strength := 1.0
 var _time := randf() * 100.0
@@ -18,6 +19,7 @@ func setup(fire: Dictionary, at: Vector2, front: float) -> void:
 	var middle := Vector2(0, -front - fire.height * 78.4)
 	# Several flames close together can share the light of one.
 	if fire.has("light"):
+		_light = PointLight2D.new()
 		_strength = fire.strength
 		_light.texture = LIGHT
 		_light.texture_scale = fire.light * 2.0 * AreaMap.TILE.x / LIGHT.get_width()
@@ -70,4 +72,5 @@ func _process(delta: float) -> void:
 	if _flame != null:
 		_flame.frame = int(_time * FRAMES_PER_SECOND) % FRAMES
 	var wave := sin(_time * 2.3) * 0.5 + sin(_time * 4.1 + 1.0) * 0.3 + sin(_time * 7.3 + 2.0) * 0.2
-	_light.energy = modulate.a * _strength * (1.0 + 0.05 * wave)
+	if _light != null:
+		_light.energy = modulate.a * _strength * (1.0 + 0.05 * wave)

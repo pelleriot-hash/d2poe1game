@@ -644,6 +644,16 @@ static func _check_area(found: PackedStringArray, where: String, area: Dictionar
 		found.append("%s: \"start\" must be two numbers, like [4, 13]." % where)
 	elif not AreaMap.new(area).fits(Vector2(start[0] + 0.5, start[1] + 0.5)):
 		found.append("%s: \"start\" is blocked or outside the map." % where)
+	else:
+		for key: String in ["waypoint", "portal"]:
+			var at: Variant = area.get(key)
+			# An area with a random layout only says that it has a waypoint.
+			if at == null or (key == "waypoint" and at is bool and at):
+				continue
+			if not _are_numbers(at, 0) or at.size() != 2:
+				found.append("%s: \"%s\" must be two numbers, like [4, 13]." % [where, key])
+			elif not AreaMap.new(area).fits(Vector2(at[0], at[1])):
+				found.append("%s: \"%s\" is blocked or outside the map." % [where, key])
 
 
 static func _check_image(found: PackedStringArray, where: String, path: Variant) -> void:
