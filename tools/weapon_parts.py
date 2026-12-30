@@ -15,80 +15,191 @@ from PIL import Image, ImageDraw
 
 K = .001                         # tiles per unit
 
-# name: dark, light, roughness, metal, noise size, stretch, bumps, colour of the hollows
-LOOKS = {
-    "steel": ((.13, .135, .14), (.33, .33, .335), .38, .7, 30, (1, 1, .4), .25, (.018, .017, .018)),
-    "iron": ((.05, .05, .052), (.19, .185, .175), .45, .7, 40, (1, 1, 1), .5, (.012, .011, .011)),
-    "wood": ((.022, .012, .008), (.085, .045, .026), .7, 0, 40, (3, 3, .3), .7, None),
-    "leather": ((.035, .013, .010), (.135, .052, .038), .75, 0, 45, (1, 1, 1), .6, None),
-    "dark_steel": ((.060, .062, .068), (.185, .188, .198), .36, .75, 28, (1, 1, .5), .3, (.010, .009, .010)),
-    "black_steel": ((.020, .020, .024), (.080, .080, .090), .34, .75, 26, (1, 1, 1), .35, (.006, .005, .006)),
-    "cold_steel": ((.17, .195, .215), (.42, .455, .48), .32, .7, 26, (1, 1, .5), .25, (.030, .042, .055)),
-    "worn_steel": ((.080, .072, .064), (.27, .26, .245), .5, .6, 22, (1, 1, 1), .6, (.028, .016, .010)),
-    "rust": ((.050, .024, .013), (.19, .105, .062), .75, .35, 26, (1, 1, 1), .9, (.016, .008, .006)),
-    "bronze": ((.085, .055, .026), (.27, .185, .095), .42, .75, 34, (1, 1, 1), .35, (.020, .013, .008)),
-    "gold": ((.17, .115, .040), (.42, .30, .12), .36, .8, 34, (1, 1, 1), .3, (.030, .018, .008)),
-    "silver": ((.24, .24, .235), (.55, .55, .53), .30, .8, 34, (1, 1, 1), .25, (.030, .030, .032)),
-    "dark_wood": ((.010, .007, .006), (.042, .028, .020), .65, 0, 40, (3, 3, .3), .7, None),
-    "pale_wood": ((.085, .062, .042), (.21, .165, .115), .75, 0, 40, (3, 3, .3), .7, None),
-    "grey_wood": ((.045, .040, .035), (.135, .122, .105), .8, 0, 40, (3, 3, .3), .9, None),
-    "red_wood": ((.038, .012, .008), (.125, .042, .026), .55, 0, 40, (3, 3, .3), .5, None),
-    "black_leather": ((.012, .010, .010), (.050, .042, .038), .65, 0, 45, (1, 1, 1), .6, None),
-    "tan_leather": ((.070, .042, .024), (.20, .125, .072), .8, 0, 45, (1, 1, 1), .6, None),
-    "rags": ((.070, .064, .056), (.20, .185, .16), .95, 0, 70, (1, 1, 1), .9, None),
-    "red_rags": ((.045, .008, .008), (.15, .030, .026), .95, 0, 70, (1, 1, 1), .9, None),
-    "blue_rags": ((.014, .022, .036), (.052, .075, .110), .95, 0, 70, (1, 1, 1), .9, None),
-    "fur": ((.055, .046, .038), (.22, .19, .155), 1.0, 0, 120, (1, 1, .25), 1.0, None),
-    "bone": ((.17, .145, .105), (.46, .42, .335), .6, 0, 30, (1, 1, .5), .5, (.035, .024, .016)),
-    "horn": ((.020, .015, .012), (.120, .092, .066), .4, 0, 22, (1, 1, .4), .5, (.010, .007, .005)),
-    "stone": ((.075, .075, .074), (.21, .208, .20), .9, 0, 36, (1, 1, 1), 1.0, (.022, .021, .021)),
-    "string": ((.16, .145, .115), (.33, .30, .25), .8, 0, 60, (1, 1, 1), .2, None),
-    "red_gem": ((.040, .004, .005), (.12, .010, .012), .16, .1, 12, (1, 1, 1), 0, None),
-    "blue_gem": ((.010, .026, .055), (.035, .080, .15), .12, .1, 12, (1, 1, 1), 0, None),
-    "green_gem": ((.007, .034, .016), (.024, .095, .046), .12, .1, 12, (1, 1, 1), 0, None),
-    "violet_gem": ((.026, .009, .044), (.080, .032, .13), .12, .1, 12, (1, 1, 1), 0, None),
-    "pale_gem": ((.17, .19, .21), (.42, .46, .49), .12, .1, 12, (1, 1, 1), 0, None),
-    "ember": ((.12, .014, .004), (.33, .048, .011), .8, 0, 30, (1, 1, 1), 0, None),
-    "ghost": ((.10, .24, .30), (.25, .46, .54), .8, 0, 30, (1, 1, 1), 0, None),
+# Metals: two tones of the patina, the bare metal where it is worn, the dirt in the hollows, roughness, flecks of rust
+METALS = {
+    "steel": ((.070, .070, .071), (.175, .174, .170), (.52, .515, .50), (.012, .010, .008), .36, .10),
+    "iron": ((.040, .038, .037), (.115, .108, .100), (.36, .345, .32), (.010, .008, .007), .46, .30),
+    "dark_steel": ((.040, .041, .045), (.115, .116, .122), (.42, .42, .42), (.007, .006, .006), .34, .12),
+    "black_steel": ((.012, .012, .014), (.042, .042, .047), (.22, .22, .225), (.004, .003, .003), .34, .05),
+    "cold_steel": ((.082, .091, .099), (.200, .216, .229), (.55, .58, .60), (.014, .017, .020), .32, .03),
+    "worn_steel": ((.066, .058, .050), (.180, .168, .152), (.50, .48, .45), (.014, .009, .006), .48, .55),
+    "rust": ((.048, .024, .014), (.105, .058, .036), (.24, .20, .17), (.012, .006, .004), .68, 1.0),
+    "bronze": ((.060, .040, .020), (.165, .112, .058), (.46, .33, .18), (.010, .010, .007), .42, .0),
+    "gold": ((.115, .078, .028), (.27, .188, .072), (.62, .47, .22), (.016, .010, .005), .36, .0),
+    "silver": ((.090, .088, .083), (.225, .221, .210), (.62, .61, .585), (.014, .013, .012), .32, .0),
+}
+# Woods: dark and light grain, how rough it is
+WOODS = {
+    "wood": ((.016, .008, .005), (.072, .036, .020), .62), "dark_wood": ((.006, .004, .003), (.034, .022, .015), .55),
+    "pale_wood": ((.048, .032, .020), (.170, .125, .082), .70), "grey_wood": ((.026, .022, .018), (.115, .102, .086), .80),
+    "red_wood": ((.020, .006, .004), (.090, .028, .018), .48),
+}
+# Leather and cloth: dark, light, how rough it is, whether it is woven
+HIDES = {
+    "leather": ((.018, .008, .006), (.078, .031, .023), .62, 0), "black_leather": ((.006, .005, .004), (.036, .029, .025), .55, 0),
+    "tan_leather": ((.040, .022, .012), (.150, .088, .050), .68, 0), "rags": ((.040, .035, .029), (.150, .134, .112), .95, 1),
+    "red_rags": ((.026, .005, .005), (.100, .021, .018), .95, 1), "blue_rags": ((.009, .013, .021), (.040, .056, .080), .95, 1),
+    "string": ((.050, .040, .027), (.190, .158, .112), .9, 1), "fur": ((.028, .021, .016), (.135, .108, .080), .9, 0),
+}
+# Bone, horn and stone: dark, light, worn, hollows, how rough it is
+SOLIDS = {
+    "bone": ((.115, .090, .058), (.290, .245, .175), (.42, .37, .285), (.022, .013, .007), .5),
+    "horn": ((.012, .009, .007), (.070, .052, .037), (.160, .125, .090), (.006, .004, .003), .38),
+    "stone": ((.045, .044, .043), (.130, .127, .120), (.21, .205, .195), (.012, .011, .010), .9),
+}
+# Gems: dark, light
+GEMS = {
+    "red_gem": ((.040, .004, .005), (.12, .010, .012)), "blue_gem": ((.010, .026, .055), (.035, .080, .15)),
+    "green_gem": ((.007, .034, .016), (.024, .095, .046)), "violet_gem": ((.026, .009, .044), (.080, .032, .13)),
+    "pale_gem": ((.17, .19, .21), (.42, .46, .49)), "ember": ((.12, .014, .004), (.33, .048, .011)), "ghost": ((.10, .24, .30), (.25, .46, .54)),
 }
 GLOWS = {"ember": .55, "ghost": .4}
 
 
-def material(name):
-    """A colour that varies with noise. Engraved places take the colour of the hollows, and blood is dark red."""
-    dark, light, rough, metal, scale, stretch, bump, hollows = LOOKS[name]
-    m = bpy.data.materials.new(name); m.use_nodes = True
-    n, link = m.node_tree.nodes, m.node_tree.links.new
-    p = n["Principled BSDF"]
-    p.inputs["Roughness"].default_value, p.inputs["Metallic"].default_value = rough, metal
-    where = n.new("ShaderNodeTexCoord"); size = n.new("ShaderNodeMapping")
-    size.inputs["Scale"].default_value = stretch
-    noise = n.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = scale; noise.inputs["Detail"].default_value = 6
-    ramp = n.new("ShaderNodeValToRGB")
-    for stop, at, colour in zip(ramp.color_ramp.elements, (.35, .68), (dark, light)):
-        stop.position, stop.color = at, (*colour, 1)
-    bumps = n.new("ShaderNodeBump")
-    bumps.inputs["Strength"].default_value, bumps.inputs["Distance"].default_value = bump, 0.006
-    link(where.outputs["Object"], size.inputs["Vector"]); link(size.outputs["Vector"], noise.inputs["Vector"])
-    link(noise.outputs[0], ramp.inputs["Fac"]); link(noise.outputs[0], bumps.inputs["Height"])
-    link(bumps.outputs["Normal"], p.inputs["Normal"])
-    colour = ramp.outputs["Color"]
+class Nodes:
+    """Shorthand for building a material."""
+    def __init__(self, name):
+        self.m = bpy.data.materials.new(name); self.m.use_nodes = True
+        self.n = self.m.node_tree.nodes; self.link = self.m.node_tree.links.new
+        self.out = self.n["Principled BSDF"].inputs
+        self.where = self.n.new("ShaderNodeTexCoord").outputs["Object"]
 
-    def mixed(attribute, colour, other, swap):
-        of = n.new("ShaderNodeAttribute"); of.attribute_name = attribute
-        mix = n.new("ShaderNodeMix"); mix.data_type = "RGBA"
-        link(of.outputs["Fac"], mix.inputs["Factor"])
-        mix.inputs["B" if swap else "A"].default_value = (*other, 1)
-        link(colour, mix.inputs["A" if swap else "B"])
-        return mix.outputs["Result"]
-    if hollows:
-        colour = mixed("worn", colour, hollows, False)
-    colour = mixed("blood", colour, (.034, .0040, .0034), True)
-    link(colour, p.inputs["Base Color"])
+    def set(self, socket, value):
+        if isinstance(value, (int, float)):
+            socket.default_value = value
+        elif isinstance(value, tuple):
+            socket.default_value = (*value, 1) if len(value) < len(socket.default_value) else value
+        else:
+            self.link(value, socket)
+
+    def noise(self, scale, stretch=(1, 1, 1), detail=6, turn=(0, 0, 0), rough=.55, warp=0):
+        at = self.n.new("ShaderNodeMapping"); at.inputs["Scale"].default_value = stretch; at.inputs["Rotation"].default_value = turn
+        self.link(self.where, at.inputs["Vector"])
+        x = self.n.new("ShaderNodeTexNoise")
+        x.inputs["Scale"].default_value, x.inputs["Detail"].default_value, x.inputs["Roughness"].default_value, x.inputs["Distortion"].default_value = scale, detail, rough, warp
+        self.link(at.outputs["Vector"], x.inputs["Vector"])
+        return x.outputs[0]
+
+    def cells(self, scale, feature="DISTANCE_TO_EDGE"):
+        x = self.n.new("ShaderNodeTexVoronoi"); x.feature = feature; x.inputs["Scale"].default_value = scale
+        self.link(self.where, x.inputs["Vector"])
+        return x.outputs["Distance"]
+
+    def step(self, value, low, high):
+        """0 below low, 1 above high. It falls when low is above high."""
+        x = self.n.new("ShaderNodeMapRange"); x.interpolation_type = "SMOOTHSTEP"
+        a, b, c, d = (low, high, 0, 1) if low < high else (high, low, 1, 0)
+        for k, v in zip(("From Min", "From Max", "To Min", "To Max"), (a, b, c, d)):
+            x.inputs[k].default_value = v
+        self.set(x.inputs["Value"], value)
+        return x.outputs["Result"]
+
+    def math(self, how, a, b=0.0):
+        x = self.n.new("ShaderNodeMath"); x.operation = how
+        self.set(x.inputs[0], a); self.set(x.inputs[1], b)
+        return x.outputs[0]
+
+    def mix(self, by, a, b):
+        x = self.n.new("ShaderNodeMix"); x.data_type = "RGBA"
+        self.set(x.inputs["Factor"], by); self.set(x.inputs["A"], a); self.set(x.inputs["B"], b)
+        return x.outputs["Result"]
+
+    def attribute(self, name):
+        x = self.n.new("ShaderNodeAttribute"); x.attribute_name = name
+        return x.outputs["Fac"]
+
+    def hidden(self, distance):
+        """1 in corners and hollows, where dirt stays."""
+        x = self.n.new("ShaderNodeAmbientOcclusion"); x.samples = 6; x.inputs["Distance"].default_value = distance
+        return self.math("SUBTRACT", 1.0, x.outputs["AO"])
+
+    def edges(self):
+        """1 on ridges and corners that stick out, where things rub."""
+        x = self.n.new("ShaderNodeNewGeometry")
+        return self.step(x.outputs["Pointiness"], .505, .56)
+
+    def bump(self, height, strength, distance, before=None):
+        x = self.n.new("ShaderNodeBump"); x.inputs["Strength"].default_value, x.inputs["Distance"].default_value = strength, distance
+        self.link(height, x.inputs["Height"])
+        if before:
+            self.link(before, x.inputs["Normal"])
+        return x.outputs["Normal"]
+
+    def finish(self, colour, rough, metal, normal=None):
+        blood = self.attribute("blood")
+        colour = self.mix(blood, colour, (.022, .0030, .0026))
+        self.set(self.out["Base Color"], colour)
+        self.set(self.out["Roughness"], self.math("ADD", rough, self.math("MULTIPLY", blood, .08)))
+        self.set(self.out["Metallic"], self.math("MULTIPLY", metal, self.math("SUBTRACT", 1.0, blood)))
+        if normal:
+            self.link(normal, self.out["Normal"])
+        return self.m
+
+
+def material(name):
+    """Old and used: bare metal on the edges, dirt in the hollows, scratches, stains, grain."""
+    x = Nodes(name)
+    if name in METALS:
+        dark, light, bare, dirt, rough, rusty = METALS[name]
+        worn = x.attribute("worn")
+        clouds, fine = x.noise(11, detail=9, rough=.62), x.noise(75, detail=8, rough=.65)
+        colour = x.mix(x.step(clouds, .36, .64), dark, light)
+        colour = x.mix(x.math("MULTIPLY", x.step(fine, .50, .72), .45), colour, dark)
+        # Scratches in three directions: noise pulled out into long, thin threads.
+        lines = [x.step(x.noise(1, s, 2, (0, t, 0)), .635, .70) for s, t in (((360, 60, 22), .5), ((430, 60, 30), -.75), ((300, 60, 18), 1.35))]
+        scratches = x.math("MAXIMUM", x.math("MAXIMUM", lines[0], lines[1]), lines[2])
+        scratches = x.math("MULTIPLY", scratches, x.step(x.noise(19, detail=3), .44, .62))
+        rub = x.math("MULTIPLY", x.edges(), x.step(fine, .30, .55))
+        polish = x.math("MULTIPLY", x.step(worn, .84, 1.0), x.step(clouds, .25, .55))
+        bright = x.math("MAXIMUM", x.math("MAXIMUM", x.math("MULTIPLY", scratches, .45), x.math("MULTIPLY", rub, .85)), x.math("MULTIPLY", polish, .42))
+        colour = x.mix(bright, colour, bare)
+        grime = x.math("MAXIMUM", x.step(x.hidden(.016), .22, .75), x.step(worn, .55, .08))
+        spots = x.math("MULTIPLY", x.step(x.noise(26, detail=10, rough=.7), .60 - .12 * rusty, .72 - .10 * rusty), min(1, rusty * 1.2))
+        if rusty:
+            colour = x.mix(x.math("MULTIPLY", spots, .8), colour, x.mix(fine, (.030, .013, .007), (.115, .050, .024)))
+        colour = x.mix(x.math("MULTIPLY", grime, .93), colour, dirt)
+        r = x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", fine, .5), .35), rough)
+        r = x.math("ADD", r, x.math("MULTIPLY", x.math("MAXIMUM", grime, spots), .3))
+        r = x.math("SUBTRACT", r, x.math("MULTIPLY", bright, .10))
+        n = x.bump(clouds, .25, .006)
+        n = x.bump(fine, .22, .0022, n)
+        n = x.bump(x.math("SUBTRACT", 1.0, scratches), .22, .0008, n)
+        pits = x.step(x.cells(120, "F1"), .10, .32)
+        n = x.bump(pits, .10 + .30 * rusty, .0014, n)
+        return x.finish(colour, r, x.math("SUBTRACT", .95, x.math("MULTIPLY", x.math("MAXIMUM", spots, x.math("MULTIPLY", grime, .8)), .85)), n)
+    if name in WOODS:
+        dark, light, rough = WOODS[name]
+        grain, wide = x.noise(1, (190, 190, 7), 7, warp=.6), x.noise(1, (45, 45, 3.2), 5, warp=.8)
+        cracks = x.step(x.noise(1, (150, 150, 3.4), 2), .335, .39)
+        colour = x.mix(x.step(grain, .34, .66), dark, light)
+        colour = x.mix(x.math("MULTIPLY", x.step(wide, .42, .66), .65), colour, dark)
+        colour = x.mix(x.math("MULTIPLY", x.edges(), .4), colour, tuple(min(1, c * 1.9) for c in light))
+        colour = x.mix(x.math("MULTIPLY", x.step(x.hidden(.02), .15, .7), .85), colour, tuple(c * .35 for c in dark))
+        colour = x.mix(x.math("SUBTRACT", 1.0, cracks), colour, tuple(c * .3 for c in dark))
+        return x.finish(colour, x.math("ADD", rough - .1, x.math("MULTIPLY", grain, .2)), 0.0, x.bump(cracks, .6, .003, x.bump(grain, .55, .0022)))
+    if name in HIDES:
+        dark, light, rough, woven = HIDES[name]
+        stains, fine = x.noise(24, detail=8), x.noise(230 if woven else 120, detail=6, rough=.7)
+        colour = x.mix(x.step(stains, .34, .68), dark, light)
+        colour = x.mix(x.math("MULTIPLY", x.edges(), .55), colour, tuple(min(1, c * 1.8) for c in light))
+        colour = x.mix(x.math("MULTIPLY", x.step(x.hidden(.012), .06, .42), .95), colour, tuple(c * .25 for c in dark))
+        creases = x.step(x.cells(95 if not woven else 170), .0, .09)
+        n = x.bump(creases, .30, .0012, x.bump(fine, .5 if woven else .3, .0018, x.bump(stains, .5, .004)))
+        return x.finish(colour, x.math("ADD", rough - .12, x.math("MULTIPLY", stains, .24)), 0.0, n)
+    if name in SOLIDS:
+        dark, light, bare, dirt, rough = SOLIDS[name]
+        stains, fine = x.noise(17, (1, 1, .6), 9, rough=.62), x.noise(85, (1, 1, .5), 7)
+        colour = x.mix(x.step(stains, .34, .64), dark, light)
+        colour = x.mix(x.math("MULTIPLY", x.edges(), .7), colour, bare)
+        cracks = x.step(x.noise(1, (75, 75, 9) if name != "stone" else (38, 38, 30), 4, warp=.7), .355, .385)
+        grime = x.math("MAXIMUM", x.step(x.hidden(.02), .15, .7), x.math("MAXIMUM", x.step(x.attribute("worn"), .6, .1), x.math("SUBTRACT", 1.0, cracks)))
+        colour = x.mix(x.math("MULTIPLY", grime, .9), colour, dirt)
+        return x.finish(colour, rough, 0.0, x.bump(cracks, .4, .002, x.bump(fine, .45, .002, x.bump(stains, .6, .006))))
+    dark, light = GEMS[name]
+    colour = x.mix(x.step(x.noise(30, detail=4), .3, .7), dark, light)
     if name in GLOWS:
-        link(colour, p.inputs["Emission Color"]); p.inputs["Emission Strength"].default_value = GLOWS[name]
-    return m
+        x.link(colour, x.out["Emission Color"]); x.out["Emission Strength"].default_value = GLOWS[name]
+    return x.finish(colour, .8 if name in GLOWS else .12, 0.0)
 
 
 class Materials(dict):
@@ -127,8 +238,20 @@ def turned(points, mat, sides=40, at=(0, 0), oval=1.0, crisp=40):
 
 
 def lathe(points, mat, **more):
-    """`turned` in units."""
-    return turned([(z * K, r * K) for z, r in points], mat, **more)
+    """`turned` in units, with corners that are worn round, so that they catch the light."""
+    p = np.array(points, float)
+    out = [p[0]]
+    for i in range(1, len(p) - 1):
+        a, b = p[i - 1] - p[i], p[i + 1] - p[i]
+        la, lb = np.linalg.norm(a), np.linalg.norm(b)
+        if min(la, lb) < .3:
+            out.append(p[i]); continue
+        r = min(1.6, la * .3, lb * .3)
+        s, e = p[i] + a / la * r, p[i] + b / lb * r
+        out += [s, (s + e) / 4 + p[i] / 2, e]
+    out.append(p[-1])
+    more.setdefault("crisp", 60)
+    return turned([(z * K, max(r, .05) * K) for z, r in out], mat, **more)
 
 
 def wrap(low, high, radius, mat, strip=.017, seed=1):
@@ -175,39 +298,40 @@ def tube(points, radii, mat, sides=20, flat=1.0, n=60, worn=.85, crisp=None):
     return mesh(verts * K, faces, mat, worn, crisp=crisp, smooth=sides > 7)
 
 
-def wound(points, radius, mat, strip=17, seed=1, flat=1.0, cross=False):
-    """Strips wound around a line, a little uneven. cross winds a second layer the other way."""
-    rng = random.Random(seed)
+def ribbon(points, radius, mat, width, pitch, thick=2.2, seed=1, flat=1.0, hand=1, start=0.0, lap=.35, sides=34):
+    """A flat strap wound around a line. Each turn lies over the edge of the one before."""
+    rng = np.random.default_rng(seed)
     path = smooth_line(points, 400)
     way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    turns = way[-1] / pitch
+    n = max(12, int(turns * sides))
+    k = np.linspace(0, turns, n)
+    slow = lambda size, every: size * np.interp(k, np.arange(0, turns + 2 * every, every), rng.uniform(-1, 1, len(np.arange(0, turns + 2 * every, every))))
+    at = np.clip(k * pitch + slow(pitch * .13, .8), 0, way[-1])
     p, a, b = frame_along(path)
+    pick = lambda v: np.stack([np.interp(at, way, v[:, i]) for i in range(3)], 1)
+    c, a, b = pick(p), pick(a), pick(b)
+    d = np.cross(b, a)
+    angle = 2 * math.pi * k * hand + start
+    out = np.cos(angle)[:, None] * a + np.sin(angle)[:, None] * b * flat
+    w = width / 2 * (1 + slow(.13, .45)); lift = slow(.8, .6) + .8
+    # Across the strap: up one side and down the other, with round edges.
+    shape = np.array([(-1, -.4), (-.97, .35), (-.85, .85), (-.5, 1.05), (0, 1.12), (.5, 1.05), (.85, .85), (.97, .35), (1, -.4), (0, -.5)])
+    tip = np.minimum(1, np.minimum(k, turns - k) * 7 + .15)       # both ends are tucked under
+    verts = c[:, None] + d[:, None] * (shape[None, :, 0] * (w * (.5 + .5 * tip))[:, None])[..., None] \
+        + out[:, None] * (radius + (lift * tip)[:, None] + shape[None, :, 1] * thick * tip[:, None] + (shape[None, :, 0] + 1) * lap * thick)[..., None]
+    m = len(shape)
+    faces = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n - 1) for j in range(m)]
+    return mesh(verts.reshape(-1, 3) * K, faces, mat)
+
+
+def wound(points, radius, mat, strip=17, seed=1, flat=1.0, cross=False):
+    """Straps wound around a line, uneven like handwork. cross lays two more over them, crossing each other."""
+    tube(points, radius, mat, flat=flat)
+    ribbon(points, radius, mat, strip * 1.12, strip * .84, 2.6, seed, flat, lap=.55)
     if cross:
         for hand in (1, -1):
-            for start in (0, math.pi):
-                turn = way / (strip * 5) * 2 * math.pi * hand + start
-                line = p + (radius + strip * .1) * (np.cos(turn)[:, None] * a + flat * np.sin(turn)[:, None] * b)
-                tube(line, strip * .42, mat, 8, n=len(line) * 2)
-    else:
-        at = strip * .3
-        verts, faces, big, small = [], [], 28, 8
-        while at < way[-1]:
-            i = int(np.searchsorted(way, at))
-            i = min(i, len(p) - 1)
-            d = np.cross(b[i], a[i])
-            tilt, turn = rng.uniform(.12, .34) * strip, rng.uniform(-.5, .5)
-            fat = strip * rng.uniform(.56, .66)
-            base = len(verts)
-            for j in range(big):
-                u = 2 * math.pi * j / big
-                out = math.cos(u) * a[i] + math.sin(u) * b[i] * flat
-                for k in range(small):
-                    v = 2 * math.pi * k / small
-                    verts.append(p[i] + out * (radius + fat * math.cos(v) * .8) + d * (fat * math.sin(v) + tilt * math.sin(u + turn)))
-            faces += [(base + j * small + k, base + (j + 1) % big * small + k, base + (j + 1) % big * small + (k + 1) % small, base + j * small + (k + 1) % small)
-                      for j in range(big) for k in range(small)]
-            at += strip * rng.uniform(.85, 1.1)
-        mesh(np.array(verts) * K, faces, mat)
-    tube(points, radius, mat, flat=flat)
+            ribbon(points, radius + 4.2, mat, strip * .55, strip * 3.6, 1.8, seed + hand, flat, hand, math.pi / 2 * hand, 0, 48)
 
 
 def relief(inside, thickness, worn, box, step, mat, blood=None, y=0.0, tilt=0.0):
@@ -242,7 +366,7 @@ def sculpt(field, box, step, mat, worn=None):
 
 def line(path, n=48):
     """The points of a path. Several M make several lines."""
-    if not isinstance(path, str):
+    if not isinstance(path, str):                      # or simply its points
         return [np.asarray(path, float)]
     lines, here = [], None
     for letter, numbers in re.findall(r"([MLQCZ])([^MLQCZ]*)", path):
@@ -354,9 +478,98 @@ def scratches(size=9, seed=0):
     return f
 
 
+def drawn(strokes):
+    """An engraving made of strokes that lie over each other like shingles, the last on top.
+
+    Each is (kind, path, width) with kind "feather", "vine" or "cord". The path of a feather starts at its root.
+    """
+    def f(x, z):
+        top = np.zeros(x.shape)
+        grid = np.stack([x.ravel(), z.ravel()], 1)
+        for kind, path, width in strokes:
+            p = samples(path, 1.0)
+            near = np.nonzero(((grid > p.min(0) - width) & (grid < p.max(0) + width)).all(1))[0]
+            if not len(near):
+                continue
+            d, i = cKDTree(p).query(grid[near])
+            t = i / max(1, len(p) - 1)
+            way = p[np.minimum(i + 1, len(p) - 1)] - p[np.maximum(i - 1, 0)]
+            side = np.sign(way[:, 0] * (grid[near, 1] - p[i, 1]) - way[:, 1] * (grid[near, 0] - p[i, 0]))
+            if kind == "feather":
+                w = width / 2 * np.clip(t / .12 + .35, 0, 1) * np.sqrt(np.clip(1 - ((t - .70) / .33).clip(0) ** 2, 0, 1))
+                q = d / np.maximum(w, 1e-3)
+                barbs = .5 + .5 * np.cos((i - d * 1.25) / 3.1 * math.pi * 2 / 1.9)
+                high = .40 + .30 * (1 - q) + .22 * barbs * (q > .18) + .28 * np.clip(1.25 - d / 1.3, 0, 1) + .10 * side * q
+            elif kind == "cord":
+                w = np.full(len(d), width / 2); q = d / w
+                high = np.sqrt(np.clip(1 - q * q, 0, 1)) * (.72 + .28 * np.cos((i + side * d * 1.6) / width * math.pi * 2))
+            else:
+                w = width / 2 * (1 - .75 * t); q = d / np.maximum(w, .4)
+                high = .35 + .65 * np.sqrt(np.clip(1 - q * q, 0, 1))
+            whole = (i > 0) & (i < len(p) - 1) if kind == "cord" else True      # cords are drawn in pieces
+            on = (q < 1) & whole
+            rim = (q >= 1) & (d < w + 1.7) & whole                 # a dark line around each stroke
+            flat = top.ravel()
+            flat[near[rim]] *= .25
+            flat[near[on]] = np.clip(high[on], 0, 1)
+            top = flat.reshape(x.shape)
+        return top
+    return f
+
+
+def braid(path, width, swing, period, strands=3):
+    """Cords woven along a path, truly over and under each other."""
+    p = samples(path, 1.0)
+    d = np.gradient(p, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]
+    across = np.stack([-d[:, 1], d[:, 0]], 1)
+    i = np.arange(len(p)); pieces = []
+    for k in range(strands):
+        a = i / period * 2 * math.pi + k * 2 * math.pi / strands
+        line_ = p + across * (np.sin(a) * swing)[:, None]
+        for start in range(0, len(p) - 3, 5):
+            j = min(start + 2, len(p) - 1)
+            pieces.append((math.sin(2 * a[j]), ("cord", line_[max(0, start - 3):start + 10], width)))
+    return [s for _, s in sorted(pieces, key=lambda q: q[0])]
+
+
+def langets(m, mat, low, high, radius, wide=13, nails=4, pattern=None):
+    """Iron straps down the front and back of a haft, nailed on."""
+    for y in (-1, 1):
+        plate(m[mat], "M %f %f L %f %f L %f %f L 0 %f L %f %f L %f %f Z" % (-wide / 2, high, wide / 2, high, wide / 2, low + wide, low, -wide / 2, low + wide, -wide / 2, high),
+              None, (0, 0), 3.2, 1, 9999, 1, 2, y=y * radius)
+    studs(m["steel"], [(0, radius + 3, z) for z in np.linspace(low + wide * 1.3, high - 14, nails)], 5)
+
+
+def tally(path, height=16, gap=7, seed=1, width=1.2, depth=4):
+    """Rows of five scratched strokes, as if someone kept count along a path."""
+    rng = random.Random(seed)
+    p = samples(path, 1.0)
+    out, i, k = [], int(gap), 0
+    while i < len(p) - gap:
+        d = p[min(i + 3, len(p) - 1)] - p[max(i - 3, 0)]; d /= np.linalg.norm(d)
+        up = np.array([-d[1], d[0]])
+        if k % 5 == 4:                                 # the fifth crosses the other four
+            a, b = p[i] - d * gap * 4.6 - up * height * .32, p[i] - d * gap * .4 + up * height * .32
+            i += int(gap * .9)
+        else:
+            j = lambda: rng.uniform(-.14, .14) * height
+            a, b = p[i] - up * height / 2 + d * j() * .5 + up * j(), p[i] + up * height / 2 + d * j() * .5 + up * j()
+            i += int(gap)
+        out.append(([tuple(a), tuple(b)], width, depth)); k += 1
+    return out
+
+
+def spiral(x, z, size, turns=1.6, start=0.0, hand=1):
+    """The points of a tendril that curls up around (x, z), from the outside in."""
+    t = np.linspace(0, 1, 60)
+    a = start + hand * turns * 2 * math.pi * t
+    r = size * (1 - t * .88)
+    return np.stack([x + r * np.cos(a), z + r * np.sin(a)], 1)
+
+
 RUNES = ["M0 0 L0 10 M0 10 L4 7 M0 6 L4 3", "M0 0 L0 10 L5 0 L5 10", "M0 0 L0 10 M0 9 L5 6 L0 3", "M0 0 L5 10 M5 0 L0 10",
-         "M2.5 0 L2.5 10 M2.5 10 L0 7 M2.5 10 L5 7", "M0 0 L0 10 M0 5 L5 10 M0 5 L5 0", "M4 0 L0 5 L4 10", "M0 0 L0 10 M5 0 L5 10 M0 7 L5 4",
-         "M2.5 0 L2.5 10 M0 4 L5 6", "M0 0 L0 10 L4 7.5 L0 5 L5 0", "M0 0 L4 3 L0 7 L4 10", "M2.5 0 L0 5 L2.5 10 L5 5 Z"]
+         "M0 0 L0 10 M0 5 L5 10 M0 5 L5 0", "M4 0 L0 5 L4 10", "M0 0 L0 10 M5 0 L5 10 M0 7 L5 4",
+         "M2.5 0 L2.5 10 M0 4 L5 6", "M0 0 L0 10 L4 7.5 L0 5 L5 0", "M2.5 0 L0 5 L2.5 10 L5 5 Z"]
 
 
 def runes(path, size=22, gap=1.35, seed=1, width=2.2, depth=5.0):
@@ -377,7 +590,7 @@ def runes(path, size=22, gap=1.35, seed=1, width=2.2, depth=5.0):
 # --- parts of weapons -----------------------------------------------------------------------------
 
 def plate(mat, path, edge=None, at=(0, 0), thick=17, thin=.55, reach=180, grind=30, rim=6, pattern=None, margin=14, cut=6,
-          grooves=(), ridges=(), holes=None, nicks=0, nick=5, seed=1, mirror="", y=0, turn=0.0, step=1.25, blood=0.0, rough=.0):
+          grooves=(), ridges=(), holes=None, nicks=0, nick=5, seed=1, mirror="", y=0, turn=0.0, step=1.0, blood=0.0, rough=.0):
     """A flat piece of metal: an axe head, a guard, a flange.
 
     path: its outline. edge: the part of the outline that is ground sharp, `grind` wide. thick: half its thickness at
@@ -403,7 +616,13 @@ def plate(mat, path, edge=None, at=(0, 0), thick=17, thin=.55, reach=180, grind=
         if k in mirror:
             rims = rims[rims[:, axis] > 1.5]            # the line in the middle isn't an edge
     sharp = samples(edge) if edge else None
-    bites = [(sharp[rng.randrange(len(sharp))] + (rng.uniform(-1, 1), rng.uniform(-1, 1)), nick * rng.uniform(.5, 1.2)) for _ in range(nicks)] if edge else []
+    bites = []
+    if edge:                                           # many small dents, and a few deep ones that are wider than deep
+        for i in range(nicks * 2):
+            r = nick * (rng.uniform(.5, 1.0) if i < nicks else rng.uniform(.12, .35))
+            a = rng.uniform(0, 2 * math.pi)
+            p = sharp[rng.randrange(len(sharp))]
+            bites += [(p + (math.cos(a) * r * o, math.sin(a) * r * o), r * rng.uniform(.6, 1)) for o in (-.4, .4)]
     memory = {}
 
     def parts(x, z):
@@ -427,12 +646,15 @@ def plate(mat, path, edge=None, at=(0, 0), thick=17, thin=.55, reach=180, grind=
         out = far(sharp, u, v) if edge else np.full(u.shape, 1e3)
         for p, r in bites:
             inside &= np.hypot(u - p[0], v - p[1]) > r
+        ragged = gaussian_filter(np.random.default_rng(seed + 50).normal(size=u.shape), 3 / step); ragged /= ragged.std() + 1e-9
+        inside &= np.minimum(out, side) > ragged * .35 + .1
         body = thick * (1 - (1 - thin) * np.clip(np.hypot(u, v) / reach, 0, 1))
         half = body * np.minimum(np.clip(out / grind, 0, 1), np.clip(side / rim, 0, 1) ** .5 if rim else 1)
         if edge:                                       # near the edge only the grind counts, not the rim
-            half = np.where(out <= side + .8, body * np.clip(out / grind, 0, 1), half)
-        worn = np.where(out < grind, 1.0, .74)
-        worn = np.where(np.abs(out - grind) < 1.6, .45, worn)
+            q = np.clip(out / grind, 0, 1)
+            half = np.where(out <= side + .8, body * (.80 * q ** 1.25 + .20 * np.clip(q / .16, 0, 1)), half)
+        worn = np.where(out < grind * .30, 1.0, np.where(out < grind, .90, .78))
+        worn = np.where(np.abs(out - grind) < .8, .5, worn)
         if rough:
             half = half * (1 - rough * .55 * (1 - scratches(15 / step, seed)(u, v)))
         if pattern:
@@ -588,13 +810,13 @@ def tuft(mat, z, radius, length=34, count=120, seed=1, down=1):
     """Fur around a haft, hanging down (or up, with down=-1)."""
     rng = np.random.default_rng(seed)
     verts, faces = [], []
-    for _ in range(count):
+    for _ in range(count * 3):
         a = rng.uniform(0, 2 * math.pi); out = np.array((math.cos(a), math.sin(a), 0)); side = np.array((-out[1], out[0], 0))
         root = out * radius * .8 + (0, 0, z + rng.uniform(-6, 6))
         l = length * rng.uniform(.6, 1.15)
         tip = root + out * rng.uniform(5, 15) - (0, 0, l * down) + side * rng.uniform(-7, 7)
         i = len(verts)
-        verts += [root - side * 5, root + side * 5, (root + tip) / 2 + out * 6 + side * 3.5, (root + tip) / 2 + out * 6 - side * 3.5, tip]
+        verts += [root - side * 2, root + side * 2, (root + tip) / 2 + out * 6 + side * 1.5, (root + tip) / 2 + out * 6 - side * 1.5, tip]
         faces += [(i, i + 1, i + 2, i + 3), (i + 3, i + 2, i + 4)]
     return mesh(np.array(verts) * K, faces, mat, smooth=False)
 

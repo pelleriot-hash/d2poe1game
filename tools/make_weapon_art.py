@@ -29,6 +29,8 @@ from weapon_parts import Materials
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "weapons")
 UNIT = 64 * math.sqrt(2)         # pixels per tile edge
+CELL = 96                        # pixels per space in the bag
+LIGHT = 1.3                      # how bright the icons are
 WEAPONS = weapons.load()
 
 
@@ -112,6 +114,20 @@ def save(im, name, light, threshold, folder=OUT, near=None):
     Image.fromarray(np.clip(a, 0, 255).astype("uint8")).save(os.path.join(folder, name + ".png"), optimize=True)
 
 
+def studio():
+    """Soft light from the upper left, a cold rim from the right, and dim clouds for the metal to mirror."""
+    lamp("SUN", (-.62, -.60, .72), 3.0, .22, (1, .95, .88))
+    lamp("SUN", (.92, -.10, .12), 2.0, .30, (.62, .72, 1))
+    lamp("SUN", (-.1, -.9, -.45), .5, .5, (.8, .75, .7))
+    t = bpy.context.scene.world.node_tree; n, link = t.nodes, t.links.new
+    way, noise, ramp = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeTexNoise"), n.new("ShaderNodeValToRGB")
+    noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = 2.6, 3
+    link(way.outputs["Generated"], noise.inputs["Vector"]); link(noise.outputs[0], ramp.inputs["Fac"])
+    for stop, at, colour in zip(ramp.color_ramp.elements, (.40, .64), ((.05, .055, .065), (1.0, 1.02, 1.08))):
+        stop.position, stop.color = at, (*colour, 1)
+    link(ramp.outputs["Color"], n["Background"].inputs[0]); n["Background"].inputs[1].default_value = .95
+
+
 def points(o):
     p = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get("co", p)
     return p.reshape(-1, 3)
@@ -119,15 +135,16 @@ def points(o):
 
 def icon(name, folder=OUT, samples=48):
     scene, weapon, about = setup(name)
-    w, h = about["cells"][0] * 64, about["cells"][1] * 64
+    w, h = about["cells"][0] * CELL, about["cells"][1] * CELL
     corners = points(weapon)
     low, high = corners.min(0), corners.max(0)
     unit = min((w - 6) / (high[0] - low[0]), (h - 10) / (high[2] - low[2]))
     weapon.location = (-(low[0] + high[0]) / 2, 0, -(low[2] + high[2]) / 2)
-    lamp("SUN", (-.55, -.75, .65), 4.2, .1, (1, .95, .88))
-    lamp("SUN", (.8, -.35, .1), 1.2, .3, (.6, .7, 1))
-    sky((.62, .68, .8), .6)
-    save(photo(scene, w, h, unit, (0, -1, 0), (0, 0, 1), samples, 3), name, 1.25, 110, folder)
+    studio()
+    picture = np.array(photo(scene, w, h, unit, (0, -1, 0), (0, 0, 1), samples, 2).filter(ImageFilter.UnsharpMask(.7, 60, 0)), float)
+    picture[..., :3] = grim(np.clip(picture[..., :3] / 255 * LIGHT, 0, 1)) * 255
+    os.makedirs(folder, exist_ok=True)
+    Image.fromarray(np.clip(picture, 0, 255).astype("uint8")).save(os.path.join(folder, name + ".png"), optimize=True)
 
 
 def nearness(scene, w, h, back, larger):
