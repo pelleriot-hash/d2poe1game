@@ -34,6 +34,7 @@ const KEY_ACTIONS := {
 	"quest_journal": "Quest journal",
 	"town_portal": "Town portal",
 	"map_overlay": "Map over screen",
+	"fps_counter": "FPS counter",
 	"test_level_up": "Gain a level (test)",
 	"test_weapons": "Every weapon (test)",
 	"test_drop_items": "Drop random items (test)",
@@ -62,6 +63,7 @@ var _first_keys := {}
 
 
 func _ready() -> void:
+	add_child(FpsCounter.new())
 	for bus: String in BUSES:
 		volumes[bus] = 1.0
 	for action: String in KEY_ACTIONS:

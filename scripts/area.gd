@@ -249,7 +249,8 @@ func _on_monster_woke(monster: Monster) -> void:
 func _on_monster_struck(monster: Monster) -> void:
 	if player.is_dead():
 		return
-	var result := defence.receive_attack(monster.about.accuracy, Time.get_ticks_msec() / 1000.0)
+	var result := defence.receive_attack(monster.about.accuracy, Time.get_ticks_msec() / 1000.0,
+			int(monster.about.level))
 	if result == Defence.HIT:
 		var before := stats.life
 		var damage := monster.roll_damage()
@@ -823,6 +824,8 @@ func _process(delta: float) -> void:
 	if player.is_dead():
 		return
 	_advance_heartbeat(delta)
+	if not player.is_dead():
+		stats.regenerate(delta)
 	var resting := stats.death_save_left > 0.0
 	stats.advance_death_save(delta)
 	if resting and stats.death_save_left == 0.0:
@@ -937,7 +940,8 @@ func _on_player_struck(target: Target) -> void:
 	var strike := strike_numbers(player.swing_skill) if player.swing_skill != "" and _has_melee_weapon() else {}
 	Sounds.play("swing")
 	# Without damage it shows as a miss.
-	if not target is Monster or randf() * 100.0 < Defence.chance_to_hit(stats.accuracy(strike.get("attack_rating", 0)), target.about.evasion):
+	if not target is Monster or randf() * 100.0 < Defence.chance_to_hit(stats.accuracy(strike.get("attack_rating", 0)),
+			target.about.evasion, stats.level, int(target.about.level)):
 		critical = stats.roll_critical(left)
 		var damages := stats.roll_damages(critical, left)
 		if not strike.is_empty():
