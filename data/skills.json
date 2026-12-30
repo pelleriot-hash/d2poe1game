@@ -10,8 +10,28 @@
 	],
 	"points_per_level": 1,
 	"max_points": 20,
-	"free_resets": 3,
 	"row_levels": [1, 6, 12, 18, 24, 30],
+	"subclass_level": 30,
+	"subclass_row_levels": [30, 36, 42, 48, 54, 60],
+	"subclasses": {
+		"jokul_warden": {
+			"look": { "panel": "res://scenes/window_panel_ice.tres", "edge": "#5f7f96", "title": "#c9dfec", "quiet": "#8ba3b3", "back": "#0a141dc4" },
+			"skills": {
+				"frozen_heartbeat": {
+					"name": "Frozen Heartbeat",
+					"description": "Strike an enemy with a melee weapon. If it hits, a heart of ice beats around you and sends out rings of frost that hurt every enemy near you.",
+					"at": [1, 0],
+					"icon": "res://assets/skills/frozen_heartbeat.png",
+					"strike": {
+						"attack_rating": { "first": 7, "step": 2, "growth": 0.5 },
+						"convert": { "from": "physical", "to": "cold", "percent": 50 },
+						"pulse": { "seconds": 5, "every": [0.76, 0.43], "damage": [31, 50], "radius": 2.5 },
+						"chill": { "chance": 25, "slow": 10, "seconds": 2 }
+					}
+				}
+			}
+		}
+	},
 	"classes": {
 		"northborn": [
 			{

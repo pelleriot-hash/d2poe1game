@@ -42,6 +42,14 @@ func is_dead() -> bool:
 	return false
 
 
+## How much of a hit gets through, before rounding. `damages` is damage by type, such as { "physical": 5.0, "cold": 5.0 }.
+func damage_from(damages: Dictionary) -> float:
+	var sum := 0.0
+	for type: String in damages:
+		sum += damages[type]
+	return sum
+
+
 ## Its shadow, to put in a layer below everything that stands, or null without one.
 static func make_shadow(about: Dictionary, at: Vector2) -> Sprite2D:
 	if not about.has("shadow"):

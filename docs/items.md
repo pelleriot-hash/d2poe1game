@@ -33,7 +33,7 @@ Scrolls stack up to 20. A book holds 20 scrolls of its kind, takes up 1 x 2 spac
 bought go into a book in the bag first, then onto a stack. An empty book stays and can be filled again. Lucy sells all four
 and never runs out. The prices, the 5 scrolls and the chances to drop (`drop_chance`, in percent) are first guesses, in `data/items.json`.
 
-The Skill Reset Scroll takes back all spent skill points, see [classes.md](classes.md). It is rare, and no merchant sells it.
+The Skill Reset Scroll takes back all spent skill points, see [classes.md](classes.md). It no longer drops and no merchant sells it.
 
 ## How a drop is rolled
 
@@ -58,7 +58,8 @@ best modifier, or for what the item itself requires if that is more.
 - Fire, cold and lightning damage is not raised by strength. For now it is simply added to the damage.
 - **Attack rating** is accuracy. A character has 100, and 10 more for each level. It does nothing until there are enemies with evasion.
 - **Critical hits** happen 5% of the time and do 150% damage. "50% increased" chance makes 5% into 7.5%.
-- "More levels of all skills" does nothing until skills work.
+- **More levels of all skills** raise every learned skill, also above 20. Only Frozen Heartbeat does something yet.
+- **Area of effect** makes the circle of such skills larger. As in Path of Exile it counts for the area, so 44% more makes it 20% wider.
 - A modifier with `needs`, such as `"armour"`, only appears on items that have that.
 - Magic items are named after their modifiers, which is what `names` is for: the first is for the worst tiers and the last
   for the best. Rare items get two random words from `rare_names`.
@@ -77,7 +78,7 @@ removed, it disappears from them.
 ## Jewellery and charms
 
 WB asked for rings, amulets, cloaks, shields and charms. The names and numbers are first guesses. Shields and cloaks are in
-[armour.md](armour.md). The others are in `data/items.json`, with placeholder pictures.
+[armour.md](armour.md). The others are in `data/items.json`. All pictures are made by `tools/make_jewellery_art.py`.
 
 - **Rings** (8, two can be worn): each gives one thing of its own, such as life, mana or a resistance.
 - **Amulets** (7): each raises one attribute.

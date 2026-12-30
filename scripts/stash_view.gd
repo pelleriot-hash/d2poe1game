@@ -25,9 +25,8 @@ func setup(new_inventory: Inventory) -> void:
 	inventory.stats.progressed.connect(queue_redraw)
 	_cell = inventory.rules.cell_pixels
 	quick_to = "bag"
-	carved = false
 	var grid := grid_rect("stash")
-	custom_minimum_size = Vector2(grid.size.x, grid.end.y + GOLD_HEIGHT + BUTTON_HEIGHT)
+	custom_minimum_size = Vector2(grid.size.x, button_rect(0).end.y)
 	mouse_exited.connect(queue_redraw)
 	queue_redraw()
 
@@ -41,13 +40,13 @@ func shown_slots() -> Array:
 
 
 func grid_rect(grid: String) -> Rect2:
-	return Rect2(Vector2(0, TITLE_HEIGHT), Vector2(inventory.size(grid)) * _cell)
+	return Rect2(Vector2(0, TITLE_HEIGHT + GRID_REACH), Vector2(inventory.size(grid)) * _cell)
 
 
 func button_rect(index: int) -> Rect2:
 	var grid := grid_rect("stash")
 	var width := (grid.size.x + BUTTON_GAP) / BUTTONS.size()
-	return Rect2(index * width, grid.end.y + GOLD_HEIGHT, width - BUTTON_GAP, BUTTON_HEIGHT)
+	return Rect2(index * width, grid.end.y + GRID_REACH + GOLD_HEIGHT, width - BUTTON_GAP, BUTTON_HEIGHT)
 
 
 func _button_under(at: Vector2) -> int:
@@ -104,21 +103,13 @@ func _get_tooltip(at: Vector2) -> String:
 func _draw() -> void:
 	if inventory == null:
 		return
-	var font := get_theme_default_font()
 	var mouse := get_local_mouse_position()
-	draw_string(font, Vector2(0, 17), "Stash", HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, SkillView.TITLE_COLOR)
+	draw_plate(self, Rect2(0, 0, size.x, TITLE_HEIGHT), "Stash", VALUE_COLOR, 17)
 	_draw_grid("stash")
-	draw_string(font, Vector2(0, grid_rect("stash").end.y + 19), "Gold in the stash: %d" % inventory.stash_gold,
-			HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, GOLD_COLOR)
+	var gold := Rect2(0, grid_rect("stash").end.y + GRID_REACH + 1.0, size.x, GOLD_HEIGHT - 2.0)
+	draw_plate(self, gold, "Gold in the stash: %d" % inventory.stash_gold, GOLD_COLOR)
 	for i: int in BUTTONS.size():
-		var rect := button_rect(i)
-		var usable := _is_usable(i)
-		draw_rect(rect, SkillView.TREE_COLOR)
-		if usable and rect.has_point(mouse):
-			draw_rect(rect, SkillView.HOVER_COLOR)
-		draw_rect(rect, SkillView.EDGE_COLOR.darkened(0.0 if usable else 0.5), false, 1.0)
-		draw_string(font, Vector2(rect.position.x, rect.get_center().y + 5), BUTTONS[i], HORIZONTAL_ALIGNMENT_CENTER,
-				rect.size.x, 15, SkillView.TITLE_COLOR if usable else SkillView.QUIET_COLOR.darkened(0.45))
+		draw_plate_button(self, button_rect(i), BUTTONS[i], mouse, false, _is_usable(i))
 	# The item on the cursor itself is drawn by the inventory, which lies on top.
 	if not inventory.held.is_empty():
 		_draw_target(mouse)

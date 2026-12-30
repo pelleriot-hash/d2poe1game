@@ -25,6 +25,7 @@ func _initialize() -> void:
 	await load("res://tests/camp_tests.gd").new().run(self, data, characters)
 	await load("res://tests/menu_tests.gd").new().run(self, data, characters)
 	await load("res://tests/wild_tests.gd").new().run(self, data, characters)
+	await load("res://tests/subclass_tests.gd").new().run(self, data, characters)
 	# The other tests walk around in the plain test area.
 	data.game.starting_area = "test_area"
 	# Many checks count hits by their numbers, so they are switched on here.
@@ -1109,20 +1110,15 @@ func check_skill_points(data: Node) -> void:
 func check_skill_resets(data: Node) -> void:
 	var tree: RefCounted = make_tree(data, 10)
 	var binds: RefCounted = load("res://scripts/skill_binds.gd").new(tree)
-	check(tree.free_resets_left() == 3 and not tree.reset(true) and tree.free_resets_left() == 3, "a reset isn't wasted when no points are spent")
-	for i: int in 3:
-		tree.learn("tab_1_skill_1")
-		binds.bind("q", "tab_1_skill_1")
-		binds.bind("left", "move")
-		check(tree.reset(true) and tree.unspent_points() == 9 and tree.rank("tab_1_skill_1") == 0, "free reset %d takes all points back" % (i + 1))
-		check(binds.at("q") == "" and binds.at("left") == "move", "and only the skill leaves the bar")
+	check(not tree.reset(), "there is nothing to reset when no points are spent")
 	tree.learn("tab_1_skill_1")
-	var again: RefCounted = make_tree(data, 10)
-	again.restore(JSON.parse_string(JSON.stringify(tree.to_save())))
-	check(not again.reset(true) and again.rank("tab_1_skill_1") == 1 and again.free_resets_left() == 0, "a fourth free one is refused, also after loading")
-	check(again.reset(false) and again.unspent_points() == 9, "an item still works then")
-	again.restore({ "resets_used": "x" })
-	check(again.free_resets_left() == 3, "a damaged number of resets is not a crash")
+	binds.bind("q", "tab_1_skill_1")
+	binds.bind("left", "move")
+	check(tree.reset() and tree.unspent_points() == 9 and tree.rank("tab_1_skill_1") == 0, "a reset takes all points back")
+	check(binds.at("q") == "" and binds.at("left") == "move", "and only the skill leaves the bar")
+	tree.restore({ "tab_1_skill_1": 1, "resets_used": 3 })
+	check(tree.to_save() == { "tab_1_skill_1": 1 }, "characters from when resets were free can still be loaded")
+	check(data.items.values().all(func(item: Dictionary) -> bool: return item.get("use") != "reset_skills" or not item.has("drop_chance")), "the reset scroll doesn't drop, as only the quest gives a reset")
 
 
 func check_skill_window(area: Node) -> void:
@@ -1467,20 +1463,7 @@ func check_talking(area: Node) -> void:
 	await process_frame
 	await click_npc(area._npcs[1])
 	await wait_for(menu)
-	check(choices(menu) == ["The Defiled Cellar", "Talk", "Trade", "Gamble", "Reset skills", "Cancel"], "Lucy has a quest, and also gambles and resets skills")
-	var saved: Dictionary = area.skills.to_save()
-	area.skills.restore({})
-	await choose(menu, "Reset skills")
-	check(hud.npc_text.visible and not hud.question.visible, "without spent points there is nothing to reset")
-	await press_key(KEY_ESCAPE)
-	area.skills.restore({ "tab_1_skill_1": 2 })
-	await choose(menu, "Reset skills")
-	await press_key(KEY_ESCAPE)
-	check(area.skills.rank("tab_1_skill_1") == 2 and menu.visible, "a reset asks first")
-	await choose(menu, "Reset skills")
-	await press_key(KEY_ENTER)
-	check(area.skills.spent_points() == 0 and area.skills.free_resets_left() == 2, "and then takes the points back")
-	area.skills.restore(saved)
+	check(choices(menu) == ["The Defiled Cellar", "Talk", "Trade", "Gamble", "Cancel"], "Lucy has a quest and gambles, but doesn't reset skills for free")
 	await choose(menu, "Cancel")
 	check(not menu.visible, "Cancel closes the menu")
 

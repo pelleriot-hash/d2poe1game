@@ -5,16 +5,21 @@ extends PanelContainer
 signal topic_chosen(text: String)
 signal trade_chosen
 signal gamble_chosen
-signal reset_chosen
 signal full_reset_chosen
 signal closed
 signal quest_chosen(id: String)
+signal subclass_chosen(id: String)
+## The character is still too low for a subclass.
+signal subclass_refused
 
 const FONT_SIZE := 18
 const HOVER_COLOR := Color(1.0, 0.86, 0.5)
 
 var npc: Npc
 var quests: Quests
+## The subclasses to choose from, by id as in classes.json, and the skills of the character.
+var subclasses: Dictionary = {}
+var skills: SkillTree
 
 @onready var box: VBoxContainer = $Box
 
@@ -47,10 +52,12 @@ func _show_main() -> void:
 		_add_choice("Trade", trade_chosen.emit)
 	if npc.gamble_shop != null:
 		_add_choice("Gamble", gamble_chosen.emit)
-	if npc.data.get("resets_skills", false):
-		_add_choice("Reset skills", reset_chosen.emit)
-		if quests != null and quests.resets_left() > 0:
-			_add_choice("Reset character", full_reset_chosen.emit)
+	if npc.data.get("resets_character", false) and quests != null and quests.resets_left() > 0:
+		_add_choice("Reset character", full_reset_chosen.emit)
+	if npc.data.get("chooses_subclass", false) and skills != null and skills.subclass == "":
+		var button := _add_choice("Choose your subclass", _show_subclasses if skills.can_choose_subclass() else subclass_refused.emit)
+		if skills.can_choose_subclass():
+			button.add_theme_color_override("font_color", StatWindow.POINTS_COLOR)
 	_add_choice("Cancel", closed.emit)
 
 
@@ -64,6 +71,13 @@ func _show_topics() -> void:
 	_clear()
 	for topic: String in npc.data.talk:
 		_add_choice(topic, topic_chosen.emit.bind(npc.data.talk[topic]))
+	_add_choice("Back", _show_main)
+
+
+func _show_subclasses() -> void:
+	_clear()
+	for id: String in subclasses:
+		_add_choice(subclasses[id].name, subclass_chosen.emit.bind(id))
 	_add_choice("Back", _show_main)
 
 

@@ -24,7 +24,6 @@ const HINTS: Array[String] = [
 ]
 const BUY_CURSOR := preload("res://assets/ui/cursor_buy.png")
 const SELL_CURSOR := preload("res://assets/ui/cursor_sell.png")
-const PRESSED_COLOR := Color(0.36, 0.24, 0.12, 0.85)
 
 var shop: Shop
 var open_tab := 0
@@ -61,7 +60,7 @@ func open(merchant: String, new_shop: Shop) -> void:
 		if not shop.tabs[i].is_empty():
 			open_tab = i
 	set_mode(Mode.NONE)
-	custom_minimum_size = Vector2(grid_rect().size.x, grid_rect().end.y + MESSAGE_HEIGHT + BUTTON_HEIGHT)
+	custom_minimum_size = Vector2(grid_rect().size.x, button_rect(0).end.y)
 	# A smaller merchant's window doesn't shrink by itself.
 	(get_parent() as Control).reset_size()
 
@@ -84,13 +83,14 @@ func has_pages() -> bool:
 
 func grid_rect() -> Rect2:
 	var top := TITLE_HEIGHT + TAB_HEIGHT + (PAGE_HEIGHT if has_pages() else 0.0) + (0.0 if shop.choices().is_empty() else PAGE_HEIGHT)
+	top += InventoryView.GRID_REACH
 	return Rect2(Vector2(0, top), Vector2(shop.size()) * _cell)
 
 
 ## The row right above the goods, for a merchant with choices.
 func choice_rect(index: int) -> Rect2:
 	var width := grid_rect().size.x / shop.choices().size()
-	return Rect2(index * width, grid_rect().position.y - PAGE_HEIGHT, width, PAGE_HEIGHT)
+	return Rect2(index * width, grid_rect().position.y - InventoryView.GRID_REACH - PAGE_HEIGHT, width, PAGE_HEIGHT)
 
 
 ## The row to turn pages: 0 is the arrow back, 1 the page's name and 2 the arrow on.
@@ -108,7 +108,7 @@ func tab_rect(index: int) -> Rect2:
 
 func button_rect(index: int) -> Rect2:
 	var width := (grid_rect().size.x + TAB_GAP) / BUTTONS.size()
-	return Rect2(index * width, grid_rect().end.y + MESSAGE_HEIGHT, width - TAB_GAP, BUTTON_HEIGHT)
+	return Rect2(index * width, grid_rect().end.y + InventoryView.GRID_REACH + MESSAGE_HEIGHT, width - TAB_GAP, BUTTON_HEIGHT)
 
 
 func goods_rect(entry: Dictionary) -> Rect2:
@@ -266,45 +266,36 @@ func _draw() -> void:
 		return
 	var font := get_theme_default_font()
 	var mouse := get_local_mouse_position()
-	draw_string(font, Vector2(0, 17), _title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, SkillView.TITLE_COLOR)
+	InventoryView.draw_plate(self, Rect2(0, 0, size.x, TITLE_HEIGHT), _title, InventoryView.VALUE_COLOR, 17)
 	for i: int in shop.tabs.size():
-		_draw_button(tab_rect(i), shop.rules.tabs[i].name, i == open_tab, SkillView.TREE_COLOR, mouse)
+		InventoryView.draw_plate_button(self, tab_rect(i), shop.rules.tabs[i].name, mouse, i == open_tab)
 	if has_pages():
 		var names := shop.page_names(open_tab)
 		var texts: Array[String] = ["<", names[shop.page(open_tab)] if not names.is_empty() else "Nothing here yet", ">"]
 		for part: int in 3:
-			_draw_button(page_rect(part), texts[part], part == 1, SkillView.TREE_COLOR, mouse)
+			InventoryView.draw_plate_button(self, page_rect(part), texts[part], mouse, false)
 	var choices := shop.choices()
 	for i: int in choices.size():
-		_draw_button(choice_rect(i), choices[i].text, choices[i].on, PRESSED_COLOR, mouse, choices[i].color)
+		var tint: Color = choices[i].color
+		InventoryView.draw_plate_button(self, choice_rect(i), choices[i].text, mouse, choices[i].on, true,
+				Color.TRANSPARENT if tint == Color.WHITE else tint)
 	_draw_goods(mouse)
 	# Smaller when it is too long for the window, as the name of an item can be.
 	var letters := 15
 	while letters > 10 and font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > size.x:
 		letters -= 1
-	draw_string(font, Vector2(0, grid_rect().end.y + 22), message, HORIZONTAL_ALIGNMENT_CENTER, size.x, letters, InventoryView.GOLD_COLOR)
+	draw_string(font, Vector2(0, grid_rect().end.y + InventoryView.GRID_REACH + 22), message, HORIZONTAL_ALIGNMENT_CENTER,
+			size.x, letters, InventoryView.GOLD_COLOR)
 	for i: int in BUTTONS.size():
-		_draw_button(button_rect(i), BUTTONS[i], i + 1 == mode, PRESSED_COLOR, mouse)
-
-
-func _draw_button(rect: Rect2, text: String, is_on: bool, on_color: Color, mouse: Vector2, tint := Color.WHITE) -> void:
-	draw_rect(rect, on_color if is_on else SkillView.TAB_COLOR)
-	if rect.has_point(mouse) and not is_on:
-		draw_rect(rect, SkillView.HOVER_COLOR)
-	draw_rect(rect, SkillView.EDGE_COLOR if is_on else SkillView.EDGE_COLOR.darkened(0.3), false, 1.0)
-	draw_string(get_theme_default_font(), Vector2(rect.position.x, rect.get_center().y + 5), text,
-			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 15, (SkillView.TITLE_COLOR if is_on else SkillView.QUIET_COLOR) if tint == Color.WHITE else tint)
+		InventoryView.draw_plate_button(self, button_rect(i), BUTTONS[i], mouse, i + 1 == mode)
 
 
 func _draw_goods(mouse: Vector2) -> void:
 	var rect := grid_rect()
-	draw_rect(rect, InventoryView.SPACE_COLOR)
+	InventoryView.draw_grid_box(self, rect)
 	for entry: Dictionary in shop.tabs[open_tab]:
 		draw_rect(goods_rect(entry), InventoryView.back_color(shop.inventory, entry.item))
-	for x: int in range(1, shop.size().x):
-		draw_line(rect.position + Vector2(x * _cell, 0), Vector2(x * _cell, rect.end.y), InventoryView.LINE_COLOR)
-	for y: int in range(1, shop.size().y):
-		draw_line(rect.position + Vector2(0, y * _cell), rect.position + Vector2(rect.size.x, y * _cell), InventoryView.LINE_COLOR)
+	InventoryView.draw_grid_lines(self, rect, shop.size(), _cell)
 	var pointed := _goods_under(mouse)
 	for i: int in shop.tabs[open_tab].size():
 		var entry: Dictionary = shop.tabs[open_tab][i]
@@ -318,5 +309,3 @@ func _draw_goods(mouse: Vector2) -> void:
 	if not shop.inventory.held.is_empty() and rect.has_point(mouse):
 		var color := InventoryView.YES_COLOR if shop.selling_problem(shop.inventory.held) == "" else InventoryView.NO_COLOR
 		draw_rect(rect, Color(color, 0.14))
-	draw_rect(rect.grow(1.0), Color.BLACK, false, 1.0)
-	draw_rect(rect, InventoryView.EDGE_COLOR, false, 1.0)

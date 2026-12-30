@@ -2,8 +2,9 @@
 
 What WB has decided so far. Anything under "Still open" is WB's to define, so don't fill it in.
 
-A character starts as a base class and earns a subclass later in the game, by finishing a hard trial: a special dungeon,
-as in Path of Exile. WB decided this in December 2026, and nothing of it is built yet.
+A character starts as a base class and chooses a subclass at level 30, from The Lorekeeper, who is in every town. It works the same
+for every class, there are no other requirements, and the choice is permanent. WB decided this on 30 December 2026, for now, instead of
+the hard trial that was planned before. It is built.
 The names and short descriptions the game uses are in `data/classes.json`. The descriptions are the taglines from WB's concept art.
 
 **Gender:** each class has one gender, and it never changes, whatever subclass is chosen.
@@ -16,7 +17,8 @@ plainer versions made from what the subclasses share. Their models are in `tools
 ## Learning skills
 
 Each class has five skill tabs, opened with T. All five belong to the base class: WB decided that
-subclasses get a window of their own, which comes later.
+subclasses get a window of their own: a second tab at the top of the skill window, which changes the whole window. For the Jökul Warden
+it becomes blue and icy. The other subclasses have the usual look and no skills yet.
 
 Every class divides its tabs the same way: three for active skills, one for offensive passives and one for defensive passives.
 The order, active skills first, is a guess.
@@ -29,11 +31,9 @@ WB also decided that learning skills works like in Diablo 2:
 These numbers follow Diablo 2 and can be changed in `data/skills.json`: rows need level 1, 6, 12, 18, 24 and 30,
 a skill takes up to 20 points, and every next point in the same skill needs one more character level.
 
-Spent points can be taken back only a few times, as in later Diablo 2: a few free resets, then rare items. WB decided this in
-December 2026. A reset takes back all skill points at once, and skills that are no longer learned leave the skill bar.
-These are first guesses: three free resets for each character (`free_resets` in `data/skills.json`), done by Lucy
-(`resets_skills` in `data/npcs.json`), and the Skill Reset Scroll, which has a 0.2% chance to drop and isn't sold. Its name
-and picture, and who does the resets, are placeholders. Stat points can't be taken back.
+Only the quest in the cathedral cellar gives a reset, which takes back all skill points and stat points once. Lucy does it. WB decided this on
+30 December 2026, instead of three free resets and a rare scroll. The Skill Reset Scroll is still in the game's files and with the test vendor, but no longer drops.
+Skills that are no longer learned leave the skill bar.
 
 ## Northborn
 
@@ -49,6 +49,22 @@ Look: big and bare-armed, with long ash-blond hair, braids and a braided beard, 
 silver brooch, crossed leather straps, bracers, wide belts and a torn wool skirt with leather strips. The Jökul Warden adds a wolf pelt, a cloak
 and an antler staff, the Viking a bearded axe and a round shield, and the Runebound a hooded cloak and glowing blue runes.
 
+### Frozen Heartbeat
+
+The Jökul Warden's first skill, which WB designed on 30 December 2026 as a cold remake of Static Strike from Path of Exile. The numbers are in
+`data/skills.json`. WB's part:
+
+- One hit, and for 5 seconds a circle around the character pulses with damage. Another hit makes it last its full time again.
+- 50% of the physical damage becomes cold damage.
+- It raises attack rating by 7% at level 1, with bigger steps at higher levels.
+- It pulses every 0.76 s at level 1 and every 0.43 s at level 20, for 31% to 50% weapon damage, 1% more for each level.
+- 25% chance to chill: 10% slower movement and attacks.
+- More area of effect makes the circle larger. Levels above 20, from items, keep improving all of it.
+
+Filled in, so WB may change it: the attack rating steps (131% at level 20), a radius of 2.5 tiles, 2 seconds of chill, that it needs level 30 and a melee weapon
+or bare hands, that it costs no mana, and that pulses never miss, can be critical hits and don't go through walls. Wisdom makes the
+chill stronger, as it does all debuffs. No monster resists cold yet (`resistances` in `data/monsters.json`), so for now cold and physical damage come to the same.
+
 Starting attributes: 20 strength, 18 dexterity, 20 vitality, 10 energy, 12 charisma, 12 intelligence, 15 wisdom.
 Each point of vitality gives 5 life and each point of energy gives 3 mana.
 
@@ -60,10 +76,9 @@ WB wants them in for now and will redesign them later. They can be learned, but 
 
 - The Northborn's own lore
 - What is different about the Jökul Warden's mechanics, and its part in the lore
-- What the trial for a subclass is like, and when it opens
 - Weapon classes
 - The final skills in all five tabs
-- The skills of the subclasses, in a window of their own
+- The other skills of the Jökul Warden, and those of the Viking and the Runebound
 - What armour does
 - The real numbers in `data/stats.json`, which are placeholders
 

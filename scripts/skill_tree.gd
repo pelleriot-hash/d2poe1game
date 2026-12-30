@@ -5,16 +5,16 @@ extends RefCounted
 ## A point was put in a skill, or all were taken back.
 signal changed
 
-## Saved among the skills, so no skill can have this id.
-const RESETS_USED := "resets_used"
-
 var tabs: Array = []
 ## Every skill of the class by id, with the name of its tab added as "tab", and whether it is "passive".
 var skills: Dictionary = {}
+## The chosen subclass, or "". It has one page of its own, in the same form as a tab: { "name", "skills" }.
+var subclass := ""
+var subclass_page: Dictionary = {}
+## How that page looks, from skills.json. Empty for the usual look.
+var subclass_look: Dictionary = {}
 var columns := 1
 var rows := 1
-## How many of the free resets this character has used.
-var resets_used := 0
 ## Points from quests, on top of those from levels.
 var bonus_points := 0
 var _rules: Dictionary
@@ -40,6 +40,47 @@ static func tabs_of(rules: Dictionary, class_id: String) -> Array:
 	return rules.tabs.map(func(tab: Dictionary) -> Dictionary: return { "name": tab.name, "skills": {} })
 
 
+## Adds the skills of a subclass, once and for good. Call it before `restore`.
+func choose_subclass(id: String, title: String) -> void:
+	if subclass != "" or id == "":
+		return
+	subclass = id
+	var about: Dictionary = _rules.subclasses.get(id, {})
+	subclass_page = { "name": title, "skills": about.get("skills", {}) }
+	subclass_look = about.get("look", {})
+	for skill: String in subclass_page.skills:
+		skills[skill] = subclass_page.skills[skill].merged({ "tab": title, "passive": false, "subclass": true })
+	changed.emit()
+
+
+## The character level at which a subclass can be chosen.
+func subclass_level() -> int:
+	return int(_rules.subclass_level)
+
+
+func can_choose_subclass() -> bool:
+	return subclass == "" and _stats.level >= subclass_level()
+
+
+## All pages with skills: the tabs of the class, and that of the subclass.
+func pages() -> Array:
+	return tabs if subclass == "" else tabs + [subclass_page]
+
+
+## What a skill works at: its points, and what items add once it is learned. This can be more than `max_rank`.
+func level_of(id: String) -> int:
+	return rank(id) + int(_stats.worn.get("skill_levels", 0)) if rank(id) > 0 else 0
+
+
+## The numbers of a skill for its tooltip: at its present level, or the first one before it is learned.
+func numbers(id: String) -> PackedStringArray:
+	if not skills[id].has("strike"):
+		return []
+	var level := maxi(1, level_of(id))
+	var lines: PackedStringArray = ["", "Level %d:" % level]
+	return lines + SkillNumbers.lines(skills[id].strike, level, _stats)
+
+
 ## How many points are in a skill. 0 is not learned.
 func rank(id: String) -> int:
 	return _ranks.get(id, 0)
@@ -60,7 +101,8 @@ func unspent_points() -> int:
 
 ## The character level the next point in a skill takes: that of its row, and one more for each point in it.
 func level_needed(id: String) -> int:
-	return int(_rules.row_levels[int(skills[id].at[1])]) + rank(id)
+	var rows_need: Array = _rules.subclass_row_levels if skills[id].get("subclass", false) else _rules.row_levels
+	return int(rows_need[int(skills[id].at[1])]) + rank(id)
 
 
 ## What is still missing before a point can go in a skill, apart from the point itself.
@@ -100,24 +142,11 @@ func spent_points() -> int:
 	return spent
 
 
-func free_resets_left() -> int:
-	return maxi(0, int(_rules.free_resets) - resets_used)
-
-
-## Takes all points back, as part of a character reset.
-func take_all_back() -> void:
-	_ranks.clear()
-	changed.emit()
-
-
-## Takes all points back, to spend them again. A free one counts towards the few that each character gets.
-## Returns false, and does nothing, if there is nothing to take back or no free one left.
-func reset(free: bool) -> bool:
-	if spent_points() == 0 or (free and free_resets_left() == 0):
+## Takes all points back, to spend them again. Returns false if there is nothing to take back.
+func reset() -> bool:
+	if spent_points() == 0:
 		return false
 	_ranks.clear()
-	if free:
-		resets_used += 1
 	changed.emit()
 	return true
 
@@ -125,16 +154,12 @@ func reset(free: bool) -> bool:
 func to_save() -> Dictionary:
 	var saved: Dictionary = {}
 	saved.assign(_ranks)
-	if resets_used > 0:
-		saved[RESETS_USED] = resets_used
 	return saved
 
 
 ## Points in skills that no longer exist can be spent again.
 func restore(saved: Dictionary) -> void:
 	_ranks.clear()
-	var used: Variant = saved.get(RESETS_USED)
-	resets_used = maxi(0, int(used)) if used is float or used is int else 0
 	for id: String in skills:
 		var points: Variant = saved.get(id)
 		if (points is float or points is int) and points >= 1:
