@@ -1,0 +1,42 @@
+{
+	"kill_charges": { "normal": 1, "magic": 3.5, "rare": 6, "unique": 11, "legendary": 11 },
+	"town_refill_seconds": 5,
+	"starting": { "flask_1": "small_life_flask", "flask_2": "small_mana_flask" },
+	"size": [1, 2],
+	"kinds": {
+		"life": {
+			"name": "Life flask",
+			"flasks": {
+				"small_life_flask": { "name": "Small Life Flask", "recovers": 60, "seconds": 3, "charges": 21, "per_drink": 7, "price": 20 },
+				"medium_life_flask": { "name": "Medium Life Flask", "recovers": 80, "seconds": 3.5, "charges": 28, "per_drink": 8, "requires": { "level": 3 }, "price": 50 },
+				"large_life_flask": { "name": "Large Life Flask", "recovers": 100, "seconds": 3.5, "charges": 30, "per_drink": 9, "requires": { "level": 6 }, "price": 90 },
+				"greater_life_flask": { "name": "Greater Life Flask", "recovers": 135, "seconds": 3.5, "charges": 32, "per_drink": 10, "requires": { "level": 12 }, "price": 180 },
+				"grand_life_flask": { "name": "Grand Life Flask", "recovers": 170, "seconds": 3, "charges": 25, "per_drink": 10, "requires": { "level": 18 }, "price": 320 },
+				"giant_life_flask": { "name": "Giant Life Flask", "recovers": 220, "seconds": 4, "charges": 30, "per_drink": 10, "requires": { "level": 24 }, "price": 500 },
+				"colossal_life_flask": { "name": "Colossal Life Flask", "recovers": 260, "seconds": 3.5, "charges": 32, "per_drink": 10, "requires": { "level": 30 }, "price": 750 },
+				"sacred_life_flask": { "name": "Sacred Life Flask", "recovers": 300, "seconds": 3, "charges": 25, "per_drink": 10, "requires": { "level": 36 }, "price": 1050 },
+				"hallowed_life_flask": { "name": "Hallowed Life Flask", "recovers": 400, "seconds": 4, "charges": 30, "per_drink": 10, "requires": { "level": 42 }, "price": 1400 },
+				"sanctified_life_flask": { "name": "Sanctified Life Flask", "recovers": 320, "seconds": 1.5, "charges": 30, "per_drink": 15, "requires": { "level": 50 }, "price": 2000 },
+				"divine_life_flask": { "name": "Divine Life Flask", "recovers": 540, "seconds": 3.5, "charges": 45, "per_drink": 15, "requires": { "level": 60 }, "price": 2800 },
+				"eternal_life_flask": { "name": "Eternal Life Flask", "recovers": 480, "seconds": 2, "charges": 45, "per_drink": 15, "requires": { "level": 65 }, "price": 3500 }
+			}
+		},
+		"mana": {
+			"name": "Mana flask",
+			"flasks": {
+				"small_mana_flask": { "name": "Small Mana Flask", "recovers": 25, "seconds": 3, "charges": 24, "per_drink": 6, "price": 20 },
+				"medium_mana_flask": { "name": "Medium Mana Flask", "recovers": 32, "seconds": 3.5, "charges": 30, "per_drink": 7, "requires": { "level": 3 }, "price": 50 },
+				"large_mana_flask": { "name": "Large Mana Flask", "recovers": 40, "seconds": 4, "charges": 35, "per_drink": 8, "requires": { "level": 6 }, "price": 90 },
+				"greater_mana_flask": { "name": "Greater Mana Flask", "recovers": 52, "seconds": 4, "charges": 36, "per_drink": 9, "requires": { "level": 12 }, "price": 180 },
+				"grand_mana_flask": { "name": "Grand Mana Flask", "recovers": 66, "seconds": 4.5, "charges": 30, "per_drink": 7, "requires": { "level": 18 }, "price": 320 },
+				"giant_mana_flask": { "name": "Giant Mana Flask", "recovers": 82, "seconds": 5, "charges": 36, "per_drink": 8, "requires": { "level": 24 }, "price": 500 },
+				"colossal_mana_flask": { "name": "Colossal Mana Flask", "recovers": 100, "seconds": 5, "charges": 38, "per_drink": 8, "requires": { "level": 30 }, "price": 750 },
+				"sacred_mana_flask": { "name": "Sacred Mana Flask", "recovers": 120, "seconds": 5.5, "charges": 35, "per_drink": 7, "requires": { "level": 36 }, "price": 1050 },
+				"hallowed_mana_flask": { "name": "Hallowed Mana Flask", "recovers": 145, "seconds": 6, "charges": 30, "per_drink": 6, "requires": { "level": 42 }, "price": 1400 },
+				"sanctified_mana_flask": { "name": "Sanctified Mana Flask", "recovers": 175, "seconds": 6.5, "charges": 35, "per_drink": 7, "requires": { "level": 50 }, "price": 2000 },
+				"divine_mana_flask": { "name": "Divine Mana Flask", "recovers": 200, "seconds": 5, "charges": 42, "per_drink": 8, "requires": { "level": 60 }, "price": 2800 },
+				"eternal_mana_flask": { "name": "Eternal Mana Flask", "recovers": 250, "seconds": 7, "charges": 42, "per_drink": 8, "requires": { "level": 65 }, "price": 3500 }
+			}
+		}
+	}
+}

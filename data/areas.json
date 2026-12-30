@@ -35,6 +35,7 @@
 		]
 	},
 	"camp": {
+		"town": true,
 		"name": "Camp",
 		"start": [16.5, 14],
 		"darkness": "#7c7e8c",

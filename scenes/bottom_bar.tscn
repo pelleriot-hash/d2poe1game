@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/bottom_bar_side.png" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/skill_bar.tscn" id="5"]
 [ext_resource type="Texture2D" path="res://assets/ui/stat_box.png" id="6"]
+[ext_resource type="Script" path="res://scripts/flask_bar.gd" id="flask_bar"]
 
 [sub_resource type="StyleBoxTexture" id="button"]
 texture = ExtResource("6")
@@ -192,3 +193,10 @@ offset_bottom = 224.0
 mouse_filter = 2
 
 [node name="SkillBar" parent="SkillBarPlace" instance=ExtResource("5")]
+
+[node name="FlaskBar" type="Control" parent="."]
+offset_left = 540.0
+offset_top = 153.0
+offset_right = 740.0
+offset_bottom = 201.0
+script = ExtResource("flask_bar")
