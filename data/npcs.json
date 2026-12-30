@@ -25,5 +25,11 @@
 		"talk": {
 			"Topic 1": "Placeholder text. Townsperson 1 has nothing to trade. You decide who this is."
 		}
+	},
+	"admin_vendor": {
+		"name": "Admin Vendor (test)",
+		"sprite": "res://assets/placeholder/character.png",
+		"tint": "#e058d8",
+		"sells_everything": true
 	}
 }
