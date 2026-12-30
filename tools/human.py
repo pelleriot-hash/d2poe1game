@@ -85,9 +85,10 @@ FIST = {1: (28, 30, 34), 2: (72, 88, 48), 3: (76, 90, 50), 4: (80, 90, 50), 5: (
 LOOSE = {1: (4, 8, 8), 2: (12, 18, 10), 3: (18, 24, 14), 4: (22, 28, 16), 5: (26, 30, 18)}
 
 
-def body(shapes, height=1.15, fingers=FIST, arms=1.0, hands=1.0):
+def body(shapes, height=1.15, fingers=FIST, arms=1.0, hands=1.0, shaft=None):
     """shapes: how much of each of MakeHuman's shapes. Returns p, uv, faces and texture faces of all of the mesh,
-    its groups, the joints, and the weights for BONES. arms thickens them and hands enlarges them."""
+    its groups, the joints, and the weights for BONES. arms thickens them and hands enlarges them. With shaft, the radius of a handle
+    in the fist, the fingers curl until they touch it and no further."""
     v, uv, f, ft, g = base()
     p = v + sum(a * target(n) for n, a in shapes.items())
     p = np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)
@@ -119,19 +120,49 @@ def body(shapes, height=1.15, fingers=FIST, arms=1.0, hands=1.0):
         # The collar bone gives way halfway, so that the shoulder keeps its shape.
         hand_r, hand_from, hand_to = r, a[2], new[2]
         fist = []                                        # the joints of the two middle fingers, curled
+        if shaft:                                        # where the handle lies: across the palm, against it
+            radius = shaft / hands                       # the hand grows afterwards, the handle doesn't
+            into = V([-k, 0, 0.0])                       # out of the palm, towards the body
+            base_of = lambda d: hand_to + hand_r @ (q("finger-%d-1" % d) - hand_from)
+            centre = (base_of(3) + base_of(4)) / 2 + V([0, 0, radius * .35])
+            palm_skin = hand_to + (p[(w[:, names.index("hand" + s)] > .4)] - hand_from) @ hand_r.T
+            near = (np.abs(palm_skin[:, 2] - centre[2]) < .015) & (np.abs(palm_skin[:, 1] - centre[1]) < .022)
+            flesh = np.percentile((palm_skin[near] - centre) @ into, 85)
+            centre = centre + into * (flesh + radius)
         for d in range(1, 6):
             turn, start, at = hand_r, None, None
             knuckles = [q("finger-%d-%d" % (d, i)) for i in range(1, 5)]
             at = hand_to + hand_r @ (knuckles[0] - hand_from)
-            for i in range(3):
-                bend = math.radians(fingers[d][i])
+            def about(k_):
                 if d == 1:
-                    axis = unit((k * .25, .55, .80)) * k
-                else:
-                    axis = unit((0, 1.0, .0)) * k
-                x, y, z = axis
+                    return unit((k_ * .25, .55, .80)) * k_
+                return unit((0, 1.0, .0)) * k_
+
+            def rotate(angle, around=None):
+                x, y, z = about(k) if around is None else around
                 kx = V([[0, -z, y], [z, 0, -x], [-y, x, 0]])
-                turn = (np.eye(3) + math.sin(bend) * kx + (1 - math.cos(bend)) * kx @ kx) @ turn
+                return np.eye(3) + math.sin(angle) * kx + (1 - math.cos(angle)) * kx @ kx
+            for i in range(3):
+                if shaft:                                # bend this joint until something beyond it touches the handle
+                    beyond = [names.index("finger%d-%d%s" % (d, n + 1, s)) for n in range(i, 3)]
+                    skin_ = p[w[:, beyond].sum(1) > .5]
+                    straight = at + (skin_ - knuckles[i]) @ turn.T
+                    best, around = 0.0, None
+                    if d == 1:                           # the thumb closes towards the handle from wherever it starts
+                        bone = turn @ (knuckles[i + 1] - knuckles[i])
+                        to = (centre - at) * [1, 0, 1]
+                        around = unit(np.cross(bone, to))
+                    nearest = lambda q_: np.hypot(q_[:, 0] - centre[0], q_[:, 2] - centre[2]).min()
+                    # The ball of the thumb starts against the handle already. It may stay, but not sink in.
+                    limit = min(radius, nearest(straight))
+                    for degrees in range(0, ((40, 55, 70) if d == 1 else (88, 100, 75))[i] + 1, 2):
+                        moved = at + (straight - at) @ rotate(math.radians(degrees), around).T
+                        if nearest(moved) < limit - (.001 if d == 1 else 0):
+                            break
+                        best = degrees
+                    turn = rotate(math.radians(best), around) @ turn
+                else:
+                    turn = rotate(math.radians(fingers[d][i])) @ turn
                 put("finger%d-%d%s" % (d, i + 1, s), turn, knuckles[i], at)
                 if d in (3, 4):
                     fist.append(at)
@@ -139,7 +170,7 @@ def body(shapes, height=1.15, fingers=FIST, arms=1.0, hands=1.0):
                 if d in (3, 4) and i == 2:
                     fist.append(at)
         j["shoulder" + s], j["elbow" + s], j["wrist" + s] = new[:3]
-        j["palm" + s] = np.mean(fist, 0)                  # what is held goes inside the curled fingers
+        j["palm" + s] = centre if shaft else np.mean(fist, 0)   # what is held goes inside the curled fingers
         for n, c in (("hip", "upper-leg"), ("knee", "knee"), ("ankle", "ankle"), ("toe", "foot-2")):
             j[n + s] = q(c)
     h = np.concatenate([p, np.ones((len(p), 1))], 1)

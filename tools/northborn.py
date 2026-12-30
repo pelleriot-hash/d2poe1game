@@ -13,7 +13,7 @@ from character_rig import BONES, INDEX, SIDES, unit
 
 V = np.array
 M = "macrodetails/"
-GRIP = {1: (30, 36, 34), 2: (72, 88, 50), 3: (74, 90, 50), 4: (78, 90, 50), 5: (82, 86, 50)}     # curled around a shaft
+SHAFT = .0155                     # how thick the handles are that the fingers close around, at the campfire
 SHAPES = {M + "caucasian-male-young": .45, M + "caucasian-male-old": .55, M + "universal-male-young-maxmuscle-averageweight": .75, M + "universal-male-old-maxmuscle-averageweight": .45,
           M + "proportions/male-young-maxmuscle-averageweight-idealproportions": .7,
           "torso/torso-muscle-pectoral-incr": .8, "torso/torso-muscle-dorsi-incr": .7, "torso/torso-vshape-incr": .5, "torso/torso-scale-horiz-incr": .5, "torso/torso-scale-depth-incr": .25, "stomach/stomach-tone-incr": 1.,
@@ -92,7 +92,7 @@ def waist(p, w, z):
 def northborn(coarse=1.0):
     pictures()
     b = Builder(coarse=coarse, seed=11)
-    d = human.body(SHAPES, arms=1.24, hands=1.34, fingers=GRIP)
+    d = human.body(SHAPES, arms=1.24, hands=1.34, shaft=SHAFT)
     b.j = d["j"]
     j, marks = b.j, d["marks"]
     p, f, w, uv, used = human.tidy(d)
