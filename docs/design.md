@@ -24,7 +24,9 @@ Both are in the game, with placeholder looks and texts.
 ## Classes
 
 - The Nobleman and the Mystic have two subclasses each, for now.
-- The subclass trial can be taken at level 30, and the choice is permanent.
+- **The Lorekeeper**, an old scholar who is in every town, lets the player choose a subclass at level 30. The choice is
+  permanent and nothing else is required (built). He has a stand-in look until he is made after WB's reference picture:
+  a hooded, dark red cloak with gold runes and grey fur, a long braided beard and a tattooed face. His texts are placeholders.
 - The highest level is 99 (built).
 
 ## Fighting

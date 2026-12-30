@@ -36,7 +36,7 @@ func setup(new_binds: SkillBinds, bar: SkillBar) -> void:
 func _list_skills() -> void:
 	_tabs.clear()
 	var most := 0
-	for tab: Dictionary in binds.tree.tabs:
+	for tab: Dictionary in binds.tree.pages():
 		var learned: Array = tab.skills.keys().filter(func(id: String) -> bool: return binds.tree.can_bind(id))
 		if not learned.is_empty():
 			_tabs.append({ "name": tab.name, "skills": learned })
@@ -109,7 +109,7 @@ func tooltip(at: Vector2) -> String:
 			SkillBinds.ATTACK: return "Attack with your weapon"
 			SkillBinds.MOVE: return "Only walk, never attack or use a skill"
 		return "Leave this empty"
-	return SkillView.describe(binds.skills[what])
+	return "\n".join([SkillView.describe(binds.skills[what])] + Array(binds.tree.numbers(what)))
 
 
 func draw_on(on: Control, mouse: Vector2) -> void:

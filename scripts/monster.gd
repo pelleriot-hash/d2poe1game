@@ -25,6 +25,7 @@ const FADE_SECONDS := 2.0
 const FLINCH_FROM := 0.25
 const FLINCH_SECONDS := 0.25
 const FLASH_SECONDS := 0.12
+const CHILLED := Color(0.62, 0.8, 1.0)
 const CLICK_AREA := Rect2(-28, -100, 56, 110)
 ## Monsters keep this far apart, and this far from the player, in tiles.
 const ELBOW_ROOM := 0.75
@@ -58,6 +59,9 @@ var _is_moving := false
 ## How far the attack is, from 0 to 1.
 var _attack := 0.0
 var _flinch := 0.0
+## How many percent slower the cold makes it, and for how many seconds more.
+var _chill := 0.0
+var _chill_left := 0.0
 var _age := 0.0
 var _next_stroll := randf_range(1.0, 7.0)
 var _sheet := ""
@@ -157,6 +161,32 @@ func roll_damage() -> int:
 	return randi_range(int(about.damage[0]), int(about.damage[1]))
 
 
+## Resistances, in percent, take their part off each type of damage.
+func damage_from(damages: Dictionary) -> float:
+	var left := {}
+	for type: String in damages:
+		left[type] = damages[type] * (1.0 - about.get("resistances", {}).get(type, 0.0) / 100.0)
+	return super(left)
+
+
+## Makes it move and attack slower for a while. The strongest chill counts.
+func chill(percent: float, seconds: float) -> void:
+	if percent >= _chill:
+		_chill = minf(percent, 90.0)
+		_chill_left = seconds
+
+
+func _warm_up(delta: float) -> void:
+	_chill_left -= delta
+	if _chill_left <= 0.0:
+		_chill = 0.0
+
+
+## What its speed on foot and with its attacks is multiplied with.
+func pace() -> float:
+	return 1.0 - _chill / 100.0
+
+
 func take_hit(damage: int, from: Vector2, critical := false) -> void:
 	if is_dead():
 		return
@@ -211,6 +241,7 @@ func _face(direction: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	_seconds_since_hit += delta
+	_warm_up(delta)
 	_is_moving = false
 	match state:
 		DEAD:
@@ -234,7 +265,7 @@ func _process(delta: float) -> void:
 	var bright := 1.3 if _lit else 1.0
 	if _seconds_since_hit < FLASH_SECONDS:
 		bright = 1.7
-	_sprite.modulate = Color(bright, bright, bright)
+	_sprite.modulate = Color(bright, bright, bright) * (CHILLED if _chill > 0.0 else Color.WHITE)
 	position = AreaMap.to_screen(grid_position)
 
 
@@ -284,7 +315,7 @@ func _in_reach(more: float) -> bool:
 
 func _go_on_attacking(delta: float) -> void:
 	var before := _attack
-	_attack += delta * about.attacks_per_second
+	_attack += delta * about.attacks_per_second * pace()
 	if before < HIT_AT and _attack >= HIT_AT and not prey.is_dead() and _in_reach(LEEWAY):
 		struck.emit(self)
 	if _attack >= 1.0:
@@ -295,11 +326,11 @@ func _passes_walls() -> bool:
 	return about.get("through_walls", false)
 
 
-func _follow_route(delta: float, pace: float) -> void:
+func _follow_route(delta: float, haste: float) -> void:
 	if _route.is_empty():
 		return
 	var step := _route[0] - grid_position
-	var way: float = about.speed * pace * Player.pace_factor(step, prey.even_speed) * delta
+	var way: float = about.speed * haste * pace() * Player.pace_factor(step, prey.even_speed) * delta
 	_face(step)
 	_is_moving = true
 	_walked += minf(way, step.length())
@@ -325,7 +356,7 @@ func _keep_apart(delta: float) -> void:
 		push += (from_prey.normalized() if from_prey.length() > 0.01 else Vector2.from_angle(randf() * TAU)) * (1.0 - from_prey.length() / PLAYER_ROOM) * 2.0
 	if push == Vector2.ZERO:
 		return
-	var goal: Vector2 = grid_position + push.limit_length() * about.speed * 1.2 * delta
+	var goal: Vector2 = grid_position + push.limit_length() * about.speed * pace() * 1.2 * delta
 	if _passes_walls() or map.fits(goal):
 		grid_position = goal
 
