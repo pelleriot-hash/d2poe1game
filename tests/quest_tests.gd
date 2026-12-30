@@ -51,8 +51,13 @@ func check_game(tests: SceneTree, data: Node, characters: Node) -> void:
 	tests.check(hud.npc_text.visible and not lucy._mark.visible, "choosing the quest takes it")
 
 	area.travel("grave_fields")
-	var down: Array = area._area.exits.filter(func(exit: Dictionary) -> bool: return exit.to == "cathedral_cellar")
-	tests.check(down.size() == 1, "the Grave Fields have the way down under the cathedral")
+	var down: Array = area._area.exits.filter(func(exit: Dictionary) -> bool: return exit.to == "cathedral_nave")
+	tests.check(down.size() == 1, "the Grave Fields have the door of the cathedral")
+	area._take_road("cathedral_nave")
+	var inside: Vector2 = area.player.grid_position
+	var stairs_down: Array = area._area.exits[1].box
+	var hole := Vector2((stairs_down[0] + stairs_down[2]) / 2.0, (stairs_down[1] + stairs_down[3]) / 2.0)
+	tests.check(area.area_id == "cathedral_nave" and area.map.route(inside, hole)[-1].distance_to(hole) < 0.3, "the stairs down can be reached through the nave")
 	area._take_road("cathedral_cellar")
 	var boss: Array = area.monsters.filter(func(monster: Monster) -> bool: return monster.rank == "boss")
 	tests.check(area.area_id == "cathedral_cellar" and boss.size() == 1 and boss[0].title == "The Bone Sexton", "the cellar has its mini boss")
