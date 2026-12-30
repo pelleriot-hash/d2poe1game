@@ -4,7 +4,7 @@ Units are those of make_bottom_bar.py: x is right, y is away from the viewer, z 
 """
 import math
 import numpy as np
-from scipy.ndimage import zoom
+from scipy.ndimage import gaussian_filter, zoom
 from scipy.spatial import cKDTree
 
 V = np.array
@@ -58,13 +58,13 @@ class Clay:
             self.limb(c[i], c[i + 1], r[i], r[i + 1], k if i == 0 else min(k, 0.02) + 0.005, cut)
 
     def blob(self, c, size, turn=(0, 0, 0), k=0.06, cut=False):
-        """An egg shape, turned by degrees around x, y and z."""
+        """An egg shape, turned by degrees around x, y and z, or by a rotation matrix."""
         c, size = V(c, float), V(size, float)
         m = size.max() + k + 0.05
         s, g = self._part(c - m, c + m)
         if s is None:
             return
-        r = rotation(turn)
+        r = turn if isinstance(turn, np.ndarray) else rotation(turn)
         p = [g[i] - c[i] for i in range(3)]
         q = [sum(r[j, i] * p[j] for j in range(3)) for i in range(3)]
         k0 = np.sqrt(sum((q[i] / size[i]) ** 2 for i in range(3)))
@@ -94,6 +94,7 @@ class Clay:
             shape = [max(2, int(m * self.step / size)) for m in full.shape]
             small = rng.normal(size=shape).astype(np.float32)
             full += zoom(small, [m / s for m, s in zip(full.shape, shape)], order=1)[:full.shape[0], :full.shape[1], :full.shape[2]] * amount * wear
+        full = gaussian_filter(np.clip(full, -2 * self.step, 2 * self.step), 0.65) - 0.12 * self.step       # no steps from the grid
         v, f, normals, _ = marching_cubes(full, 0.0)
         v = v * self.step + corner
         if scales:

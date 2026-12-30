@@ -862,6 +862,7 @@ func check_bar(area: Node) -> void:
 	check(not bar._has_point(Vector2(640, 40)) and not bar._has_point(Vector2(3, 3)), "the space above the bar does not")
 	check(area.get_node("Interface/Help").get_global_rect().end.y <= bar.get_global_rect().end.y - bar.HEIGHT, "the help text ends above the bar")
 	check(area.get_node("Interface/Help").get_minimum_size().x <= 800.0, "the help text fits between the demon and the angel")
+	check(ProjectSettings.get_setting("rendering/textures/canvas_textures/default_texture_filter") == Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR, "letters keep their thin lines at every resolution")
 	check(area.get_node("Interface/Help").get_theme_font("font") == preload("res://assets/fonts/cinzel.woff2"), "text has the carved lettering")
 	for button: Button in bar.get_node("Buttons").get_children():
 		var letters := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size"))
