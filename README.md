@@ -103,9 +103,13 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 - **Weapons:** every weapon in `items.json` has an `icon` for the inventory and two `in_hand` sheets, `walk` and `attack`,
   which are drawn over the character's sheets and have the same frames. All three must show the same weapon, so
   `tools/make_weapon_art.py` makes them from one Blender model.
+- **Main menu background:** `assets/main_menu/background.jpg`. To change it, save another picture over it with the same
+  name. Any size works, but 3440 x 1440 is best. It fills the screen: a 16:9 screen cuts off the left and right
+  eighth, so keep what matters away from the sides, and the middle calm for the menu.
 
 `tools/make_placeholders.py` draws the current grey placeholders.
 `tools/make_weapon_art.py` models the weapons and renders them for the inventory and the hand.
+`tools/make_main_menu_art.py` models, renders and paints the main menu background with Blender.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
