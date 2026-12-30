@@ -34,6 +34,7 @@ func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	npc_menu.topic_chosen.connect(_show_text)
 	npc_menu.trade_chosen.connect(_open_trade)
+	npc_menu.gamble_chosen.connect(_open_gamble)
 	npc_menu.reset_chosen.connect(_ask_reset)
 	npc_menu.closed.connect(stop_talking)
 	npc_text.closed.connect(_close_text)
@@ -231,13 +232,23 @@ static func _times(left: int) -> String:
 
 
 func _open_trade() -> void:
+	_open_shop(npc_menu.npc.shop, npc_menu.npc.data.name)
+
+
+## The goods to gamble on are new each time.
+func _open_gamble() -> void:
+	npc_menu.npc.gamble_shop.restock()
+	_open_shop(npc_menu.npc.gamble_shop, npc_menu.npc.data.name + ": Gamble")
+
+
+func _open_shop(shop: Shop, title: String) -> void:
 	npc_menu.hide()
 	stat_window.hide()
 	quest_window.hide()
 	_hide_test_weapons()
 	skill_window.hide()
-	inventory_view.shop = npc_menu.npc.shop
-	trade_view.open(npc_menu.npc.data.name, npc_menu.npc.shop)
+	inventory_view.shop = shop
+	trade_view.open(title, shop)
 	trade_window.show()
 	inventory_window.show()
 

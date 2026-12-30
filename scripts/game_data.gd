@@ -465,6 +465,12 @@ static func validate_trade(rules: Dictionary, inventory_: Dictionary) -> PackedS
 			or test_shop.grid[1] < bag[1] or not test_shop.get("cell_pixels") is float or test_shop.cell_pixels <= 0:
 		found.append("trade.json: \"test_shop\" needs a \"grid\" at least as large as the bag, and \"cell_pixels\" above 0.")
 	var types: Array = inventory_.slots.values().map(func(slot: Dictionary) -> String: return slot.accepts) + OTHER_TYPES
+	var gamble: Variant = rules.get("gamble")
+	if not gamble is Dictionary or not gamble.get("price") is float or gamble.price < 1 or not gamble.get("price_per_level") is float \
+			or gamble.price_per_level < 0 or not gamble.get("price_factor") is Dictionary or not gamble.get("types") is Array \
+			or not gamble.get("odds") is Dictionary or not gamble.odds.keys().all(func(rarity: String) -> bool: return rarity in ["magic", "rare", "unique"]) \
+			or not gamble.odds.values().any(func(odds: Variant) -> bool: return odds is float and odds > 0):
+		found.append("trade.json: \"gamble\" needs \"price\", \"price_per_level\", \"price_factor\", \"types\" and \"odds\" for magic, rare or unique.")
 	if not rules.get("tabs") is Array or rules.tabs.is_empty():
 		found.append("trade.json: \"tabs\" must be a [ ] list.")
 		return found
@@ -499,6 +505,8 @@ static func validate_npcs(npcs_: Dictionary, areas_: Dictionary) -> PackedString
 			found.append("%s: \"magic_stock\" must be a [ ] list of item ids." % where)
 		if not npc.get("sells_everything", false) is bool:
 			found.append("%s needs \"sells_everything\" to be true or false." % where)
+		if not npc.get("gambles", false) is bool:
+			found.append("%s needs \"gambles\" to be true or false." % where)
 		if not npc.get("resets_skills", false) is bool:
 			found.append("%s needs \"resets_skills\" to be true or false." % where)
 	for area_id: String in areas_:

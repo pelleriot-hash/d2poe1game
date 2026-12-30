@@ -138,6 +138,11 @@ func roll_unique(unique: String, level: int) -> Dictionary:
 	}
 
 
+## The level from which a unique item can be had.
+func level_of(unique: String) -> int:
+	return int(_uniques[unique].level)
+
+
 ## The ids of the unique versions of an item.
 func uniques_of(id: String) -> Array[String]:
 	var found: Array[String] = []
