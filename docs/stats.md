@@ -8,8 +8,8 @@ Every level gives 5 stat points to spend in the stat window (C).
 |-----------|--------------|---------------|
 | Strength | Physical damage, less slowdown from heavy armour | +0.5%, 0.5% less |
 | Dexterity | Attack speed, dodge, evasion, block | +0.1%, +0.1%, +0.5% of the evasion on items, +0.1% |
-| Vitality | Life | 4 for Northborn |
-| Energy | Mana | 3 for Northborn |
+| Vitality | Life | 5 for Northborn, 4 for Acolyte, 3 for Nobleman and Outcast, 2 for Mystic |
+| Energy | Mana | 6 for Mystic, 3 for the other classes |
 | Intelligence | Spell damage | +0.5% |
 | Charisma | XP and quest rewards. Will also unlock events, tasks, options and factions. | +0.1%, +0.2% |
 | Wisdom | The effect of buffs, curses and other debuffs | +0.5% |
