@@ -1568,7 +1568,8 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 		for page: Dictionary in shop.pages[tab]:
 			rares.append_array(page.goods)
 	check(shop.rarity == "rare" and rares.size() == data.items.values().filter(func(item: Dictionary) -> bool: return not item.type in ["flask", "charm"]).size() and rares.all(func(entry: Dictionary) -> bool:
-			return data.items[entry.item.id].has("use") or entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item except flasks and charms can be had as a rare")
+			return data.items[entry.item.id].has("use") or (Sockets.is_insert(data.items[entry.item.id]) and not entry.item.has("rarity")) \
+					or entry.item.get("rarity") == "rare" and entry.item.mods.size() <= 6), "every item except flasks and charms can be had as a rare, and Axioms and gems as they are")
 	check(shop.page(1) == 0, "and the page stays the same")
 	var rare: Dictionary = shop.tabs[1][0].item.duplicate(true)
 	await press_at(origin + trade.goods_rect(shop.tabs[1][0]).get_center())

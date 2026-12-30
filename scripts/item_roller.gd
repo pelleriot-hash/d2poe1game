@@ -99,7 +99,7 @@ func roll_rarity(magic_find := 0.0) -> String:
 func roll(id: String, level: int, rarity: String) -> Dictionary:
 	if rarity == "rare" and _items[id].type in ["flask", "charm"]:
 		rarity = "magic"
-	if rarity == ItemModifiers.NORMAL or _items[id].has("use"):
+	if rarity == ItemModifiers.NORMAL or _items[id].has("use") or Sockets.is_insert(_items[id]):
 		return { "id": id }
 	var about: Dictionary = _rules.rarities[rarity]
 	var item := { "id": id, "rarity": rarity, "level": level, "mods": [] }

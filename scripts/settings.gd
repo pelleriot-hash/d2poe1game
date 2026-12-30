@@ -36,7 +36,7 @@ const KEY_ACTIONS := {
 	"map_overlay": "Map over screen",
 	"fps_counter": "FPS counter",
 	"test_level_up": "Gain a level (test)",
-	"test_weapons": "Every weapon (test)",
+	"test_weapons": "Every item (test)",
 	"test_drop_items": "Drop random items (test)",
 }
 const MOUSE_NAMES := {

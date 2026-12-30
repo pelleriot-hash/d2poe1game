@@ -37,7 +37,11 @@ func run(tests: SceneTree, data: Node) -> void:
 	monster.heal(5)
 	check.call(monster.life == 1, "an enemy under Duality regains no life")
 	monster.free()
-	check.call(modifiers.glow(sword).size() == 2 and modifiers.glow({ "id": "short_sword" }).is_empty(), "only a manifestation glows")
+	check.call(modifiers.effect_of(sword).kind == "embers" and modifiers.effect_of({ "id": "short_sword" }).is_empty(), "only a manifestation has an effect")
+	var kinds: Array = data.sockets.manifestations.values().map(func(made: Dictionary) -> String: return made.effect.kind)
+	check.call(kinds.size() == 2 and kinds[0] != kinds[1], "each manifestation has an effect of its own")
+	var shown := bag.describe_lines(sword).map(func(line: Dictionary) -> String: return line.text)
+	check.call("'Mortis · Vitae'" in shown and "Socketed (2)" in shown, "the tooltip names the Axioms %s" % [shown])
 	bag.equipped = {}
 	var window := TestWeapons.new()
 	window.inventory = bag
@@ -59,6 +63,10 @@ func run(tests: SceneTree, data: Node) -> void:
 
 	var roller := ItemRoller.new(items, data.modifiers, data.uniques, data.sockets)
 	roller.random.seed = 11
+	var vitae := { "id": "vitae_axiom" }
+	check.call(roller.roll("vitae_axiom", 80, "rare") == vitae and roller.roll("vitae_axiom", 80, "magic") == vitae, "an Axiom never gets a rarity")
+	check.call(modifiers.clean({ "id": "vitae_axiom", "rarity": "rare", "name": "Grim Bite", "mods": [] }) == vitae, "an Axiom saved with a rarity loses it")
+	check.call(bag.title(vitae) == "Vitae" and bag.color(vitae) == Color(data.sockets.axiom_color), "an Axiom has its name and a colour of its own")
 	var socketed := 0
 	var inserts := 0
 	var fine := true
