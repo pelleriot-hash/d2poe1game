@@ -52,8 +52,10 @@ func _fill() -> void:
 	changed.emit()
 
 
-## An item in the chosen rarity. There can be no unique version, or several.
+## An item in the chosen rarity. There can be no unique version, or several. Flasks are never rare.
 func _versions_of(id: String) -> Array[Dictionary]:
+	if rarity == "rare" and inventory.data({ "id": id }).type == "flask":
+		return []
 	var found: Array[Dictionary] = []
 	if rarity == "unique":
 		for unique: String in _roller.uniques_of(id):
