@@ -64,6 +64,11 @@
 	"cottage": { "image": "res://assets/camp/cottage.png", "space": [-1.85, -2.5, 1.85, 0.2], "solid": [[-1.75, -2.42, 1.75, 0.05]], "fire": { "height": 0.9, "light": 3.6, "color": "#f2a860", "strength": 0.3 } },
 	"notice_board": { "image": "res://assets/camp/notice_board.png", "space": [-0.7, -0.2, 0.7, 0.2], "solid": [[-0.66, -0.16, 0.66, 0.16]] },
 	"bench": { "low": true, "image": "res://assets/camp/bench.png", "space": [-0.68, -0.18, 0.68, 0.18], "solid": [[-0.65, -0.17, 0.65, 0.17]] },
+	"cottage_side": { "image": "res://assets/camp/cottage_side.png", "space": [-2.5, -1.85, 0.2, 1.85], "solid": [[-2.42, -1.75, 0.05, 1.75]], "fire": { "height": 0.9, "light": 3.6, "color": "#f2a860", "strength": 0.3 } },
+	"woodshed": { "image": "res://assets/camp/woodshed.png", "space": [-1.1, -0.6, 1.6, 0.75], "solid": [[-1.0, -0.5, 1.0, 0.5], [1.18, -0.02, 1.52, 0.32]] },
+	"clothesline": { "low": true, "image": "res://assets/camp/clothesline.png", "space": [-1.25, -0.15, 1.25, 0.45], "solid": [[-1.22, -0.1, -0.98, 0.1], [0.98, -0.1, 1.2, 0.1], [0.75, 0.15, 1.15, 0.5]] },
+	"garden": { "low": true, "image": "res://assets/camp/garden.png", "space": [-1.4, -1.0, 1.4, 1.0], "solid": [[-1.38, -0.98, 1.38, 0.98]] },
+	"wayside_cross": { "image": "res://assets/camp/wayside_cross.png", "space": [-0.6, -0.55, 0.6, 0.55], "solid": [[-0.45, -0.4, 0.45, 0.4]], "fire": { "height": 0.35, "light": 3.0, "color": "#f2b070", "strength": 0.22 } },
 	"hammer_banner": { "image": "res://assets/camp/hammer_banner.png", "space": [-0.25, -0.2, 0.25, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]] },
 	"mystic_tent": {
 		"parts": [
@@ -186,6 +191,9 @@
 	"nave_altar": {"image": "res://assets/camp/nave_altar.png", "fire": {"height": 1.4, "light": 6.5, "color": "#e8ac7c", "strength": 0.34}, "space": [-1.7, -0.7, 1.7, 1.0], "solid": [[-1.7, -0.7, 1.7, 1.0]]},
 	"nave_chandelier": {"image": "res://assets/camp/nave_chandelier.png", "fire": {"height": 2.5, "light": 8.0, "color": "#e6b48c", "strength": 0.34}, "space": [-0.3, -0.3, 0.3, 0.3]},
 	"crypt_shrine_y": {"image": "res://assets/camp/crypt_shrine_y.png", "space": [-0.15, -0.9, 0.3, 0.9], "solid": [[-0.15, -0.9, 0.3, 0.9]]},
-	"cathedral_front": {"image": "res://assets/camp/cathedral_front.png", "space": [-3.6, -6, 3.6, 0.1], "solid": [[-3.45, -6, 3.45, 0.1]], "fire": {"height": 2.4, "light": 11.0, "color": "#d8b09c", "strength": 0.34}},
-	"cathedral_bell": {"image": "res://assets/camp/cathedral_bell.png", "space": [-1.2, -1.2, 1.2, 1.2], "solid": [[-1.2, -1.2, 1.2, 1.2]]},
+	"cathedral_front": {"image": "res://assets/camp/cathedral_front.png", "space": [-6.9, -11, 6.9, 0.1], "solid": [[-6.9, -11, 6.9, 0.1]], "fire": {"height": 2.6, "light": 14.0, "color": "#d8b09c", "strength": 0.4}},
+	"cathedral_bell": {"image": "res://assets/camp/cathedral_bell.png", "space": [-2, -2, 2, 2], "solid": [[-2, -2, 2, 2]]},
+	"cathedral_turret": {"image": "res://assets/camp/cathedral_turret.png", "space": [-1.15, -1.15, 1.15, 1.15], "solid": [[-1.15, -1.15, 1.15, 1.15]]},
+	"cathedral_brazier": {"image": "res://assets/camp/cathedral_brazier.png", "space": [-0.3, -0.3, 0.3, 0.3], "solid": [[-0.3, -0.3, 0.3, 0.3]], "fire": {"height": 1.1, "light": 7.0, "color": "#e8a060", "strength": 0.6}},
+	"cathedral_statue": {"image": "res://assets/camp/cathedral_statue.png", "space": [-0.36, -0.36, 0.36, 0.36], "solid": [[-0.36, -0.36, 0.36, 0.36]]}
 }

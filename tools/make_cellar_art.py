@@ -566,150 +566,361 @@ def crypt_shrine_y(n):
 
 
 # ---------------------------------------------------------------- the cathedral from outside
+# Its door is at (0, 0). The front faces +y and the right side +x, which are the two that are seen.
 
-def stonework(m, x0, x1, y, high, hole=None, along="x", tone=1.0, top=None):
-    """A face of dressed stones. It runs along x at depth y, or along y at x = y."""
+S, T = "cathstone", "cathtrim"
+
+
+def courses(m, x0, x1, y, z0, high, hole=None, along="x", tone=1.0, top=None, mat=S):
+    """A face of dressed stones from z0 up. It runs along x at depth y, or along y at x = y."""
     r = m.r
-    z = 0.0
+    z = z0
     while z < high - .02:
-        h = min(r.uniform(.24, .30), high - z)
+        h = min(r.uniform(.25, .31), high - z)
         x = x0
         while x < x1 - .02:
-            w = min(r.uniform(.36, .66), x1 - x)
+            w = min(r.uniform(.40, .72), x1 - x)
+            if x1 - x - w < .16:
+                w = x1 - x
             c = x + w / 2
-            if (not top or z + h <= top(c) + .08) and not (hole and hole(c, z + h / 2)):
+            if (not top or z + h <= top(c) + .1) and not (hole and hole(c, z + h / 2)):
                 centre, size = ((c, y, z + h / 2), (w - .012, .3, h - .012)) if along == "x" else ((y, c, z + h / 2), (.3, w - .012, h - .012))
-                m.box(centre, size, "crypt", jitter=.007, tone=r.uniform(.55, 1.05) * tone, bevel=.02)
+                m.box(centre, size, mat, jitter=.006, tone=r.uniform(.7, 1.05) * tone, bevel=.022)
             x += w
         z += h
 
 
-def cross(m, x, y, z, s=1.0, mat="crypt"):
-    m.box((x, y, z + .32 * s), (.10 * s, .10 * s, .64 * s), mat, jitter=.003, tone=1.2)
-    m.box((x, y, z + .44 * s), (.38 * s, .09 * s, .10 * s), mat, jitter=.003, tone=1.2)
+def pointed_hole(c, half, foot, spring, rise):
+    return lambda x, z: abs(x - c) < half and foot < z < spring + rise * max(0, 1 - (abs(x - c) / half) ** 1.6)
+
+
+def any_of(*holes):
+    return lambda x, z: any(h(x, z) for h in holes)
+
+
+def cross(m, x, y, z, s=1.0, mat=T):
+    m.box((x, y, z + .36 * s), (.11 * s, .11 * s, .72 * s), mat, jitter=.002, tone=1.15)
+    m.box((x, y, z + .50 * s), (.44 * s, .10 * s, .11 * s), mat, jitter=.002, tone=1.15)
+
+
+def spire(m, x, y, z, radius, high, sides=8, mat="slate"):
+    m.lathe((x, y, z), [(0, 0), (radius, 0), (radius * 1.04, .10), (.04, high)], mat, sides, 0, .95)
+    for i in range(sides):                                # the stone ribs
+        a = i / sides * 6.283
+        m.log((x + math.cos(a) * radius, y + math.sin(a) * radius, z + .08), (x, y, z + high), .035, .02, mat=T, sides=5, wobble=0)
+    m.lathe((x, y, z + high - .05), [(0, 0), (.09, .06), (0, .16)], T, 8)
+    cross(m, x, y, z + high + .05, .9)
 
 
 def pinnacle(m, x, y, z, s=1.0):
-    m.box((x, y, z + .2 * s), (.34 * s, .34 * s, .4 * s), "crypt", jitter=.005, tone=1.0, bevel=.02)
-    m.lathe((x, y, z + .4 * s), [(0, 0), (.2 * s, 0), (.21 * s, .06 * s), (0, .75 * s)], "crypt", 8, 0, 1.05)
+    m.box((x, y, z + .25 * s), (.36 * s, .36 * s, .5 * s), T, jitter=.003, tone=.95, bevel=.02)
+    for dx, dy in ((0, .19), (.19, 0)):
+        m.box((x + dx * s, y + dy * s, z + .24 * s), (.16 * s if dy else .02, .02 if dy else .16 * s, .28 * s), "dark", jitter=0, bevel=0)
+    m.box((x, y, z + .54 * s), (.46 * s, .46 * s, .08 * s), T, jitter=.002, tone=1.05, bevel=.015)
+    m.lathe((x, y, z + .58 * s), [(0, 0), (.2 * s, 0), (.02 * s, .95 * s)], S, 8, 0, 1.1)
+    for k in range(3):                                    # crockets
+        rr = .2 * s * (1 - (k + 1) / 4)
+        for a in (0, 1.571, 3.142, 4.712):
+            m.stone((x + math.cos(a) * rr, y + math.sin(a) * rr, z + (.58 + .95 * (k + 1) / 4) * s), (.032 * s,) * 3, T, rough=.02, tone=1.1)
+    m.stone((x, y, z + 1.56 * s), (.055 * s,) * 3, T, rough=.02, tone=1.15)
 
 
-def buttress(m, x, y, high, out=(0, 1)):
-    for i, (d, h) in enumerate(((.62, high * .45), (.46, high * .72), (.30, high))):
-        m.box((x + out[0] * d / 2, y + out[1] * d / 2, h / 2), (.42 if out[1] else d, d if out[1] else .42, h), "crypt", jitter=.009, tone=.75 + .1 * i, bevel=.03)
-    pinnacle(m, x + out[0] * .16, y + out[1] * .16, high, .8)
+def statue(m, x, y, z, s=1.0):
+    """A hooded figure on a bracket."""
+    m.box((x, y, z), (.34 * s, .26 * s, .09 * s), T, tone=1.0, bevel=.02)
+    m.lathe((x, y, z + .04 * s), [(0, 0), (.14 * s, 0), (.11 * s, .25 * s), (.085 * s, .50 * s), (.11 * s, .62 * s), (.05 * s, .70 * s), (0, .71 * s)], T, 10, .04, 1.2)
+    m.stone((x, y + .015 * s, z + .80 * s), (.075 * s, .075 * s, .095 * s), T, rough=.03, tone=1.3)
+
+
+def buttress(m, x, y, high, out=(0, 1), wide=.55, figure=False):
+    steps = ((.95, high * .34), (.68, high * .66), (.42, high))
+    for i, (d, h) in enumerate(steps):
+        size = (wide - .05 * i, d, h) if out[1] else (d, wide - .05 * i, h)
+        m.box((x + out[0] * d / 2, y + out[1] * d / 2, h / 2), size, S, jitter=.008, tone=.8 + .09 * i, bevel=.035)
+        cap = (wide + .02 - .05 * i, d + .08, .09) if out[1] else (d + .08, wide + .02 - .05 * i, .09)
+        m.box((x + out[0] * d / 2, y + out[1] * d / 2, h + .03), cap, T, jitter=.004, tone=1.05, bevel=.025)
+    if figure:
+        statue(m, x + out[0] * .80, y + out[1] * .80, steps[0][1] + .12, .95)
+    pinnacle(m, x + out[0] * .2, y + out[1] * .2, high + .05, 1.0)
+
+
+def window(m, x, y, foot, spring, half, rise, lights=2):
+    """A tall window of warm glass with stone tracery, in a wall that faces +y."""
+    r = m.r
+    top = spring + rise
+    z = foot
+    while z < top - .04:
+        h = .15
+        reach = half if z < spring else half * max(0, 1 - ((z + h / 2 - spring) / rise) ** 1.6)
+        k = max(1, int(round(reach * 2 / .13)))
+        for i in range(k):
+            w = reach * 2 / k
+            mat = ("glass_amber", "glass_amber", "glass_red", "glass_amber", "glass_blue")[r.integers(0, 5)]
+            m.box((x - reach + w * (i + .5), y - .09, z + h / 2), (max(w - .02, .02), .02, h - .02), mat, jitter=0, tone=r.uniform(.65, 1.05), bevel=0)
+        z += h
+    for k, (grow, depth, thick) in enumerate(((.05, .12, .05), (.15, .19, .065), (.25, .23, .045))):
+        arch(m, x, y + depth, half + grow, spring, rise + grow * 1.3, thick, foot=foot, mat=T, tone=1.15 - .1 * k)
+    for i in range(1, lights):
+        bar = x - half + 2 * half * i / lights
+        m.log((bar, y + .02, foot), (bar, y + .02, spring + rise * .45), .03, mat=T, sides=6, wobble=0, tone=1.1)
+    for i in range(lights):
+        c = x - half + 2 * half * (i + .5) / lights
+        arch(m, c, y + .02, half / lights, spring - .1, rise * .42, .026, foot=spring - .1, mat=T, tone=1.1)
+    m.ring((x, y + .02, spring + rise * .52), (0, 1, 0), half * .26, .028, T, n=14, tone=1.1)
+    m.box((x, y + .14, foot - .06), (half * 2 + .6, .28, .11), T, jitter=.003, tone=1.05, bevel=.025)
+
+
+def gable_coping(m, x, y, half, foot, peak, thick=.15, crockets=9):
+    for side in (-1, 1):
+        m.log((x + side * half, y, foot), (x, y, peak), thick, mat=T, sides=6, wobble=.01, tone=1.05)
+        for i in range(1, crockets):
+            t = i / crockets
+            m.stone((x + side * half * (1 - t), y, foot + (peak - foot) * t + thick + .05), (.075, .075, .10), T, rough=.05, tone=1.15)
+
+
+def gargoyle(m, x, y, z, out=(0, 1)):
+    ex, ey = x + out[0] * .55, y + out[1] * .55
+    m.log((x, y, z), (ex, ey, z + .02), .11, .07, T, sides=7, wobble=.08, tone=.9)
+    m.stone((ex + out[0] * .07, ey + out[1] * .07, z + .05), (.10, .10, .085), T, rough=.12, tone=1.0)
+    for s in (-1, 1):
+        m.path([(x + out[0] * .2 + out[1] * s * .08, y + out[1] * .2 + out[0] * s * .08, z + .08),
+                (x + out[0] * .1 + out[1] * s * .26, y + out[1] * .1 + out[0] * s * .26, z + .38),
+                (x + out[1] * s * .18, y + out[0] * s * .18, z + .14)], [.05, .025, .02], T, 6)
+
+
+def roof(m, cx, half, eave, ridge, y0, y1, sides=(-1, 1)):
+    r = m.r
+    slope = math.degrees(math.atan2(ridge - eave, half))
+    rows = int(math.hypot(half, ridge - eave) / .36)
+    for side in sides:
+        for i in range(rows):
+            t = (i + .5) / rows
+            x, z = cx + side * half * (1 - t) * 1.03, eave - .05 + (ridge - eave) * t
+            y = y0
+            while y < y1:
+                w = min(r.uniform(.34, .52), y1 - y + .1)
+                m.box((x, y + w / 2, z), (math.hypot(half, ridge - eave) / rows + .09, w - .02, .05), "slate", turn=(0, side * slope, 0), jitter=.005, tone=r.uniform(.65, 1.15))
+                y += w
+
+
+def brazier(m, x, y):
+    for i in range(3):
+        a = i * 2.09
+        m.log((x + math.cos(a) * .3, y + math.sin(a) * .3, 0), (x, y, .75), .03, mat="iron", sides=6, wobble=0)
+    m.lathe((x, y, .7), [(0, 0), (.16, .02), (.30, .22), (.27, .24), (0, .12)], "iron", 10)
+    for _ in range(14):
+        dx, dy = m.r.uniform(-.17, .17, 2)
+        m.lathe((x + dx, y + dy, .86), [(0, 0), (.055, .06), (.02, .17), (0, m.r.uniform(.24, .46))], "flame", 7, .1, 1.0)
+
+
+NAVE, EAVE, RIDGE, AISLE, LOW, DEEP = 4.3, 6.2, 10.6, 6.9, 3.5, 11.0
 
 
 @piece
 def cathedral_front(n):
-    """The whole cathedral of Saivon, seen from before its door at y = 0: nave, gable, and a tower at the right."""
+    """The nave and its two aisles, seen from before the door."""
     m = Model(311)
     r = m.r
-    eave, ridge, half = 3.4, 6.2, 3.3
-    gable = lambda x: eave + (ridge - eave) * max(0, 1 - abs(x) / half)
-    door = lambda x, z: abs(x) < 1.12 and z < 1.75 + 1.05 * max(0, 1 - (abs(x) / 1.12) ** 2)
-    rose = lambda x, z: math.hypot(x, z - 4.15) < .86
-    side_windows = lambda x, z: any(abs(x - c) < .30 and .9 < z < 2.6 + .5 * (1 - abs(x - c) / .3) for c in (-2.25, 2.25))
-    # the core keeps the sky from showing through
-    m.box((0, -3.2, eave / 2), (half * 2 - .4, 5.6, eave), "dark", jitter=0, bevel=0)
-    stonework(m, -half, half, -.15, ridge, lambda x, z: door(x, z) or rose(x, z) or side_windows(x, z), top=gable)
-    stonework(m, -6.0, -.3, half - .15, eave, lambda y, z: any(abs(y - c) < .30 and .9 < z < 2.6 for c in (-4.6, -3.0, -1.4)), along="y", tone=.9)
-    # the roof, in courses of slates on both slopes
+    gable = lambda x: EAVE + (RIDGE - EAVE) * max(0, 1 - abs(x) / NAVE)
+    door = pointed_hole(0, 1.75, -1, 2.5, 1.8)
+    rose = lambda x, z: math.hypot(x, z - 6.55) < 1.62
+    lancets = any_of(pointed_hole(-3.05, .50, 1.3, 3.9, .9), pointed_hole(3.05, .50, 1.3, 3.9, .9))
+    crown = pointed_hole(0, .34, 8.7, 9.2, .42)
+    # dark inside, so that the sky never shows through
+    m.box((0, -DEEP / 2 - .35, EAVE / 2), (NAVE * 2 - .5, DEEP - 1.2, EAVE), "dark", jitter=0, bevel=0)
     for side in (-1, 1):
-        for i in range(12):
-            t = (i + .5) / 12
-            x, z = side * half * (1 - t) * 1.04, eave - .06 + (ridge - eave) * t
-            slope = math.degrees(math.atan2(ridge - eave, half))
-            y = -5.9
-            while y < -.5:
-                w = r.uniform(.3, .5)
-                m.box((x, y + w / 2, z), (math.hypot(half, ridge - eave) / 12 + .08, w - .02, .05), "slate", turn=(0, side * slope, 0), jitter=.006, tone=r.uniform(.6, 1.15))
-                y += w
-    for side in (-1, 1):                                   # the coping along the gable
-        m.log((side * half, .0, eave), (0, .0, ridge + .06), .13, mat="crypt", sides=6, wobble=.02, tone=1.1)
-    cross(m, 0, 0, ridge + .05, 1.5)
-    # the door: two leaves of dark planks deep in three arches
-    for i in range(14):
-        x = -1.02 + i * .157
-        top = 1.75 + .95 * max(0, 1 - (abs(x) / 1.1) ** 2)
-        m.box((x, -.28, top / 2), (.147, .06, top), "brownwood", jitter=.004, tone=r.uniform(.8, 1.1), bevel=.008)
-    m.box((0, -.23, 1.2), (.03, .03, 2.4), "dark", jitter=0)
-    for z in (.45, 1.5):
+        m.box((side * (NAVE + AISLE) / 2, -DEEP / 2 - .6, LOW / 2), (AISLE - NAVE - .9, DEEP - 2.0, LOW), "dark", jitter=0, bevel=0)
+
+    # the front of the nave
+    courses(m, -NAVE, NAVE, -.15, 0, RIDGE, any_of(door, rose, lancets, crown), top=gable)
+    gable_coping(m, 0, .02, NAVE + .1, EAVE, RIDGE + .1, .17, 11)
+    cross(m, 0, 0, RIDGE + .2, 1.9)
+    for z, thick in ((.45, .2), (5.0, .13), (8.35, .10)):
+        for x0, x1 in ((-NAVE, -1.9), (1.9, NAVE)) if z < 1 else ((-NAVE, NAVE),):
+            wide = (x1 - x0) if z < 8 else 2 * NAVE * (RIDGE - z) / (RIDGE - EAVE) - .3
+            m.box(((x0 + x1) / 2, .06, z), (wide, .16 + thick * .4, thick), T, jitter=.003, tone=1.05, bevel=.025)
+
+    # the portal: five arches one behind the other, with their columns, under a steep little gable
+    for i in range(22):
+        x = -1.45 + i * .138
+        top = 2.5 + 1.45 * max(0, 1 - (abs(x) / 1.52) ** 1.7)
+        m.box((x, -.55, top / 2), (.128, .07, top), "brownwood", jitter=.003, tone=r.uniform(.8, 1.1), bevel=.008)
+    m.box((0, -.49, 1.7), (.05, .04, 3.4), "dark", jitter=0)
+    for z in (.5, 1.45, 2.4):
         for s in (-1, 1):
-            m.box((s * .55, -.23, z), (.8, .03, .08), "iron", jitter=.003)
-    for k, (w, y) in enumerate(((1.16, .02), (1.32, .12), (1.48, .22))):
-        arch(m, 0, y, w, 1.75, 1.1 + .18 * k, .09, tone=1.15 - .08 * k)
+            m.box((s * .76, -.49, z), (1.15, .035, .09), "iron", jitter=.002)
+            m.ring((s * .2, -.45, 1.55), (0, 1, 0), .09, .018, "iron", n=12)
+    for k in range(5):
+        w, y = 1.52 + .13 * k, -.34 + .17 * k
+        arch(m, 0, y, w, 2.5, 1.5 + .2 * k, .085 if k % 2 == 0 else .065, mat=T if k % 2 == 0 else S, tone=1.15 - .04 * k)
+        for s in (-1, 1):
+            m.box((s * w, y, 2.5), (.22, .2, .13), T, tone=1.2, bevel=.03)
+            m.box((s * w, y, .14), (.22, .2, .28), T, tone=.9, bevel=.03)
+    m.box((0, -.30, 3.0), (2.9, .08, .14), T, tone=1.1)
+    for i, x in enumerate((-.9, -.45, 0, .45, .9)):
+        statue(m, x, -.26, 3.10, .72 if i != 2 else .95)
+    gable_coping(m, 0, .46, 2.45, 3.4, 5.75, .10, 8)
+    cross(m, 0, .46, 5.82, .8)
     for s in (-1, 1):
-        for side_x in (.0,):
-            m.lathe((s * 1.62, .22, 0), [(0, 0), (.17, 0), (.1, .2), (.1, 1.7), (.18, 1.9), (0, 1.91)], "crypt", 10)
-    # the rose window
-    for rad, count, mats in ((.66, 16, ("glass_red", "glass_amber")), (.40, 10, ("glass_blue", "glass_red")), (.16, 6, ("glass_amber", "glass_amber"))):
+        pinnacle(m, s * 2.45, .42, 3.2, 1.05)
+        m.box((s * 2.45, .42, 1.6), (.36, .36, 3.2), S, jitter=.006, tone=.95, bevel=.04)
+        statue(m, s * 2.45, .68, 1.45, 1.1)
+
+    # the great rose window
+    for rad, count, mats, size in ((1.33, 34, ("glass_red", "glass_amber", "glass_blue"), .25), (1.02, 26, ("glass_amber", "glass_red"), .25),
+                                   (.70, 18, ("glass_blue", "glass_amber"), .25), (.38, 10, ("glass_amber", "glass_red"), .24), (.08, 4, ("glass_amber",), .2)):
         for i in range(count):
             a = i / count * 6.283
-            m.box((math.cos(a) * rad, -.16, 4.15 + math.sin(a) * rad), (.19, .04, .17), mats[i % 2], turn=(0, -math.degrees(a), 0), jitter=0, tone=r.uniform(.7, 1.0), bevel=0)
-    for rad, thick in ((.86, .085), (.54, .035), (.27, .035)):
-        m.ring((0, .0, 4.15), (0, 1, 0), rad, thick, "crypt", n=32, tone=1.15)
-    for i in range(8):
-        a = i * .7854
-        m.log((math.cos(a) * .2, .0, 4.15 + math.sin(a) * .2), (math.cos(a) * .82, .0, 4.15 + math.sin(a) * .82), .028, mat="crypt", sides=6, wobble=0, tone=1.15)
-    for c in (-2.25, 2.25):
-        lancet(m, c, -.1, .95, 2.55, .28, .55)
-    banner(m, 2.25, .2, 3.3, 1.9, .55)
-    # buttresses along the front and the side
-    for x in (-half - .05, -1.85, 1.85, half + .0):
-        buttress(m, x, -.05, 3.7 if abs(x) > 2 else 4.2)
-    for y in (-2.2, -3.8, -5.6):
-        buttress(m, half - .1, y, 3.0, out=(1, 0))
-    for y in (-4.6, -3.0, -1.4):                           # windows in the side, facing +x
-        sub = Model(int(312 - y * 10))
-        lancet(sub, y, .0, .95, 2.1, .26, .45)
-        sub = sub.swapped()
-        m.join(sub, at=(half - .1, 0, 0))
-    # steps before the door, and what has fallen off the walls
-    for i in range(3):
-        m.box((0, .62 - i * .2, .04 + i * .05), (3.1 - i * .3, .62, .08), "crypt", jitter=.008, tone=.8 + .1 * i, bevel=.02)
-    for _ in range(40):
-        s = r.uniform(.05, .17)
-        x = r.uniform(-half - .6, half + .3)
-        if abs(x) < 1.8:
+            m.box((math.cos(a) * rad, -.17, 6.55 + math.sin(a) * rad), (size, .03, size), mats[i % len(mats)], turn=(0, -math.degrees(a), 0), jitter=0, tone=r.uniform(.75, 1.05), bevel=0)
+    for rad, thick, y in ((1.82, .09, .14), (1.62, .12, .06), (.90, .05, -.04), (.30, .05, -.02)):
+        m.ring((0, y, 6.55), (0, 1, 0), rad, thick, T, n=44, tone=1.15)
+    for i in range(12):
+        a = i * .5236
+        m.log((math.cos(a) * .3, -.04, 6.55 + math.sin(a) * .3), (math.cos(a) * 1.58, -.04, 6.55 + math.sin(a) * 1.58), .036, mat=T, sides=6, wobble=0, tone=1.15)
+        b = a + .2618
+        m.ring((math.cos(b) * 1.27, -.04, 6.55 + math.sin(b) * 1.27), (0, 1, 0), .25, .034, T, n=14, tone=1.15)
+
+    window(m, -3.05, -.02, 1.35, 3.9, .46, .9)
+    window(m, 3.05, -.02, 1.35, 3.9, .46, .9)
+    window(m, 0, -.02, 8.75, 9.2, .28, .42, 1)
+    for x in (-1.65, 1.65):
+        banner(m, x * 1.02 + (.02 if x > 0 else -.02), .78, 5.0, 2.3, .66) if False else None
+    for x in (-3.05, 3.05):
+        banner(m, x, .34, 5.95, 1.55, .7)
+
+    # the corner buttresses of the nave, running up into turrets
+    for s in (-1, 1):
+        x = s * (NAVE + .05)
+        buttress(m, x, -.05, 5.4, wide=.66, figure=True)
+        m.lathe((x, -.15, 0), [(0, 0), (.42, 0), (.40, EAVE + .9), (.50, EAVE + 1.0), (.50, EAVE + 1.15), (0, EAVE + 1.16)], S, 8, 0, 1.0)
+        for z in (EAVE - .1,):
+            m.ring((x, -.15, z), (0, 0, 1), .43, .06, T, n=12)
+        spire(m, x, -.15, EAVE + 1.15, .48, 1.9)
+
+    courses(m, -1.4, -.3, NAVE - .15, 0, 4.7, along="y", tone=.85)
+
+    # the two aisles, set back, each with a window, a lean-to roof and flying buttresses over it
+    for side in (-1, 1):
+        x0, x1 = sorted((side * NAVE, side * AISLE))
+        courses(m, x0, x1, -1.25, 0, LOW + .5, pointed_hole(side * 5.6, .55, 1.0, 2.5, .8), tone=.95)
+        window(m, side * 5.6, -1.12, 1.05, 2.5, .50, .8)
+        m.box(((x0 + x1) / 2, -1.02, LOW + .55), (AISLE - NAVE + .1, .34, .16), T, tone=1.05, bevel=.03)
+        x = x0 + .25
+        while x < x1:                                     # a pierced parapet
+            m.box((x, -1.02, LOW + .80), (.14, .18, .36), T, jitter=.003, tone=1.0, bevel=.02)
+            x += .34
+        m.box(((x0 + x1) / 2, -1.02, LOW + 1.02), (AISLE - NAVE, .22, .09), T, tone=1.1, bevel=.02)
+        roof(m, side * NAVE, AISLE - NAVE, LOW + .35, 5.3, -DEEP + .3, -1.3, sides=(side,))
+        buttress(m, side * AISLE, -1.3, 4.3, figure=False)
+    courses(m, -DEEP, -1.2, AISLE - .15, 0, LOW + .5, any_of(*[pointed_hole(y, .48, 1.0, 2.4, .75) for y in (-9.0, -6.3, -3.6)]), along="y", tone=.9)
+    m.box((AISLE - .02, -(DEEP + 1.2) / 2, LOW + .55), (.34, DEEP - 1.2, .16), T, tone=1.05, bevel=.03)
+    for y in (-9.0, -6.3, -3.6):
+        sub = Model(int(400 - y * 10))
+        window(sub, y, .0, 1.05, 2.4, .44, .75)
+        m.join(sub.swapped(), at=(AISLE - .13, 0, 0))
+    for y in (-10.6, -7.65, -4.95, -2.3):
+        buttress(m, AISLE - .1, y, 4.1, out=(1, 0))
+        arc = [(AISLE + .1, y, 4.3), (AISLE - .6, y, 5.3), (NAVE + .9, y, 5.9), (NAVE, y, 6.1)]
+        m.path(arc, [.14, .13, .12, .12], T, 6)
+        m.path([(AISLE - .1, y, 4.0), (NAVE + 1.2, y, 4.9), (NAVE, y, 5.2)], [.09, .09, .09], S, 6)
+        gargoyle(m, AISLE + .05, y + .5, LOW + .5, out=(1, 0))
+
+    # the high walls of the nave above the aisle roofs, and its own roof
+    courses(m, -DEEP, -.3, NAVE - .15, 4.6, EAVE, any_of(*[pointed_hole(y, .32, 5.0, 5.5, .4) for y in (-9.0, -6.3, -3.6)]), along="y", tone=.95)
+    for y in (-9.0, -6.3, -3.6):
+        m.box((NAVE - .2, y, 5.4), (.02, .55, .85), "glass_amber", jitter=0, tone=.9, bevel=0)
+    y = -DEEP + .2
+    while y < -.4:                                        # corbels under the eaves
+        m.box((NAVE + .06, y, EAVE - .1), (.16, .16, .2), T, jitter=.003, tone=1.05, bevel=.02)
+        y += .42
+    roof(m, 0, NAVE + .1, EAVE, RIDGE, -DEEP, -.35)
+    y = -DEEP + .3
+    while y < -.5:                                        # iron cresting on the ridge
+        m.log((0, y, RIDGE), (0, y, RIDGE + .34), .022, .006, "iron", sides=5, wobble=0)
+        y += .3
+    for x in (-NAVE - .1, NAVE + .1):
+        gargoyle(m, x, .05, EAVE - .15)
+
+    # the wide steps, their end posts, the fire bowls, and what has fallen off the walls
+    for i in range(5):
+        m.box((0, 1.05 - i * .2, .035 + i * .045), (6.6 - i * .35, 1.0 - i * .02, .07), S, jitter=.005, tone=.75 + .08 * i, bevel=.018)
+    for _ in range(60):
+        s = r.uniform(.05, .18)
+        x = r.uniform(-AISLE - .5, AISLE + .5)
+        if abs(x) < 3.8:
             continue
-        m.stone((x, r.uniform(.25, .8), s * .4), (s * 1.2, s, s * .7), "crypt")
-    for x in (-1.55, 1.55):                                # candles by the door
-        m.log((x, .55, 0), (x, .55, .95), .03, mat="iron", sides=8, wobble=0)
-        for dx in (-.08, .0, .08):
-            candle(m, x + dx, .55, .95, .2 - abs(dx), .03)
+        m.stone((x, r.uniform(-.9, .6), s * .4), (s * 1.2, s, s * .7), S)
+    render(n, m)
+
+
+def tower(n, seed, w, stages, spire_high):
+    """A square tower with a spire. stages are (top, window): the heights of its floors, and "lancet", "blind" or "bell"."""
+    m = Model(seed)
+    high = stages[-1][0]
+    m.box((0, 0, high / 2), (w * 2 - .5, w * 2 - .5, high), "dark", jitter=0, bevel=0)
+    foot = 0.0
+    for top, kind in stages:
+        tall = top - foot
+        spots = (-w * .42, w * .42)
+        half = w * .24
+        sill, spring, rise = foot + tall * .22, foot + tall * .62, half * 1.7
+        holes = any_of(*[pointed_hole(c, half, sill, spring, rise) for c in spots]) if kind != "blind" else None
+        courses(m, -w, w, w - .15, foot, top, holes)
+        courses(m, -w, w - .2, w - .15, foot, top, holes, along="y", tone=.9)
+        sub = Model(seed + int(top * 10))
+        for c in spots:
+            if kind == "lancet":
+                window(sub, c, 0, sill, spring, half - .08, rise)
+            else:
+                for k, (grow, depth) in enumerate(((.02, .17), (.14, .22))):
+                    arch(sub, c, depth, half + grow, spring, rise + grow, .06, foot=sill, mat=T, tone=1.15 - .1 * k)
+                if kind == "bell":
+                    z = sill + .1
+                    while z < spring + rise * .5:
+                        sub.box((c, -.03, z), (half * 1.9, .14, .06), "slate", turn=(32, 0, 0))
+                        z += .24
+                    sub.box((c, .12, sill - .05), (half * 2 + .3, .25, .1), T, tone=1.05)
+        m.join(sub, at=(0, w - .15, 0))
+        m.join(sub.swapped(), at=(w - .15, 0, 0))
+        m.box((0, 0, top), (w * 2 + .3, w * 2 + .3, .2), T, jitter=.004, tone=1.05, bevel=.04)
+        foot = top
+    for x, y in ((w, w), (w, -w), (-w, w)):               # stepped corner buttresses
+        for i, (d, h) in enumerate(((.66, high * .34), (.50, high * .66), (.34, high))):
+            m.box((x, y, h / 2), (d, d, h), S, jitter=.008, tone=.8 + .1 * i, bevel=.04)
+            m.box((x, y, h + .03), (d + .1, d + .1, .1), T, tone=1.05, bevel=.03)
+    t = -w + .3
+    while t < w - .1:                                     # battlements
+        for x, y in ((t, w - .05), (w - .05, t)):
+            m.box((x, y, high + .34), (.3, .3, .5), S, jitter=.006, tone=1.0, bevel=.03)
+            m.box((x, y, high + .62), (.38, .38, .08), T, tone=1.1, bevel=.02)
+        t += .58
+    for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        pinnacle(m, sx * w, sy * w, high + .1, 1.35)
+    spire(m, 0, 0, high + .1, w * .86, spire_high)
+    for x, y, out in ((w, w, (0, 1)), (w, w, (1, 0))):
+        gargoyle(m, x, y, high - .15, out)
     render(n, m)
 
 
 @piece
-def cathedral_bell(n):
-    """The bell tower, which stands at the right of the cathedral."""
-    m = Model(313)
-    r = m.r
-    # the tower at the right, standing back
-    cx, cy, w, high = 0.0, 0.0, 1.1, 7.6
-    m.box((cx, cy, high / 2), (w * 2 - .4, w * 2 - .4, high), "dark", jitter=0, bevel=0)
-    belfry = lambda c, at, z: abs(c - at) < .26 and 5.6 < z < 6.6 + .4 * (1 - abs(c - at) / .26)
-    stonework(m, cx - w, cx + w, cy + w - .15, high, lambda x, z: belfry(x, cx - .4, z) or belfry(x, cx + .4, z))
-    stonework(m, cy - w, cy + w - .2, cx + w - .15, high, lambda y, z: belfry(y, cy - .4, z) or belfry(y, cy + .4, z), along="y", tone=.9)
-    for dx in (-.4, .4):
-        for k in range(4):                                 # slats in the belfry
-            z = 5.72 + k * .26
-            m.box((cx + dx, cy + w - .2, z), (.5, .12, .07), "slate", turn=(-30, 0, 0))
-            m.box((cx + w - .2, cy + dx, z), (.12, .5, .07), "slate", turn=(0, 30, 0))
-    for z in (3.6, 5.3, high):
-        m.box((cx, cy, z), (w * 2 + .22, w * 2 + .22, .16), "crypt", jitter=.006, tone=1.1, bevel=.03)
-    x = cx - w + .15
-    while x < cx + w:                                      # battlements
-        m.box((x, cy + w - .1, high + .28), (.3, .26, .42), "crypt", jitter=.008, tone=1.0, bevel=.03)
-        m.box((cx + w - .1, cy - cx + x, high + .28), (.26, .3, .42), "crypt", jitter=.008, tone=.9, bevel=.03)
-        x += .6
-    for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
-        pinnacle(m, cx + sx * w, cy + sy * w, high + .05, 1.25)
-    cross(m, cx, cy, high, 1.6)
-    buttress(m, cx - .9, cy + w - .1, 4.6)
-    buttress(m, cx + w - .1, cy + .9, 4.6, out=(1, 0))
+def cathedral_brazier(n):
+    m = Model(315)
+    brazier(m, 0, 0)
     render(n, m)
+
+
+@piece
+def cathedral_statue(n):
+    m = Model(316)
+    m.box((0, 0, .08), (.72, .72, .16), S, jitter=.006, tone=.8, bevel=.04)
+    m.box((0, 0, .55), (.5, .5, .9), S, jitter=.008, tone=.9, bevel=.04)
+    m.box((0, 0, 1.05), (.64, .64, .12), T, tone=1.05, bevel=.03)
+    statue(m, 0, 0, 1.15, 1.45)
+    render(n, m)
+
+
+PIECES["cathedral_bell"] = lambda n: tower(n, 313, 2.0, [(3.6, "blind"), (7.2, "lancet"), (10.4, "lancet"), (13.6, "bell")], 4.6)
+PIECES["cathedral_turret"] = lambda n: tower(n, 314, 1.15, [(3.4, "blind"), (6.0, "lancet"), (8.4, "bell")], 3.0)
 
 
 if __name__ == "__main__":

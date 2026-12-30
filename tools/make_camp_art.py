@@ -330,8 +330,8 @@ MATERIALS = {
     "rope": ("#1f180f", "#453823", "#605036", (30, 60), 0.6, 0.95, 0, 0),
     "stone": ("#151516", "#3f3f41", "#686763", (7, 7), 0.7, 0.9, 0.35, 0),
     "block": ("#1a1915", "#4a463d", "#6f6a5d", (6, 6), 0.6, 0.9, 0.55, 0),
-    "canvas": ("#2a261e", "#4d4538", "#6d6250", (5, 5), 0.35, 0.95, 0, 0),
-    "cover": ("#2c2822", "#4e483d", "#6b6456", (5, 5), 0.35, 0.95, 0, 0),
+    "canvas": ("#21180f", "#43321f", "#634d34", (5, 5), 0.35, 0.95, 0, 0),
+    "cover": ("#1e150e", "#3d2b1c", "#5a442e", (5, 5), 0.35, 0.95, 0, 0),
     "hide": ("#150c07", "#402a1a", "#61462d", (4, 4), 0.5, 0.8, 0, 0),
     "red": ("#1c0705", "#4a130e", "#651f17", (6, 6), 0.4, 0.95, 0, 0),
     "blue": ("#10161f", "#2c3d52", "#4b6078", (6, 6), 0.4, 0.95, 0, 0),
@@ -371,6 +371,8 @@ MATERIALS = {
     "glass_amber": ("#4a2408", "#8a5018", "#c08838", (14, 14), 0.1, 0.3, 0, 0.6),
     "linen": ("#4a4a46", "#76746c", "#9a978c", (9, 9), 0.3, 0.9, 0, 0),
     "brownwood": ("#1c0f08", "#4a2c17", "#70482a", (26, 3), 0.6, 0.75, 0, 0),
+    "cathstone": ("#24211e", "#5a544d", "#8a837a", (6, 6), 0.7, 0.88, 0.12, 0),
+    "cathtrim": ("#35312c", "#716a61", "#a39b90", (9, 9), 0.5, 0.85, 0, 0),
     "dark": ("#020202", "#050404", "#080706", (4, 4), 0.0, 1.0, 0, 0),
 }
 
@@ -397,7 +399,7 @@ def material(name):
     uv, place = n.new("ShaderNodeUVMap"), n.new("ShaderNodeMapping")
     place.inputs["Scale"].default_value = (grain[0], grain[1], 1)
     source = uv.outputs[0]
-    if name in ("crypt", "crypt_floor", "slate", "blood", "greystone", "fieldstone", "wetmud", "stone", "block", "dirt", "soil", "ash", "ember", "water", "clay", "bone", "iron", "steel", "gold"):
+    if name in ("cathstone", "cathtrim", "crypt", "crypt_floor", "slate", "blood", "greystone", "fieldstone", "wetmud", "stone", "block", "dirt", "soil", "ash", "ember", "water", "clay", "bone", "iron", "steel", "gold"):
         source = n.new("ShaderNodeNewGeometry").outputs["Position"]
         place.inputs["Scale"].default_value = (grain[0],) * 3
     link(source, place.inputs[0])
@@ -1895,7 +1897,7 @@ def stash_floor(n):
 # ---------------------------------------------------------------- the village corner: ordinary things in dark browns
 
 @piece
-def cottage(n):
+def cottage(n, turned=False):
     """A small stone house with a shingled roof. The spot is the middle of its front wall."""
     m = Model(101)
     W, D, H, R = 1.6, 2.2, 1.55, 2.75                    # half width, depth, height of walls and ridge
@@ -1966,7 +1968,7 @@ def cottage(n):
     for x in np.linspace(-1.5, -1.15, 3):                # moss-grown stones and weeds at the foot
         m.stone((x, 0.14, 0.05), 0.11, "fieldstone")
     m.tufts([(x, 0.1, 0) for x in (-1.55, -1.1, 0.1, 0.5, 1.4, 1.65)] + [(W + 0.12, y, 0) for y in (-0.3, -1.2, -1.9)], 0.17)
-    render(n, m)
+    render(n, m.swapped() if turned else m)
 
 
 @piece
@@ -2042,6 +2044,113 @@ def cobble_model():
         pts = [(p[0], p[1], z)] + [(p[0] + math.cos(a_) * rad * kk, p[1] + math.sin(a_) * rad * kk * 0.6, z) for a_, kk in zip(t, k)]
         m.add(pts, [[0, 1 + i_, 1 + (i_ + 1) % 19] for i_ in range(19)], "water", None, 1.8, False)
     return m
+
+
+@piece
+def woodshed(n):
+    """A shingled shelter for the firewood, with a chopping block beside it."""
+    m = Model(111)
+    for x in (-0.9, 0.9):
+        m.log((x, -0.4, 0), (x, -0.4, 1.15), 0.055, mat="wood")
+        m.log((x, 0.4, 0), (x, 0.4, 1.4), 0.06, mat="wood")
+        m.log((x, -0.55, 1.12), (x, 0.55, 1.46), 0.04, mat="wood")
+    for k, z in enumerate(np.arange(0.11, 0.9, 0.16)):      # split logs, ends towards the viewer
+        for x in np.arange(-0.72 + 0.085 * (k % 2), 0.76, 0.175):
+            r = m.r.uniform(0.07, 0.092)
+            m.log((x, -0.3, z), (x + m.r.uniform(-0.02, 0.02), m.r.uniform(0.24, 0.36), z), r, r, "bark", sides=9, ends="cut",
+                  tone=m.r.uniform(0.7, 1.2))
+    for row in range(5):
+        t = (row + 0.5) / 5
+        y, z = -0.62 + t * 1.24, 1.17 + t * 0.38
+        x = -1.08
+        while x < 1.05:
+            w = m.r.uniform(0.15, 0.24)
+            m.box((x + w / 2, y, z + m.r.uniform(-0.008, 0.012)), (w - 0.014, 0.29, 0.03), "shingle",
+                  (17, 0, m.r.uniform(-3, 3)), tone=m.r.uniform(0.6, 1.15))
+            x += w
+    m.log((1.35, 0.15, -0.02), (1.35, 0.15, 0.32), 0.17, 0.15, "bark", sides=14)
+    m.log((1.35, 0.15, 0.3), (1.52, 0.34, 0.75), 0.022, mat="wood")
+    m.box((1.34, 0.14, 0.36), (0.18, 0.04, 0.11), "iron", (0, 25, 48))
+    for _ in range(9):
+        a = m.r.uniform(0, 6.3)
+        p = V([1.2 + m.r.uniform(-0.25, 0.3), 0.55 + m.r.uniform(-0.12, 0.2), 0.04])
+        m.log(p, p + [math.cos(a) * 0.22, math.sin(a) * 0.22, 0.01], 0.038, 0.034, "cut", sides=6)
+    render(n, m)
+
+
+@piece
+def clothesline(n):
+    m = Model(112)
+    for x in (-1.1, 1.1):
+        m.log((x, 0, 0), (x, 0, 1.6), 0.045, mat="wood", wobble=0.2)
+        m.log((x - 0.14, 0, 1.45), (x + 0.14, 0, 1.45), 0.025, mat="wood")
+    line = lambda x: 1.47 - 0.12 * (1 - (x / 1.1) ** 2)
+    pts = [(x, 0, line(x)) for x in np.linspace(-1.1, 1.1, 14)]
+    m.path(pts, [0.01] * 14, "rope", 6)
+    for x0, w, drop, mat in ((-0.95, 0.42, 0.62, "canvas"), (-0.42, 0.3, 0.42, "sack"), (0.02, 0.4, 0.78, "red"),
+                             (0.55, 0.38, 0.55, "cover")):
+        def cloth(u, v, x0=x0, w=w, drop=drop):
+            x = x0 + u * w
+            return np.stack([x, 0.035 * np.sin(u * 11 + v * 5) * v, line(x) - v * drop * (1 - 0.06 * np.sin(u * 9))], -1)
+        m.sheet(cloth, 14, 18, mat, dirty(int(drop * 100), 0.2), (w, drop))
+    m.lathe((0.95, 0.32, 0), [(0, 0), (0.17, 0), (0.22, 0.2), (0.2, 0.21), (0, 0.17)], "straw", 16)
+    m.drape((0.95, 0.32, 0.13), (0.15, 0.14, 0.08), "canvas")
+    m.tufts([(-1.1, 0.05, 0), (1.1, 0.05, 0)], 0.16)
+    render(n, m)
+
+
+@piece
+def garden(n):
+    """A patch of cabbages and onions behind a low fence."""
+    m = Model(113)
+    W, D = 1.35, 0.95
+    m.box((0, 0, 0.012), (2 * W - 0.15, 2 * D - 0.15, 0.04), "wetmud", jitter=0.014)
+    for y in (-0.55, 0.0, 0.55):
+        m.log((-W + 0.18, y, 0.03), (W - 0.18, y, 0.03), 0.09, mat="wetmud", wobble=0.2)
+        x = -W + 0.3
+        while x < W - 0.25:
+            c = V([x + m.r.uniform(-0.05, 0.05), y, 0.11])
+            if y:
+                for k in range(8):                          # cabbage leaves
+                    a = k * 0.8 + m.r.uniform(-0.2, 0.2)
+                    d = V([math.cos(a), math.sin(a), 0])
+                    m.leaves([c + d * 0.07 + [0, 0, 0.02 * (k % 3)]], 0.075, "leaf", up=1.2)
+                m.stone(c + [0, 0, 0.03], 0.065, "leaf", rough=0.05, tone=1.25)
+            else:
+                m.blades(np.tile(c - [0, 0, 0.05], (9, 1)) + m.r.normal(0, 0.02, (9, 3)) * [1, 1, 0], 0.22, 0.02, "grass", 0.5,
+                         m.r.uniform(0.9, 1.5, 9))
+            x += 0.36
+    posts = [(x, y) for x in np.linspace(-W, W, 6) for y in (-D, D)] + [(x, y) for x in (-W, W) for y in (-D / 3, D / 3)]
+    for x, y in posts:
+        m.log((x, y, 0), (x, y, m.r.uniform(0.34, 0.46)), 0.033, 0.025, "wood", tip=0.06)
+    for z in (0.17, 0.3):
+        m.log((-W, -D, z), (W, -D, z), 0.022, mat="greywood", wobble=0.25)
+        m.log((-W, -D, z), (-W, D, z), 0.022, mat="greywood", wobble=0.25)
+        m.log((W, -D, z), (W, D, z), 0.022, mat="greywood", wobble=0.25)
+        m.log((-W, D, z), (-0.3, D, z), 0.022, mat="greywood", wobble=0.25)      # a gap to get in by
+        m.log((0.3, D, z), (W, D, z), 0.022, mat="greywood", wobble=0.25)
+    render(n, m)
+
+
+@piece
+def wayside_cross(n):
+    m = Model(114)
+    for k, (w, h) in enumerate(((0.8, 0.14), (0.54, 0.14), (0.32, 0.16))):
+        z = sum((0.14, 0.14, 0.16)[:k]) + h / 2
+        m.box((0, 0, z), (w, w * 0.85, h - 0.012), "fieldstone", jitter=0.012, tone=m.r.uniform(0.7, 1.0), bevel=0.035)
+    m.box((0, 0, 0.98), (0.17, 0.13, 1.08), "fieldstone", tone=1.0, bevel=0.025)
+    m.box((0, 0, 1.28), (0.62, 0.12, 0.16), "fieldstone", tone=1.05, bevel=0.025)
+    m.ring((0, 0, 1.28), (0, 1, 0), 0.21, 0.04, "fieldstone", 24, tone=0.9)
+    for x, y, h in ((-0.29, 0.26, 0.15), (-0.19, 0.3, 0.09), (0.28, 0.25, 0.11)):
+        candle(m, x, y, 0.14, h, 0.032)
+    for _ in range(9):
+        a = m.r.uniform(0, 6.3)
+        m.stone((math.cos(a) * 0.55, math.sin(a) * 0.5, 0.04), m.r.uniform(0.06, 0.11), "fieldstone")
+    m.tufts([(math.cos(a) * 0.52, math.sin(a) * 0.46, 0) for a in m.r.uniform(0, 6.3, 14)], 0.2)
+    render(n, m)
+
+
+PIECES["cottage_side"] = lambda n: cottage(n, turned=True)
 
 
 # ---------------------------------------------------------------- fire
@@ -2812,10 +2921,10 @@ def ground_model(kind):
     height = {"grass": big * 0.02 + small * 0.012, "dirt": big * 0.016 + small * 0.010 + tiny * 0.007,
               "mud": big * 0.022 + small * 0.016 + tiny * 0.003}[kind]
     shade = {"grass": 0.8 + 0.12 * big, "dirt": 0.92 + 0.09 * big + 0.08 * small,
-             "mud": 0.62 + 0.1 * big + 0.05 * small}[kind]
+             "mud": 0.95 + 0.14 * big + 0.08 * small}[kind]
     a = np.arange(n + 1) % n
     zz, tt = height[a][:, a], np.clip(shade, 0.35, 1.5)[a][:, a]
-    m.sheet(lambda u, v: np.stack([u * PATCH, v * PATCH, zz], -1), n + 1, n + 1, "soil" if kind == "grass" else "dirt", lambda u, v: tt)
+    m.sheet(lambda u, v: np.stack([u * PATCH, v * PATCH, zz], -1), n + 1, n + 1, {"grass": "soil", "dirt": "dirt", "mud": "wetmud"}[kind], lambda u, v: tt)
 
     def where(count):
         p = r.uniform(0, PATCH, (count, 2))
