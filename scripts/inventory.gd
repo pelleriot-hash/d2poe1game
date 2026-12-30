@@ -428,6 +428,8 @@ func worn_weapon(left := false) -> Dictionary:
 		found["critical"] = numbers.critical
 	if about.has("damage_from"):
 		found["damage_from"] = about.damage_from
+	if about.has("projectile"):
+		found["projectile"] = about.projectile
 	if about.has("attack_speed"):
 		found["speed"] = rules.attack_speeds[about.attack_speed].multiplier * numbers.speed
 	return found

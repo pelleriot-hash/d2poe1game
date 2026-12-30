@@ -30,6 +30,8 @@ var waypoint_view := WaypointView.new()
 ## Made in setup_quests.
 var quest_window: PanelContainer
 var quest_log := QuestLog.new()
+## More about the character, beside the stat window.
+var details_window := DetailsWindow.new()
 
 
 func _ready() -> void:
@@ -54,10 +56,32 @@ func _ready() -> void:
 func setup(character_name: String, character_class: String, new_stats: CharacterStats, inventory: Inventory) -> void:
 	stats = new_stats
 	stat_window.setup(character_name, character_class, stats)
+	_setup_details()
 	$InventoryWindow/View.setup(inventory)
 	# Something was on the cursor when the game closed, and there is no room for it.
 	inventory_window.visible = not inventory.put_away()
 	$Bar.setup(stats)
+
+
+func _setup_details() -> void:
+	details_window.name = "DetailsWindow"
+	details_window.add_theme_stylebox_override("panel", stat_window.get_theme_stylebox("panel"))
+	details_window.hide()
+	# Above the other windows, so that all of it can be read.
+	add_child(details_window)
+	move_child(details_window, skill_window.get_index() + 1)
+	details_window.setup(stats)
+	stat_window.details_pressed.connect(func() -> void:
+		details_window.visible = not details_window.visible
+		_place_details())
+	stat_window.visibility_changed.connect(func() -> void:
+		if not stat_window.visible:
+			details_window.hide())
+
+
+func _place_details() -> void:
+	details_window.position = stat_window.position + Vector2(stat_window.size.x + 4.0, 0)
+	details_window.size = Vector2(0, stat_window.size.y)
 
 
 func setup_stash(inventory: Inventory, gold_per_level: int) -> void:
@@ -179,6 +203,8 @@ static func _with_article(title: String) -> String:
 
 func _process(_delta: float) -> void:
 	$Bar.show_amounts()
+	if details_window.visible:
+		_place_details()
 	# While someone is being talked to, the keys are for that.
 	skill_bar.set_process_unhandled_input(not (npc_menu.visible or npc_text.visible or question.visible or _beside_inventory() != null or amount_question.visible))
 	var beside := _beside_inventory()
