@@ -134,6 +134,25 @@ func check_travel(tests: SceneTree, data: Node, characters: Node) -> void:
 	area._follow_zone()
 	go_on(area, 3.0)
 	tests.check(area.area_id == "camp" and area.monsters.all(func(m: Monster) -> bool: return not area._area.zones.camp.town or not near.haven.has_point(m.grid_position)) and near.state == Monster.WAITING, "no monster notices or follows anyone into camp")
+	var wall := AreaMap.new({ "map": ["..................", "..................", ".................."],
+			"tiles": { ".": {} }, "solids": [Rect2(1, 0, 2, 3)] })
+	var out := wall.route(Vector2(1.2, 1.5), Vector2(16, 1.5))
+	tests.check(not out.is_empty() and wall.fits(out[0]), "whoever got inside something solid walks out of it")
+	near.grid_position = arrive
+	area.player.arrive(arrive + Vector2(0.6, 0.0))
+	area._follow_zone()
+	area.player.walk_to(arrive + Vector2(4.0, 0.0))
+	area._holding = true
+	tests.check(area._attack_on_the_way(near) and not area.player.is_walking() and area.player.attacked_monster() == near and area._holding,
+			"running with the button held, a monster under the cursor is attacked at once")
+	tests.check(area._attack_on_the_way(null), "also when the camera slides it out from under the cursor")
+	area._foe_cursor += Vector2(200, 0)
+	tests.check(not area._attack_on_the_way(null), "and walking goes on when the cursor is moved away")
+	area.player.cancel_attack()
+	area._holding = false
+	area.player.arrive(home)
+	area._follow_zone()
+	near.rest()
 	var health := near.life
 	tests.check(not area.use_skill_on(near, ""), "no monster can be attacked from camp")
 	tests.check(area._roll_hit(near, false, {}).damage == 0 and near.life == health, "and no shot from camp hurts one")

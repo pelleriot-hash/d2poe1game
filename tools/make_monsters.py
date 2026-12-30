@@ -14,7 +14,8 @@ from PIL import Image
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "monsters")
 UNIT = 64 * math.sqrt(2)         # pixels per tile
 # Columns, width, height, and how far the feet are above the bottom. The same numbers are in data/monsters.json.
-SHEETS = {"walk": (11, 144, 152, 24), "attack": (10, 192, 184, 40), "die": (9, 224, 208, 72)}
+SHEETS = {"walk": (11, 192, 200, 32), "attack": (10, 256, 248, 53), "die": (9, 296, 280, 96)}
+SIZE = 4 / 3                     # how much larger than modelled they are drawn, to match the characters' height
 LARGER, SAMPLES = 2, 14
 BRIGHT = {"shambler": 1.5, "skeleton": 1.2, "ghost": 1.5}
 
@@ -42,13 +43,13 @@ def column(job):
         for row in range(8):
             copy = bpy.data.objects.new("body", o.data)
             s.collection.objects.link(copy)
-            spot = side * ((row - 3.5) * w / UNIT) + up * ((feet - h / 2) / UNIT) + back * (row * 7 - 25)
+            spot = side * ((row - 3.5) * w / (UNIT * SIZE)) + up * ((feet - h / 2) / (UNIT * SIZE)) + back * (row * 7 - 25)
             copy.matrix_world = Matrix.Translation(spot) @ Matrix.Rotation(math.radians(45 - 45 * row), 4, "Z")
         bpy.data.objects.remove(o)
     cam = s.camera
     cam.matrix_world = Matrix((side, up, back)).transposed().to_4x4()
     cam.location = back * 100
-    cam.data.ortho_scale, cam.data.clip_end = w * 8 / UNIT, 500
+    cam.data.ortho_scale, cam.data.clip_end = w * 8 / (UNIT * SIZE), 500
     s.render.resolution_x, s.render.resolution_y = w * 8 * LARGER, h * LARGER
     s.render.filepath = os.path.join(tempfile.gettempdir(), "monster_%d.png" % os.getpid())
     bpy.ops.render.render(write_still=True)
@@ -70,7 +71,7 @@ def finish(a, who, sheet, t, w, h, feet):
     if who == "ghost":                                   # cold, see-through, and gone towards the ground
         grey = a[..., :3].mean(-1, keepdims=True)
         a[..., :3] = (grey * .75 + a[..., :3] * .25) * [.80, .88, .93] + 4
-        high = np.clip(((h - feet) - y + 6) / 50, 0, 1)[..., None]
+        high = np.clip(((h - feet) - y + 6 * SIZE) / (50 * SIZE), 0, 1)[..., None]
         top = top * (.26 + .56 * np.clip(grey / 90, 0, 1)) * high ** .8
         if sheet == "die":
             from make_camp_art import noise2
@@ -80,7 +81,7 @@ def finish(a, who, sheet, t, w, h, feet):
     else:
         shade = .42 if sheet != "die" else .42 - .10 * t
     wide = 1 + (.5 * t if sheet == "die" else 0)
-    dx, dy = (x + 5) / 33 / wide, (y - (h - feet)) / 15 / wide
+    dx, dy = (x + 5 * SIZE) / (33 * SIZE) / wide, (y - (h - feet)) / (15 * SIZE) / wide
     under = (np.clip(1.25 - 1.25 * (dx * dx + dy * dy), 0, 1) ** .8 * shade)[..., None]
     alpha = top + under * (1 - top)
     rgb = a[..., :3] * top / np.maximum(alpha, 1e-4)
