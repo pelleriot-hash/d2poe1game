@@ -1,6 +1,6 @@
-"""Draws the placeholder item pictures and the faint shapes in empty equipment slots.
+"""Draws the placeholder pictures of items other than weapons and the faint shapes in empty equipment slots.
 
-Items are 64 pixels per inventory space. Needs Python with numpy, scipy and Pillow.
+Weapons come from make_weapon_art.py. Items are 64 pixels per inventory space. Needs Python with numpy, scipy and Pillow.
 """
 import os
 import numpy as np
@@ -61,37 +61,6 @@ def mirrored(points, middle):
 
 WOOD, LEATHER = (92, 62, 38), (70, 44, 28)
 STEEL, IRON, BRASS = (128, 130, 134), (84, 82, 82), (128, 98, 50)
-
-
-def axe():
-    p = Picture(128, 512)
-    p.part(p.mask(("polygon", [(58, 30), (70, 30), (71, 490), (57, 490)])), WOOD, 6, 0.05, 0.14, (14, 0.5))
-    for top in range(330, 455, 11):
-        p.part(p.mask(("polygon", [(55, top + 5), (73, top), (73, top + 9), (55, top + 14)])), LEATHER, 4, 0.05)
-    p.part(p.mask(("polygon", [(54, 482), (74, 482), (76, 494), (64, 508), (52, 494)])), IRON, 6, 0.25)
-    blade = [(56, 78)] + curve((56, 78), (34, 72), (16, 26)) + curve((16, 26), (-8, 104), (14, 194)) + curve((14, 194), (34, 142), (56, 134))
-    edge = curve((16, 26), (-8, 104), (14, 194)) + curve((14, 194), (8, 104), (16, 26))
-    for flip in (False, True):
-        shape = lambda points: ("polygon", mirrored(points, 64) if flip else points)
-        p.part(p.mask(shape(blade)), IRON, 12, 0.2, 0.1, (2, 2))
-        p.part(p.mask(shape(edge)), STEEL, 3, 0.4, 0.05)
-    p.part(p.mask(("polygon", [(52, 66), (76, 66), (78, 106), (76, 146), (52, 146), (50, 106)])), IRON, 6, 0.3)
-    p.part(p.mask(("polygon", [(64, 4), (72, 34), (70, 66), (58, 66), (56, 34)])), STEEL, 7, 0.4)
-    for y in (82, 130):
-        p.part(p.mask(("ellipse", [(59, y - 5), (69, y + 5)])), BRASS, 5, 0.4)
-    p.save("two_handed_axe.png")
-
-
-def sword():
-    p = Picture(64, 192)
-    p.part(p.mask(("polygon", [(32, 6), (41, 26), (40, 132), (24, 132), (23, 26)])), STEEL, 8, 0.35, 0.05, (6, 1))
-    p.part(p.mask(("polygon", [(32, 26), (34, 32), (34, 126), (30, 126), (30, 32)])), IRON, 2, 0.1)
-    p.part(p.mask(("polygon", [(29, 138), (35, 138), (36, 176), (28, 176)])), LEATHER, 4, 0.05)
-    for top in range(141, 172, 7):
-        p.part(p.mask(("polygon", [(27, top + 3), (37, top), (37, top + 5), (27, top + 8)])), LEATHER, 3, 0.08)
-    p.part(p.mask(("polygon", [(12, 128), (52, 128), (54, 139), (10, 139)])), IRON, 5, 0.25)
-    p.part(p.mask(("ellipse", [(24, 172), (40, 188)])), IRON, 7, 0.3)
-    p.save("short_sword.png")
 
 
 def tunic():
@@ -159,7 +128,5 @@ def slots():
 if __name__ == "__main__":
     os.makedirs(os.path.join(ASSETS, "placeholder", "items"), exist_ok=True)
     os.makedirs(os.path.join(ASSETS, "ui", "slots"), exist_ok=True)
-    axe()
-    sword()
     tunic()
     slots()

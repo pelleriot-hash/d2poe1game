@@ -9,7 +9,8 @@
 		"requires": { "strength": 20 },
 		"size": [2, 8],
 		"price": 400,
-		"icon": "res://assets/placeholder/items/two_handed_axe.png"
+		"icon": "res://assets/weapons/great_axe.png",
+		"in_hand": { "walk": "res://assets/weapons/great_axe_walk.png", "attack": "res://assets/weapons/great_axe_attack.png" }
 	},
 	"short_sword": {
 		"name": "Short Sword",
@@ -19,7 +20,8 @@
 		"attack_speed": "fast",
 		"size": [1, 3],
 		"price": 60,
-		"icon": "res://assets/placeholder/items/short_sword.png"
+		"icon": "res://assets/weapons/short_sword.png",
+		"in_hand": { "walk": "res://assets/weapons/short_sword_walk.png", "attack": "res://assets/weapons/short_sword_attack.png" }
 	},
 	"peasant_tunic": {
 		"name": "Peasant Tunic",
