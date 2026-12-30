@@ -222,6 +222,7 @@ func hurt_player(damage: float, kind: String) -> void:
 ## The cost is paid at once, so leaving the game doesn't avoid it. See "death" in stats.json.
 func _die() -> void:
 	player.die()
+	flasks.stop()
 	_holding = false
 	_going_to = null
 	_picking_up = null
@@ -235,6 +236,7 @@ func _die() -> void:
 func _on_monster_died(monster: Monster) -> void:
 	monsters.erase(monster)
 	targets.erase(monster)
+	flasks.gain_from_kill("normal")
 	# What lies on the ground is under everyone's feet.
 	monster.reparent.call_deferred(shadows)
 	var about := monster.about
