@@ -877,6 +877,10 @@ func check_attack_clicks(area: Node) -> void:
 	await process_frame
 	await process_frame
 	var chest: Vector2 = area.get_canvas_transform() * (target.position + Vector2(0, -50))
+	# The character window is left open by the checks before, and can lie over the dummy.
+	var stat_window: Control = area.get_node("Interface/Hud/StatWindow")
+	var was_open := stat_window.visible
+	stat_window.hide()
 	await mouse(chest, true)
 	check(player._target == target and not area._holding, "pressing on the dummy attacks it instead of walking")
 	await mouse(chest, false)
@@ -890,6 +894,7 @@ func check_attack_clicks(area: Node) -> void:
 	await mouse(Vector2(900, 200), false)
 	check(player._target == null and player.is_walking(), "clicking the ground walks away")
 	player.stop()
+	stat_window.visible = was_open
 
 
 ## Holds the cursor at an offset in tiles. Returns the frames without movement.
