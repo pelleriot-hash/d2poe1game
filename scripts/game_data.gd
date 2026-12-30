@@ -229,6 +229,10 @@ static func validate_stats(stats_: Dictionary) -> PackedStringArray:
 	_check_whole_numbers(found, "stats.json, \"caps\"", stats_.get("caps"), ["dodge", "block", "spell_block", "damage_reduction"])
 	_check_whole_numbers(found, "stats.json", stats_, ["defence_per_damage"], 1)
 	_check_whole_numbers(found, "stats.json", stats_, ["critical_chance", "critical_damage", "accuracy", "accuracy_per_level"])
+	var regeneration: Variant = stats_.get("regeneration")
+	if not regeneration is Dictionary or not ["life", "mana"].all(func(key: String) -> bool:
+			return regeneration.get(key) is float and regeneration[key] >= 0):
+		found.append("stats.json: \"regeneration\" needs \"life\" and \"mana\", 0 or more.")
 	if not stats_.get("base_attacks_per_second") is float or stats_.base_attacks_per_second <= 0:
 		found.append("stats.json: \"base_attacks_per_second\" must be a number above 0.")
 	if not _are_numbers(stats_.get("bare_hands_damage"), 0, true) or stats_.bare_hands_damage[0] > stats_.bare_hands_damage[1]:

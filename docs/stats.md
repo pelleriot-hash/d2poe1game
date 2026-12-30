@@ -15,10 +15,20 @@ the level needs, never a whole level, and half of the carried gold (`data/stats.
 | Charisma | XP and quest rewards. Will also unlock events, tasks, options and factions. | +0.1%, +0.2% |
 | Wisdom | The effect of buffs, curses and other debuffs | +0.5% |
 
+Life and mana come back slowly by themselves: each second 0.25% of the most life and 1% of the most mana (`regeneration` in
+`data/stats.json`), in a fight too.
+
+## Chance to hit
+
+The same for the player and for monsters. What accuracy (attack rating) gets through evasion is Path of Exile 1's formula,
+`1.25 x accuracy / (accuracy + (evasion / 5) ^ 0.9)`, multiplied with Diablo 2's level factor,
+`2 x attacker level / (attacker level + defender level)`. As in Diablo 2 it is never below 5% or above 95%.
+An "enemy of your level", as the stat window and the tooltips say it, has the average evasion and accuracy of the
+monsters in `data/monsters.json`. The training dummy is always hit.
+
 ## When something attacks
 
-1. **Evade:** evasion comes from items and is weighed against the attacker's accuracy, with Path of Exile 1's
-   formula: `1.25 x accuracy / (accuracy + (evasion / 5) ^ 0.9)` is the chance to be hit, never below 5%.
+1. **Evade:** evasion comes from items and is weighed against the attacker's accuracy and level, see above.
    A counter spreads the results evenly, so there are no long streaks of bad luck.
 2. **Dodge:** if evading failed, a flat chance to avoid all damage.
 3. **Block:** if dodging failed, a flat chance to block. It needs an item that gives block, such as a shield.
