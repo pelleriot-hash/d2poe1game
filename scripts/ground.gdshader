@@ -3,6 +3,7 @@ shader_type canvas_item;
 uniform sampler2D grass : source_color, repeat_enable, filter_linear;
 uniform sampler2D dirt : source_color, repeat_enable, filter_linear;
 uniform sampler2D mud : source_color, repeat_enable, filter_linear;
+uniform sampler2D cobble : source_color, repeat_enable, filter_linear;
 uniform sampler2D mask : repeat_disable, filter_linear;
 uniform vec2 map_size;
 
@@ -26,11 +27,13 @@ void fragment() {
 	vec3 mud_color = texture(mud, uv).rgb;
 	// Slow changes, so that the repeating picture doesn't show and edges aren't straight.
 	float wave = sin(tile.x * 1.9 + sin(tile.y * 1.3) * 1.7) * sin(tile.y * 2.3 + sin(tile.x * 0.9) * 2.1);
-	vec2 amount = texture(mask, tile / map_size).rg;
+	vec3 amount = texture(mask, tile / map_size).rgb;
+	vec3 cobble_color = texture(cobble, uv).rgb;
 	float ragged = (brightness(dirt_color) - brightness(grass_color)) * 1.9 + wave * 0.2;
 	float dirty = smoothstep(0.24, 0.72, amount.r + ragged * smoothstep(0.02, 0.3, amount.r));
 	float muddy = smoothstep(0.24, 0.72, amount.g + ragged * smoothstep(0.02, 0.3, amount.g));
-	vec3 color = mix(mix(grass_color, dirt_color, dirty), mud_color, muddy);
+	float stony = smoothstep(0.24, 0.72, amount.b + wave * 0.25 * smoothstep(0.02, 0.3, amount.b));
+	vec3 color = mix(mix(mix(grass_color, dirt_color, dirty), mud_color, muddy), cobble_color, stony);
 	float slow = sin(tile.x * 0.53 + 1.0) * sin(tile.y * 0.61) + 0.5 * sin(tile.x * 0.23 - tile.y * 0.31);
 	COLOR.rgb = color * (1.0 + 0.10 * slow);
 }

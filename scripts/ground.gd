@@ -3,7 +3,7 @@ extends Node2D
 ## Paints the ground of an area: the "ground" of its tiles, blended into each other with ragged edges.
 ## It goes on past the edge of the map, so that the camera never shows emptiness.
 
-const KINDS: Array[String] = ["grass", "dirt", "mud"]
+const KINDS: Array[String] = ["grass", "dirt", "mud", "cobble"]
 const PIXELS_PER_TILE := 8
 const BEYOND := Vector2(1400, 800)
 const CHUNK := Vector2(1024, 512)
@@ -32,12 +32,12 @@ func setup(area: Dictionary) -> void:
 		y += CHUNK.y
 
 
-## Red is how much dirt there is, green how much mud.
+## Red is how much dirt there is, green how much mud and blue how much cobbled stone.
 static func _mask(area: Dictionary, size: Vector2i) -> Image:
 	var mask := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGB8)
 	for y: int in size.y:
 		for x: int in size.x:
 			var kind: String = area.tiles[area.map[y][x]].get("ground", "grass")
-			mask.set_pixel(x, y, Color(1.0 if kind == "dirt" else 0.0, 1.0 if kind == "mud" else 0.0, 0.0))
+			mask.set_pixel(x, y, Color(1.0 if kind == "dirt" else 0.0, 1.0 if kind == "mud" else 0.0, 1.0 if kind == "cobble" else 0.0))
 	mask.resize(size.x * PIXELS_PER_TILE, size.y * PIXELS_PER_TILE, Image.INTERPOLATE_CUBIC)
 	return mask

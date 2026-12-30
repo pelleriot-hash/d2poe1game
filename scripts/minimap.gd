@@ -150,7 +150,7 @@ static func picture(map: AreaMap, area: Dictionary) -> Image:
 		for x: int in size.x:
 			if open[y * size.x + x]:
 				var tile: Dictionary = area.tiles[area.map[y / AreaMap.STEPS_PER_TILE][x / AreaMap.STEPS_PER_TILE]]
-				var road: bool = tile.get("ground", "") == "dirt" or String(tile.get("floor", "")).contains("path")
+				var road: bool = tile.get("ground", "") in ["dirt", "cobble"] or String(tile.get("floor", "")).contains("path")
 				image.set_pixel(x, y, ROAD if road else FLOOR)
 				continue
 			for near: int in 9:
