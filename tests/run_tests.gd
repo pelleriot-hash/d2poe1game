@@ -856,6 +856,11 @@ func check_bar(area: Node) -> void:
 	check(bar._has_point(Vector2(100, 80)) and bar._has_point(Vector2(1180, 80)) and bar._has_point(Vector2(640, 200)), "the statues and the bar catch clicks")
 	check(not bar._has_point(Vector2(640, 40)) and not bar._has_point(Vector2(3, 3)), "the space above the bar does not")
 	check(area.get_node("Interface/Help").get_global_rect().end.y <= bar.get_global_rect().end.y - bar.HEIGHT, "the help text ends above the bar")
+	check(area.get_node("Interface/Help").get_minimum_size().x <= 800.0, "the help text fits between the demon and the angel")
+	check(area.get_node("Interface/Help").get_theme_font("font") == preload("res://assets/fonts/cinzel.woff2"), "text has the carved lettering")
+	for button: Button in bar.get_node("Buttons").get_children():
+		var letters := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size"))
+		check(letters.x <= button.size.x - 4.0, "%s fits on its button" % button.text)
 	check(not await click_reaches_ground(area, bar.global_position + Vector2(640, 170)), "clicking the bar does not walk")
 	var windows: Array[Control] = [hud.get_node("StatWindow"), hud.get_node("InventoryWindow"), hud.get_node("SkillWindow")]
 	var before: Array = windows.map(func(window: Control) -> bool: return window.visible)
