@@ -146,6 +146,10 @@ static func validate_objects(objects_: Dictionary, areas_: Dictionary) -> Packed
 			found.append("%s: \"solid\" must be a [ ] list of boxes, like [[-0.5, -0.5, 0.5, 0.5]]." % where)
 		if not thing.get("low", false) is bool:
 			found.append("%s: \"low\" must be true or false." % where)
+		if not thing.get("stash", false) is bool:
+			found.append("%s: \"stash\" must be true or false." % where)
+		elif thing.get("stash", false):
+			_check_image(found, where, thing.get("open_image"))
 		if not thing.get("parts", []) is Array:
 			found.append("%s: \"parts\" must be a [ ] list." % where)
 			continue
@@ -231,7 +235,7 @@ static func validate_targets(targets_: Dictionary, areas_: Dictionary) -> Packed
 
 static func validate_inventory(rules: Dictionary, items_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
-	_check_whole_numbers(found, "inventory.json", rules, ["cell_pixels"], 1)
+	_check_whole_numbers(found, "inventory.json", rules, ["cell_pixels", "stash_gold"], 1)
 	for grid: String in Inventory.GRIDS:
 		if not _are_numbers(rules.get(grid), 1, true):
 			found.append("inventory.json: \"%s\" must be two whole numbers, like [12, 8]." % grid)
