@@ -86,6 +86,42 @@ def tunic():
     p.save("peasant_tunic.png")
 
 
+RED, BLUE, GREEN = (74, 22, 18), (32, 44, 76), (40, 66, 40)
+PARCHMENT = (134, 112, 78)
+
+
+def scroll(name, ribbon):
+    p = Picture(64, 64)
+    turn = lambda points: [(32 + (x - 32) * 0.82 - (y - 32) * 0.57, 32 + (x - 32) * 0.57 + (y - 32) * 0.82) for x, y in points]
+    p.part(p.mask(("polygon", turn([(4, 23), (60, 23), (60, 42), (4, 42)]))), PARCHMENT, 9, 0.02, 0.1, (0.6, 0.6))
+    for x in (4, 60):
+        p.part(p.mask(("polygon", turn([(x - 3, 21), (x + 3, 21), (x + 3, 44), (x - 3, 44)]))), (92, 72, 46), 3, 0.02)
+    p.part(p.mask(("polygon", turn([(27, 21), (37, 21), (37, 44), (27, 44)]))), ribbon, 4, 0.08)
+    p.part(p.mask(("ellipse", [(25, 26), (39, 40)])), tuple(c * 1.25 for c in ribbon), 5, 0.3)
+    p.save(name)
+
+
+def book(name, cover):
+    p = Picture(64, 128)
+    p.part(p.mask(("polygon", [(12, 22), (56, 18), (57, 106), (13, 112)])), PARCHMENT, 3, 0, 0.1, (0.3, 3))
+    p.part(p.mask(("polygon", [(7, 18), (52, 14), (53, 104), (8, 110)])), cover, 5, 0.06, 0.12)
+    p.part(p.mask(("polygon", [(7, 18), (15, 17), (16, 109), (8, 110)])), tuple(c * 0.6 for c in cover), 4, 0.05)
+    for corner in ([(52, 14), (40, 15), (52, 28)], [(53, 104), (41, 105.5), (53, 90)]):
+        p.part(p.mask(("polygon", corner)), BRASS, 2, 0.25)
+    for y in (32, 88):
+        p.part(p.mask(("polygon", [(7, y), (17, y - 1), (17, y + 5), (7, y + 6)])), BRASS, 2, 0.2)
+    p.part(p.mask(("ellipse", [(22, 47), (46, 75)])), BRASS, 3, 0.25)
+    p.part(p.mask(("ellipse", [(26, 51), (42, 71)])), tuple(min(255, c * 1.5) for c in cover), 6, 0.4)
+    p.save(name)
+
+
+def scrolls_and_books():
+    for use, color in (("identification", RED), ("town_portal", BLUE)):
+        scroll(use + "_scroll.png", color)
+        book(use + "_book.png", color)
+    scroll("skill_reset_scroll.png", GREEN)
+
+
 def both(points):
     """A shape and its mirror image, in a slot 100 wide."""
     return [("polygon", points), ("polygon", mirrored(points, 50))]
@@ -130,3 +166,4 @@ if __name__ == "__main__":
     os.makedirs(os.path.join(ASSETS, "ui", "slots"), exist_ok=True)
     tunic()
     slots()
+    scrolls_and_books()

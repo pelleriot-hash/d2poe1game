@@ -18,6 +18,8 @@ func _initialize() -> void:
 	check(data.errors.is_empty(), "shipped data has no problems: %s" % data.errors)
 	item_tests.run(self, data)
 	await load("res://tests/camp_tests.gd").new().run(self, data, characters)
+	await load("res://tests/menu_tests.gd").new().run(self, data, characters)
+	await load("res://tests/wild_tests.gd").new().run(self, data, characters)
 	# The other tests walk around in the plain test area.
 	data.game.starting_area = "test_area"
 
@@ -108,12 +110,16 @@ func _initialize() -> void:
 	weapon_tests.check_data(self, data)
 	weapon_tests.check_two_weapons(self, data)
 	load("res://tests/armour_tests.gd").new().check_data(self, data)
+	load("res://tests/flask_tests.gd").new().check_data(self, data)
 	check_trade(data)
+	var stash_tests: RefCounted = load("res://tests/stash_tests.gd").new()
+	stash_tests.check_rules(self, data)
 	check_skills(data)
 	check_skill_points(data)
 	check_binds(data)
 	check_settings(settings)
 	await check_interface(data, characters)
+	await stash_tests.check_window(self, data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
 	var point := Vector2(3.2, 7.9)
@@ -538,6 +544,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	await weapon_tests.check_window(self, area, data)
 	data.stats.critical_chance = critical
 	await item_tests.check_in_area(self, area)
+	await load("res://tests/flask_tests.gd").new().check_in_area(self, area)
 	await press_key(KEY_ESCAPE)
 	check(not window.visible and not paused, "Esc closes the stat window first")
 	await press_key(KEY_C)
@@ -955,6 +962,7 @@ func check_inventory_window(area: Node) -> void:
 	await process_frame
 	await process_frame
 
+	await item_tests.check_reading(self, area)
 	var origin := view.global_position
 	var axe: Vector2 = origin + view.grid_rect("bag").position + Vector2(20, 60)
 	var slot: Vector2 = origin + view.slot_rect("weapon").get_center()
@@ -993,7 +1001,8 @@ func check_inventory_window(area: Node) -> void:
 func check_skills(data: Node) -> void:
 	var problems := func(rules: Dictionary) -> int: return data.validate_skills(rules, data.classes).size()
 	check(problems.call(data.skills) == 0, "the skill file has no problems")
-	check(data.skills.classes.northborn.size() == 5, "Northborn has five skill tabs")
+	check(data.skills.classes.northborn.map(func(tab: Dictionary) -> String: return tab.name)
+			== ["Weapons", "Frost", "Runes", "Offensive passives", "Defensive passives"], "Northborn has five skill tabs")
 	check(problems.call({}) > 0, "an empty skill file is reported, not a crash")
 	var odd: Dictionary = data.skills.duplicate(true)
 	odd.classes.northborn.pop_back()
@@ -1002,13 +1011,13 @@ func check_skills(data: Node) -> void:
 	odd.classes.northborn[0].skills.tab_1_skill_1.at = [3.0, 0.0]
 	check(problems.call(odd) == 1, "a skill outside its tab is reported")
 	odd = data.skills.duplicate(true)
-	odd.classes.northborn[0].skills.tab_1_skill_1.at = [1.0, 0.0]
+	odd.classes.northborn[0].skills.tab_1_skill_1.at = odd.classes.northborn[0].skills.tab_1_skill_2.at
 	check(problems.call(odd) == 1, "two skills in one place are reported")
 	odd = data.skills.duplicate(true)
 	odd.classes.northborn[0].skills.tab_1_skill_1.after = ["tab_1_skill_4", "nothing"]
 	check(problems.call(odd) == 2, "arrows from below or from nowhere are reported")
 	odd = data.skills.duplicate(true)
-	odd.classes.northborn[1].skills["tab_1_skill_1"] = { "name": "x", "description": "", "at": [0.0, 0.0] }
+	odd.classes.northborn[1].skills["tab_1_skill_1"] = { "name": "x", "description": "", "at": [2.0, 5.0] }
 	check(problems.call(odd) == 1, "the same skill in two tabs is reported")
 	var empty: Array = load("res://scripts/skill_tree.gd").tabs_of(data.skills, "class_1")
 	check(empty.size() == 5 and empty[4].skills.is_empty(), "a class without skills gets five empty tabs")
@@ -1035,7 +1044,7 @@ func check_skill_points(data: Node) -> void:
 	check(tree.learn("tab_1_skill_1") and tree.rank("tab_1_skill_1") == 1 and tree.unspent_points() == 3, "a point goes in a skill of the first row")
 	check(not tree.learn("tab_1_skill_4") and tree.missing("tab_1_skill_4") == PackedStringArray(["Needs level 6"]), "the second row needs level 6")
 	tree = make_tree(data, 6)
-	check(tree.missing("tab_1_skill_4") == PackedStringArray(["Needs Skill 1 first"]) and not tree.learn("tab_1_skill_4"), "an arrow means the skill above comes first")
+	check(tree.missing("tab_1_skill_4") == PackedStringArray(["Needs %s first" % tree.skills.tab_1_skill_1.name]) and not tree.learn("tab_1_skill_4"), "an arrow means the skill above comes first")
 	tree.learn("tab_1_skill_1")
 	check(tree.learn("tab_1_skill_4"), "and then it can be learned")
 	check(not tree.learn("tab_1_skill_4") and tree.level_needed("tab_1_skill_4") == 7, "every next point needs one more level")
@@ -1053,6 +1062,26 @@ func check_skill_points(data: Node) -> void:
 	check(again.to_save() == tree.to_save() and again.unspent_points() == 68, "skill points are back after saving and loading")
 	again.restore({ "gone": 5, "tab_1_skill_1": "x", "tab_1_skill_2": 99 })
 	check(again.to_save() == { "tab_1_skill_2": 20 }, "a damaged save or removed skill is not a crash")
+	check_skill_resets(data)
+
+
+func check_skill_resets(data: Node) -> void:
+	var tree: RefCounted = make_tree(data, 10)
+	var binds: RefCounted = load("res://scripts/skill_binds.gd").new(tree)
+	check(tree.free_resets_left() == 3 and not tree.reset(true) and tree.free_resets_left() == 3, "a reset isn't wasted when no points are spent")
+	for i: int in 3:
+		tree.learn("tab_1_skill_1")
+		binds.bind("q", "tab_1_skill_1")
+		binds.bind("left", "move")
+		check(tree.reset(true) and tree.unspent_points() == 9 and tree.rank("tab_1_skill_1") == 0, "free reset %d takes all points back" % (i + 1))
+		check(binds.at("q") == "" and binds.at("left") == "move", "and only the skill leaves the bar")
+	tree.learn("tab_1_skill_1")
+	var again: RefCounted = make_tree(data, 10)
+	again.restore(JSON.parse_string(JSON.stringify(tree.to_save())))
+	check(not again.reset(true) and again.rank("tab_1_skill_1") == 1 and again.free_resets_left() == 0, "a fourth free one is refused, also after loading")
+	check(again.reset(false) and again.unspent_points() == 9, "an item still works then")
+	again.restore({ "resets_used": "x" })
+	check(again.free_resets_left() == 3, "a damaged number of resets is not a crash")
 
 
 func check_skill_window(area: Node) -> void:
@@ -1092,6 +1121,7 @@ func check_skill_window(area: Node) -> void:
 		await mouse(view.global_position + view.tab_rect(i).get_center(), false)
 		opened.append(view.open_tab)
 	check(opened == [4, 3, 2, 1, 0], "each of the five tabs opens with a click")
+	check_skill_paths(view)
 	var skill: Vector2 = view.skill_rect("tab_1_skill_1").get_center()
 	var tree: RefCounted = area.skills
 	var level: int = area.stats.level
@@ -1099,7 +1129,7 @@ func check_skill_window(area: Node) -> void:
 	await press_at(view.global_position + skill)
 	check(tree.rank("tab_1_skill_1") == 0, "clicking a skill without points does nothing")
 	area.stats.level = 6
-	check(view._get_tooltip(skill) == "Skill 1\nPlaceholder. You decide what this is.\nPoints: 0 / 20\nClick to add a point", "pointing at a skill shows what it is and its points")
+	check(view._get_tooltip(skill) == view.describe(tree.skills.tab_1_skill_1) + "\nPoints: 0 / 20\nClick to add a point", "pointing at a skill shows what it is and its points")
 	await press_at(view.global_position + skill)
 	check(tree.rank("tab_1_skill_1") == 1 and tree.unspent_points() == 4 and not area._holding, "clicking a skill puts a point in it")
 	check("Needs level 12" in view._get_tooltip(view.skill_rect("tab_1_skill_5").get_center()), "pointing at a later skill shows what it needs")
@@ -1111,6 +1141,23 @@ func check_skill_window(area: Node) -> void:
 	check(not window.visible and not paused, "Esc closes the skill window")
 
 
+func check_skill_paths(view: Control) -> void:
+	var crossed: PackedStringArray = []
+	for tab: int in view.tree.tabs.size():
+		view.open_tab = tab
+		var skills: Dictionary = view.tree.tabs[tab].skills
+		for id: String in skills:
+			for before: String in skills[id].get("after", []):
+				var points: PackedVector2Array = view.path(before, id)
+				for other: String in skills:
+					for i: int in points.size() - 1:
+						var line := Rect2(points[i], Vector2.ZERO).expand(points[i + 1]).grow(1.0)
+						if other not in [before, id] and view.skill_rect(other).intersects(line):
+							crossed.append("%s to %s crosses %s" % [before, id, other])
+	view.open_tab = 0
+	check(crossed.is_empty(), "no arrow runs through another skill %s" % ", ".join(crossed))
+
+
 func check_binds(data: Node) -> void:
 	var tree: RefCounted = make_tree(data, 30)
 	tree.restore({ "tab_3_skill_3": 1, "tab_1_skill_1": 1 })
@@ -1120,7 +1167,7 @@ func check_binds(data: Node) -> void:
 	tree.restore({ "tab_3_skill_3": 1, "tab_1_skill_1": 1, "tab_4_skill_1": 1, "tab_5_skill_1": 1 })
 	check(not binds.bind("q", "tab_4_skill_1") and not binds.bind("q", "tab_5_skill_1"), "passives can't be bound")
 	check(binds.SLOTS.size() == 10 and binds.at("left") == "attack" and binds.at("q") == "", "left click starts as attack, the rest empty")
-	check(binds.bind("q", "tab_3_skill_3") and binds.describe("q") == "Skill 3 (Active 3)", "an active skill from any tab can be bound to Q")
+	check(binds.bind("q", "tab_3_skill_3") and binds.describe("q") == "%s (Runes)" % tree.skills.tab_3_skill_3.name, "an active skill from any tab can be bound to Q")
 	check(binds.bind("left", "tab_1_skill_1") and binds.bind("left", "move"), "left click can hold a skill or be move only")
 	check(binds.bind("w", "attack") and binds.describe("w") == "Attack", "the basic attack can go on any key")
 	check(not binds.bind("w", "move") and not binds.bind("left", "") and not binds.bind("w", "nothing") and not binds.bind("x", ""),
@@ -1234,6 +1281,14 @@ func check_trade(data: Node) -> void:
 	check(shop.tabs[1].size() == 3 and shop.tabs[0].is_empty(), "goods go on the tab of their type")
 	check(shop.buy(1, 0) == "" and bag.gold == 50 and bag.grids.bag.size() == 1 and shop.tabs[1].size() == 2, "buying moves the item and takes the gold")
 	check(shop.buy(1, 0) != "" and bag.gold == 50 and bag.grids.bag.size() == 1, "too little gold buys nothing")
+	bag.stash_gold = 49
+	check(shop.buy(1, 0) != "" and bag.stash_gold == 49, "nor does too little in the bag and stash together")
+	bag.stash_gold = 80
+	check(shop.paid_from_stash(shop.tabs[1][0].item) == 50 and shop.buy(1, 0) == "" and bag.gold == 0 and bag.stash_gold == 30,
+			"what the character doesn't carry is paid from the stash")
+	check(shop.sell("bag", 1) == "" and bag.gold == 25 and bag.stash_gold == 30, "selling pays into the bag, not the stash")
+	bag.gold = 50
+	bag.stash_gold = 0
 	check(shop.sell("bag", 0) == "" and bag.gold == 75 and bag.grids.bag.is_empty() and shop.tabs[1].size() == 3, "selling pays a quarter, and the item can be bought back")
 	check(shop.sell_price({ "id": "axe" }) == 5000 and shop.sell_price({ "id": "ring" }) == 1, "an item sells for 1 to 5000 gold")
 	bag.held = { "id": "trinket" }
@@ -1368,7 +1423,20 @@ func check_talking(area: Node) -> void:
 	await process_frame
 	await click_npc(area._npcs[2])
 	await wait_for(menu)
-	check(choices(menu) == ["Talk", "Cancel"], "someone without goods can't be traded with")
+	check(choices(menu) == ["Talk", "Reset skills", "Cancel"], "someone without goods can't be traded with")
+	var saved: Dictionary = area.skills.to_save()
+	area.skills.restore({})
+	await choose(menu, "Reset skills")
+	check(hud.npc_text.visible and not hud.question.visible, "without spent points there is nothing to reset")
+	await press_key(KEY_ESCAPE)
+	area.skills.restore({ "tab_1_skill_1": 2 })
+	await choose(menu, "Reset skills")
+	await press_key(KEY_ESCAPE)
+	check(area.skills.rank("tab_1_skill_1") == 2 and menu.visible, "a reset asks first")
+	await choose(menu, "Reset skills")
+	await press_key(KEY_ENTER)
+	check(area.skills.spent_points() == 0 and area.skills.free_resets_left() == 2, "and then takes the points back")
+	area.skills.restore(saved)
 	await choose(menu, "Cancel")
 	check(not menu.visible, "Cancel closes the menu")
 
@@ -1449,8 +1517,8 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 	for tab: int in shop.tabs.size():
 		for page: Dictionary in shop.pages[tab]:
 			rares.append_array(page.goods)
-	check(shop.rarity == "rare" and rares.size() == data.items.size() and rares.all(func(entry: Dictionary) -> bool:
-			return entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item can be had as a rare")
+	check(shop.rarity == "rare" and rares.size() == data.items.size() - Flasks.items_of(data.flasks).size() and rares.all(func(entry: Dictionary) -> bool:
+			return data.items[entry.item.id].has("use") or entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item except flasks can be had as a rare")
 	check(shop.page(1) == 0, "and the page stays the same")
 	var rare: Dictionary = shop.tabs[1][0].item.duplicate(true)
 	await press_at(origin + trade.goods_rect(shop.tabs[1][0]).get_center())

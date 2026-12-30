@@ -215,7 +215,9 @@ func _ask_to_buy(index: int) -> void:
 	if message == "" and shop.price(item) == 0:
 		say(shop.buy(open_tab, index))
 	elif message == "":
-		question.emit("Buy %s for %d gold?" % [shop.inventory.title(item), shop.price(item)],
+		var from_stash := shop.paid_from_stash(item)
+		var note := " %d of it comes from your stash." % from_stash if from_stash > 0 else ""
+		question.emit("Buy %s for %d gold?%s" % [shop.inventory.title(item), shop.price(item), note],
 				func() -> void: say(shop.buy(open_tab, index)))
 
 
@@ -305,6 +307,7 @@ func _draw_goods(mouse: Vector2) -> void:
 		var path: String = shop.inventory.data(entry.item).icon
 		var picture: Texture2D = _pictures.get_or_add(path, load(path))
 		draw_texture_rect(picture, InventoryView.fitted(picture, goods_rect(entry)), false)
+		InventoryView.draw_count(self, shop.inventory, entry.item, goods_rect(entry))
 	if not shop.inventory.held.is_empty() and rect.has_point(mouse):
 		var color := InventoryView.YES_COLOR if shop.selling_problem(shop.inventory.held) == "" else InventoryView.NO_COLOR
 		draw_rect(rect, Color(color, 0.14))

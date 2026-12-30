@@ -1,0 +1,76 @@
+{
+	"shambling_corpse": {
+		"name": "Shambling Corpse",
+		"level": 1,
+		"life": [16, 24],
+		"damage": [4, 8],
+		"damage_kind": "physical",
+		"accuracy": 90,
+		"evasion": 0,
+		"attacks_per_second": 0.65,
+		"reach": 0.4,
+		"size": 0.4,
+		"speed": 1.3,
+		"sight": 6.5,
+		"xp": 12,
+		"gold_chance": 35,
+		"gold": [4, 14],
+		"item_chance": 14,
+		"stride": 0.8,
+		"sheets": {
+			"walk": { "image": "res://assets/monsters/shambler_walk.png", "columns": 11, "feet": 24 },
+			"attack": { "image": "res://assets/monsters/shambler_attack.png", "columns": 10, "feet": 40 },
+			"die": { "image": "res://assets/monsters/shambler_die.png", "columns": 9, "feet": 72 }
+		}
+	},
+	"skeleton": {
+		"name": "Skeleton",
+		"level": 1,
+		"life": [9, 14],
+		"damage": [2, 5],
+		"damage_kind": "physical",
+		"accuracy": 100,
+		"evasion": 60,
+		"attacks_per_second": 0.9,
+		"reach": 0.55,
+		"size": 0.36,
+		"speed": 2.5,
+		"sight": 7.5,
+		"xp": 10,
+		"gold_chance": 45,
+		"gold": [3, 10],
+		"item_chance": 14,
+		"stride": 1.15,
+		"sheets": {
+			"walk": { "image": "res://assets/monsters/skeleton_walk.png", "columns": 11, "feet": 24 },
+			"attack": { "image": "res://assets/monsters/skeleton_attack.png", "columns": 10, "feet": 40 },
+			"die": { "image": "res://assets/monsters/skeleton_die.png", "columns": 9, "feet": 72 }
+		}
+	},
+	"ghost": {
+		"name": "Restless Ghost",
+		"level": 2,
+		"life": [8, 12],
+		"damage": [3, 6],
+		"damage_kind": "cold",
+		"accuracy": 120,
+		"evasion": 300,
+		"attacks_per_second": 0.7,
+		"reach": 0.5,
+		"size": 0.36,
+		"speed": 2.1,
+		"sight": 8.0,
+		"xp": 16,
+		"gold_chance": 15,
+		"gold": [5, 15],
+		"item_chance": 20,
+		"stride": 1.6,
+		"through_walls": true,
+		"leaves_body": false,
+		"sheets": {
+			"walk": { "image": "res://assets/monsters/ghost_walk.png", "columns": 11, "feet": 24 },
+			"attack": { "image": "res://assets/monsters/ghost_attack.png", "columns": 10, "feet": 40 },
+			"die": { "image": "res://assets/monsters/ghost_die.png", "columns": 9, "feet": 72 }
+		}
+	}
+}

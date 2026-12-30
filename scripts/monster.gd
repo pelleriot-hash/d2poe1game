@@ -1,0 +1,279 @@
+class_name Monster
+extends Target
+## An enemy: it notices the player, comes after them, attacks and dies. What it is comes from data/monsters.json.
+## The pictures have the same 8 rows as the characters'. The first column of "walk" is standing.
+
+## Its blow reaches the player now.
+signal struck(monster: Monster)
+signal died(monster: Monster)
+## It noticed the player, or was hurt.
+signal woke(monster: Monster)
+
+enum { WAITING, HUNTING, ATTACKING, DEAD }
+
+## How far into an attack the blow lands. It must match the art.
+const HIT_AT := 0.4
+## Someone who was in reach when the attack began can step back this far, in tiles, and still be hit.
+const LEEWAY := 0.35
+## It loses interest at this many times the distance at which it notices someone.
+const GIVE_UP := 2.4
+const REROUTE_SECONDS := 0.4
+const DIE_SECONDS := 0.9
+const BODY_SECONDS := 30.0
+const FADE_SECONDS := 2.0
+## A hit that takes at least this part of its life makes it flinch, which breaks off its attack.
+const FLINCH_FROM := 0.25
+const FLINCH_SECONDS := 0.25
+const FLASH_SECONDS := 0.12
+const CLICK_AREA := Rect2(-28, -100, 56, 110)
+## Monsters keep this far apart, and this far from the player, in tiles.
+const ELBOW_ROOM := 0.75
+const PLAYER_ROOM := 0.5
+
+var about: Dictionary
+var map: AreaMap
+var prey: Player
+## Every living monster in the area, to keep apart from.
+var others: Array[Monster] = []
+var max_life: int
+var life: int
+var state := WAITING
+var _home: Vector2
+var _route: PackedVector2Array = []
+var _since_route := randf() * REROUTE_SECONDS
+var _walked := 0.0
+var _is_moving := false
+## How far the attack is, from 0 to 1.
+var _attack := 0.0
+var _flinch := 0.0
+var _age := 0.0
+var _next_stroll := randf_range(1.0, 7.0)
+var _sheet := ""
+## The cursor is on it.
+var _lit := false
+
+
+func _init(new_about: Dictionary, at: Vector2) -> void:
+	super(new_about, at)
+	max_life = randi_range(int(about.life[0]), int(about.life[1]))
+	life = max_life
+	_home = at
+	_sprite.frame_coords.y = randi_range(0, Player.ROWS - 1)
+
+
+func setup(area_map: AreaMap, player: Player, everyone: Array[Monster]) -> void:
+	map = area_map
+	prey = player
+	others = everyone
+
+
+func _dress(new_about: Dictionary) -> void:
+	about = new_about
+	_sprite.vframes = Player.ROWS
+	_show_sheet("walk")
+
+
+func _show_sheet(id: String) -> void:
+	if _sheet == id:
+		return
+	_sheet = id
+	var row := _sprite.frame_coords.y
+	var sheet: Dictionary = about.sheets[id]
+	_sprite.frame = 0
+	_sprite.texture = load(sheet.image)
+	_sprite.hframes = int(sheet.columns)
+	_sprite.frame_coords = Vector2i(0, row)
+	_sprite.offset.y = sheet.feet - _sprite.texture.get_height() / float(Player.ROWS) / 2.0
+
+
+func _picture() -> Rect2:
+	return CLICK_AREA
+
+
+func is_dead() -> bool:
+	return state == DEAD
+
+
+func is_under(screen_point: Vector2) -> bool:
+	return not is_dead() and super(screen_point)
+
+
+## Its name and life are shown at the top of the screen instead of above it.
+func highlight(pointed_at: bool) -> void:
+	_lit = pointed_at and not is_dead()
+
+
+func roll_damage() -> int:
+	return randi_range(int(about.damage[0]), int(about.damage[1]))
+
+
+func take_hit(damage: int, from: Vector2, critical := false) -> void:
+	if is_dead():
+		return
+	super(damage, from, critical)
+	if damage <= 0:
+		_seconds_since_hit = INF
+	else:
+		life = maxi(0, life - damage)
+		if life == 0:
+			_die(from)
+			return
+		if damage >= max_life * FLINCH_FROM:
+			_flinch = FLINCH_SECONDS
+			if state == ATTACKING and _attack < HIT_AT:
+				state = HUNTING
+	wake()
+
+
+## Starts hunting, wherever the player is.
+func wake() -> void:
+	if state == WAITING and not prey.is_dead():
+		state = HUNTING
+		_route.clear()
+		woke.emit(self)
+
+
+func _die(from: Vector2) -> void:
+	state = DEAD
+	_age = 0.0
+	_face(from - grid_position)
+	_show_sheet("die")
+	died.emit(self)
+
+
+func _face(direction: Vector2) -> void:
+	if direction.length() > 0.001:
+		_sprite.frame_coords.y = Player.facing_row(direction)
+
+
+func _process(delta: float) -> void:
+	_seconds_since_hit += delta
+	_is_moving = false
+	match state:
+		DEAD:
+			_lie(delta)
+			return
+		WAITING:
+			_wait(delta)
+		HUNTING:
+			_hunt(delta)
+			_keep_apart(delta)
+		ATTACKING:
+			_go_on_attacking(delta)
+			_keep_apart(delta)
+	if state == ATTACKING:
+		_show_sheet("attack")
+		_sprite.frame_coords.x = mini(int(_attack * _sprite.hframes), _sprite.hframes - 1)
+	else:
+		_show_sheet("walk")
+		var frames := _sprite.hframes - 1
+		_sprite.frame_coords.x = 1 + int(_walked / about.stride * frames) % frames if _is_moving else 0
+	var bright := 1.3 if _lit else 1.0
+	if _seconds_since_hit < FLASH_SECONDS:
+		bright = 1.7
+	_sprite.modulate = Color(bright, bright, bright)
+	position = AreaMap.to_screen(grid_position)
+
+
+func _wait(delta: float) -> void:
+	if not prey.is_dead() and grid_position.distance_to(prey.grid_position) < about.sight \
+			and (_passes_walls() or map.can_hit_across(grid_position, prey.grid_position)):
+		wake()
+		return
+	_next_stroll -= delta
+	if _next_stroll <= 0.0:
+		_next_stroll = randf_range(3.0, 9.0)
+		var goal := _home + Vector2.from_angle(randf() * TAU) * randf_range(0.3, 1.4)
+		if map.can_walk_straight(grid_position, goal):
+			_route = [goal]
+	if not _route.is_empty():
+		_follow_route(delta, 0.45)
+
+
+func _hunt(delta: float) -> void:
+	var away := grid_position.distance_to(prey.grid_position)
+	if prey.is_dead() or away > about.sight * GIVE_UP:
+		state = WAITING
+		_home = grid_position
+		_route.clear()
+		return
+	if _flinch > 0.0:
+		_flinch -= delta
+		return
+	if _in_reach(0.0):
+		_face(prey.grid_position - grid_position)
+		state = ATTACKING
+		_attack = 0.0
+		return
+	_since_route += delta
+	if _passes_walls() or map.can_walk_straight(grid_position, prey.grid_position):
+		_route = [prey.grid_position]
+	elif _since_route >= REROUTE_SECONDS or _route.is_empty():
+		_since_route = 0.0
+		_route = map.route(grid_position, prey.grid_position)
+	_follow_route(delta, 1.0)
+
+
+func _in_reach(more: float) -> bool:
+	return grid_position.distance_to(prey.grid_position) <= size / 2.0 + AreaMap.BODY + about.reach + more \
+			and (_passes_walls() or map.can_hit_across(grid_position, prey.grid_position))
+
+
+func _go_on_attacking(delta: float) -> void:
+	var before := _attack
+	_attack += delta * about.attacks_per_second
+	if before < HIT_AT and _attack >= HIT_AT and not prey.is_dead() and _in_reach(LEEWAY):
+		struck.emit(self)
+	if _attack >= 1.0:
+		state = HUNTING
+
+
+func _passes_walls() -> bool:
+	return about.get("through_walls", false)
+
+
+func _follow_route(delta: float, pace: float) -> void:
+	if _route.is_empty():
+		return
+	var step := _route[0] - grid_position
+	var way: float = about.speed * pace * Player.pace_factor(step, prey.even_speed) * delta
+	_face(step)
+	_is_moving = true
+	_walked += minf(way, step.length())
+	if step.length() <= way:
+		grid_position = _route[0]
+		_route.remove_at(0)
+	else:
+		grid_position += step.normalized() * way
+
+
+## Pushes it away from others that are too close, so that a group surrounds the player.
+func _keep_apart(delta: float) -> void:
+	var push := Vector2.ZERO
+	for other: Monster in others:
+		if other == self:
+			continue
+		var off := grid_position - other.grid_position
+		var far := off.length()
+		if far < ELBOW_ROOM:
+			push += (off / far if far > 0.01 else Vector2.from_angle(randf() * TAU)) * (1.0 - far / ELBOW_ROOM)
+	var from_prey := grid_position - prey.grid_position
+	if from_prey.length() < PLAYER_ROOM and not prey.is_dead():
+		push += (from_prey.normalized() if from_prey.length() > 0.01 else Vector2.from_angle(randf() * TAU)) * (1.0 - from_prey.length() / PLAYER_ROOM) * 2.0
+	if push == Vector2.ZERO:
+		return
+	var goal: Vector2 = grid_position + push.limit_length() * about.speed * 1.2 * delta
+	if _passes_walls() or map.fits(goal):
+		grid_position = goal
+
+
+## Falls, lies there for a while and fades.
+func _lie(delta: float) -> void:
+	_age += delta
+	_sprite.modulate = Color.WHITE
+	_sprite.frame_coords.x = mini(int(_age / DIE_SECONDS * _sprite.hframes), _sprite.hframes - 1)
+	var stays := BODY_SECONDS if about.get("leaves_body", true) else 0.0
+	var left := DIE_SECONDS + stays + FADE_SECONDS - _age
+	modulate.a = clampf(left / FADE_SECONDS, 0.0, 1.0)
+	if left <= 0.0:
+		queue_free()

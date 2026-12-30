@@ -10,15 +10,19 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 2. Click **Import**, go to this folder, pick `project.godot`, and confirm.
 3. When the editor opens, press **F5** (or the play button at the top right).
 
-Click or hold the left mouse button to walk. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
-Click an item on the ground to pick it up. To try out drops, H drops six random items of your level, and Shift with H six of level 80.
+Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
+Click an item on the ground to pick it up. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
 Click a person to walk up and talk to them.
 Click the training dummy to walk up and hit it once, or hold the button to keep hitting.
 
+Click the stash, the large chest near the fire in the camp, to keep items and gold there. Drag items between it and the inventory,
+or hold Ctrl and click one to move it at once. What is in the stash belongs to that character and is the same in every town.
+
 While trading, click goods to buy them, or right-click to buy at once. To sell, drop an item on the merchant's goods,
 use the Sell button, or hold Ctrl and click the item. Esc closes the trade.
+When you don't carry enough gold, the rest is paid from your stash.
 
 Godot normally runs the game inside its own editor, where the display settings can't take effect.
 To give the game its own window, open Godot's **Game** tab, click the last of the three small
@@ -36,12 +40,14 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/items.json` | Items that aren't weapons: name, type, size in the bag, icon |
 | `data/weapons.json` | The weapon types and every weapon: damage, attack speed, reach and what it requires. See [docs/weapons.md](docs/weapons.md) |
 | `data/armour.json` | Armour: 24 types, each with 5 pieces: name, class, defences and what they require. See [docs/armour.md](docs/armour.md) |
+| `data/flasks.json` | Life and mana flasks: what they recover, their charges, and how many charges a kill gives. See [docs/flasks.md](docs/flasks.md) |
 | `data/modifiers.json` | Rarities with their colours and chances, and every random modifier with its tiers. Explained in [docs/items.md](docs/items.md) |
 | `data/uniques.json` | Unique items and their modifiers |
-| `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
+| `data/inventory.json` | Bag, charm inventory and stash size, the most gold the stash holds (`stash_gold`), equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
 | `data/objects.json` | Things that stand in an area, such as tents: picture, solid space and fire |
+| `data/menu.json` | Where the campfire's pictures belong. Made by `tools/make_menu_art.py`, so don't change it by hand |
 | `data/targets.json` | Things that can be attacked, for now the training dummy: name, image, shadow and how much ground it takes up (`size`, in tiles) |
 | `data/npcs.json` | People: name, look, what they say about each topic, and the items a merchant sells |
 | `data/trade.json` | Starting gold, how much gold can be carried, what merchants pay, and the tabs and size of their window |
@@ -68,7 +74,8 @@ Changed starting items only apply to characters whose inventory was never change
 In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
 skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
 The `tabs` at the top say which tabs hold active skills and which hold passives, for every class. Passives can't be put
-on the skill bar. A class that isn't in the file gets empty tabs. Each level gives `points_per_level` skill points, and a skill takes up to `max_points`.
+on the skill bar. A class that isn't in the file gets empty tabs. `free_resets` is how often a character can take back all skill points
+for free, from anyone with `"resets_skills": true` in `npcs.json`. Each level gives `points_per_level` skill points, and a skill takes up to `max_points`.
 `row_levels` is the character level each row needs, from the top. Every point already in a skill raises that by one.
 An arrow means that the skill above has to be learned first. Learned skills can be put on the skill bar, but don't do anything yet. A skill without an `icon` shows its initials there.
 A class with `"hidden": true` is not offered for new characters, but existing characters keep it.
@@ -89,6 +96,7 @@ In `data/objects.json`, all boxes are left, top, right, bottom in tiles, measure
 - `space` is the ground it covers. It decides whether a character is drawn in front of it or behind it.
 - `solid` are the boxes that block the way. Leave it out for things that can be walked through.
 - `low` things block the way, but shots and long weapons reach over them.
+- `stash` things open the stash when clicked, and need an `open_image`. Put a `stash` in every town: they all hold the same things.
 - `flat` things lie on the ground, under everyone's feet.
 - `fire` gives it a flame and a light: `light` is how many tiles far it shines, `strength` how bright.
 
@@ -136,12 +144,17 @@ and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
+`tools/make_menu_art.py` renders the campfire where characters are created, and the classes standing around it.
+It poses the figures of `tools/characters.py`: `idle` by the fire, `selected` stepping forward, and `hold` in front.
+A new class needs a place in `PLACES` there. Until it has pictures, it is a button on that screen.
 `tools/make_bottom_bar.py` sculpts and renders the bottom bar with the demon and the angel, who are in `tools/globe_figures.py`.
 
 `tools/make_trade_art.py` draws the two cursors for buying and selling.
 
 `tools/make_item_art.py` draws the item pictures and the faint shapes in empty equipment slots.
 Item pictures are 64 pixels per inventory space, so a 2 x 8 item is 128 x 512.
+
+`tools/make_flask_art.py` models the flasks and renders their pictures.
 
 ## Add sounds
 

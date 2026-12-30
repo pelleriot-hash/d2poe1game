@@ -10,7 +10,7 @@ var _start: Vector2
 
 
 func _init(damage: int, above: float, critical := false) -> void:
-	text = "%d!" % damage if critical else str(damage)
+	text = "Miss" if damage <= 0 else ("%d!" % damage if critical else str(damage))
 	z_index = 2
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_font_size_override("font_size", 36 if critical else 26)

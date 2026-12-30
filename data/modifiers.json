@@ -49,7 +49,18 @@
 		"energy": "+{0} to energy",
 		"charisma": "+{0} to charisma",
 		"intelligence": "+{0} to intelligence",
-		"wisdom": "+{0} to wisdom"
+		"wisdom": "+{0} to wisdom",
+		"flask_recovers": "{0}% more recovered",
+		"flask_faster": "Recovers {0}% faster",
+		"flask_instant": "{0}% is recovered at once",
+		"flask_charges": "Holds {0} more charges",
+		"flask_use": "Uses {0}% fewer charges",
+		"flask_gain": "{0}% more charges from kills",
+		"working_move_speed": "{0}% increased movement speed while it works",
+		"working_attack_speed": "{0}% increased attack speed while it works",
+		"working_armour": "+{0} to armour while it works",
+		"working_evasion": "+{0} to evasion while it works",
+		"working_elemental_resistances": "+{0}% to fire, cold and lightning resistance while it works"
 	},
 	"rare_names": {
 		"first": ["Doom", "Grim", "Blood", "Raven", "Wolf", "Storm", "Frost", "Bone", "Dread", "Ash", "Iron", "Rune", "Gloom", "Skull", "Winter", "Corpse", "Hell", "Night", "Serpent", "Wrath", "Sorrow", "Blight", "Oath", "Grave"],
@@ -916,6 +927,153 @@
 				{ "level": 37, "weight": 436, "rolls": [[12, 16]] },
 				{ "level": 19, "weight": 660, "rolls": [[7, 11]] },
 				{ "level": 1, "weight": 1000, "rolls": [[3, 6]] }
+			]
+		},
+		"flask_recovers": {
+			"kind": "prefix",
+			"on": ["flask"],
+			"gives": ["flask_recovers"],
+			"common": 100,
+			"names": ["Filled", "Rich", "Saturated"],
+			"tiers": [
+				{ "level": 66, "weight": 190, "rolls": [[41, 50]] },
+				{ "level": 48, "weight": 287, "rolls": [[31, 40]] },
+				{ "level": 30, "weight": 436, "rolls": [[23, 30]] },
+				{ "level": 14, "weight": 660, "rolls": [[16, 22]] },
+				{ "level": 1, "weight": 1000, "rolls": [[10, 15]] }
+			]
+		},
+		"flask_faster": {
+			"kind": "prefix",
+			"on": ["flask"],
+			"gives": ["flask_faster"],
+			"common": 100,
+			"names": ["Quick", "Boiling", "Catalysed"],
+			"tiers": [
+				{ "level": 70, "weight": 190, "rolls": [[55, 70]] },
+				{ "level": 52, "weight": 287, "rolls": [[41, 54]] },
+				{ "level": 33, "weight": 436, "rolls": [[29, 40]] },
+				{ "level": 16, "weight": 660, "rolls": [[19, 28]] },
+				{ "level": 1, "weight": 1000, "rolls": [[10, 18]] }
+			]
+		},
+		"flask_instant": {
+			"kind": "prefix",
+			"on": ["flask"],
+			"gives": ["flask_instant"],
+			"common": 60,
+			"names": ["Bubbling", "Seething"],
+			"tiers": [
+				{ "level": 64, "weight": 287, "rolls": [[43, 50]] },
+				{ "level": 44, "weight": 436, "rolls": [[33, 42]] },
+				{ "level": 24, "weight": 660, "rolls": [[23, 32]] },
+				{ "level": 6, "weight": 1000, "rolls": [[15, 22]] }
+			]
+		},
+		"flask_charges": {
+			"kind": "prefix",
+			"on": ["flask"],
+			"gives": ["flask_charges"],
+			"common": 100,
+			"names": ["Wide", "Ample", "Bottomless"],
+			"tiers": [
+				{ "level": 62, "weight": 287, "rolls": [[18, 24]] },
+				{ "level": 40, "weight": 436, "rolls": [[13, 17]] },
+				{ "level": 20, "weight": 660, "rolls": [[9, 12]] },
+				{ "level": 2, "weight": 1000, "rolls": [[5, 8]] }
+			]
+		},
+		"flask_use": {
+			"kind": "prefix",
+			"on": ["flask"],
+			"gives": ["flask_use"],
+			"common": 80,
+			"names": ["Careful", "Alchemist's", "Frugal"],
+			"tiers": [
+				{ "level": 65, "weight": 287, "rolls": [[23, 28]] },
+				{ "level": 42, "weight": 436, "rolls": [[18, 22]] },
+				{ "level": 22, "weight": 660, "rolls": [[13, 17]] },
+				{ "level": 4, "weight": 1000, "rolls": [[8, 12]] }
+			]
+		},
+		"flask_gain": {
+			"kind": "prefix",
+			"on": ["flask"],
+			"gives": ["flask_gain"],
+			"common": 80,
+			"names": ["Constant", "Hungry", "Perpetual"],
+			"tiers": [
+				{ "level": 68, "weight": 287, "rolls": [[38, 50]] },
+				{ "level": 45, "weight": 436, "rolls": [[26, 37]] },
+				{ "level": 23, "weight": 660, "rolls": [[17, 25]] },
+				{ "level": 3, "weight": 1000, "rolls": [[10, 16]] }
+			]
+		},
+		"working_move_speed": {
+			"kind": "suffix",
+			"on": ["flask"],
+			"gives": ["working_move_speed"],
+			"common": 80,
+			"names": ["of the Hare", "of Haste", "of the Gale"],
+			"tiers": [
+				{ "level": 65, "weight": 287, "rolls": [[20, 25]] },
+				{ "level": 45, "weight": 436, "rolls": [[15, 19]] },
+				{ "level": 25, "weight": 660, "rolls": [[10, 14]] },
+				{ "level": 5, "weight": 1000, "rolls": [[6, 9]] }
+			]
+		},
+		"working_attack_speed": {
+			"kind": "suffix",
+			"on": ["flask"],
+			"gives": ["working_attack_speed"],
+			"common": 70,
+			"names": ["of Fury", "of the Berserker"],
+			"tiers": [
+				{ "level": 68, "weight": 287, "rolls": [[13, 16]] },
+				{ "level": 48, "weight": 436, "rolls": [[10, 12]] },
+				{ "level": 28, "weight": 660, "rolls": [[7, 9]] },
+				{ "level": 8, "weight": 1000, "rolls": [[4, 6]] }
+			]
+		},
+		"working_armour": {
+			"kind": "suffix",
+			"on": ["flask"],
+			"gives": ["working_armour"],
+			"common": 100,
+			"names": ["of the Shell", "of Iron Skin", "of the Bulwark"],
+			"tiers": [
+				{ "level": 70, "weight": 190, "rolls": [[210, 300]] },
+				{ "level": 54, "weight": 287, "rolls": [[130, 190]] },
+				{ "level": 36, "weight": 436, "rolls": [[70, 110]] },
+				{ "level": 18, "weight": 660, "rolls": [[30, 50]] },
+				{ "level": 1, "weight": 1000, "rolls": [[10, 20]] }
+			]
+		},
+		"working_evasion": {
+			"kind": "suffix",
+			"on": ["flask"],
+			"gives": ["working_evasion"],
+			"common": 100,
+			"names": ["of the Reed", "of Reflexes", "of the Shadow"],
+			"tiers": [
+				{ "level": 70, "weight": 190, "rolls": [[210, 300]] },
+				{ "level": 54, "weight": 287, "rolls": [[130, 190]] },
+				{ "level": 36, "weight": 436, "rolls": [[70, 110]] },
+				{ "level": 18, "weight": 660, "rolls": [[30, 50]] },
+				{ "level": 1, "weight": 1000, "rolls": [[10, 20]] }
+			]
+		},
+		"working_elemental_resistances": {
+			"kind": "suffix",
+			"on": ["flask"],
+			"gives": ["working_elemental_resistances"],
+			"common": 80,
+			"names": ["of Shelter", "of the Rainbow", "of the Prism"],
+			"tiers": [
+				{ "level": 70, "weight": 287, "rolls": [[20, 25]] },
+				{ "level": 50, "weight": 436, "rolls": [[15, 19]] },
+				{ "level": 30, "weight": 660, "rolls": [[10, 14]] },
+				{ "level": 12, "weight": 1000, "rolls": [[6, 9]] }
 			]
 		}
 	}
