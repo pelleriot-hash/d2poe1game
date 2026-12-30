@@ -104,7 +104,7 @@ func _draw() -> void:
 	if inventory == null:
 		return
 	var mouse := get_local_mouse_position()
-	draw_plate(self, Rect2(0, 0, size.x, TITLE_HEIGHT), "Stash", VALUE_COLOR, 17)
+	draw_plate(self, Rect2(0, 0, size.x, TITLE_HEIGHT), "Stash", VALUE_COLOR, 16)
 	_draw_grid("stash")
 	var gold := Rect2(0, grid_rect("stash").end.y + GRID_REACH + 1.0, size.x, GOLD_HEIGHT - 2.0)
 	draw_plate(self, gold, "Gold in the stash: %d" % inventory.stash_gold, GOLD_COLOR)

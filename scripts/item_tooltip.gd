@@ -3,10 +3,10 @@ extends VBoxContainer
 ## What appears when the cursor is on an item: lines of text, each in its own colour,
 ## with the tier of a modifier small and grey behind it.
 
-const TITLE_SIZE := 17
-const TEXT_SIZE := 14
+const TITLE_SIZE := 16
+const TEXT_SIZE := 13
 ## The story of a unique item is in smaller, slanted letters.
-const FLAVOUR_SIZE := 13
+const FLAVOUR_SIZE := 12
 const FLAVOUR_FONT := preload("res://assets/fonts/fell_italic.ttf")
 ## A longer line than this many letters is folded to the width below.
 const LONG := 70

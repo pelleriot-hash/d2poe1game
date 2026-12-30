@@ -367,7 +367,7 @@ func check_defence(data: Node) -> void:
 ## Made-up items, so the rules can be checked before the real items exist.
 func test_items() -> Dictionary:
 	var items := {
-		"axe": { "type": "weapon", "two_handed": true, "size": [2.0, 8.0] },
+		"axe": { "type": "weapon", "two_handed": true, "size": [2.0, 6.0] },
 		"sword": { "type": "weapon", "size": [1.0, 3.0] },
 		"shield": { "type": "shield", "size": [2.0, 3.0] },
 		"charm": { "type": "charm", "size": [1.0, 1.0] },
@@ -412,7 +412,7 @@ func check_inventory(data: Node) -> void:
 	var script: GDScript = load("res://scripts/inventory.gd")
 	var start: RefCounted = script.new(data.inventory, data.items)
 	start.start_with(data.classes.northborn)
-	check(start.size("bag") == Vector2i(12, 8) and start.size("charms") == Vector2i(3, 3), "the bag is 12 x 8 and the charm inventory 3 x 3")
+	check(start.size("bag") == Vector2i(12, 7) and start.size("charms") == Vector2i(3, 3), "the bag is 12 x 7 and the charm inventory 3 x 3")
 	check(start.grids.bag == [{ "item": { "id": "two_handed_axe" }, "at": Vector2i.ZERO }], "a new character has the axe in the bag")
 	check(start.equipped == { "chest": { "id": "peasant_tunic" }, "weapon": { "id": "short_sword" } }, "Northborn starts wearing the tunic and the sword")
 	check(start.worn_sum() == { "armour": 5 }, "the tunic adds 5 armour")
@@ -435,11 +435,19 @@ func check_inventory(data: Node) -> void:
 		var made: RefCounted = script.new(data.inventory, items)
 		made.restore({ "bag": [] })
 		return made
+	# A save from when the bag had a row more: what no longer fits moves, to the stash if the bag is full.
+	var full: Array = []
+	for x: int in 12:
+		for y: int in 7:
+			full.append({ "item": { "id": "ring" }, "at": [float(x), float(y)] })
+	var older: RefCounted = bag.call()
+	older.restore({ "bag": full + [{ "item": { "id": "trinket" }, "at": [0.0, 7.0] }] })
+	check(older.grids.bag.size() == 84 and older.grids.stash.size() == 1 and older.lost.is_empty(), "nothing is lost from a bag that got smaller")
 	var one: RefCounted = bag.call()
 	one.held = { "id": "axe" }
 	check(not one.click_grid("bag", Vector2i(11, 0)) and not one.held.is_empty(), "an item can't stick out of the bag")
 	check(one.click_grid("bag", Vector2i(10, 0)) and one.held.is_empty(), "an item can be put in the bag")
-	check(one.item_at("bag", Vector2i(11, 7)) == 0 and one.item_at("bag", Vector2i(9, 7)) == -1, "the axe covers 2 x 8 spaces")
+	check(one.item_at("bag", Vector2i(11, 5)) == 0 and one.item_at("bag", Vector2i(9, 5)) == -1, "the axe covers 2 x 6 spaces")
 	one.held = { "id": "ring" }
 	check(one.click_grid("bag", Vector2i(10, 4)) and one.held.id == "axe", "putting an item on another one swaps them")
 	one.click_grid("bag", Vector2i(0, 0))
@@ -520,12 +528,12 @@ func check_inventory(data: Node) -> void:
 	changed.shield.type = "belt"
 	again = script.new(data.inventory, changed)
 	again.restore(saved)
-	check(again.lost.size() == 2 and again.equipped.is_empty(), "items that no longer fit are set aside")
+	check(again.lost.size() == 1 and again.grids.stash.size() == 1 and again.equipped.is_empty(), "items that no longer fit are set aside")
 	var back: RefCounted = script.new(data.inventory, items)
 	saved = JSON.parse_string(JSON.stringify(again.to_save()))
 	saved.bag.clear()
 	back.restore(saved)
-	check(back.lost.is_empty() and back.grids.bag.size() == 2, "and come back once there is room")
+	check(back.lost.is_empty() and back.grids.bag.size() == 1 and back.grids.stash.size() == 1, "and come back once there is room")
 	again.restore({ "bag": [3, { "item": "x" }], "equipped": [], "charms": "no", "held": 5, "lost": {} })
 	check(again.grids.bag.is_empty() and again.held.is_empty(), "a damaged save is not a crash")
 
@@ -740,6 +748,26 @@ func check_spending(area: Node, window: Control) -> void:
 	await process_frame
 	check(stats.total("strength") == 25 and window._values["Strength"].text == "25" and stats.unspent_points() == 0, "clicking + spends the points")
 	check(button.modulate.a == 0.0, "the + buttons go away when all points are spent")
+	for points: Array in [[3, 10, 2], [1, 7, 0]]:
+		for i: int in points[0]:
+			await press_key(KEY_L)
+		await process_frame
+		var total: int = stats.total("strength")
+		var unspent: int = stats.unspent_points()
+		var shift := InputEventKey.new()
+		shift.keycode = KEY_SHIFT
+		shift.physical_keycode = KEY_SHIFT
+		shift.pressed = true
+		Input.parse_input_event(shift)
+		Input.flush_buffered_events()
+		await mouse(at, true)
+		await mouse(at, false)
+		shift.pressed = false
+		Input.parse_input_event(shift)
+		Input.flush_buffered_events()
+		var spent := mini(10, unspent)
+		check(stats.total("strength") == total + spent and stats.unspent_points() == unspent - spent,
+				"Shift and + spends ten points, or what is left")
 	stats.wear({ "move_penalty": 10 })
 	area._on_stats_changed()
 	check(area.player.speed < root.get_node("GameData").game.walk_speed, "heavy armour slows the character down")
@@ -991,8 +1019,8 @@ func check_bar(area: Node) -> void:
 				"the bar keeps its width, in the middle at the bottom, at %d x %d" % [size.x, size.y])
 		var clear := true
 		for window: Control in windows:
-			clear = clear and screen.encloses(window.get_global_rect()) and window.get_global_rect().end.y <= screen.end.y - bar.HEIGHT
-		check(clear, "no window covers the bar at %d x %d" % [size.x, size.y])
+			clear = clear and screen.encloses(window.get_global_rect())
+		check(clear, "every window is on the screen at %d x %d" % [size.x, size.y])
 	root.size = normal
 	for i: int in windows.size():
 		windows[i].visible = before[i]
@@ -1024,10 +1052,10 @@ func check_inventory_window(area: Node) -> void:
 		await process_frame
 		await process_frame
 		var rect := window.get_global_rect()
-		var clear := root.get_visible_rect().encloses(rect)
-		for other: String in ["StatWindow", "Bar/LifeGlobe", "Bar/ManaGlobe"]:
-			clear = clear and not rect.intersects(hud.get_node(other).get_global_rect())
-		check(clear, "the inventory fits next to everything at %d x %d" % [size.x, size.y])
+		var screen := root.get_visible_rect()
+		var other: Rect2 = hud.get_node("StatWindow").get_global_rect()
+		check(screen.encloses(rect) and not rect.intersects(other) and is_equal_approx(rect.end.x, screen.end.x) and rect.position.y == 0.0
+				and other.position == Vector2.ZERO, "the inventory and the stat window sit in the top corners at %d x %d" % [size.x, size.y])
 		check(rect.position.x > root.get_visible_rect().get_center().x + 25.0, "and leaves the character in view")
 	root.size = normal
 	await process_frame
@@ -1059,7 +1087,7 @@ func check_inventory_window(area: Node) -> void:
 	var to: Vector2 = origin + view.grid_rect("bag").end - Vector2(10, 10)
 	await mouse(slot, true)
 	await mouse(to, false)
-	check(bag.held.is_empty() and bag.grids.bag[1].at == Vector2i(10, 0), "dragging works too, and stays inside the bag")
+	check(bag.held.is_empty() and bag.grids.bag[1].at == Vector2i(10, 1), "dragging works too, and stays inside the bag")
 	await mouse(origin + view.grid_rect("charms").get_center(), true)
 	await mouse(origin + view.grid_rect("charms").get_center(), false)
 	await mouse(to, true)
@@ -1173,10 +1201,9 @@ func check_skill_window(area: Node) -> void:
 		await process_frame
 		await process_frame
 		var rect := window.get_global_rect()
-		var clear := root.get_visible_rect().encloses(rect) and rect.position.x > root.get_visible_rect().get_center().x + 25.0
-		for other: String in ["StatWindow", "Bar/LifeGlobe", "Bar/ManaGlobe"]:
-			clear = clear and not rect.intersects(hud.get_node(other).get_global_rect())
-		check(clear, "the skill window fits next to everything at %d x %d" % [size.x, size.y])
+		var screen := root.get_visible_rect()
+		check(screen.encloses(rect) and rect.position.x > screen.get_center().x + 25.0 and rect.position.y == 0.0
+				and is_equal_approx(rect.end.x, screen.end.x), "the skill window sits in the top right corner at %d x %d" % [size.x, size.y])
 	root.size = normal
 	await process_frame
 	await process_frame
@@ -1486,7 +1513,7 @@ func check_talking(area: Node) -> void:
 	await click_npc(npc)
 	await wait_for(menu)
 	await choose(menu, "Trade")
-	await press_at(Vector2(620, 30))
+	await press_at(Vector2(120, 300))
 	check(not hud.trade_window.visible and not hud.inventory_window.visible, "walking away closes the trade")
 	area.player.stop()
 

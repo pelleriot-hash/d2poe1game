@@ -16,7 +16,7 @@ INSIDE = [(108, 64), (384, 64), (398, 70), (412, 82), (426, 70), (440, 64), (712
     (412, 708), (382, 720), (108, 720)]
 # Below this the left side is hidden by the life globe, so the right side is mirrored there.
 HIDDEN_FROM = 652
-MIDDLE = 412
+COLUMN_JOINT = 362
 
 
 def save(rgb, alpha, name):
@@ -35,10 +35,23 @@ def floor(w, h):
     return np.tile(rgb, (h // n + 1, w // n + 1, 1))[:h, :w]
 
 
+def mirror_right(art, whole, box, feather=0):
+    """Covers a box of the left half with its mirror image from the right, fading in over `feather` pixels."""
+    across = WINDOW[0] + WINDOW[2]          # twice the middle between the two columns
+    left, top, right, bottom = box
+    part = art.crop((across - right, top, across - left, bottom)).transpose(Image.FLIP_LEFT_RIGHT)
+    mask = np.full((part.height, part.width), 255.0)
+    if feather:
+        mask[:, -feather:] = np.linspace(255, 0, feather)
+    whole.paste(part, (left, top), Image.fromarray(mask.astype("uint8")))
+
+
 def frame(art):
     whole = art.copy()
-    mirrored = art.crop((MIDDLE, HIDDEN_FROM, WINDOW[2], WINDOW[3])).transpose(Image.FLIP_LEFT_RIGHT)
-    whole.paste(mirrored, (MIDDLE - mirrored.width, HIDDEN_FROM))
+    # The whole lower part of the left column, from the ledge under the statue, so no line shows in
+    # it, and the bottom rail beside it.
+    mirror_right(art, whole, (WINDOW[0], HIDDEN_FROM, 330, WINDOW[3]), 12)
+    mirror_right(art, whole, (WINDOW[0], COLUMN_JOINT, 112, WINDOW[3]))
     part = whole.crop(WINDOW)
     mask = Image.new("L", (part.width * 2, part.height * 2), 0)
     ImageDraw.Draw(mask).polygon([((x - WINDOW[0]) * 2, (y - WINDOW[1]) * 2) for x, y in INSIDE], fill=255)
@@ -117,3 +130,5 @@ if __name__ == "__main__":
     panel(art, 0.36, "thin_panel")
     box()
     mount(art)
+    # The floor alone, for windows that are put together from pieces of the frame, see stone_frame.gd.
+    save(floor(512, 512), None, "floor")

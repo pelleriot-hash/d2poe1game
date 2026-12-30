@@ -3,8 +3,8 @@ extends RichTextLabel
 ## What appears when the cursor is on a skill, from the plain text of its tooltip: the name,
 ## then every number and kind of damage in a colour of its own.
 
-const TITLE_SIZE := 16
-const TEXT_SIZE := 13
+const TITLE_SIZE := 15
+const TEXT_SIZE := 12
 const TITLE_COLOR := "f2e6c4"
 const TEXT_COLOR := "c4c0b6"
 const NUMBER_COLOR := "a9c4ff"

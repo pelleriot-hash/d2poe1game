@@ -682,7 +682,8 @@ func to_save() -> Dictionary:
 	return saved
 
 
-## Loads what `to_save` made. Anything that no longer fits goes to the bag, or to `lost`.
+## Loads what `to_save` made. Anything that no longer fits goes to the bag
+## or the stash, or else waits in `lost`.
 func restore(saved: Dictionary) -> void:
 	# Characters from before there was gold keep what the inventory was given.
 	if saved.get("gold") is float:
@@ -724,7 +725,9 @@ func restore(saved: Dictionary) -> void:
 		else:
 			homeless.append(saved.held)
 	homeless.append_array(_list(saved.get("lost")).filter(_is_item))
-	lost = homeless.filter(func(item: Dictionary) -> bool: return not _items.has(item.id) or not _put_in_bag(item))
+	# Into the bag, or the stash when that is full.
+	lost = homeless.filter(func(item: Dictionary) -> bool:
+		return not _items.has(item.id) or not (_put_in_bag(item) or _put_in("stash", item)))
 
 
 ## The same with every item in it checked by `ItemModifiers.clean`.

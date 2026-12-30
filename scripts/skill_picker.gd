@@ -6,7 +6,7 @@ const ICON := 36.0
 const STEP := 40.0
 const NAME_WIDTH := 104.0
 const HEAD := 46.0
-const FONT_SIZE := 15
+const FONT_SIZE := 14
 const TITLE_COLOR := Color(0.88, 0.82, 0.7)
 const QUIET_COLOR := Color(0.62, 0.58, 0.5)
 ## Space between the bar and this list.
@@ -114,7 +114,7 @@ func tooltip(at: Vector2) -> String:
 
 func draw_on(on: Control, mouse: Vector2) -> void:
 	var font := on.get_theme_default_font()
-	on.draw_string(font, Vector2(0, 24), "" if _slot == "" else SkillBar.slot_name(_slot), HORIZONTAL_ALIGNMENT_LEFT, 130, 18, TITLE_COLOR)
+	on.draw_string(font, Vector2(0, 24), "" if _slot == "" else SkillBar.slot_name(_slot), HORIZONTAL_ALIGNMENT_LEFT, 130, 17, TITLE_COLOR)
 	for row: int in _tabs.size():
 		on.draw_string(font, Vector2(0, HEAD + row * STEP + ICON / 2.0 + 5.0), _tabs[row].name,
 				HORIZONTAL_ALIGNMENT_LEFT, NAME_WIDTH - 8.0, FONT_SIZE, QUIET_COLOR)
