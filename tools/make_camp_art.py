@@ -1870,6 +1870,13 @@ def herb_frame(n):
     render(n, m)
 
 
+@piece
+def stash_floor(n):
+    m = Model(98)
+    flagstones(m, 0.85, 0.75, 98)
+    render(n, m, shadow=False)
+
+
 # ---------------------------------------------------------------- fire
 
 @piece
@@ -2226,6 +2233,9 @@ def chest(n):
     render(n, m)
 
 
+STASH_SCALE = 0.64
+
+
 def stash_chest(lid_turn):
     """The chest where a character keeps things: large, iron-bound, on two beams. lid_turn is how far it is open, in degrees."""
     L, W, base, H, rise = 1.2, 0.68, 0.09, 0.50, 0.21      # H is where the lid starts
@@ -2303,12 +2313,12 @@ def stash_chest(lid_turn):
 
 @piece
 def stash(n):
-    render(n, stash_chest(0))
+    render(n, Model().join(stash_chest(0), scale=STASH_SCALE))
 
 
 @piece
 def stash_open(n):
-    render(n, stash_chest(104), shadow=False)                # it keeps the shadow of the closed one
+    render(n, Model().join(stash_chest(104), scale=STASH_SCALE), shadow=False)                # it keeps the shadow of the closed one
 
 
 @piece
