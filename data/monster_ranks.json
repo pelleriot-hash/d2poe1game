@@ -4,6 +4,7 @@
 	"ranks": {
 		"magic": { "color": "#7f86ff", "tint": "#a9b4ff", "scale": 1.05, "life": 1.8, "damage": 1.1, "xp": 2.5, "gold": 1.5, "powers": 1, "items": 0, "item_chance": 3.0, "magic_find": 100 },
 		"rare": { "color": "#ffff64", "tint": "#ffe58a", "scale": 1.2, "life": 4.0, "damage": 1.2, "xp": 6.0, "gold": 3.0, "powers": 2, "items": 2, "item_chance": 1.0, "magic_find": 250, "first_item": "magic" },
+		"boss": { "color": "#c7b377", "tint": "#ffb46a", "scale": 1.45, "life": 5.0, "damage": 1.2, "xp": 10.0, "gold": 6.0, "powers": 0, "items": 3, "item_chance": 1.0, "magic_find": 500, "first_item": "rare" },
 		"unique": { "color": "#c7b377", "tint": "#ffb46a", "scale": 1.35, "life": 7.0, "damage": 1.4, "xp": 12.0, "gold": 6.0, "powers": 0, "items": 3, "item_chance": 1.0, "magic_find": 500, "first_item": "rare" }
 	},
 	"powers": {

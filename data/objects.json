@@ -108,5 +108,17 @@
 	"iron_fence_x1": { "low": true, "image": "res://assets/camp/iron_fence_x1.png", "space": [0, -0.1, 2, 0.1], "solid": [[-0.05, -0.1, 2.05, 0.1]] },
 	"iron_fence_x2": { "low": true, "image": "res://assets/camp/iron_fence_x2.png", "space": [0, -0.1, 2, 0.1], "solid": [[-0.05, -0.1, 2.05, 0.1]] },
 	"iron_fence_y1": { "low": true, "image": "res://assets/camp/iron_fence_y1.png", "space": [-0.1, 0, 0.1, 2], "solid": [[-0.1, -0.05, 0.1, 2.05]] },
-	"iron_fence_y2": { "low": true, "image": "res://assets/camp/iron_fence_y2.png", "space": [-0.1, 0, 0.1, 2], "solid": [[-0.1, -0.05, 0.1, 2.05]] }
+	"iron_fence_y2": { "low": true, "image": "res://assets/camp/iron_fence_y2.png", "space": [-0.1, 0, 0.1, 2], "solid": [[-0.1, -0.05, 0.1, 2.05]] },
+	"cellar_floor1": {"flat": true, "image": "res://assets/camp/cellar_floor1.png", "space": [0, 0, 2, 2]},
+	"cellar_wall_x1": {"image": "res://assets/camp/cellar_wall_x1.png", "space": [0, -0.15, 2, 0.15], "solid": [[0, -0.15, 2, 0.15]]},
+	"cellar_wall_y1": {"image": "res://assets/camp/cellar_wall_y1.png", "space": [-0.15, 0, 0.15, 2], "solid": [[-0.15, 0, 0.15, 2]]},
+	"cellar_floor2": {"flat": true, "image": "res://assets/camp/cellar_floor2.png", "space": [0, 0, 2, 2]},
+	"cellar_wall_x2": {"image": "res://assets/camp/cellar_wall_x2.png", "space": [0, -0.15, 2, 0.15], "solid": [[0, -0.15, 2, 0.15]]},
+	"cellar_wall_y2": {"image": "res://assets/camp/cellar_wall_y2.png", "space": [-0.15, 0, 0.15, 2], "solid": [[-0.15, 0, 0.15, 2]]},
+	"cellar_low_x": {"low": true, "image": "res://assets/camp/cellar_low_x.png", "space": [0, -0.15, 2, 0.15], "solid": [[0, -0.15, 2, 0.15]]},
+	"cellar_low_y": {"low": true, "image": "res://assets/camp/cellar_low_y.png", "space": [-0.15, 0, 0.15, 2], "solid": [[-0.15, 0, 0.15, 2]]},
+	"cellar_stairs": {"image": "res://assets/camp/cellar_stairs.png", "space": [-0.9, -0.9, 0.9, 0.9], "solid": [[-0.9, -0.9, 0.9, 0.9]]},
+	"cellar_door": {"low": true, "image": "res://assets/camp/cellar_door.png", "space": [-0.98, -1.2, 0.98, 1.0], "solid": [[-0.98, -1.2, -0.74, 1.0], [0.74, -1.2, 0.98, 1.0], [-0.98, -1.2, 0.98, -0.95]]},
+	"sarcophagus": {"low": true, "image": "res://assets/camp/sarcophagus.png", "space": [-0.5, -0.9, 0.5, 0.9], "solid": [[-0.48, -0.88, 0.48, 0.88]]},
+	"cathedral_tower": {"image": "res://assets/camp/cathedral_tower.png", "space": [-1.2, -1.2, 1.2, 1.2], "solid": [[-1.15, -1.15, 1.15, 1.15]]}
 }

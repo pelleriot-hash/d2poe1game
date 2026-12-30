@@ -15,6 +15,8 @@ var columns := 1
 var rows := 1
 ## How many of the free resets this character has used.
 var resets_used := 0
+## Points from quests, on top of those from levels.
+var bonus_points := 0
 var _rules: Dictionary
 var _stats: CharacterStats
 var _ranks: Dictionary[String, int] = {}
@@ -53,7 +55,7 @@ func max_rank() -> int:
 
 
 func unspent_points() -> int:
-	return maxi(0, (_stats.level - 1) * int(_rules.points_per_level) - spent_points())
+	return maxi(0, (_stats.level - 1) * int(_rules.points_per_level) + bonus_points - spent_points())
 
 
 ## The character level the next point in a skill takes: that of its row, and one more for each point in it.
@@ -100,6 +102,12 @@ func spent_points() -> int:
 
 func free_resets_left() -> int:
 	return maxi(0, int(_rules.free_resets) - resets_used)
+
+
+## Takes all points back, as part of a character reset.
+func take_all_back() -> void:
+	_ranks.clear()
+	changed.emit()
 
 
 ## Takes all points back, to spend them again. A free one counts towards the few that each character gets.

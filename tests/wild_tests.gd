@@ -20,7 +20,7 @@ func check_wrong_data(tests: SceneTree, data: Node) -> void:
 	odd.grave_fields.random.monsters = { "dragon": 1.0 }
 	tests.check(data.validate_wilds(odd, data.places, data.monsters, data.objects).size() == 2, "wrong exits and wrong monsters in an area are reported")
 	odd = data.places.duplicate(true)
-	odd.abbey.objects[0].id = "castle"
+	odd.cathedral.objects[0].id = "castle"
 	tests.check(data.validate_wilds(data.areas, odd, data.monsters, data.objects).size() == 1, "an unknown object in a place is reported")
 
 
