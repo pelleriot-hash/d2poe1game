@@ -23,6 +23,7 @@ func _init(text_of_skill := "") -> void:
 	bbcode_enabled = true
 	fit_content = true
 	autowrap_mode = TextServer.AUTOWRAP_OFF
+	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_theme_font_size_override("normal_font_size", TEXT_SIZE)
 	text = coloured(text_of_skill)
 
