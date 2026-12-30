@@ -1,6 +1,6 @@
 class_name SkillView
 extends Control
-## Draws the skill tabs of one class and the skills of the open tab, from data/skills.json.
+## Draws the skill tabs of one class and the skills of the open tab. A click on a skill puts a point in it.
 
 const CELL := 80.0
 const ICON := 54.0
@@ -17,59 +17,54 @@ const HOVER_COLOR := Color(0.3, 0.26, 0.2, 0.45)
 const EDGE_COLOR := Color(0.42, 0.37, 0.29)
 const TITLE_COLOR := Color(0.88, 0.82, 0.7)
 const QUIET_COLOR := Color(0.62, 0.58, 0.5)
+const POINTS_COLOR := Color(1.0, 0.72, 0.25)
 const PATH_COLOR := Color(0.5, 0.44, 0.34)
 
 ## Which tab is open, counted from 0.
 var open_tab := 0
-var _tabs: Array = []
-var _grid := Vector2i.ONE
+var tree: SkillTree
 var _hovered_tab := -1
 var _hovered_skill := ""
 
 
-func setup(rules: Dictionary, class_id: String) -> void:
-	_grid = Vector2i(int(rules.columns), int(rules.rows))
-	_tabs = tabs_of(rules, class_id)
+func setup(new_tree: SkillTree) -> void:
+	tree = new_tree
 	open_tab = 0
-	custom_minimum_size = Vector2(_grid.x * CELL + TAB_WIDTH, TITLE_HEIGHT + _grid.y * CELL)
+	custom_minimum_size = Vector2(tree.columns * CELL + TAB_WIDTH, TITLE_HEIGHT + tree.rows * CELL)
 	queue_redraw()
 
 
-## A class without skills yet gets empty, numbered tabs.
-static func tabs_of(rules: Dictionary, class_id: String) -> Array:
-	if rules.classes.has(class_id):
-		return rules.classes[class_id]
-	return range(int(rules.tabs)).map(func(i: int) -> Dictionary: return { "name": "Tab %d" % (i + 1), "skills": {} })
-
-
 func tree_rect() -> Rect2:
-	return Rect2(0, TITLE_HEIGHT, _grid.x * CELL, _grid.y * CELL)
+	return Rect2(0, TITLE_HEIGHT, tree.columns * CELL, tree.rows * CELL)
 
 
 func tab_rect(index: int) -> Rect2:
-	var height := (_grid.y * CELL + TAB_GAP) / _tabs.size()
-	return Rect2(_grid.x * CELL, TITLE_HEIGHT + index * height, TAB_WIDTH, height - TAB_GAP)
+	var height := (tree.rows * CELL + TAB_GAP) / tree.tabs.size()
+	return Rect2(tree.columns * CELL, TITLE_HEIGHT + index * height, TAB_WIDTH, height - TAB_GAP)
 
 
 ## Where a skill of the open tab is.
 func skill_rect(id: String) -> Rect2:
-	var at: Array = _tabs[open_tab].skills[id].at
+	var at: Array = tree.tabs[open_tab].skills[id].at
 	var middle := tree_rect().position + (Vector2(at[0], at[1]) + Vector2(0.5, 0.5)) * CELL
 	return Rect2(middle - Vector2.ONE * ICON / 2.0, Vector2.ONE * ICON)
 
 
 func _tab_under(at: Vector2) -> int:
-	for i: int in _tabs.size():
+	if tree == null:
+		return -1
+	for i: int in tree.tabs.size():
 		if tab_rect(i).has_point(at):
 			return i
 	return -1
 
 
 func _skill_under(at: Vector2) -> String:
-	if not _tabs.is_empty():
-		for id: String in _tabs[open_tab].skills:
-			if skill_rect(id).has_point(at):
-				return id
+	if tree == null:
+		return ""
+	for id: String in tree.tabs[open_tab].skills:
+		if skill_rect(id).has_point(at):
+			return id
 	return ""
 
 
@@ -81,6 +76,8 @@ func _gui_input(event: InputEvent) -> void:
 		if event.pressed and tab != -1:
 			open_tab = tab
 			queue_redraw()
+		elif event.pressed:
+			tree.learn(_skill_under(event.position))
 		accept_event()
 
 
@@ -102,8 +99,11 @@ func _get_tooltip(at: Vector2) -> String:
 	var id := _skill_under(at)
 	if id == "":
 		return ""
-	var skill: Dictionary = _tabs[open_tab].skills[id]
-	return describe(skill)
+	var lines: PackedStringArray = [describe(tree.skills[id]), "Points: %d / %d" % [tree.rank(id), tree.max_rank()]]
+	lines.append_array(tree.missing(id))
+	if tree.can_learn(id):
+		lines.append("Click to add a point")
+	return "\n".join(lines)
 
 
 static func describe(skill: Dictionary) -> String:
@@ -126,19 +126,22 @@ static func _wrap(text: String) -> String:
 
 
 func _draw() -> void:
-	if _tabs.is_empty():
+	if tree == null:
 		return
-	var tree := tree_rect()
-	draw_rect(tree, TREE_COLOR)
-	for i: int in _tabs.size():
+	var area := tree_rect()
+	draw_rect(area, TREE_COLOR)
+	for i: int in tree.tabs.size():
 		_draw_tab(i)
-	_draw_tree_edge(tree)
-	draw_string(get_theme_default_font(), Vector2(0, 17), _tabs[open_tab].name,
-			HORIZONTAL_ALIGNMENT_CENTER, tree.size.x, TITLE_FONT_SIZE, TITLE_COLOR)
-	var skills: Dictionary = _tabs[open_tab].skills
+	_draw_tree_edge(area)
+	draw_string(get_theme_default_font(), Vector2(0, 17), tree.tabs[open_tab].name,
+			HORIZONTAL_ALIGNMENT_CENTER, area.size.x, TITLE_FONT_SIZE, TITLE_COLOR)
+	var points := tree.unspent_points()
+	draw_string(get_theme_default_font(), Vector2(area.end.x, 17), "Points: %d" % points,
+			HORIZONTAL_ALIGNMENT_CENTER, TAB_WIDTH, TAB_FONT_SIZE, POINTS_COLOR if points > 0 else QUIET_COLOR)
+	var skills: Dictionary = tree.tabs[open_tab].skills
 	for id: String in skills:
 		for before: String in skills[id].get("after", []):
-			_draw_path(skill_rect(before), skill_rect(id))
+			_draw_path(skill_rect(before), skill_rect(id), PATH_COLOR if tree.rank(before) > 0 else PATH_COLOR.darkened(0.45))
 	for id: String in skills:
 		_draw_skill(id)
 
@@ -157,25 +160,38 @@ func _draw_tab(index: int) -> void:
 	text.break_flags |= TextServer.BREAK_TRIM_START_EDGE_SPACES | TextServer.BREAK_TRIM_END_EDGE_SPACES
 	text.max_lines_visible = 4
 	text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	text.add_string(_tabs[index].name, get_theme_default_font(), TAB_FONT_SIZE)
+	text.add_string(tree.tabs[index].name, get_theme_default_font(), TAB_FONT_SIZE)
 	text.draw(get_canvas_item(), rect.position + Vector2(5.0, (rect.size.y - text.get_size().y) / 2.0),
 			TITLE_COLOR if is_open else QUIET_COLOR)
 
 
 ## The edge is left open beside the open tab, so the two look like one piece.
-func _draw_tree_edge(tree: Rect2) -> void:
+func _draw_tree_edge(area: Rect2) -> void:
 	var tab := tab_rect(open_tab)
-	var corner := Vector2(tree.end.x, tree.position.y)
-	draw_polyline([tab.position, corner, tree.position, Vector2(tree.position.x, tree.end.y), tree.end,
-			Vector2(tree.end.x, tab.end.y)], EDGE_COLOR, 1.0)
+	var corner := Vector2(area.end.x, area.position.y)
+	draw_polyline([tab.position, corner, area.position, Vector2(area.position.x, area.end.y), area.end,
+			Vector2(area.end.x, tab.end.y)], EDGE_COLOR, 1.0)
 
 
+## Skills that can't be learned yet are dark. The number is how many points are in a skill, and is golden
+## when another can be added.
 func _draw_skill(id: String) -> void:
-	SkillIcon.draw(self, skill_rect(id), _tabs[open_tab].skills[id], id == _hovered_skill)
+	var rect := skill_rect(id)
+	var points := tree.rank(id)
+	var open := tree.can_learn(id)
+	SkillIcon.draw(self, rect, tree.skills[id], id == _hovered_skill)
+	if points == 0 and not open:
+		draw_rect(rect, Color(0, 0, 0, 0.5))
+		return
+	var box := Rect2(rect.end - Vector2(20, 17), Vector2(22, 19))
+	draw_rect(box, Color(0.05, 0.045, 0.04))
+	draw_rect(box, POINTS_COLOR if open else EDGE_COLOR, false, 1.0)
+	draw_string(get_theme_default_font(), box.position + Vector2(0, 14.5), str(points),
+			HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 14, POINTS_COLOR if open else TITLE_COLOR)
 
 
 ## An arrow down from one skill to the next, turning just above the lower one.
-func _draw_path(from: Rect2, to: Rect2) -> void:
+func _draw_path(from: Rect2, to: Rect2, color: Color) -> void:
 	var start := Vector2(from.get_center().x, from.end.y)
 	var end := Vector2(to.get_center().x, to.position.y - 1.0)
 	var turn := end.y - (CELL - ICON) * 0.62
@@ -184,5 +200,5 @@ func _draw_path(from: Rect2, to: Rect2) -> void:
 		points = [start, Vector2(start.x, turn), Vector2(end.x, turn), end + Vector2(0, -6)]
 	draw_polyline(points, Color.BLACK, 6.0)
 	draw_colored_polygon([end + Vector2(-8, -10), end + Vector2(8, -10), end + Vector2(0, 1)], Color.BLACK)
-	draw_polyline(points, PATH_COLOR, 3.0)
-	draw_colored_polygon([end + Vector2(-5.5, -8.5), end + Vector2(5.5, -8.5), end + Vector2(0, -1)], PATH_COLOR)
+	draw_polyline(points, color, 3.0)
+	draw_colored_polygon([end + Vector2(-5.5, -8.5), end + Vector2(5.5, -8.5), end + Vector2(0, -1)], color)

@@ -5,6 +5,21 @@ What WB has decided so far. Anything under "Still open" is WB's to define, so do
 A character starts as a base class and chooses a subclass later in the game.
 The names and short descriptions the game uses are in `data/classes.json`.
 
+## Learning skills
+
+Each class has five skill tabs, opened with T. All five belong to the base class: WB decided that
+subclasses get a window of their own, which comes later.
+
+WB also decided that learning skills works like in Diablo 2:
+
+- Each level after the first gives one skill point, to spend in the trees of the class.
+- Each row of a tree needs a character level, and an arrow means the skill above has to be learned first.
+
+These numbers follow Diablo 2 and can be changed in `data/skills.json`: rows need level 1, 6, 12, 18, 24 and 30,
+a skill takes up to 20 points, and every next point in the same skill needs one more character level.
+
+Still open: whether spent points can be taken back.
+
 ## Northborn
 
 The first starting class.
@@ -18,7 +33,7 @@ The first starting class.
 Starting attributes: 20 strength, 18 dexterity, 20 vitality, 10 energy, 12 charisma, 12 intelligence, 15 wisdom.
 Each point of vitality gives 5 life and each point of energy gives 3 mana.
 
-Each class has five skill tabs, opened with T. For now they hold numbered placeholders in `data/skills.json`.
+For now the five skill tabs hold numbered placeholders in `data/skills.json`.
 
 ### Still open
 
@@ -27,8 +42,7 @@ Each class has five skill tabs, opened with T. For now they hold numbered placeh
 - When and how a character chooses a subclass
 - Weapon classes
 - The names of the five skill tabs, and the skills in them
-- How skills are learned: points, required levels, and whether an arrow means a skill is required
-- Whether the subclasses get their own tabs
+- The skills of the subclasses, in a window of their own
 - What armour does
 - The real numbers in `data/stats.json`, which are placeholders
 

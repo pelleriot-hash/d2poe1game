@@ -14,15 +14,15 @@ const ATTACK := "attack"
 ## Only for the left button: walk, and never attack or use a skill.
 const MOVE := "move"
 
-## Every skill of the class by id, with the name of its tab added as "tab".
+## Every skill of the class by id.
 var skills: Dictionary = {}
+var tree: SkillTree
 var _bound: Dictionary[String, String] = {}
 
 
-func _init(tabs: Array) -> void:
-	for tab: Dictionary in tabs:
-		for id: String in tab.skills:
-			skills[id] = tab.skills[id].merged({ "tab": tab.name })
+func _init(new_tree: SkillTree) -> void:
+	tree = new_tree
+	skills = tree.skills
 	for slot: String in SLOTS:
 		_bound[slot] = _start(slot)
 
@@ -32,7 +32,7 @@ func at(slot: String) -> String:
 	return _bound[slot]
 
 
-## Returns false if that can't go there.
+## Returns false if that can't go there. A skill has to be learned first.
 func bind(slot: String, what: String) -> bool:
 	if not _can_bind(slot, what):
 		return false
@@ -60,7 +60,7 @@ func to_save() -> Dictionary:
 	return _bound.duplicate()
 
 
-## Skills that no longer exist are left out.
+## Skills that no longer exist, or are not learned, are left out.
 func restore(saved: Dictionary) -> void:
 	for slot: String in SLOTS:
 		var what: Variant = saved.get(slot)
@@ -69,7 +69,7 @@ func restore(saved: Dictionary) -> void:
 
 
 func _can_bind(slot: String, what: String) -> bool:
-	return SLOTS.has(slot) and (skills.has(what) or what in basics(slot))
+	return SLOTS.has(slot) and (tree.rank(what) > 0 or what in basics(slot))
 
 
 static func _start(slot: String) -> String:
