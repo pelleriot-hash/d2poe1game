@@ -77,6 +77,13 @@ func check_data(tests: SceneTree, data: Node) -> void:
 	_check(damage.two_handed_mace > damage.two_handed_axe and damage.two_handed_mace > damage.two_handed_sword, "two-handed maces hit hardest")
 	_check(spread.polearm > spread.two_handed_axe and spread.spear < spread.two_handed_axe and minf(reach.polearm, reach.spear) > reach.two_handed_axe,
 			"polearms and spears reach far, polearms with a wide and spears with a tight damage range")
+	var strength := func(type: String, grade: int) -> float:
+		var item: Dictionary = types[type].weapons.values()[grade]
+		return (item.damage[0] + item.damage[1]) / 2.0 * multipliers[item.attack_speed].multiplier
+	for kind: String in ["sword", "axe", "mace"]:
+		var one: String = "long_sword" if kind == "sword" else "one_handed_" + kind
+		var pair: float = 1.1 * strength.call(one, 14) / strength.call("two_handed_" + kind, 14)
+		_check(pair > 0.65 and pair < 0.85, "two of the best %ss do about three quarters of a two-handed one (%.2f)" % [kind, pair])
 	_check(damage.sceptre < damage.one_handed_mace and types.sceptre.weapon_class == "mace", "sceptres are maces with lower damage")
 	for type: String in ["sceptre", "staff", "wand"]:
 		_check(types[type].can_roll.size() > 1 and types.one_handed_mace.can_roll == ["attack"], "%s can get bonuses that maces can't" % type)

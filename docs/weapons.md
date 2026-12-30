@@ -10,17 +10,17 @@ guesses. Everything is in `data/weapons.json`, one line per weapon.
 | Crossbows | crossbow | 2 | very slow to normal | 8-10 | 5-8 | 60-99 | 80 strength, 100 dexterity |
 | Throwing knives | throwing | 1 | fast to very fast | 5-6.5 | 2-4 | 17-35 | 145 dexterity |
 | Throwing axes | throwing | 1 | fast | 3.5-4.5 | 2-6 | 18-48 | 95 strength, 65 dexterity |
-| Short swords | sword | 1 | fast to very fast | 0.45-0.55 | 2-5 | 18-36 | 65 strength, 80 dexterity |
-| Thrusting swords | sword | 1 | very fast | 0.75-0.95 | 2-4 | 18-31 | 150 dexterity |
-| Long swords | sword | 1 | normal to fast | 0.65-0.8 | 2-5 | 19-41 | 100 strength, 70 dexterity |
+| Short swords | sword | 1 | fast to very fast | 0.45-0.55 | 2-5 | 29-60 | 65 strength, 80 dexterity |
+| Thrusting swords | sword | 1 | very fast | 0.75-0.95 | 2-4 | 31-51 | 150 dexterity |
+| Long swords | sword | 1 | normal to fast | 0.65-0.8 | 2-5 | 32-67 | 100 strength, 70 dexterity |
 | Two-handed swords | sword | 2 | normal to fast | 0.8-1.05 | 6-13 | 44-115 | 130 strength, 50 dexterity |
-| One-handed axes | axe | 1 | slow to fast | 0.45-0.55 | 3-6 | 21-56 | 140 strength |
+| One-handed axes | axe | 1 | slow to fast | 0.45-0.55 | 3-6 | 35-92 | 140 strength |
 | Two-handed axes | axe | 2 | normal to fast | 0.65-0.85 | 6-11 | 45-120 | 160 strength |
-| One-handed maces | mace | 1 | slow to fast | 0.45-0.55 | 3-5 | 30-43 | 140 strength |
+| One-handed maces | mace | 1 | slow to fast | 0.45-0.55 | 3-5 | 50-72 | 140 strength |
 | Two-handed maces | mace | 2 | very slow to normal | 0.7-0.85 | 10-16 | 105-164 | 175 strength |
 | Polearms | polearm | 2 | slow to fast | 1.3-1.6 | 4-14 | 24-133 | 125 strength, 65 dexterity |
 | Spears | spear | 2 | normal to fast | 1.45-1.8 | 7-10 | 57-73 | 85 strength, 110 dexterity |
-| Sceptres | mace | 1 | normal to fast | 0.5-0.55 | 3-4 | 24-33 | 75 strength, 90 wisdom |
+| Sceptres | mace | 1 | normal to fast | 0.5-0.55 | 3-4 | 41-55 | 75 strength, 90 wisdom |
 | Staves | staff | 2 | normal | 0.9-1 | 5-8 | 40-75 | 145 intelligence |
 | Wands | wand | 1 | slow to fast | 6.5-8 | 2-4 | 17-35 | 100 intelligence, 70 energy |
 
@@ -31,6 +31,9 @@ Reach is in tiles, from the edge of the target. For weapons that shoot or are th
 - Every type has 15 grades. They need level 1, 4, 8, 12, 16, 20, 25, 30, 35, 40, 45, 50, 56, 62 and 70.
 - Each grade does more damage per second than the one before. Fast weapons do less damage per hit than slow ones,
   and a long reach costs a little damage. That is how weapons of one type differ.
+- One-handed weapons that strike start at less than half the damage per second of two-handed ones, and catch up with each grade.
+  WB chose this in December 2026, so that a weapon in each hand ends at about three quarters of a two-handed weapon.
+  One-handed weapons that shoot or are thrown didn't change: two of them already come near a bow.
 - What defines a type holds for all of its weapons together: for example maces vary less in damage than axes, and
   polearms vary most. `tests/weapon_tests.gd` checks this.
 - Each type needs its own attributes: strength for axes and maces, strength and dexterity for most swords, polearms, spears,

@@ -37,6 +37,24 @@ func _initialize() -> void:
 	var no_classes: PackedStringArray = data.validate(data.game, { "x": {} }, data.areas)
 	check(no_classes.size() == 11, "an empty class is reported, not a crash")
 
+	var bodies := []
+	for id: String in data.starting_classes(data.classes):
+		var about: Dictionary = data.classes[id]
+		check(not about.sprite in bodies and not about.sprite.contains("placeholder"), "%s has a body of its own" % id)
+		bodies.append(about.sprite)
+		for item: String in data.items:
+			if data.items[item].type != "weapon":
+				continue
+			var body: String = "two_handed_" if data.items[item].get("two_handed", false) else ""
+			var folder: String = about.sprite.get_base_dir()
+			var fits := true
+			for sheets: Array in [["sprite", "walk"], ["attack_sprite", "attack"]]:
+				var own: String = folder.path_join(data.items[item].in_hand[sheets[1]].get_file())
+				if not ResourceLoader.exists(own):
+					fits = fits and not item in ["short_sword", "two_handed_axe"]
+					continue
+				fits = fits and load(own).get_size() == load(about[body + sheets[0]]).get_size()
+			check(fits, "%s and %s in the hand have the same frames" % [id, item])
 	check(data.starting_classes(data.classes) == ["northborn", "nobleman", "acolyte", "mystic", "outcast"], "Northborn, Nobleman, Acolyte, Mystic and Outcast are offered for a new character")
 	check(data.classes.nobleman.subclasses.keys() == ["aristocrat", "duelist"], "Nobleman has his two subclasses")
 	check(data.classes.acolyte.subclasses.keys() == ["ascetic", "crusader", "priest"], "Acolyte has its three subclasses")

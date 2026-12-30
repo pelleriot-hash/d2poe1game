@@ -125,7 +125,15 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   name. Any size works, but 3440 x 1440 is best. It fills the screen: a 16:9 screen cuts off the left and right
   eighth, so keep what matters away from the sides, and the middle calm for the menu.
 
-`tools/make_placeholders.py` draws the current grey placeholders.
+- **Per class:** each class has its own sheets in `assets/characters`. The bodies hide different parts of a weapon, so the class's
+  own picture of it lies there too, with the same file name as in `assets/weapons`.
+
+`tools/make_characters.py` renders the five classes and the weapons in their hands. Give it names to make only those, such as
+`python make_characters.py mystic one_handed`. `class_models.py` has the models, `character_parts.py` the materials, cloth and hair,
+`character_rig.py` the skeleton, `game_poses.py` the movements in the game and `characters.py` the poses for the character screen.
+Beside each body sheet is a `_depth` picture, and `hands.json` says where the hands are in every frame.
+
+`tools/make_placeholders.py` draws the grey figure that people in the camp still have, and has the keyframes of the swings.
 `tools/make_weapon_art.py` renders the weapons for the inventory and the hand. The models are in `tools/weapons`, one file per type,
 and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_main_menu_art.py` models, renders and paints the main menu background with Blender.
