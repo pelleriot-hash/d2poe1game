@@ -86,6 +86,8 @@
 	"tall_grass1": { "image": "res://assets/camp/tall_grass1.png", "space": [-0.1, -0.1, 0.1, 0.1] },
 	"tall_grass2": { "image": "res://assets/camp/tall_grass2.png", "space": [-0.1, -0.1, 0.1, 0.1] },
 
+	"waypoint": { "image": "res://assets/camp/waypoint.png", "flat": true, "space": [-1.1, -1.1, 1.1, 1.1] },
+	"waypoint_bowl": { "low": true, "image": "res://assets/camp/waypoint_bowl.png", "space": [-0.17, -0.17, 0.17, 0.17], "solid": [[-0.17, -0.17, 0.17, 0.17]] },
 	"grave_round": { "low": true, "image": "res://assets/camp/grave_round.png", "space": [-0.12, -0.24, 0.12, 0.24], "solid": [[-0.12, -0.24, 0.12, 0.24]] },
 	"grave_cross": { "low": true, "image": "res://assets/camp/grave_cross.png", "space": [-0.12, -0.24, 0.12, 0.24], "solid": [[-0.12, -0.24, 0.12, 0.24]] },
 	"grave_broken": { "low": true, "image": "res://assets/camp/grave_broken.png", "space": [-0.12, -0.24, 0.12, 0.24], "solid": [[-0.12, -0.24, 0.12, 0.24]] },

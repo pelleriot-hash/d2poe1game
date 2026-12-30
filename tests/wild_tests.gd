@@ -65,10 +65,12 @@ func check_losing_xp(tests: SceneTree, data: Node) -> void:
 
 
 func enter(tests: SceneTree, characters: Node, where: String, from: String) -> Node:
-	characters.current.area = where
-	characters.current.came_from = from
 	var area: Node = load("res://scenes/area.tscn").instantiate()
 	tests.root.add_child(area)
+	await tests.process_frame
+	area.travel(where)
+	if from != "":
+		area._arrive_by_road(from)
 	await tests.process_frame
 	return area
 
@@ -88,10 +90,20 @@ func check_travel(tests: SceneTree, data: Node, characters: Node) -> void:
 	tests.check(area.player.grid_position.distance_to(Vector2(exit.arrive[0], exit.arrive[1])) < 0.01, "the character arrives at the bridge")
 	tests.check(area.monsters.all(func(m: Monster) -> bool: return m.state == Monster.WAITING), "no monster has noticed the character yet")
 	await check_fight(tests, area)
+	area.player.arrive(Vector2(exit.arrive[0], exit.arrive[1]))
+	var wild: AreaMap = area.map
+	var left: int = area.monsters.size()
+	area._take_road("camp")
+	await tests.process_frame
+	tests.check(area.player.grid_position.x < 7.0 and area.monsters.is_empty(), "the road back leads to the camp's bridge")
+	area._take_road("grave_fields")
+	await tests.process_frame
+	tests.check(area.map == wild and area.monsters.size() == left, "the wild area is as it was left")
 	await check_dying(tests, area, data)
-	await leave(tests, area)
-	area = await enter(tests, characters, "camp", "grave_fields")
-	tests.check(area.player.grid_position.x < 7.0 and area.monsters.is_empty(), "coming back leads to the camp's bridge")
+	area._on_return_from_death()
+	await tests.process_frame
+	tests.check(area.area_id == "camp" and not area.player.is_dead() and area.stats.life == area.stats.max_life(), "after dying the character gets up in the camp")
+	tests.check(not area.death_screen.visible, "and plays on")
 	await leave(tests, area)
 	characters.current = { "id": "test", "name": "Tester", "class": "northborn" }
 
@@ -106,11 +118,27 @@ func go_on(area: Node, seconds: float, until := Callable()) -> void:
 			return
 
 
+## A spot some tiles away with open ground all the way, so that walls of the random layout are not in the way.
+func open_spot(area: Node, from: Vector2) -> Vector2:
+	for far: float in [5.0, 4.0, 3.0, 2.0]:
+		for turn: int in 16:
+			var spot := from + Vector2.from_angle(PI + turn * TAU / 16.0) * far
+			if area.map.can_walk_straight(spot, from):
+				return spot
+	return from
+
+
 func check_fight(tests: SceneTree, area: Node) -> void:
+	# The monsters of the area would get in the way of the ones that are tried here.
+	for monster: Monster in area.monsters.duplicate():
+		if monster.grid_position.distance_to(area.player.grid_position) < 25.0:
+			area.monsters.erase(monster)
+			area.targets.erase(monster)
+			monster.queue_free()
 	for id: String in ["shambling_corpse", "skeleton", "ghost"]:
 		area.stats.life = area.stats.max_life()
 		var here: Vector2 = area.player.grid_position
-		area._add_monster(id, here - Vector2(5, 0))
+		area._add_monster(id, open_spot(area, here))
 		var monster: Monster = area.monsters[-1]
 		var life: int = area.stats.life
 		go_on(area, 12.0, func() -> bool: return area.stats.life < life)

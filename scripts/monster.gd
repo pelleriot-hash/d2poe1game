@@ -125,6 +125,16 @@ func take_hit(damage: int, from: Vector2, critical := false) -> void:
 	wake()
 
 
+## Forgets the player, such as when they leave the area.
+func rest() -> void:
+	if is_dead():
+		return
+	state = WAITING
+	_home = grid_position
+	_attack = 0.0
+	_route.clear()
+
+
 ## Starts hunting, wherever the player is.
 func wake() -> void:
 	if state == WAITING and not prey.is_dead():

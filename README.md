@@ -15,6 +15,7 @@ Click an item on the ground to pick it up. To identify an item, right-click a sc
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
 Click a person to walk up and talk to them.
+Click a waypoint to walk to it and travel to another one you have found. B uses a Scroll of Town Portal, or the book, which opens a portal to the camp and back.
 Click the training dummy to walk up and hit it once, or hold the button to keep hitting.
 
 Click the stash, the large chest near the fire in the camp, to keep items and gold there. Drag items between it and the inventory,
@@ -82,6 +83,15 @@ A class with `"hidden": true` is not offered for new characters, but existing ch
 Keep the ids (such as `northborn` or `short_sword`) once characters use them; change `name` instead.
 If a file has a mistake, the main menu says which file and where.
 
+## Travel
+
+`"town": true` marks an area as a town: its waypoint is known from the start, and town portals lead to it.
+`"waypoint": [13.6, 13.2]` puts a waypoint in an area, in tiles. It needs about 3 x 3 tiles of room. An area with a random layout
+has `"waypoint": true` instead. The waypoint window lists the areas in the order of the file, with a tab for each `"act"` (1 without it).
+`"portal": [18.2, 16.2]` is where the other end of a town portal stands in a town.
+Areas stay as they were left until you leave the game: monsters, items on the ground and random layouts.
+Found waypoints are saved with the character. Portals are not.
+
 ## Change the camp
 
 The camp is the area `camp` in `data/areas.json`. Its `map` paints only the ground: `.` is grass, `,` is dirt
@@ -143,6 +153,7 @@ and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_main_menu_art.py` models, renders and paints the main menu background with Blender.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
+`tools/make_travel_art.py` models and renders the waypoint and its cold flames, and makes the town portal.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
 `tools/make_menu_art.py` renders the campfire where characters are created, and the classes standing around it.
 It poses the figures of `tools/characters.py`: `idle` by the fire, `selected` stepping forward, and `hold` in front.
