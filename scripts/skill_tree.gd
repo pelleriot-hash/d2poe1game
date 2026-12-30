@@ -2,14 +2,19 @@ class_name SkillTree
 extends RefCounted
 ## The skills of one character's class, and the skill points put in them. The rules are in data/skills.json.
 
-## A point was put in a skill.
-signal learned
+## A point was put in a skill, or all were taken back.
+signal changed
+
+## Saved among the skills, so no skill can have this id.
+const RESETS_USED := "resets_used"
 
 var tabs: Array = []
 ## Every skill of the class by id, with the name of its tab added as "tab", and whether it is "passive".
 var skills: Dictionary = {}
 var columns := 1
 var rows := 1
+## How many of the free resets this character has used.
+var resets_used := 0
 var _rules: Dictionary
 var _stats: CharacterStats
 var _ranks: Dictionary[String, int] = {}
@@ -48,10 +53,7 @@ func max_rank() -> int:
 
 
 func unspent_points() -> int:
-	var used := 0
-	for id: String in _ranks:
-		used += _ranks[id]
-	return maxi(0, (_stats.level - 1) * int(_rules.points_per_level) - used)
+	return maxi(0, (_stats.level - 1) * int(_rules.points_per_level) - spent_points())
 
 
 ## The character level the next point in a skill takes: that of its row, and one more for each point in it.
@@ -85,17 +87,46 @@ func learn(id: String) -> bool:
 	if not can_learn(id):
 		return false
 	_ranks[id] = rank(id) + 1
-	learned.emit()
+	changed.emit()
+	return true
+
+
+func spent_points() -> int:
+	var spent := 0
+	for id: String in _ranks:
+		spent += _ranks[id]
+	return spent
+
+
+func free_resets_left() -> int:
+	return maxi(0, int(_rules.free_resets) - resets_used)
+
+
+## Takes all points back, to spend them again. A free one counts towards the few that each character gets.
+## Returns false, and does nothing, if there is nothing to take back or no free one left.
+func reset(free: bool) -> bool:
+	if spent_points() == 0 or (free and free_resets_left() == 0):
+		return false
+	_ranks.clear()
+	if free:
+		resets_used += 1
+	changed.emit()
 	return true
 
 
 func to_save() -> Dictionary:
-	return _ranks.duplicate()
+	var saved: Dictionary = {}
+	saved.assign(_ranks)
+	if resets_used > 0:
+		saved[RESETS_USED] = resets_used
+	return saved
 
 
 ## Points in skills that no longer exist can be spent again.
 func restore(saved: Dictionary) -> void:
 	_ranks.clear()
+	var used: Variant = saved.get(RESETS_USED)
+	resets_used = maxi(0, int(used)) if used is float or used is int else 0
 	for id: String in skills:
 		var points: Variant = saved.get(id)
 		if (points is float or points is int) and points >= 1:

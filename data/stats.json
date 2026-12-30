@@ -3,10 +3,12 @@
 	"points_per_level": 5,
 	"base_attacks_per_second": 1.0,
 	"bare_hands_damage": [1, 2],
+	"dual_wield": { "attack_speed": 10, "damage": 0, "block": 15 },
 	"critical_chance": 5,
 	"critical_damage": 150,
 	"accuracy": 100,
 	"accuracy_per_level": 10,
+	"death": { "gold_percent": 50, "xp_percent": 10 },
 	"per_point": {
 		"strength": { "physical_damage": 0.5, "less_move_penalty": 0.5 },
 		"dexterity": { "attack_speed": 0.1, "dodge": 0.1, "evasion": 0.5, "block": 0.1 },

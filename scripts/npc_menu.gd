@@ -1,9 +1,10 @@
 class_name NpcMenu
 extends PanelContainer
-## The small menu above someone's head after clicking them: Talk, Trade and Cancel.
+## The small menu above someone's head after clicking them: what they can do for the player, and Cancel.
 
 signal topic_chosen(text: String)
 signal trade_chosen
+signal reset_chosen
 signal closed
 
 const FONT_SIZE := 18
@@ -35,6 +36,8 @@ func _show_main() -> void:
 		_add_choice("Talk", _show_topics)
 	if npc.shop != null:
 		_add_choice("Trade", trade_chosen.emit)
+	if npc.data.get("resets_skills", false):
+		_add_choice("Reset skills", reset_chosen.emit)
 	_add_choice("Cancel", closed.emit)
 
 

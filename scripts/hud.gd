@@ -3,6 +3,7 @@ extends Control
 ## The skill bar and the list to choose skills from look after themselves, except for Esc.
 
 var stats: CharacterStats
+var skills: SkillTree
 
 @onready var stat_window: StatWindow = $StatWindow
 @onready var inventory_window: Control = $InventoryWindow
@@ -15,6 +16,9 @@ var stats: CharacterStats
 @onready var npc_menu: NpcMenu = $NpcMenu
 @onready var npc_text: NpcText = $NpcText
 @onready var question: Question = $Question
+@onready var stash_window: Control = $StashWindow
+@onready var stash_view: StashView = $StashWindow/View
+@onready var amount_question: AmountQuestion = $AmountQuestion
 ## Only there while "test_keys" is on.
 var test_weapons: TestWeapons
 
@@ -24,12 +28,16 @@ func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	npc_menu.topic_chosen.connect(_show_text)
 	npc_menu.trade_chosen.connect(_open_trade)
+	npc_menu.reset_chosen.connect(_ask_reset)
 	npc_menu.closed.connect(stop_talking)
 	npc_text.closed.connect(_close_text)
 	trade_view.close_pressed.connect(stop_talking)
 	trade_view.question.connect(question.ask)
 	inventory_view.sell_clicked.connect(trade_view.sell)
 	inventory_view.dropped_outside.connect(_on_dropped_outside)
+	stash_view.dropped_outside.connect(_on_dropped_outside)
+	stash_view.close_pressed.connect(stop_talking)
+	stash_view.amount_wanted.connect(amount_question.ask_amount)
 
 
 func setup(character_name: String, character_class: String, new_stats: CharacterStats, inventory: Inventory) -> void:
@@ -39,6 +47,11 @@ func setup(character_name: String, character_class: String, new_stats: Character
 	# Something was on the cursor when the game closed, and there is no room for it.
 	inventory_window.visible = not inventory.put_away()
 	$Bar.setup(stats)
+
+
+func setup_stash(inventory: Inventory, gold_per_level: int) -> void:
+	stash_view.setup(inventory)
+	stash_view.gold_per_level = gold_per_level
 
 
 ## Only for testing: the window with every weapon.
@@ -53,13 +66,14 @@ func setup_test_weapons(types: Dictionary) -> void:
 
 ## Shows the skills of a character, and what is bound.
 func setup_skills(tree: SkillTree, binds: SkillBinds) -> void:
+	skills = tree
 	skill_bar.setup(binds)
 	skill_picker.setup(binds, skill_bar)
 	$SkillWindow/View.setup(tree)
 	var refresh := func() -> void:
 		$SkillWindow/View.queue_redraw()
 		$Bar.point_out("Skills", tree.can_learn_any())
-	tree.learned.connect(refresh)
+	tree.changed.connect(refresh)
 	stats.progressed.connect(refresh)
 	refresh.call()
 
@@ -67,11 +81,31 @@ func setup_skills(tree: SkillTree, binds: SkillBinds) -> void:
 func _process(_delta: float) -> void:
 	$Bar.show_amounts()
 	# While someone is being talked to, the keys are for that.
-	skill_bar.set_process_unhandled_input(not (npc_menu.visible or npc_text.visible or question.visible or trade_window.visible))
-	if trade_window.visible:
+	skill_bar.set_process_unhandled_input(not (npc_menu.visible or npc_text.visible or question.visible or _beside_inventory() != null or amount_question.visible))
+	var beside := _beside_inventory()
+	if beside != null:
 		# The two windows stand side by side.
-		trade_window.position = inventory_window.position - Vector2(trade_window.size.x + 4.0, 0)
+		beside.position = inventory_window.position - Vector2(beside.size.x + 4.0, 0)
+	if trade_window.visible:
 		inventory_view.selling = trade_view.mode == TradeView.Mode.SELL
+
+
+## The window that is open together with the inventory, for trading or the stash, or null.
+func _beside_inventory() -> Control:
+	if trade_window.visible:
+		return trade_window
+	return stash_window if stash_window.visible else null
+
+
+## Opens the stash beside the inventory.
+func open_stash() -> void:
+	stop_talking()
+	stat_window.hide()
+	_hide_test_weapons()
+	skill_window.hide()
+	inventory_view.quick_to = "stash"
+	stash_window.show()
+	inventory_window.show()
 
 
 ## Opens the menu above someone's head.
@@ -80,7 +114,7 @@ func talk_to(npc: Npc) -> void:
 	npc_menu.open(npc)
 
 
-## Closes everything that has to do with the person being talked to.
+## Closes everything that has to do with the person being talked to, and the stash.
 func stop_talking() -> void:
 	npc_menu.hide()
 	npc_text.hide()
@@ -89,6 +123,11 @@ func stop_talking() -> void:
 		trade_window.hide()
 		inventory_view.shop = null
 		inventory_view.selling = false
+		_close_inventory()
+	amount_question.hide()
+	if stash_window.visible:
+		stash_window.hide()
+		inventory_view.quick_to = ""
 		_close_inventory()
 
 
@@ -102,6 +141,22 @@ func _close_text() -> void:
 	npc_menu.show()
 
 
+## Someone offers to take back all skill points, which they do only a few times for each character.
+func _ask_reset() -> void:
+	var left := skills.free_resets_left()
+	if left == 0:
+		_show_text("I can't take back your skill points any more. Only a rare scroll can do that now.")
+	elif skills.spent_points() == 0:
+		_show_text("You have no skill points to take back. I can do it %s for you." % _times(left))
+	else:
+		question.ask("Take back all %d spent skill points? This can be done %s for this character." % [skills.spent_points(), _times(left)],
+				skills.reset.bind(true))
+
+
+static func _times(left: int) -> String:
+	return "one more time" if left == 1 else "%d more times" % left
+
+
 func _open_trade() -> void:
 	npc_menu.hide()
 	stat_window.hide()
@@ -113,10 +168,14 @@ func _open_trade() -> void:
 	inventory_window.show()
 
 
-## An item that is dragged onto the merchant's window is sold.
+## An item that is dragged onto the merchant's window is sold. Between the inventory and the stash it moves.
 func _on_dropped_outside(at: Vector2) -> void:
 	if trade_window.visible and trade_window.get_global_rect().has_point(at):
 		trade_view.sell_held()
+	elif stash_window.visible:
+		for view: InventoryView in [inventory_view, stash_view]:
+			if view.get_global_rect().has_point(at):
+				view.drop(at)
 
 
 ## Handles a key while someone is being talked to. Returns false if it was for something else.
@@ -129,10 +188,14 @@ func _talk_key(event: InputEvent) -> bool:
 		elif is_key and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 			question.answer(true)
 		return event is InputEventKey
+	if amount_question.visible:
+		if back:
+			amount_question.answer(false)
+		return event is InputEventKey
 	if back and npc_text.visible:
 		_close_text()
 		return true
-	if back and (npc_menu.visible or trade_window.visible):
+	if back and (npc_menu.visible or _beside_inventory() != null):
 		stop_talking()
 		return true
 	return false
@@ -153,13 +216,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		test_weapons.hide()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("stat_window"):
-		if trade_window.visible:
+		if _beside_inventory() != null:
 			stop_talking()
 		stat_window.visible = not stat_window.visible
 		_hide_test_weapons()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("inventory"):
-		if trade_window.visible:
+		if _beside_inventory() != null:
 			stop_talking()
 		elif inventory_window.visible:
 			_close_inventory()
@@ -168,7 +231,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			inventory_window.show()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("skill_window"):
-		if trade_window.visible:
+		if _beside_inventory() != null:
 			stop_talking()
 		# It takes the place of the inventory, so that one has to close first.
 		_close_inventory()

@@ -10,5 +10,64 @@
 		"price": 40,
 		"adds": { "armour": 5 },
 		"icon": "res://assets/placeholder/items/peasant_tunic.png"
+	},
+	"identification_scroll": {
+		"name": "Identification Scroll",
+		"about": "Reveals the modifiers of an item.",
+		"type": "scroll",
+		"use": "identify",
+		"holds": 20,
+		"drop_chance": 12,
+		"size": [1, 1],
+		"price": 20,
+		"icon": "res://assets/placeholder/items/identification_scroll.png"
+	},
+	"identification_book": {
+		"name": "Book of Identification",
+		"about": "Reveals the modifiers of an item. Uses up one of its scrolls each time.",
+		"type": "book",
+		"use": "identify",
+		"filled_with": "identification_scroll",
+		"holds": 20,
+		"starts_with": 5,
+		"drop_chance": 0.5,
+		"size": [1, 2],
+		"price": 200,
+		"icon": "res://assets/placeholder/items/identification_book.png"
+	},
+	"town_portal_scroll": {
+		"name": "Scroll of Town Portal",
+		"about": "Opens a portal to town.",
+		"type": "scroll",
+		"use": "town_portal",
+		"holds": 20,
+		"drop_chance": 8,
+		"size": [1, 1],
+		"price": 25,
+		"icon": "res://assets/placeholder/items/town_portal_scroll.png"
+	},
+	"town_portal_book": {
+		"name": "Book of Town Portal",
+		"about": "Opens a portal to town. Uses up one of its scrolls each time.",
+		"type": "book",
+		"use": "town_portal",
+		"filled_with": "town_portal_scroll",
+		"holds": 20,
+		"starts_with": 5,
+		"drop_chance": 0.5,
+		"size": [1, 2],
+		"price": 250,
+		"icon": "res://assets/placeholder/items/town_portal_book.png"
+	},
+	"skill_reset_scroll": {
+		"name": "Skill Reset Scroll",
+		"about": "Takes back all spent skill points, to spend them again. Placeholder name and picture.",
+		"type": "scroll",
+		"use": "reset_skills",
+		"holds": 20,
+		"drop_chance": 0.2,
+		"size": [1, 1],
+		"price": 2000,
+		"icon": "res://assets/placeholder/items/skill_reset_scroll.png"
 	}
 }

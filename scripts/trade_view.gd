@@ -83,11 +83,17 @@ func has_pages() -> bool:
 
 
 func grid_rect() -> Rect2:
-	var top := TITLE_HEIGHT + TAB_HEIGHT + (PAGE_HEIGHT if has_pages() else 0.0)
+	var top := TITLE_HEIGHT + TAB_HEIGHT + (PAGE_HEIGHT if has_pages() else 0.0) + (0.0 if shop.choices().is_empty() else PAGE_HEIGHT)
 	return Rect2(Vector2(0, top), Vector2(shop.size()) * _cell)
 
 
-## The row above the goods: 0 is the arrow back, 1 the page's name and 2 the arrow on.
+## The row right above the goods, for a merchant with choices.
+func choice_rect(index: int) -> Rect2:
+	var width := grid_rect().size.x / shop.choices().size()
+	return Rect2(index * width, grid_rect().position.y - PAGE_HEIGHT, width, PAGE_HEIGHT)
+
+
+## The row to turn pages: 0 is the arrow back, 1 the page's name and 2 the arrow on.
 func page_rect(part: int) -> Rect2:
 	var width := grid_rect().size.x
 	var from: float = [0.0, ARROW_WIDTH, width - ARROW_WIDTH][part]
@@ -147,6 +153,9 @@ func _click(at: Vector2) -> void:
 	for i: int in shop.tabs.size():
 		if tab_rect(i).has_point(at):
 			open_tab = i
+	for i: int in shop.choices().size():
+		if choice_rect(i).has_point(at):
+			shop.choose(open_tab, i)
 	if has_pages():
 		if page_rect(0).has_point(at):
 			shop.turn_to(open_tab, shop.page(open_tab) - 1)
@@ -206,7 +215,9 @@ func _ask_to_buy(index: int) -> void:
 	if message == "" and shop.price(item) == 0:
 		say(shop.buy(open_tab, index))
 	elif message == "":
-		question.emit("Buy %s for %d gold?" % [shop.inventory.title(item), shop.price(item)],
+		var from_stash := shop.paid_from_stash(item)
+		var note := " %d of it comes from your stash." % from_stash if from_stash > 0 else ""
+		question.emit("Buy %s for %d gold?%s" % [shop.inventory.title(item), shop.price(item), note],
 				func() -> void: say(shop.buy(open_tab, index)))
 
 
@@ -261,19 +272,22 @@ func _draw() -> void:
 		var texts: Array[String] = ["<", names[shop.page(open_tab)] if not names.is_empty() else "Nothing here yet", ">"]
 		for part: int in 3:
 			_draw_button(page_rect(part), texts[part], part == 1, SkillView.TREE_COLOR, mouse)
+	var choices := shop.choices()
+	for i: int in choices.size():
+		_draw_button(choice_rect(i), choices[i].text, choices[i].on, PRESSED_COLOR, mouse, choices[i].color)
 	_draw_goods(mouse)
 	draw_string(font, Vector2(0, grid_rect().end.y + 22), message, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, InventoryView.GOLD_COLOR)
 	for i: int in BUTTONS.size():
 		_draw_button(button_rect(i), BUTTONS[i], i + 1 == mode, PRESSED_COLOR, mouse)
 
 
-func _draw_button(rect: Rect2, text: String, is_on: bool, on_color: Color, mouse: Vector2) -> void:
+func _draw_button(rect: Rect2, text: String, is_on: bool, on_color: Color, mouse: Vector2, tint := Color.WHITE) -> void:
 	draw_rect(rect, on_color if is_on else SkillView.TAB_COLOR)
 	if rect.has_point(mouse) and not is_on:
 		draw_rect(rect, SkillView.HOVER_COLOR)
 	draw_rect(rect, SkillView.EDGE_COLOR if is_on else SkillView.EDGE_COLOR.darkened(0.3), false, 1.0)
 	draw_string(get_theme_default_font(), Vector2(rect.position.x, rect.get_center().y + 5), text,
-			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 15, SkillView.TITLE_COLOR if is_on else SkillView.QUIET_COLOR)
+			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 15, (SkillView.TITLE_COLOR if is_on else SkillView.QUIET_COLOR) if tint == Color.WHITE else tint)
 
 
 func _draw_goods(mouse: Vector2) -> void:
@@ -293,6 +307,7 @@ func _draw_goods(mouse: Vector2) -> void:
 		var path: String = shop.inventory.data(entry.item).icon
 		var picture: Texture2D = _pictures.get_or_add(path, load(path))
 		draw_texture_rect(picture, InventoryView.fitted(picture, goods_rect(entry)), false)
+		InventoryView.draw_count(self, shop.inventory, entry.item, goods_rect(entry))
 	if not shop.inventory.held.is_empty() and rect.has_point(mouse):
 		var color := InventoryView.YES_COLOR if shop.selling_problem(shop.inventory.held) == "" else InventoryView.NO_COLOR
 		draw_rect(rect, Color(color, 0.14))

@@ -18,6 +18,7 @@ func run(tests: SceneTree, data: Node) -> void:
 	check_rolls(data)
 	check_numbers(data)
 	check_saving(data)
+	check_scrolls(data)
 
 
 func check_files(data: Node) -> void:
@@ -209,3 +210,115 @@ func check_in_area(tests: SceneTree, area: Node) -> void:
 	stats.life = stats.max_life()
 	inventory.restore(JSON.parse_string(JSON.stringify(before)))
 	inventory.changed.emit()
+
+
+## Unidentified items, scrolls and books.
+func check_scrolls(data: Node) -> void:
+	var roller := ItemRoller.new(items, rules, data.uniques)
+	roller.random.seed = 5
+	var hidden := true
+	var found := {}
+	for i: int in 6000:
+		var item := roller.drop(60)
+		found[item.id] = true
+		hidden = hidden and item.has("unidentified") == item.has("rarity")
+	check.call(hidden, "everything better than normal drops unidentified")
+	for id: String in ["identification_scroll", "identification_book", "town_portal_scroll", "town_portal_book"]:
+		check.call(found.has(id), "%s can drop" % items[id].name)
+	check.call(roller.roll("town_portal_book", 80, "rare") == { "id": "town_portal_book" }, "books have no modifiers")
+
+	var stats := CharacterStats.new(data.classes.northborn, data.stats)
+	var bag := Inventory.new(data.inventory, items, modifiers)
+	bag.stats = stats
+	var sword := { "id": "short_sword", "rarity": "rare", "name": "Doom Edge", "level": 1, "unidentified": true,
+			"mods": [{ "id": "physical", "tier": 10, "values": [25] }] }
+	bag.add(sword, 0)
+	var text := bag.describe(sword)
+	check.call(bag.title(sword) == "Short Sword" and "Unidentified" in text and not "increased" in text and not "Doom" in text, "an unidentified item keeps its secret")
+	check.call(not bag.can_wear("weapon", sword), "an unidentified item can't be worn")
+	check.call(not bag.identify(sword), "nothing is identified without a scroll")
+
+	bag.add({ "id": "identification_scroll" }, 0)
+	bag.add({ "id": "identification_scroll", "count": 2 }, 0)
+	check.call(bag.grids.bag.size() == 2 and bag.count(bag.grids.bag[1].item) == 3, "scrolls stack")
+	var scrolls: Dictionary = bag.find_usable("identify")
+	bag.read(scrolls)
+	check.call(not bag.identify({ "id": "short_sword" }) and bag.count(scrolls) == 3 and bag.reading.is_empty(), "a scroll isn't wasted on a normal item")
+	bag.read(scrolls)
+	check.call(bag.identify(sword) and bag.count(scrolls) == 2, "a scroll identifies an item and is used up")
+	check.call(bag.title(sword) == "Doom Edge" and "25% increased physical damage" in bag.describe(sword) and bag.can_wear("weapon", sword), "an identified item shows everything and can be worn")
+	bag.use_up(scrolls)
+	bag.use_up(scrolls)
+	check.call(bag.grids.bag.size() == 1 and bag.find_usable("identify").is_empty(), "a stack that is used up is gone")
+
+	bag.add({ "id": "identification_book" }, 0)
+	var book: Dictionary = bag.grids.bag[1].item
+	bag.add({ "id": "town_portal_scroll", "count": 4 }, 0)
+	check.call(bag.count(book) == 5, "a new book has 5 scrolls, and other scrolls don't go in it")
+	bag.add({ "id": "identification_scroll", "count": 18 }, 0)
+	check.call(bag.count(book) == 20 and bag.count(bag.grids.bag[-1].item) == 3, "scrolls go in their book first, and it holds 20")
+	for i: int in 20:
+		bag.use_up(book)
+	check.call(bag.count(book) == 0 and bag.grids.bag.any(func(entry: Dictionary) -> bool: return is_same(entry.item, book)), "an empty book stays")
+	bag.click_grid("bag", bag.grids.bag[-1].at)
+	var spot: Vector2i = bag.grids.bag[1].at
+	check.call(bag.held.id == "identification_scroll" and bag.click_grid("bag", spot) and bag.held.is_empty() and bag.count(book) == 3, "scrolls on the cursor fill a book")
+	var again := Inventory.new(data.inventory, items, modifiers)
+	again.restore(JSON.parse_string(JSON.stringify(bag.to_save())))
+	check.call(again.count(again.find_usable("identify")) == 3 and again.count(again.find_usable("town_portal")) == 4, "scrolls and books survive saving")
+
+	bag.gold = 100
+	var shop := Shop.new(data.trade, ["identification_scroll"], bag, stats)
+	var tab := Shop.tab_of(data.trade, "scroll")
+	check.call(shop.buy(tab, 0) == "" and shop.buy(tab, 0) == "" and shop.tabs[tab].size() == 1 and bag.gold == 60 and bag.count(book) == 5, "merchants never run out of scrolls")
+	check.call(shop.sell_price({ "id": "town_portal_scroll", "count": 4 }) == 25, "a stack is worth as much as its scrolls together")
+	var odd := items.duplicate(true)
+	odd.identification_scroll.use = "sing"
+	check.call(data.validate_inventory(data.inventory, odd).size() == 1, "a scroll with an unknown use is reported")
+
+
+## Identifies an item with real clicks in the open inventory window.
+func check_reading(tests: SceneTree, area: Node) -> void:
+	var view: InventoryView = area.get_node("Interface/Hud/InventoryWindow/View")
+	var bag: Inventory = area.inventory
+	var before := bag.to_save().duplicate(true)
+	bag.grids.bag.clear()
+	bag.add({ "id": "short_sword", "rarity": "magic", "level": 1, "unidentified": true, "mods": [{ "id": "accuracy", "tier": 9, "values": [12] }] }, 0)
+	bag.add({ "id": "identification_scroll", "count": 2 }, 0)
+	var middle := func(index: int) -> Vector2:
+		var entry: Dictionary = bag.grids.bag[index]
+		return view.global_position + view._spaces_rect("bag", entry.at, entry.item).position + Vector2(8, 8)
+	for i: int in 2:
+		await tests.press_at(middle.call(1), MOUSE_BUTTON_RIGHT)
+	check.call(bag.reading.is_empty(), "a second right-click puts the scroll away")
+	await tests.press_at(middle.call(1), MOUSE_BUTTON_RIGHT)
+	check.call(not bag.reading.is_empty(), "right-clicking a scroll starts reading it")
+	await tests.press_at(middle.call(0), MOUSE_BUTTON_LEFT)
+	check.call(not bag.grids.bag[0].item.has("unidentified") and bag.held.is_empty() and bag.count(bag.grids.bag[1].item) == 1, "then a click identifies the item")
+	var hud: Control = area.get_node("Interface/Hud")
+	var saved: Dictionary = area.skills.to_save()
+	bag.grids.bag.clear()
+	bag.add({ "id": "skill_reset_scroll" }, 0)
+	area.skills.restore({})
+	await tests.press_at(middle.call(0), MOUSE_BUTTON_RIGHT)
+	check.call(not hud.question.visible and bag.grids.bag.size() == 1, "a reset scroll isn't wasted without spent points")
+	area.skills.restore({ "tab_1_skill_1": 2, "resets_used": 3 })
+	await tests.press_at(middle.call(0), MOUSE_BUTTON_RIGHT)
+	check.call(hud.question.visible and area.skills.spent_points() == 2, "a reset scroll asks first")
+	await tests.press_key(KEY_ENTER)
+	check.call(area.skills.spent_points() == 0 and bag.grids.bag.is_empty(), "then it takes the points back and is used up")
+	area.skills.restore(saved)
+	bag.grids.bag.clear()
+	bag.add({ "id": "short_sword", "rarity": "magic", "level": 1, "mods": [{ "id": "accuracy", "tier": 9, "values": [12] }] }, 0)
+	bag.add({ "id": "identification_scroll" }, 0)
+	bag.grids.stash.clear()
+	var in_stash := { "id": "identification_scroll", "count": 19 }
+	bag.grids.stash.append({ "item": in_stash, "at": Vector2i.ZERO })
+	bag.move("bag", 1, "stash")
+	check.call(bag.grids.bag.size() == 1 and bag.grids.stash.size() == 1 and bag.count(in_stash) == 20, "scrolls moved to the stash join the stack there")
+	in_stash.count = 1
+	bag.grids.bag[0].item.unidentified = true
+	bag.read(in_stash)
+	check.call(bag.identify(bag.grids.bag[0].item) and bag.grids.stash.is_empty(), "a scroll in the stash works too, and the last one is gone after")
+	bag.restore(JSON.parse_string(JSON.stringify(before)))
+	bag.changed.emit()

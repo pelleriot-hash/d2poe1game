@@ -22,6 +22,10 @@ func run(tests: SceneTree, data: Node, characters: Node) -> void:
 		var at := Vector2(someone.at[0], someone.at[1])
 		check.call(reaches(map, start, at), "%s can be reached in the camp" % someone.id)
 	check.call(reaches(map, start, Vector2(3.5, 14.0)), "the bridge can be walked on")
+	# Beyond this box the camp ends: whoever enters it goes to the wild area.
+	var exit: Rect2 = load("res://scripts/area.gd")._box_of(camp.exits[0])
+	check.call(reaches(map, start, exit.get_center()), "the wild area can be reached over the bridge")
+	map.block(exit.grow(-AreaMap.BODY))
 	var escaped: Array[Vector2] = []
 	for i: int in range(0, 44, 2):
 		for spot: Vector2 in [Vector2(i + 0.5, 0.5), Vector2(i + 0.5, 29.5), Vector2(0.5, i + 0.5), Vector2(43.5, i + 0.5)]:
