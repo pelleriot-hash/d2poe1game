@@ -46,6 +46,9 @@ var _no_healing_until := 0
 var _tint := Color.WHITE
 ## Its id in monsters.json.
 var kind := ""
+## Every monster's sheets, kept loaded. One that nothing shows would be read from disk again the next
+## time it is wanted, which would stall the game when a monster starts to attack, or dies.
+static var _kept: Dictionary[String, Texture2D] = {}
 var map: AreaMap
 var prey: Player
 ## Where no monster goes and nobody is noticed: the town, in tiles. Empty where there is none.
@@ -144,6 +147,9 @@ func heal(amount: int) -> void:
 
 func _dress(new_about: Dictionary) -> void:
 	about = new_about
+	for sheet: Dictionary in about.sheets.values():
+		if not _kept.has(sheet.image):
+			_kept[sheet.image] = load(sheet.image)
 	_sprite.vframes = Player.ROWS
 	_show_sheet("walk")
 
