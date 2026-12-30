@@ -15,6 +15,8 @@ var stats: CharacterStats
 @onready var npc_menu: NpcMenu = $NpcMenu
 @onready var npc_text: NpcText = $NpcText
 @onready var question: Question = $Question
+## Only there while "test_keys" is on.
+var test_weapons: TestWeapons
 
 
 func _ready() -> void:
@@ -35,6 +37,16 @@ func setup(character_name: String, character_class: String, new_stats: Character
 	# Something was on the cursor when the game closed, and there is no room for it.
 	inventory_window.visible = not inventory.put_away()
 	$Bar.setup(stats)
+
+
+## Only for testing: the window with every weapon.
+func setup_test_weapons(types: Dictionary) -> void:
+	test_weapons = TestWeapons.new()
+	test_weapons.add_theme_stylebox_override("panel", inventory_window.get_theme_stylebox("panel"))
+	test_weapons.position = Vector2(8, 8)
+	test_weapons.hide()
+	add_child(test_weapons)
+	test_weapons.setup(types, inventory_view.inventory)
 
 
 ## Shows the skill tabs of a class, and what its character has bound.
@@ -85,6 +97,7 @@ func _close_text() -> void:
 func _open_trade() -> void:
 	npc_menu.hide()
 	stat_window.hide()
+	_hide_test_weapons()
 	skill_window.hide()
 	inventory_view.shop = npc_menu.npc.shop
 	trade_view.open(npc_menu.npc.data.name, npc_menu.npc.shop)
@@ -123,10 +136,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif _talk_key(event):
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("test_weapons") and test_weapons != null:
+		stop_talking()
+		stat_window.hide()
+		test_weapons.visible = not test_weapons.visible
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel") and test_weapons != null and test_weapons.visible:
+		test_weapons.hide()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("stat_window"):
 		if trade_window.visible:
 			stop_talking()
 		stat_window.visible = not stat_window.visible
+		_hide_test_weapons()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("inventory"):
 		if trade_window.visible:
@@ -149,6 +171,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		skill_window.hide()
 		_close_inventory()
 		get_viewport().set_input_as_handled()
+
+
+func _hide_test_weapons() -> void:
+	if test_weapons != null:
+		test_weapons.hide()
 
 
 ## Stays open while an item is on the cursor and there is no room to put it back.
