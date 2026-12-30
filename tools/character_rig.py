@@ -73,6 +73,31 @@ def bend(root, goal, one, two, pole):
     return root + way * along + out * math.sqrt(max(one * one - along * along, 0)), root + way * far
 
 
+HOLD_AXIS = V([0, -1.0, 0])       # which way a held thing points through a hand at rest
+# How far a thing in the fist can point from the line of the forearm, in degrees. A wrist bends no further.
+GRIP_RANGE = (50.0, 135.0)
+
+
+def held_axis(bones, hand="R"):
+    """Which way what is in this hand points."""
+    return bones[INDEX["hand" + hand]][:3, :3] @ HOLD_AXIS
+
+
+def within_wrist(way, fore):
+    """way, turned as far towards a right angle with the forearm as the wrist needs."""
+    way, fore = unit(way), unit(fore)
+    was = math.degrees(math.acos(np.clip(way @ fore, -1, 1)))
+    now = min(max(was, GRIP_RANGE[0]), GRIP_RANGE[1])
+    if now == was:
+        return way
+    side = way - (way @ fore) * fore
+    # Nearly in line with the forearm there is hardly a side to turn to, so lean to the front.
+    lean = .6 * min(max((GRIP_RANGE[0] - was) / 30, 0), 1)
+    side = unit(side + lean * (HOLD_AXIS - (HOLD_AXIS @ fore) * fore))
+    a = math.radians(now)
+    return math.cos(a) * fore + math.sin(a) * side
+
+
 def solve(rest, pose):
     """Turns a pose into one 4 x 4 matrix per bone.
 
@@ -90,7 +115,8 @@ def solve(rest, pose):
         r = r @ turn(bone)
         m[bone] = move(r, rest[bone], apply(m[last], rest[bone]))
         last = bone
-    for s, k in SIDES.items():
+    both = "gripR" in pose and "gripL" in pose and np.allclose(pose["gripR"], pose["gripL"])
+    for s, k in sorted(SIDES.items(), key=lambda side: side[0] != "R"):      # the right hand first: the left may hold the same shaft
         # The leg.
         hip, knee, ankle = (rest[n + s] for n in ("hip", "knee", "ankle"))
         goal = ankle + V(pose.get("foot" + s, (0, 0, 0)), float)
@@ -113,13 +139,17 @@ def solve(rest, pose):
         root = root + body @ V([-k * .012 * up, 0, .035 * up])
         one, two, three = np.linalg.norm(elbow - shoulder), np.linalg.norm(wrist - elbow), np.linalg.norm(palm - wrist)
         grip = pose.get("grip" + s)
+        if both and s == "L":
+            # Both on one shaft: the left hand goes where the right one has taken it.
+            grip = m["handR"][:3, :3] @ HOLD_AXIS
+            goal = apply(m["handR"], rest["palmR"]) - grip * np.linalg.norm(V(pose["handR"], float) - V(pose["handL"], float))
         end = goal
         for _ in range(4):                               # the wrist depends on the forearm, so approach it
             mid, reached = bend(root, end, one, two, pole)
             fore = unit(reached - mid)
             if grip is not None:
                 g = unit(grip)
-                fore = unit(unit(fore - (fore @ g) * g) + fore * .5)
+                fore = unit(unit(fore - (fore @ g) * g) + fore * .25)
             end = goal - fore * three
         mid, reached = bend(root, end, one, two, pole)
         old = np.cross(wrist - shoulder, V([k * .35, 1.0, -.25]))
@@ -129,22 +159,22 @@ def solve(rest, pose):
         m["farm" + s] = move(fore, elbow, mid)
         hand = fore
         if grip is not None:
-            g = unit(grip)
-            hand = frame(g, np.cross(g, reached - mid)) @ frame((0, -1.0, 0), np.cross((0, -1.0, 0), wrist - elbow)).T
-            # The forearm turns halfway with the hand.
-            m["farm" + s] = move(half(fore, hand, reached - mid), elbow, mid)
+            g = unit(grip) if both and s == "L" else within_wrist(grip, reached - mid)
+            hand = frame(g, np.cross(g, reached - mid)) @ frame(HOLD_AXIS, np.cross(HOLD_AXIS, wrist - elbow)).T
+            # The forearm does most of the turning, so the wrist isn't wrung.
+            m["farm" + s] = move(part_way(fore, hand, reached - mid, .8), elbow, mid)
         if "wrist" + s in pose:
             hand = hand @ rotation(pose["wrist" + s])
         m["hand" + s] = move(hand, wrist, reached)
     return np.stack([m[b] for b in BONES])
 
 
-def half(a, b, axis):
-    """a, turned around the axis half of the way towards b."""
+def part_way(a, b, axis, share):
+    """a, turned around the axis this share of the way towards b."""
     axis = unit(axis)
     side = unit(np.cross(axis, [0, 0, 1.0] if abs(axis[2]) < .9 else [1.0, 0, 0]))
     was = b @ a.T @ side
-    ang = math.atan2(np.cross(side, was) @ axis, side @ was) * .5
+    ang = math.atan2(np.cross(side, was) @ axis, side @ was) * share
     k = V([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
     return (np.eye(3) + math.sin(ang) * k + (1 - math.cos(ang)) * k @ k) @ a
 

@@ -46,6 +46,7 @@ def column(job):
     import bpy
     from mathutils import Matrix, Vector
     import characters, game_poses
+    from character_rig import held_axis
     from make_camp_art import scene
     s = scene()
     s.render.threads_mode, s.render.threads = "FIXED", 1
@@ -102,12 +103,13 @@ def column(job):
         for o in bodies:
             o.is_holdout = True
             o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
-        grip, along, flat, _ = game_poses.held(name, t)
+        _, _, flat, _ = game_poses.held(name, t)
+        along = held_axis(bones)
         palm = characters.grip(class_id, bones, COARSE) * grow
         z = Vector(along).normalized()
         n = Vector(flat)
         n = (n - n.dot(z) * z).normalized()
-        hand = Matrix.Translation(Vector(palm)) @ Matrix((n.cross(z), n, z)).transposed().to_4x4()
+        hand = Matrix.Translation(Vector(palm) + z * characters.FIST_ROOM) @ Matrix((n.cross(z), n, z)).transposed().to_4x4()
         for item in weapons:
             weapon, _ = armoury.model(item)
             copies = [weapon] + [bpy.data.objects.new(item, weapon.data) for _ in range(7)]

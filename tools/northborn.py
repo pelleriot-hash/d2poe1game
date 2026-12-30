@@ -13,7 +13,7 @@ from character_rig import BONES, INDEX, SIDES, unit
 
 V = np.array
 M = "macrodetails/"
-GRIP = {1: (22, 26, 28), 2: (52, 72, 46), 3: (55, 74, 46), 4: (58, 74, 46), 5: (62, 72, 46)}     # curled around a shaft
+GRIP = {1: (24, 30, 32), 2: (64, 82, 48), 3: (67, 84, 48), 4: (70, 84, 48), 5: (74, 82, 48)}     # curled around a shaft
 SHAPES = {M + "caucasian-male-young": .45, M + "caucasian-male-old": .55, M + "universal-male-young-maxmuscle-averageweight": .75, M + "universal-male-old-maxmuscle-averageweight": .45,
           M + "proportions/male-young-maxmuscle-averageweight-idealproportions": .7,
           "torso/torso-muscle-pectoral-incr": .8, "torso/torso-muscle-dorsi-incr": .7, "torso/torso-vshape-incr": .5, "torso/torso-scale-horiz-incr": .5, "torso/torso-scale-depth-incr": .25, "stomach/stomach-tone-incr": 1.,

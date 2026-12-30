@@ -10,7 +10,7 @@ Needs Python with bpy (Blender), numpy, scipy and scikit-image.
 import math
 import numpy as np
 from character_parts import to_blender
-from character_rig import INDEX, SIDES, apply, bake, mix, solve
+from character_rig import INDEX, SIDES, apply, bake, held_axis, mix, solve
 import northborn
 from class_models import CLASSES
 
@@ -30,7 +30,7 @@ def side(right, left):
 
 
 STAND = {
-    "northborn": dict(hips=(.012, 0, -.012), hips_turn=(0, 2, 4), chest=(2, 0, -3), head=(3, 0, -2), handR=(-.335, -.130, .572), handL=(.285, -.030, .525),
+    "northborn": dict(hips=(.012, 0, -.012), hips_turn=(0, 2, 4), chest=(2, 0, -3), head=(3, 0, -2), handR=(-.300, -.185, .660), handL=(.285, -.030, .525),
                       gripR=(0, 0, 1), gripL=(.1, -1, -.2), footR=(-.045, .010, 0), footL=(.040, -.035, 0), yawR=-24, yawL=16),
     "nobleman": dict(hips=(-.016, 0, -.008), hips_turn=(0, -2, -4), chest=(-3, 0, 4), head=(-2, 0, 6), handR=(-.255, -.060, .525), handL=(.180, -.085, .640), poleL=(1, .5, 0),
                      gripR=(0, -1, -.3), gripL=(-.7, -.5, .15), footR=(-.010, 0, 0), footL=(.035, -.055, 0), yawR=-14, yawL=26),
@@ -168,6 +168,7 @@ def stature(class_id):
 
 
 HOLDS = {"northborn": "great_axe"}         # what they have in the right hand by the fire
+FIST_ROOM = .018                           # how far a weapon sits forward in the fist, so its guard clears the fingers
 
 
 def figure(class_id, pose="idle", t=0.0, coarse=1.0, weapon=True):
@@ -179,10 +180,10 @@ def figure(class_id, pose="idle", t=0.0, coarse=1.0, weapon=True):
         import make_weapon_art
         from mathutils import Matrix, Vector
         o, _ = make_weapon_art.model(HOLDS[class_id])
-        z = Vector(pose_at(class_id, pose, t)["gripR"]).normalized()
+        z = Vector(held_axis(bones)).normalized()
         n = Vector((0, -1, 0))                          # its flat side faces the viewer
         n = (n - n.dot(z) * z).normalized()
-        o.data.transform(Matrix.Translation(Vector(grip(class_id, bones, coarse))) @ Matrix((n.cross(z), n, z)).transposed().to_4x4())
+        o.data.transform(Matrix.Translation(Vector(grip(class_id, bones, coarse)) + z * FIST_ROOM) @ Matrix((n.cross(z), n, z)).transposed().to_4x4())
         made.append(o)
     return made
 
