@@ -35,6 +35,8 @@ These rules are first guesses.
   (`attack_reach` in `data/game.json`).
 - Walking away breaks off a swing at once. Before the hit it does no damage. After the hit, the next swing still
   waits until this one would have ended.
+- 5% of hits are critical and do 150% damage (`critical_chance` and `critical_damage` in `data/stats.json`). Items can raise both,
+  see [items.md](items.md).
 - Bare hands, and weapons without damage of their own, do 1-2 (`bare_hands_damage` in `data/stats.json`).
 - The training dummy can't evade, dodge or block, and it never breaks.
 
@@ -42,8 +44,8 @@ These rules are first guesses.
 
 - What charisma unlocks: events, tasks, options and factions
 - Whether 1-2 is right for bare hands
-- The player's own accuracy
-- Critical hits. In Path of Exile 1, evasion can also turn a critical hit into a normal one.
+- Whether dexterity should raise attack rating (accuracy), as in Diablo 2 and Path of Exile. For now only levels and items do.
+- In Path of Exile 1, evasion can also turn a critical hit into a normal one.
 - What armour does
 
 ## In the code
