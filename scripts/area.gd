@@ -158,6 +158,7 @@ func _ready() -> void:
 func _add_monster(id: String, at: Vector2, entry: Dictionary = {}) -> void:
 	var monster := Monster.new(GameData.monsters[id], at)
 	monster.kind = id
+	monster.scale_to(int(_area.get("monster_level", 1)), GameData.monster_ranks)
 	monster.setup(map, player, monsters)
 	monster.struck.connect(_on_monster_struck)
 	monster.died.connect(_on_monster_died)
