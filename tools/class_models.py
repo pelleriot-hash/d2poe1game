@@ -209,6 +209,7 @@ def brows(b, mat="hair", paint=None, thick=1.0, count=46):
 
 
 SKULL = [((0, .05 * HEAD - .004, 1.066 + .10 * HEAD), (0, .09 * HEAD - .004, 1.066 + .17 * HEAD), .375 * HEAD)]
+CLEAR_FACE = [((0, -.40 * HEAD - .004, 1.066 - .36 * HEAD), (0, -.40 * HEAD - .004, 1.066 + .22 * HEAD), .235 * HEAD)]
 TRUNK = [((-.09, .01, .885), (.09, .01, .885), .066), ((-.05, .0, .80), (.05, 0, .80), .092)]
 
 
@@ -220,6 +221,13 @@ def scalp(b, count, where):
     keep = where(p[:, 0], p[:, 1], p[:, 2])
     p, n = p[keep][:count], n[keep][:count]
     return p * HEAD + FACE, n
+
+
+def under_hood(paths, wide=.40):
+    """Leaves out the locks that would come through the hood."""
+    q = (paths - FACE) / HEAD
+    out = (np.abs(q[..., 0]) > wide) & (q[..., 2] > -.45) | (q[..., 1] > -.12) & (q[..., 2] < -.2)
+    return paths[~out.any(1)]
 
 
 def beard(b, count, length, down=(0, -.25, -1), mat="hair", moustache=True, wide=.27, paint=None, radius=.0024, top=-.20):
@@ -335,10 +343,11 @@ def hood(b, mat, look, size=1.0, peak=.10, seed=9, opening=(.300, .50), fine=(12
         t = v * np.pi / 2 * 1.02
         full = 1 + .42 * np.sin(np.minimum(v * 2.4, 1) * np.pi / 2)
         shrink = np.cos(np.maximum(v - .30, 0) / .70 * np.pi / 2) ** .62
+        tall = .38 + .62 * shrink                        # it ends in a seam down the back
         x = edge[..., 0] * full * shrink
-        z = .03 + (np.sin(a) * ez) * (1 + .22 * np.sin(np.minimum(v * 2.2, 1) * np.pi / 2)) * shrink + peak * np.sin(v * np.pi) * np.maximum(np.sin(a), 0) + .06 * v
+        z = .03 + (np.sin(a) * ez) * (1 + .22 * np.sin(np.minimum(v * 2.2, 1) * np.pi / 2)) * tall + peak * np.sin(v * np.pi) * np.maximum(np.sin(a), 0) + .06 * v
         y = edge[..., 1] + (1.02 + deep) * np.sin(t) ** .9
-        z = np.where(np.sin(a) < 0, z - .10 * v * (1 - v), z)
+        z = np.where(np.sin(a) < 0, z - (.55 * np.sin(np.minimum(v * 1.6, 1) * np.pi / 2) + .10 * v) * -np.sin(a), z)
         f = .016 * v * ripple(u, seed, 5, 2, 9) + .010 * ripple(u + v * .3, seed + 1, 4, 5, 14)
         x, y, z = x * (1 + f), y, z * (1 + f)
         roll = np.exp(-(v / .035) ** 2)
@@ -400,6 +409,9 @@ def plain(mat_colour, seed=2, dirt=.5, trim=None, trim_width=.05, length=.5, edg
 
 # ---------------------------------------------------------------- the five classes
 
+FRONT = lambda u: np.abs(((u + .5) % 1) - .5) * 2        # 0 in front, 1 at the back
+
+
 def northborn(coarse=1.0):
     b = Builder(wide=1.13, hips=1.08, coarse=coarse, seed=11)
     skin_tone = "#8a5c46"
@@ -417,8 +429,8 @@ def northborn(coarse=1.0):
         t = np.abs(((u + .5) % 1) - .5) * 2
         top = .800 + .10 * ramp(t, .10, .55)
         z = top + (.60 - top) * v
-        w = np.interp(z, [.60, .70, .80, .90], [.112, .108, .137, .146])
-        d = np.interp(z, [.60, .70, .80, .90], [.088, .083, .101, .084])
+        w = np.interp(z, [.60, .70, .80, .90], [.118, .117, .146, .150])
+        d = np.interp(z, [.60, .70, .80, .90], [.096, .095, .112, .100])
         return np.cos(a) * w, np.sin(a) * d + .004, z
     b.surface(jerkin, 200, 60, "leather", TORSO, wrap=True, look=lambda u, v: (None, (.75 + .25 * (np.abs(((v * 7) % 1) - .5) > .08)) * (1 + .35 * np.exp(-(v / .05) ** 2))), soft=.03)
     for s in "LR":
@@ -456,7 +468,7 @@ def northborn(coarse=1.0):
     b.band([(.135, .0, .905), (.09, .10, .84), (0, .12, .78), (-.09, .09, .72), (-.12, .0, .69)], .026, .008, "leather", TORSO, snap=.010, count=70)
     b.band([(-.135, .0, .905), (-.085, -.10, .87), (0, -.12, .815), (.085, -.09, .74), (.12, .0, .71)], .020, .007, "darkleather", TORSO, snap=.009, count=70)
     # The mantle of dark fur.
-    m = collar(b, .955, .845, "fur", None, wide=1.13, neck=(.070, .066), out=(.192, .112), folds=.006, waves=5, drop=1.9, tone=.5)
+    m = collar(b, .972, .868, "fur", None, wide=1.13, neck=(.070, .066), out=(.205, .118), folds=.006, waves=5, drop=2.6, tone=.5)
     p, f = m[0], m[1]
     outward = lambda q: 1.0 - .80 * (np.abs(q[:, 0]) < .05) * (q[:, 1] < 0)
     way = (0, 0, -1)
@@ -479,8 +491,8 @@ def northborn(coarse=1.0):
     beard(b, 620, .105, (0, -.10, -1), wide=.29, paint=blond, radius=.0030)
     b.braid([at(0, -.40, -.50), at(0, -.50, -.75), (0, -.108, .915), (0, -.125, .855), (0, -.128, .800)], .0125, "hair", ["head", "chest"], paint=blond)
     ring(b, (0, -.127, .822), .010, .010, .014, .004, "silver", ["chest"], count=16)
-    roots, ways = scalp(b, int(620 / coarse ** 1.3), lambda x, y, z: (z > .13 - .35 * (y + .1)) & (y > -.30 + .25 * (np.abs(x) > .2)) & (z > -.16))
-    b.strands(b.grow(roots, ways * .5 + [0, .6, .1], .17 * b.r.uniform(.7, 1.1, len(roots)), (0, .35, -1), .30, 9, .1, SKULL + TRUNK), .0042 * coarse ** .5, "hair", ["head", "neck", "chest"], paint=blond, soft=.05)
+    roots, ways = scalp(b, int(1700 / coarse ** 1.6), lambda x, y, z: (z > .13 - .35 * (y + .1)) & (y > -.30 + .25 * (np.abs(x) > .2)) & (z > -.16))
+    b.strands(b.grow(roots, ways * .12 + [0, .9, .05], .16 * b.r.uniform(.7, 1.1, len(roots)), (0, .18, -1), .34, 11, .12, SKULL + TRUNK), .0030 * coarse ** .6, "hair", ["head", "neck", "chest"], paint=blond, soft=.05)
     for k in (1, -1):
         b.braid([at(k * .34, -.08, .16), at(k * .41, -.05, -.20), (k * .078, -.045, .960), (k * .088, -.098, .895), (k * .080, -.120, .820)], .0088, "hair", ["head", "chest"], paint=blond)
     return b.finish()
@@ -495,6 +507,12 @@ def strip(b, angle, top, bottom, width, mat, seed=1, flare=.07, look=None, hem=N
         return np.cos(a) * rx, np.sin(a) * ry, top + (bottom - top) * v
     look = look or (lambda u, v, left: (None, (.8 + .45 * (np.minimum(u, 1 - u) < .10)) * (1 - .45 * ramp(v, .5, 1))))
     b.cloth(fn, 4, 9, fine, mat, ["pelvis"], lambda v: .30 * v ** 1.1, legs_in_the_way(b, grow), look=look, hem=hem or ragged(seed + 40, .10, 4), stiff=2.0)
+
+
+# from x, y to x, y, thickness: body, head, mane, legs, tail
+LION = [(-.10, -.25, .12, .45, .20), (.12, .45, .22, .78, .20), (.22, .85, .42, .86, .11), (.42, .82, .50, .76, .06), (.02, .95, .20, .98, .09), (-.05, .70, .10, .75, .12),
+        (.15, .45, .50, .55, .07), (.50, .55, .66, .72, .06), (.10, .25, .48, .18, .07), (.48, .18, .66, .30, .06), (-.10, -.25, .28, -.38, .11), (.28, -.38, .22, -.72, .07), (.22, -.72, .44, -.74, .06),
+        (-.12, -.30, -.28, -.62, .10), (-.28, -.62, -.16, -.95, .07), (-.16, -.95, .08, -.98, .06), (-.22, -.35, -.55, -.20, .045), (-.55, -.20, -.40, .15, .045), (-.40, .15, -.58, .48, .045), (-.58, .48, -.46, .74, .08)]
 
 
 def nobleman(coarse=1.0):
@@ -541,12 +559,18 @@ def nobleman(coarse=1.0):
     b.disc((0, -.092, .938), (0, -1, .2), .011, .006, "gold", ["chest", "neck"], spokes=0)
     # The cape, wine red, thrown back, with a chain across the chest.
     def lion(paint, u, v, left):
-        x, y = (u - .5) / .10, (v - .50) / .17
-        mark = (np.abs(x) < 1) * (np.abs(y) < 1) * (np.abs(x - .4 * np.sin(y * 4)) < .16) + (np.abs(y + .1 - .5 * np.abs(x)) < .10) * (np.abs(x) < .75) + ((x * 1.5) ** 2 + (y * 1.3 + 1.0) ** 2 < .10)
+        # A rampant lion from sticks: x to the side, y up.
+        x, y = (u - .5) * .66, (.50 - v) * .76
+        mark = np.zeros(len(u))
+        for x0, y0, x1, y1, r in LION:
+            ax, ay = x - x0 * .105, y - y0 * .105
+            bx, by = (x1 - x0) * .105, (y1 - y0) * .105
+            t = np.clip((ax * bx + ay * by) / (bx * bx + by * by), 0, 1)
+            mark = np.maximum(mark, np.hypot(ax - t * bx, ay - t * by) < r * .105)
         damask = .22 * (np.sin(u * 95) * np.sin(v * 62) > .35)
         return over(over(paint, "#2a0a10", damask), gold, np.clip(mark, 0, 1) * .85)
     cape(b, .958, .20, 236, "cloth", plain(wine, trim=gold, trim_width=.045, length=.76, edge=True, dirt=.3, second=lion), wide=1.05, flare=.10, folds=.012, waves=7, grow=.010)
-    fur = collar(b, .968, .878, "fur", None, wide=1.0, neck=(.072, .066), out=(.180, .112), folds=.003, waves=5, hem=lambda u: .25 + .75 * ramp(np.abs(((u + .5) % 1) - .5) * 2, .16, .42), tone=.45)
+    fur = collar(b, .968, .878, "fur", None, wide=1.0, neck=(.072, .066), out=(.180, .112), folds=.003, waves=5, hem=lambda u: .12 + .88 * ramp(np.abs(((u + .5) % 1) - .5) * 2, .20, .42), tone=.45)
     back = lambda q: ramp(q[:, 1] + .9 * np.abs(q[:, 0]) - .02, .0, .05)
     flip = fur[1] if up_facing(*fur) else fur[1][:, ::-1]
     b.fur((fur[0], flip), 2600, .038, SHOULDERS, (0, 0, -1), .62, .0042, back, paint="#4b4643")
@@ -558,9 +582,9 @@ def nobleman(coarse=1.0):
     dark = "#2a1e18"
     brows(b, paint=dark, thick=1.1)
     beard(b, 420, .016, (0, -.2, -1), wide=.26, paint=dark, radius=.0019, top=-.21)
-    roots, ways = scalp(b, int(760 / coarse ** 1.3), lambda x, y, z: (z > .16 - .45 * (y + .08)) & (y > -.31) & (z > -.18))
-    sideways = np.stack([np.sign(roots[:, 0] - .006) * .55, np.full(len(roots), .55), np.full(len(roots), .15)], 1)
-    b.strands(b.grow(roots, ways * .55 + sideways, .120 * b.r.uniform(.65, 1.1, len(roots)), (0, .22, -1), .30, 9, .55, SKULL + TRUNK), .0043 * coarse ** .5, "hair", ["head", "neck"], paint=dark, soft=.05)
+    roots, ways = scalp(b, int(1900 / coarse ** 1.6), lambda x, y, z: (z > .16 - .45 * (y + .08)) & (y > -.31) & (z > -.18))
+    sideways = np.stack([np.sign(roots[:, 0] - .006) * .42, np.full(len(roots), .75), np.full(len(roots), .05)], 1)
+    b.strands(b.grow(roots, ways * .18 + sideways, .108 * b.r.uniform(.65, 1.1, len(roots)), (0, .10, -1), .36, 11, .45, SKULL + TRUNK), .0030 * coarse ** .6, "hair", ["head", "neck"], paint=dark, soft=.05)
     return b.finish()
 
 
@@ -627,7 +651,7 @@ def acolyte(coarse=1.0):
         worn = .72 + .28 * np.sin(u * 40 + 9 * v) * np.sin(v * 70)
         return over(paint, blood, np.clip(mark * worn + rim * .7, 0, 1) * .92)
     for angle in (0, 180):
-        strip(b, angle, .66, .13, .125, "cloth", seed=3 + angle, flare=.122, waist=(.128, .106), look=plain(linen, dirt=.6, second=red_cross), hem=ragged(35 + angle, .10, 9), fine=(70, 170), grow=.024)
+        strip(b, angle, .66, .13, .125, "cloth", seed=3 + angle, flare=.122, waist=(.140, .118), look=plain(linen, dirt=.6, second=red_cross), hem=ragged(35 + angle, .10, 9), fine=(70, 170), grow=.046)
         a = math.radians(angle)
         def chest_part(u, v, d=math.cos(a)):
             z = .925 - .27 * v
@@ -654,12 +678,12 @@ def acolyte(coarse=1.0):
               look=lambda u, v: plain("#574e40", dirt=.3)(u, v))
     # Prayer beads with a cross.
     a = np.linspace(-2.75, 2.75, 31)
-    x = np.sin(a) * .088
-    y = -np.cos(a) * .118 + .004
-    z = .955 - .125 * (np.cos(a / 2) ** 2) + .012
+    x = np.sin(a) * .100
+    y = -np.cos(a) * .138 + .004
+    z = .968 - .150 * (np.cos(a / 2) ** 2) + .012
     for i in range(31):
         b.ball((x[i], y[i] - .008 * (np.cos(a[i]) > 0), z[i]), .0098, "wood", ["chest"], n=9)
-    cross(b, (0, -.131, .800), .021, .0044, "silver", ["chest"])
+    cross(b, (0, -.146, .800), .024, .0044, "silver", ["chest"])
     # Shaven head, grey beard, thin lines of old scars.
     def scars(p, c):
         x, y, z = p.T
@@ -743,7 +767,7 @@ def _mystic(b, coarse):
         b.disc((x * 1.07, y * 1.07, z(.635) - drop - .012), (x, y, .1), .012, .004, "gold", ["pelvis"], spokes=4)
     b.ball((-.090, -.086, z(.60)), (.010, .010, .015), "gem", ["pelvis"], n=10)
     # The mantle with its sun brooch.
-    collar(b, z(.965), z(.80), "cloth", lambda u, v: plain(violet, trim=gold, trim_width=.032, length=.17, dirt=.2)(u, v, v - 1), wide=.84, neck=(.060, .058), out=(.205, .128), folds=.005, waves=9, hem=lambda u: .60 + .40 * ramp(np.abs(((u + .5) % 1) - .5) * 2, .03, .28), fine=(300, 80), rise=0)
+    collar(b, z(.965), z(.80), "cloth", lambda u, v: plain(violet, trim=gold, trim_width=.032, length=.17, dirt=.2)(u, v, v - 1), wide=.84, neck=(.060, .058), out=(.205, .128), folds=.005, waves=9, hem=lambda u: .60 + .40 * ramp(FRONT(u), .03, .28) - .62 * ramp(FRONT(u), .80, .92), fine=(300, 80), rise=0)
     sun(b, (0, -.099, z(.880)), .026, ["chest"])
     cape(b, z(.955), z(.10), 200, "cloth", plain(violet, trim=gold, trim_width=.045, length=.80, edge=True, dirt=.45, second=sun_on_the_back(gold)), wide=.86, flare=.10, folds=.012, waves=7, hem=ragged(53, .13, 20), grow=.02)
     hood(b, "cloth", lambda u, v: (over(np.tile(np.r_[linear(violet), 1.0], (len(u), 1)), gold, np.clip(np.exp(-((v - .02) / .012) ** 2) + np.exp(-((v - .15) / .010) ** 2) + .55 * (v < .14) * (v > .03) * (np.sin(u * 170 + 2 * np.sin(v * 60)) > .35), 0, 1) * .9), 1 - .25 * v), peak=.16, opening=(.40, .57), deep=.0, size=1.03)
@@ -758,11 +782,11 @@ def _mystic(b, coarse):
     face(b, female=True, brow=.62, jaw=.84, iris="#8a6fc0", paint=kohl, lips="#4f1f28", age=0)
     raven = "#1c1416"
     brows(b, paint=raven, thick=.8)
-    roots, ways = scalp(b, int(760 / coarse ** 1.3), lambda x, y, zz: (zz > .10 - .5 * (y + .10)) & (y > -.33) & (zz > -.2) & (np.abs(x) > .02))
+    roots, ways = scalp(b, int(1500 / coarse ** 1.6), lambda x, y, zz: (zz > .10 - .5 * (y + .10)) & (y > -.36) & (y < .05) & (zz > -.2) & (np.abs(x) > .02))
     side = np.sign(roots[:, 0])[:, None]
-    clear = [(p_ * [1, 1, 1] - V([0, 0, .048]), q_ - V([0, 0, .048]), r) for p_, q_, r in ((V(SKULL[0][0]), V(SKULL[0][1]), SKULL[0][2]),)] + [((-.07, .0, z(.885)), (.07, .0, z(.885)), .070), ((-.045, -.03, z(.83)), (.045, -.03, z(.83)), .092)]
-    comb = np.concatenate([side * .16, np.full((len(roots), 1), -.40), np.full((len(roots), 1), -1.0)], 1)
-    b.strands(b.grow(roots, ways * .35 + np.concatenate([side * .9, np.zeros((len(roots), 1)), np.full((len(roots), 1), -.1)], 1), .30 * b.r.uniform(.6, 1.1, len(roots)), comb, .28, 13, .35, clear), .0042 * coarse ** .5, "hair", ["head", "neck", "chest"], paint=raven, soft=.05)
+    clear = [(V(p_) - [0, 0, .048], V(q_) - [0, 0, .048], r) for p_, q_, r in SKULL + CLEAR_FACE] + [((-.05, .0, z(.885)), (.05, .0, z(.885)), .084), ((-.03, -.03, z(.83)), (.03, -.03, z(.83)), .098)]
+    comb = np.concatenate([side * .02, np.full((len(roots), 1), -.22), np.full((len(roots), 1), -1.0)], 1)
+    b.strands(under_hood(b.grow(roots, ways * .10 + np.concatenate([side * .8, np.full((len(roots), 1), -.25), np.full((len(roots), 1), -.3)], 1), .29 * b.r.uniform(.6, 1.1, len(roots)), comb, .34, 15, .22, clear), .42), .0029 * coarse ** .6, "hair", ["head", "neck", "chest"], paint=raven, soft=.05)
     for k in (1, -1):
         b.disc(at(k * .39, -.03, -.24), (k, -.4, 0), .010, .004, "gold", ["head"], spokes=4)
         b.braid([at(k * .30, -.30, -.1), at(k * .36, -.40, -.50), (k * .062, -.112, z(.90)), (k * .070, -.126, z(.80)), (k * .072, -.118, z(.70))], .0080, "hair", ["head", "chest"], paint="#241a1c")
@@ -827,7 +851,7 @@ def outcast(coarse=1.0):
     b.disc((.052, -.116, .838), (.3, -1, .1), .016, .006, "iron", ["chest"])
     # A short torn cloak, the wine red scarf and the hood.
     cape(b, .955, .36, 168, "cloth", plain(coal, dirt=.4), wide=.99, flare=.07, folds=.012, waves=6, hem=ragged(64, .34, 15), grow=.012)
-    collar(b, .985, .835, "cloth", lambda u, v: plain(coal, dirt=.2)(u, v, v - 1), wide=.98, neck=(.066, .064), out=(.182, .118), folds=.006, waves=8, hem=ragged(65, .30, 20), fine=(280, 70))
+    collar(b, .985, .835, "cloth", lambda u, v: plain(coal, dirt=.2)(u, v, v - 1), wide=.98, neck=(.066, .064), out=(.182, .118), folds=.006, waves=8, hem=lambda u: ragged(65, .30, 20)(u) * (1 - .6 * ramp(FRONT(u), .62, .78)), fine=(280, 70))
     a = np.linspace(0, 2 * np.pi, 90, endpoint=False)
     for i, (r, z, t) in enumerate(((.074, .975, .019), (.090, .952, .021), (.082, .930, .018))):
         b.band_round(np.stack([np.cos(a) * r * 1.10, np.sin(a) * r - .002 - .012 * (np.sin(a) < 0) * i, z + .014 * np.sin(a) + .006 * np.sin(3 * a + 2 * i)], 1), t * (1 + .16 * np.sin(6 * a + 2 * i) + .07 * np.sin(13 * a)), "cloth", ["chest", "neck"], closed=True, sides=12, paint=wine)
@@ -843,9 +867,9 @@ def outcast(coarse=1.0):
     dark = "#1b1412"
     brows(b, paint=dark, thick=1.2)
     beard(b, 420, .010, (0, -.2, -1), wide=.26, paint=dark, radius=.0015, top=-.21)
-    roots, ways = scalp(b, int(260 / coarse ** 1.3), lambda x, y, z: (z > .10 - .5 * (y + .10)) & (y > -.33) & (y < .1) & (z > -.1))
+    roots, ways = scalp(b, int(600 / coarse ** 1.6), lambda x, y, z: (z > .10 - .5 * (y + .10)) & (y > -.33) & (y < .1) & (z > -.1))
     side = np.sign(roots[:, 0])[:, None]
-    b.strands(b.grow(roots, ways * .4 + np.concatenate([side * .8, np.full((len(roots), 1), -.15), np.zeros((len(roots), 1))], 1), .075 * b.r.uniform(.6, 1.1, len(roots)), (0, -.12, -1), .32, 8, .35, SKULL), .0036 * coarse ** .5, "hair", ["head"], paint=dark)
+    b.strands(under_hood(b.grow(roots, ways * .3 + np.concatenate([side * .8, np.full((len(roots), 1), -.15), np.zeros((len(roots), 1))], 1), .075 * b.r.uniform(.6, 1.1, len(roots)), (0, -.12, -1), .32, 10, .35, SKULL + CLEAR_FACE), .37), .0026 * coarse ** .6, "hair", ["head"], paint=dark)
     return b.finish()
 
 

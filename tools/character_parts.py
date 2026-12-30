@@ -13,7 +13,7 @@ V = np.array
 
 # dark, middle and light colour, grain per tile, bump, roughness, metal
 MATERIALS = {
-    "skin": ("#5a3626", "#8d5f47", "#a97a5e", 60, 0.12, 0.55, 0),
+    "skin": ("#7c5746", "#97705b", "#a9836d", 60, 0.10, 0.55, 0),
     "leather": ("#130c08", "#38251a", "#5e4531", 55, 0.5, 0.6, 0),
     "darkleather": ("#0a0807", "#211a17", "#3f342d", 55, 0.5, 0.5, 0),
     "cloth": ("#2e2c2a", "#4d4a46", "#68645e", 90, 0.5, 0.95, 0),       # painted in the colour it needs
@@ -26,7 +26,7 @@ MATERIALS = {
     "gold": ("#3a2509", "#8a6426", "#c89c4c", 50, 0.3, 0.38, 0.75),
     "wood": ("#1a100a", "#4a2f1d", "#6f4c31", 60, 0.4, 0.6, 0),
     "bone": ("#4a4232", "#8b8067", "#b5aa8c", 50, 0.3, 0.7, 0),
-    "eye": ("#b8b0a4", "#cfc8bc", "#ddd7cc", 10, 0.0, 0.15, 0),
+    "eye": ("#8a8279", "#978f85", "#a39b90", 10, 0.0, 0.15, 0),
     "gem": ("#1a0f38", "#4b3292", "#8a6fe0", 30, 0.0, 0.1, 0),
 }
 
@@ -210,7 +210,7 @@ class Builder:
         a /= np.maximum(np.linalg.norm(a, axis=2, keepdims=True), 1e-9)
         b = np.cross(along, a)
         t = np.linspace(0, 1, s)
-        size = np.broadcast_to(np.asarray(radius, float), (k,))[:, None] * (np.minimum(1, .55 + 2.5 * t) * (1 - t ** 2.2) + .04)
+        size = np.broadcast_to(np.asarray(radius, float), (k,))[:, None] * (np.minimum(1, .22 + 4.5 * t) * (1 - t ** 2.2) + .04)
         corners = [(1, 0), (0, flat), (-1, 0), (0, -flat)]
         p = np.stack([paths + (a * x + b * y) * size[..., None] for x, y in corners], 2)
         i = (np.arange(k)[:, None, None] * s + np.arange(s - 1)[None, :, None]) * 4
@@ -251,7 +251,7 @@ class Builder:
         for i in range(1, points):
             way = way * (1 - turn) + comb * turn
             way /= np.linalg.norm(way, axis=1, keepdims=True)
-            wave = np.cross(way, [0, 1.0, .2]) * np.sin(phase + i * 1.9) * curl
+            wave = np.cross(way, [0, 1.0, .2]) * np.sin(phase + i / points * 11.0) * curl
             p = p + (way + wave) * length
             for a, b, r in clear:
                 a, b = V(a, float), V(b, float)
@@ -423,7 +423,7 @@ def material(name):
     link(painted.outputs[0], mixed.inputs[7])
     wear = n.new("ShaderNodeMapRange")
     wear.inputs[1].default_value, wear.inputs[2].default_value = .3, .7
-    wear.inputs[3].default_value, wear.inputs[4].default_value = (.9, 1.08) if name in ("skin", "eye") else (.55, 1.2)
+    wear.inputs[3].default_value, wear.inputs[4].default_value = (.94, 1.05) if name in ("skin", "eye") else (.55, 1.2)
     link(big.outputs[0], wear.inputs[0])
     both = n.new("ShaderNodeMath")
     both.operation = "MULTIPLY"
