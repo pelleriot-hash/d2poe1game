@@ -33,7 +33,7 @@ func _initialize() -> void:
 	broken.test_area.map[3] = "#?...............#"
 	check(data.validate(data.game, data.classes, broken).size() == 1, "an unknown map symbol is reported")
 	var no_classes: PackedStringArray = data.validate(data.game, { "x": {} }, data.areas)
-	check(no_classes.size() == 8, "an empty class is reported, not a crash")
+	check(no_classes.size() == 11, "an empty class is reported, not a crash")
 
 	check(data.starting_classes(data.classes) == ["northborn", "nobleman", "acolyte", "mystic", "outcast"], "Northborn, Nobleman, Acolyte, Mystic and Outcast are offered for a new character")
 	check(data.classes.nobleman.subclasses.keys() == ["aristocrat", "duelist"], "Nobleman has his two subclasses")
@@ -322,7 +322,8 @@ func test_items() -> Dictionary:
 		items[id].name = id
 		if items[id].type == "weapon":
 			items[id].weapon_class = "sword"
-		items[id].icon = "res://assets/placeholder/items/two_handed_axe.png"
+			items[id].in_hand = { "walk": "res://assets/weapons/short_sword_walk.png", "attack": "res://assets/weapons/short_sword_attack.png" }
+		items[id].icon = "res://assets/weapons/short_sword.png"
 	return items
 
 
@@ -333,6 +334,9 @@ func check_inventory(data: Node) -> void:
 	var odd: Dictionary = data.items.duplicate(true)
 	odd.two_handed_axe.type = "wepon"
 	check(problems.call(data.inventory, odd) == 1, "an item type that fits nowhere is reported")
+	odd = data.items.duplicate(true)
+	odd.two_handed_axe.erase("in_hand")
+	check(problems.call(data.inventory, odd) == 1, "a weapon that can't be seen in the hand is reported")
 	odd = data.items.duplicate(true)
 	odd.two_handed_axe.size = [2.0, 9.0]
 	check(problems.call(data.inventory, odd) == 1, "an item too big for the bag is reported")
@@ -782,14 +786,24 @@ func check_attack_rules(area: Node) -> void:
 	player.cancel_attack()
 	play.call(2.0, 60)
 
-	for equipped: Dictionary in [{}, { "class": "axe" }]:
-		area.stats.weapon = equipped
+	var equipped: Dictionary = area.inventory.equipped
+	var worn: Dictionary = equipped.duplicate(true)
+	for id: String in ["", "short_sword", "two_handed_axe"]:
+		equipped.erase("weapon")
+		if id != "":
+			equipped["weapon"] = { "id": id }
+		area.stats.wear({}, area.inventory.worn_weapon())
 		area._on_stats_changed()
 		hits[0] = 0
 		player.attack(target)
 		player.release_attack()
 		play.call(2.0, 60)
-		check(hits[0] == 1 and not player.weapon.visible, "attacking works with %s" % ("bare hands" if equipped.is_empty() else "a weapon that has no numbers yet"))
+		check(hits[0] == 1 and player.weapon.visible == (id != ""), "attacking works with %s" % ("bare hands" if id == "" else id))
+		for attacking: bool in [false, true]:
+			player._show_sheets(attacking)
+			check(id == "" or player.weapon.texture.get_size() == player.sprite.texture.get_size(), "the frames of the weapon and the character match")
+		player._show_sheets(false)
+	equipped["weapon"] = worn.weapon
 	player.attacks_per_second = pace
 	area.inventory.changed.emit()
 	player.struck.disconnect(count)
