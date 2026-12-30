@@ -65,7 +65,7 @@ func setup(character_name: String, character_class: String, new_stats: Character
 
 func _setup_details() -> void:
 	details_window.name = "DetailsWindow"
-	details_window.add_theme_stylebox_override("panel", stat_window.get_theme_stylebox("panel"))
+	details_window.add_theme_stylebox_override("panel", preload("res://scenes/stone_panel.tres"))
 	details_window.hide()
 	# Above the other windows, so that all of it can be read.
 	add_child(details_window)

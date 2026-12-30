@@ -4,7 +4,7 @@ extends PanelContainer
 
 const WIDTH := 300.0
 const HEADING_COLOR := Color(1.0, 0.72, 0.25)
-const TITLE_COLOR := Color(0.8, 0.7, 0.5)
+const TITLE_COLOR := Color(0.72, 0.72, 0.7)
 const VALUE_COLOR := Color(0.95, 0.92, 0.85)
 const FONT_SIZE := 13
 

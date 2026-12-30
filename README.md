@@ -165,7 +165,7 @@ and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_travel_art.py` models and renders the waypoint and its cold flames, and makes the town portal.
-`tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
+`tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills. The character window has the grey stone look of the drawing in `tools/art/windows.png` instead, which `tools/make_stone_window_art.py` cuts into `assets/ui/stone`.
 `tools/make_menu_art.py` renders the campfire where characters are created, and the classes standing around it.
 It poses the figures of `tools/characters.py`: `idle` by the fire, `selected` stepping forward, and `hold` in front.
 A new class needs a place in `PLACES` there. Until it has pictures, it is a button on that screen.
