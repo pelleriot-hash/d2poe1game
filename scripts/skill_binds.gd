@@ -13,6 +13,8 @@ const EMPTY := ""
 const ATTACK := "attack"
 ## Only for the left button: walk, and never attack or use a skill.
 const MOVE := "move"
+## In saved binds. Without it, an empty right button is from when it started empty, not from the player.
+const CHOSEN := "right_chosen"
 
 ## Every skill of the class by id.
 var skills: Dictionary = {}
@@ -58,13 +60,16 @@ static func choice_name(basic: String) -> String:
 
 
 func to_save() -> Dictionary:
-	return _bound.duplicate()
+	return _bound.merged({ CHOSEN: true })
 
 
 ## Skills that no longer exist, are not learned or are passive, are left out.
 func restore(saved: Dictionary) -> void:
 	for slot: String in SLOTS:
 		var what: Variant = saved.get(slot)
+		# The right button starts with Attack, also for a character saved when it started empty.
+		if slot == "right" and what is String and what == EMPTY and not saved.has(CHOSEN):
+			what = null
 		_bound[slot] = what if what is String and _can_bind(slot, what) else _start(slot)
 	changed.emit()
 
@@ -80,4 +85,4 @@ func _can_bind(slot: String, what: String) -> bool:
 
 
 static func _start(slot: String) -> String:
-	return ATTACK if slot == "left" else EMPTY
+	return ATTACK if slot in MOUSE_SLOTS else EMPTY
