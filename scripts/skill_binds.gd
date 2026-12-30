@@ -60,7 +60,10 @@ static func choice_name(basic: String) -> String:
 
 
 func to_save() -> Dictionary:
-	return _bound.merged({ CHOSEN: true })
+	var saved: Dictionary = {}
+	saved.assign(_bound)
+	saved[CHOSEN] = true
+	return saved
 
 
 ## Skills that no longer exist, are not learned or are passive, are left out.
