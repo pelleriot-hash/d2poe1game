@@ -86,7 +86,7 @@ def tunic():
     p.save("peasant_tunic.png")
 
 
-RED, BLUE = (74, 22, 18), (32, 44, 76)
+RED, BLUE, GREEN = (74, 22, 18), (32, 44, 76), (40, 66, 40)
 PARCHMENT = (134, 112, 78)
 
 
@@ -119,6 +119,7 @@ def scrolls_and_books():
     for use, color in (("identification", RED), ("town_portal", BLUE)):
         scroll(use + "_scroll.png", color)
         book(use + "_book.png", color)
+    scroll("skill_reset_scroll.png", GREEN)
 
 
 def both(points):

@@ -29,7 +29,11 @@ WB also decided that learning skills works like in Diablo 2:
 These numbers follow Diablo 2 and can be changed in `data/skills.json`: rows need level 1, 6, 12, 18, 24 and 30,
 a skill takes up to 20 points, and every next point in the same skill needs one more character level.
 
-Still open: whether spent points can be taken back.
+Spent points can be taken back only a few times, as in later Diablo 2: a few free resets, then rare items. WB decided this in
+December 2026. A reset takes back all skill points at once, and skills that are no longer learned leave the skill bar.
+These are first guesses: three free resets for each character (`free_resets` in `data/skills.json`), done by Townsperson 1
+(`resets_skills` in `data/npcs.json`), and the Skill Reset Scroll, which has a 0.2% chance to drop and isn't sold. Its name
+and picture, and what Townsperson 1 says about it, are placeholders. Stat points can't be taken back.
 
 ## Northborn
 

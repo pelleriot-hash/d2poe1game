@@ -98,7 +98,7 @@ func _ready() -> void:
 		$Interface/Hud.setup_test_weapons(GameData.weapons.types)
 	skills = SkillTree.new(GameData.skills, character.class, stats)
 	skills.restore(Characters.load_skills(character.id))
-	skills.learned.connect(func() -> void: Characters.save_skills(Characters.current.id, skills.to_save()))
+	skills.changed.connect(func() -> void: Characters.save_skills(Characters.current.id, skills.to_save()))
 	binds = SkillBinds.new(skills)
 	binds.restore(Characters.load_binds(character.id))
 	binds.changed.connect(func() -> void: Characters.save_binds(Characters.current.id, binds.to_save()))
@@ -239,9 +239,16 @@ func drop_item(item: Dictionary, near: Vector2) -> void:
 
 
 ## A scroll or book that does something in the world was right-clicked.
-func _on_use_asked(use: String, _item: Dictionary) -> void:
+func _on_use_asked(use: String, item: Dictionary) -> void:
 	if use == "town_portal":
 		player.add_child(FloatingText.new("Portals don't work yet", -112.0))
+	elif use == "reset_skills":
+		if skills.spent_points() == 0:
+			player.add_child(FloatingText.new("No skill points to take back", -112.0))
+			return
+		$Interface/Hud.question.ask("Take back all %d spent skill points? This uses up the scroll." % skills.spent_points(), func() -> void:
+			if skills.reset(false):
+				inventory.use_up(item))
 
 
 func _remove_from_ground(dropped: GroundItem) -> void:
