@@ -1,11 +1,14 @@
 class_name TestWeapons
 extends PanelContainer
-## Only for testing: a window with every weapon in the game, for free.
+## Only for testing: a window with every weapon in the game, for free, and a tab with a ready-made item for each
+## Axiomatic Manifestation.
 ## It can't be opened when "test_keys" in data/game.json is false.
 
 const COLUMNS := 5
 const CARD := Vector2(87, 158)
 const HINT := "Click: take it in hand now, whatever it requires.   Right-click: put it in the bag."
+## The tab of the manifestations. No weapon type has this id.
+const MANIFESTATIONS := "manifestations"
 const STAND_IN := "Its own picture isn't made yet."
 
 var inventory: Inventory
@@ -28,9 +31,9 @@ func setup(types: Dictionary, new_inventory: Inventory) -> void:
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 0)
 	halves.add_child(list)
-	for type: String in _types:
+	for type: String in [MANIFESTATIONS] + _types.keys():
 		var tab := Button.new()
-		tab.text = _types[type].plural
+		tab.text = "Manifestations" if type == MANIFESTATIONS else _types[type].plural
 		tab.flat = true
 		tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tab.focus_mode = Control.FOCUS_NONE
@@ -55,20 +58,35 @@ func show_type(type: String) -> void:
 	for card: Node in _cards.get_children():
 		_cards.remove_child(card)
 		card.queue_free()
+	if type == MANIFESTATIONS:
+		var made: Dictionary = inventory.modifiers.sockets.get("manifestations", {})
+		for id: String in made:
+			if made[id].has("sample"):
+				_cards.add_child(_card(sample(id)))
+		return
 	for id: String in _types[type].weapons:
-		_cards.add_child(_card(id))
+		_cards.add_child(_card({ "id": id }))
 
 
-func _card(id: String) -> Button:
-	var item := { "id": id }
+## An item with this manifestation already made in it.
+func sample(manifestation: String) -> Dictionary:
+	var made: Dictionary = inventory.modifiers.sockets.manifestations[manifestation]
+	var inserts: Array = made.axioms.map(func(axiom: String) -> String: return axiom + "_axiom")
+	return {
+		"id": made.sample, "sockets": inserts.size(), "socket_type": inventory.data({ "id": made.sample }).type,
+		"inserts": inserts, AdminShop.ANY_LEVEL: true,
+	}
+
+
+func _card(item: Dictionary) -> Button:
 	var about := inventory.data(item)
 	var card := Button.new()
 	card.custom_minimum_size = CARD
 	card.focus_mode = Control.FOCUS_NONE
-	card.tooltip_text = "%s\n%s" % [inventory.describe(item), about.about]
+	card.tooltip_text = "%s\n%s" % [inventory.describe(item), about.get("about", "")]
 	if about.has("stand_in"):
 		card.tooltip_text += "\n" + STAND_IN
-	card.gui_input.connect(_on_card_input.bind(id))
+	card.gui_input.connect(_on_card_input.bind(item))
 	var picture := TextureRect.new()
 	picture.texture = load(about.icon)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -78,8 +96,18 @@ func _card(id: String) -> Button:
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# A stand-in is faint, so that nobody takes it for the real picture.
 	picture.modulate.a = 0.3 if about.has("stand_in") else 1.0
+	var glow := inventory.modifiers.glow(item)
+	if not glow.is_empty():
+		var light := Control.new()
+		light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		light.draw.connect(func() -> void:
+			var drawn := InventoryView.fitted(picture.texture, Rect2(picture.position, picture.size))
+			ItemGlow.draw(light, about.icon, drawn, glow))
+		var pulse := light.create_tween().set_loops()
+		pulse.tween_callback(light.queue_redraw).set_delay(0.05)
+		card.add_child(light)
 	card.add_child(picture)
-	var title := _label(about.name, 10, InventoryView.TITLE_COLOR)
+	var title := _label(inventory.title(item), 10, InventoryView.TITLE_COLOR)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# Setting the size would be refused while the text isn't wrapped yet.
 	title.offset_left = 2
@@ -92,14 +120,15 @@ func _card(id: String) -> Button:
 	return card
 
 
-func _on_card_input(event: InputEvent, id: String) -> void:
+func _on_card_input(event: InputEvent, item: Dictionary) -> void:
 	if not event is InputEventMouseButton or not event.pressed:
 		return
-	var title: String = inventory.data({ "id": id }).name
+	var title := inventory.title(item)
 	if event.button_index == MOUSE_BUTTON_LEFT:
-		_note.text = "In hand: %s" % title if inventory.try_out(id) else "Make room in the bag for what is in your hands."
+		var taken := "In hand" if inventory.data(item).type == "weapon" else "Worn"
+		_note.text = "%s: %s" % [taken, title] if inventory.try_out_item(item) else "Make room in the bag for what is in your hands."
 	elif event.button_index == MOUSE_BUTTON_RIGHT:
-		_note.text = "In the bag: %s" % title if inventory.add({ "id": id }, 0) else "There is no room in the bag."
+		_note.text = "In the bag: %s" % title if inventory.add(item.duplicate(true), 0) else "There is no room in the bag."
 
 
 static func _label(text: String, font_size: int, color: Color) -> Label:

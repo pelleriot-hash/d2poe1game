@@ -30,22 +30,27 @@ Freezing, immobilising, execution and decay don't exist in the game yet, so Stas
 | Mechanic | Description | Built? |
 |----------|-------------|--------|
 | Conjunction | Combining two or more principles produces a new effect | Yes |
-| Opposition | Combining opposing principles creates unusual effects | Only Vitae with Mortis, as an example |
+| Opposition | Combining opposing principles creates unusual effects | Duality |
 | Resonance | Certain combinations amplify each other | No |
 | Corruption | Rare principles can distort ordinary combinations | No |
 | Manifestation | A completed combination produces a unique item property | Yes |
-| Transmutation | Transforming one principle into another through crafting | No |
+
+WB dropped Transmutation, turning one Axiom into another, as too advanced.
 
 ## Manifestations
 
-The right Axioms in the right order in a **normal** item with exactly that many sockets. The item takes the manifestation's name.
+The right Axioms in a **normal** item with exactly that many sockets, in the order below. The item takes the manifestation's name.
 
-| Manifestation | Axioms, in order | In | Gives on top |
-|---------------|------------------|----|--------------|
-| Revenance | Vitae, Mortis | a weapon | life for each kill, vitality, physical damage % |
-| Bastion | Ordo, Vinculum | body armour | life, armour, block |
+| Manifestation | Axioms | In | Gives on top |
+|---------------|--------|----|--------------|
+| Duality | Mortis and Vitae, either way round | a weapon | 60% physical damage, 3% life steal, 4 life per hit, 2% of the enemy's current life as damage, and hit enemies regain no life for 5 seconds. It glows |
+| Bastion | Ordo, then Vinculum | body armour | life, armour, block |
 
-The key that drops test items (H) also drops a short sword and a tunic with 2 sockets, the four Axioms above and a ruby.
+WB designed Duality. Its numbers are first guesses. Enemies don't regenerate yet, so for now "no life regained" only stops the
+ones that take life with their blows.
+
+The key that drops test items (H) also drops a short sword and a tunic with 2 sockets, four Axioms and a ruby. The window with every
+weapon (G) has a tab with a finished item for each manifestation.
 
 ## Sockets and gems
 

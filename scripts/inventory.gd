@@ -293,7 +293,13 @@ func stash_away(amount: int) -> void:
 ## Only for testing: puts a new weapon in the hand, whatever it requires. The one that was tried
 ## before it is gone, and anything else that was worn goes to the bag. Returns false if there is no room.
 func try_out(id: String) -> bool:
-	var item := { "id": id, "test": true }
+	return try_out_item({ "id": id })
+
+
+## The same with an item that already has things such as sockets.
+func try_out_item(made: Dictionary) -> bool:
+	var item := made.duplicate(true)
+	item.test = true
 	var slot: String = rules.slots.keys().filter(slot_accepts.bind(item))[0]
 	for worn: String in _leaving(slot, item):
 		if not equipped[worn].has("test") and not _put_in_bag(equipped[worn]):
@@ -429,6 +435,14 @@ func _item_in_hand(left: bool) -> Dictionary:
 		if data(equipped[slot]).type == "weapon" and (rules.slots[slot].accepts == SHIELD) == left:
 			return equipped[slot]
 	return {}
+
+
+## The light around the weapon in a hand, as two colours, or empty.
+func held_glow(left := false) -> Array[Color]:
+	var item := _item_in_hand(left)
+	# An empty hand has no item to ask about.
+	var none: Array[Color] = []
+	return none if item.is_empty() else modifiers.glow(item)
 
 
 ## The slot of a worn two-handed weapon, or "".

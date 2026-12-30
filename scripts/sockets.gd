@@ -68,7 +68,12 @@ static func manifestation_of(rules: Dictionary, item: Dictionary) -> String:
 	for id: String in rules.manifestations:
 		var manifestation: Dictionary = rules.manifestations[id]
 		var wanted: Array = manifestation.axioms.map(func(axiom: String) -> String: return axiom + "_axiom")
-		if item.get("socket_type") in manifestation.on and wanted == Array(item.inserts):
+		var found: Array = item.inserts.duplicate()
+		# Some don't mind which Axiom went in first.
+		if manifestation.get("any_order", false):
+			wanted.sort()
+			found.sort()
+		if item.get("socket_type") in manifestation.on and wanted == found:
 			return id
 	return ""
 

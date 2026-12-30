@@ -97,6 +97,15 @@ func hold_weapon(item: Dictionary, left_item: Dictionary = {}) -> void:
 	_show_sheets(_swing >= 0.0)
 
 
+## The light around the weapon of each hand, as two colours, or empty for none.
+func glow(colors: Array[Color], left_colors: Array[Color] = []) -> void:
+	for pair: Array in [[weapon, colors], [left_weapon, left_colors]]:
+		var layer: Sprite2D = pair[0]
+		if pair[1] != layer.get_meta("glow", []):
+			layer.set_meta("glow", pair[1])
+			layer.material = null if pair[1].is_empty() else ItemGlow.material(pair[1])
+
+
 ## Two weapons take turns, starting with the right hand.
 func _choose_hand() -> void:
 	if _held.is_empty() or _held_left.is_empty():

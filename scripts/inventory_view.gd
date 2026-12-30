@@ -94,8 +94,20 @@ func _slot_place(id: String) -> Rect2:
 
 
 func _process(_delta: float) -> void:
-	if inventory != null and not (inventory.held.is_empty() and inventory.reading.is_empty()) and is_visible_in_tree():
+	if inventory != null and is_visible_in_tree() and not (inventory.held.is_empty() and inventory.reading.is_empty() and not _any_glows()):
 		queue_redraw()
+
+
+## Whether something on show has a light that changes.
+func _any_glows() -> bool:
+	var shown: Array[Dictionary] = []
+	for id: String in shown_slots():
+		if inventory.equipped.has(id):
+			shown.append(inventory.equipped[id])
+	for grid: String in shown_grids():
+		for entry: Dictionary in inventory.grids[grid]:
+			shown.append(entry.item)
+	return shown.any(func(item: Dictionary) -> bool: return not inventory.modifiers.glow(item).is_empty())
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -317,6 +329,10 @@ func _spaces_rect(grid: String, at: Vector2i, item: Dictionary) -> Rect2:
 
 
 func _draw_icon(item: Dictionary, rect: Rect2, tint := Color.WHITE) -> void:
+	var glow := inventory.modifiers.glow(item)
+	if not glow.is_empty():
+		var picture: Texture2D = _pictures.get_or_add(inventory.data(item).icon, load(inventory.data(item).icon))
+		ItemGlow.draw(self, inventory.data(item).icon, fitted(picture, rect), glow)
 	_draw_fitted(inventory.data(item).icon, rect, tint)
 	draw_count(self, inventory, item, rect)
 	draw_sockets(self, inventory, item, rect)

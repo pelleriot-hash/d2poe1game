@@ -529,8 +529,8 @@ func _add_npc(npc_id: String, at: Vector2) -> void:
 func _show_help() -> void:
 	$Interface/Help.text = "Click or hold the left mouse button to walk. Click an enemy to attack it. %s: big map. %s: quests." % [Settings.key_name("map_overlay"), Settings.key_name("quest_journal")]
 	if GameData.game.get("test_keys", false):
-		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon. %s takes half of your life and mana.\n%s drops random items of your level, with Shift of level %d." % [
-				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_half_life"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
+		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon.\n%s drops random items of your level, with Shift of level %d." % [
+				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
 
 
 ## Images stand on their tile: the bottom of the image is the tile's front corner.
@@ -836,6 +836,11 @@ func _on_player_struck(target: Target) -> void:
 		critical = stats.roll_critical(left)
 		damage = stats.roll_damage(critical, left)
 		stats.gain_on_hit()
+		if target is Monster:
+			damage += stats.current_life_damage(target.life)
+			stats.steal_life(mini(damage, target.life))
+			if stats.no_healing_seconds() > 0:
+				target.stop_healing(stats.no_healing_seconds())
 	if weapon.has("projectile"):
 		objects.add_child(Projectile.new(weapon, player.grid_position, target, damage, critical))
 	else:
@@ -887,9 +892,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		for item: Dictionary in [{ "id": "short_sword", "sockets": 2 }, { "id": "peasant_tunic", "sockets": 2 }, { "id": "vitae_axiom" },
 				{ "id": "mortis_axiom" }, { "id": "ordo_axiom" }, { "id": "vinculum_axiom" }, { "id": "rough_ruby" }]:
 			drop_item(item, player.grid_position)
-	elif event.is_action_pressed("test_half_life") and GameData.game.get("test_keys", false):
-		stats.life = maxi(1, stats.life / 2)
-		stats.mana /= 2
 	elif event.is_action_pressed("ui_cancel"):
 		_set_menu_open(not pause_menu.visible)
 
@@ -939,6 +941,7 @@ func _on_stats_changed() -> void:
 	player.speed = GameData.game.walk_speed * stats.move_multiplier()
 	player.attacks_per_second = stats.attacks_per_second()
 	player.hold_weapon(inventory.held_weapon(), inventory.held_weapon(true))
+	player.glow(inventory.held_glow(), inventory.held_glow(true))
 
 
 func _notification(what: int) -> void:
