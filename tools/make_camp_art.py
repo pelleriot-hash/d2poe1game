@@ -1317,52 +1317,6 @@ def spear_rack(n):
     render(n, m)
 
 
-def forge_awning():
-    """A patched canvas roof on four poles, with Nicklas's chests under it."""
-    back, roof = Model(63), Model(64)
-    W, D = 1.15, 0.8
-    for x in (-W, W):
-        back.log((x, -D, -0.05), (x, -D, 1.95), 0.06, 0.05, "wood")
-    back.log((-W - 0.1, -D, 1.9), (W + 0.1, -D, 1.92), 0.045, mat="wood")
-    back.planks((-W, -D - 0.02, 0.1), (0, 0, 0.9), (2 * W, 0, 0), 9)
-    for z in (0.35, 0.82):
-        back.log((-W, -D + 0.04, z), (W, -D + 0.04, z), 0.035, mat="wood")
-    crate(back, -0.55, -0.34, 0.66, 0, 6)
-    crate(back, 0.2, -0.4, 0.56, 0, -8)
-    for x, y, z, w, turn in ((-0.5, -0.34, 0.66, 0.6, -4), (0.75, -0.3, 0.0, 0.62, 10)):
-        back.box((x, y, z + 0.14), (w, 0.36, 0.28), "plank", (0, 0, turn))       # a chest
-        for dx in (-w / 2 + 0.07, w / 2 - 0.07):
-            back.box((x + dx, y, z + 0.15), (0.05, 0.38, 0.3), "iron", (0, 0, turn))
-        back.log((x - w / 2, y, z + 0.29), (x + w / 2, y, z + 0.29), 0.14, mat="plank", sides=12, wobble=0.02)
-        back.box((x, y + 0.2, z + 0.22), (0.07, 0.03, 0.09), "iron", (0, 0, turn))
-    barrel(back, -0.95, 0.15, 0.95, water=True)
-    for i, x in enumerate((-0.7, -0.45, 0.45, 0.7, 0.95)):                        # tools on the wall
-        back.log((x, -D + 0.09, 1.35), (x, -D + 0.09, 0.9 + 0.05 * (i % 3)), 0.017, mat="wood")
-        back.box((x, -D + 0.1, 1.37), (0.16 if i % 2 else 0.07, 0.04, 0.08), "iron")
-    for x in (-W - 0.05, W + 0.05):
-        roof.log((x, D, -0.05), (x, D, 1.82), 0.065, 0.055, "wood")
-        roof.log((x, D, 1.4), (x, D - 0.35, 1.9), 0.028, mat="wood")
-    roof.log((-W - 0.15, D, 1.8), (W + 0.15, D, 1.82), 0.045, mat="wood")
-
-    def cloth(u, v):
-        x = -W - 0.2 + u * (2 * W + 0.4)
-        y = -D - 0.12 + v * (2 * D + 0.24)
-        z = 2.0 - 0.14 * v - 0.09 * np.sin(np.pi * v) * (0.6 + 0.4 * np.sin(np.pi * u * 2) ** 2)
-        return np.stack([x, y + 0.02 * np.sin(u * 17), z + ripple(u, v, 3, 0.018)], -1)
-    roof.sheet(cloth, 50, 36, "canvas", dirty(71, 0.3), (2.4, 1.8))
-
-    def hem(u, v):                                       # the torn edge hanging in front
-        top = cloth(u, np.ones_like(u))
-        low = 0.16 + 0.05 * np.sin(u * 31) + 0.04 * np.sin(u * 73)
-        return top + np.stack([0 * u, 0.02 * v, -low * v], -1)
-    roof.sheet(hem, 90, 6, "canvas", dirty(72, 0.35), (2.4, 0.3))
-    return back, roof
-
-
-PIECES["awning_back"] = lambda n: render(n, forge_awning()[0], forge_awning()[1], shadow=False)
-PIECES["awning_roof"] = lambda n: render(n, forge_awning()[1], forge_awning()[0])
-
-
 @piece
 def hammer_banner(n):
     m = Model(65)
@@ -1398,13 +1352,6 @@ def flagstones(m, w, d, seed):
             x += l
         y += h
         row += 1
-
-
-@piece
-def forge_floor(n):
-    m = Model(66)
-    flagstones(m, 3.3, 1.8, 66)
-    render(n, m, shadow=False)
 
 
 @piece
@@ -1565,6 +1512,361 @@ def mystic_table(n):
         m.log((x, 0.07, 0), (x, 0.07, 0.3), 0.03, mat="wood")
     for x, y, h in ((-1.47, 0.02, 0.16), (-1.36, 0.1, 0.22), (-1.27, 0.0, 0.11)):
         candle(m, x, y, 0.32, h, 0.034)
+    render(n, m)
+
+
+# ---------------------------------------------------------------- Nicklas's smithy house
+
+def stone_course(m, x0, x1, y, z, h, depth, mat="hearth"):
+    x = x0
+    while x < x1 - 0.04:
+        w = min(m.r.uniform(0.2, 0.36), x1 - x)
+        if x1 - x - w < 0.1:
+            w = x1 - x
+        m.box((x + w / 2, y, z + h / 2), (w - 0.015, depth * m.r.uniform(0.92, 1.08), h - 0.012), mat,
+              jitter=0.012, tone=m.r.uniform(0.45, 0.85), bevel=0.03)
+        x += w
+
+
+def house_wall(m, L, window=()):
+    """A wall from x = -L/2 to L/2, facing +y: stone below, a timber frame above, and a strip of shingles."""
+    a = -L / 2
+    for k in range(4):
+        stone_course(m, a, -a, 0, k * 0.2, 0.2, 0.3)
+    n = max(2, round(L / 1.15))
+    xs = [a + L * i / n for i in range(n + 1)]
+    for i in range(n):
+        x0, x1 = xs[i], xs[i + 1]
+        if i in window:
+            m.box(((x0 + x1) / 2, -0.06, 1.5), (x1 - x0, 0.05, 1.4), "dark")
+            for x in np.linspace(x0 + 0.22, x1 - 0.22, 4):
+                m.log((x, 0.02, 1.2), (x, 0.02, 1.8), 0.016, mat="iron")
+            for z in (1.18, 1.82):
+                m.box(((x0 + x1) / 2, 0.02, z), (x1 - x0 - 0.3, 0.14, 0.09), "wood")
+            m.planks((x0, -0.02, 0.8), (0, 0, 0.34), (x1 - x0, 0, 0), 5, mat="plank")
+            m.planks((x0, -0.02, 1.86), (0, 0, 0.34), (x1 - x0, 0, 0), 5, mat="plank")
+        else:
+            m.planks((x0, -0.04, 0.8), (0, 0, 1.4), (x1 - x0, 0, 0), 6, mat="plank")
+            if i % 3 == 0:
+                m.log((x0 + 0.06, 0.04, 0.84), (x1 - 0.06, 0.04, 2.14), 0.045, mat="wood", wobble=0.08)
+    for x in xs:
+        m.log((x, 0.05, 0.75), (x, 0.05, 2.3), 0.08, 0.075, "wood", wobble=0.1)
+    m.log((a - 0.1, 0.06, 0.82), (-a + 0.1, 0.06, 0.82), 0.065, mat="wood", wobble=0.08)
+    m.log((a - 0.15, 0.06, 2.22), (-a + 0.15, 0.06, 2.22), 0.085, mat="wood", wobble=0.08)
+    for x in xs:                                          # rafter ends carrying the eave
+        m.log((x, -0.25, 2.55), (x, 0.55, 2.28), 0.05, mat="wood")
+    for row in range(3):                                  # shingles
+        y, z = -0.28 + row * 0.27, 2.62 - row * 0.09
+        x = a - 0.2
+        while x < -a + 0.2:
+            w = m.r.uniform(0.17, 0.27)
+            m.box((x + w / 2, y + m.r.uniform(-0.03, 0.03), z), (w - 0.015, 0.36, 0.035), "greywood",
+                  (-18, m.r.uniform(-3, 3), 0), tone=m.r.uniform(0.45, 0.9))
+            x += w
+
+
+def round_shield(m, centre, r, mat="red"):
+    """Facing +y."""
+    c = V(centre, float)
+    t = np.arange(18) / 18 * 2 * np.pi
+    p = [c + [0, 0.05, 0]] + [c + [math.cos(a) * r, 0, math.sin(a) * r] for a in t]
+    m.add(p, [[0, 1 + i, 1 + (i + 1) % 18] for i in range(18)], mat, None, 1.0, False)
+    m.ring(c, (0, 1, 0), r, 0.022, "iron", 26)
+    m.stone(c + [0, 0.06, 0], 0.07, "iron", rough=0.02)
+
+
+def hung_sword(m, x, y, z, length=0.75):
+    m.box((x, y, z - length / 2), (0.06, 0.02, length), "steel", tone=0.65)
+    m.box((x, y, z + 0.02), (0.22, 0.04, 0.04), "iron")
+    m.log((x, y, z + 0.03), (x, y, z + 0.2), 0.02, mat="hide")
+    m.stone((x, y, z + 0.23), 0.03, "iron", rough=0.02)
+
+
+def hung_tool(m, x, y, z, kind):
+    m.stone((x, y - 0.01, z + 0.04), 0.022, "iron", rough=0.02)
+    if kind == 0:                                         # hammer
+        m.log((x, y, z), (x, y, z - 0.42), 0.018, mat="wood")
+        m.box((x, y, z - 0.45), (0.17, 0.07, 0.09), "iron")
+    elif kind == 1:                                       # tongs
+        for s in (-1, 1):
+            m.log((x - 0.05 * s, y, z), (x + 0.03 * s, y, z - 0.38), 0.013, mat="iron")
+            m.log((x + 0.03 * s, y, z - 0.38), (x, y, z - 0.55), 0.013, mat="iron")
+    else:                                                 # horseshoes
+        for dz in (0.1, 0.27):
+            t = np.linspace(-0.25, math.pi + 0.25, 12)
+            m.path([V([x + math.cos(a) * 0.08, y, z - dz + math.sin(a) * 0.09]) for a in t], [0.016] * 12, "iron", 6)
+
+
+@piece
+def house_back(n):
+    m = Model(81)
+    house_wall(m, 7.4, window=(4,))
+    y = 0.18
+    m.box((-0.15, y - 0.02, 1.62), (2.0, 0.05, 0.08), "wood")      # a rail of tools over the bench
+    for i, x in enumerate(np.linspace(-1.0, 0.7, 8)):
+        hung_tool(m, x, y, 1.56, (0, 1, 1, 0, 2, 1, 0, 2)[i])
+    for x in (2.55, 2.85):
+        hung_sword(m, x, y, 1.75)
+    round_shield(m, (3.3, y, 1.55), 0.27)
+    render(n, m)
+
+
+@piece
+def house_side(n):
+    """The left wall, which runs along y and faces +x."""
+    m = Model(82)
+    house_wall(m, 4.9)
+    y = 0.18
+    round_shield(m, (-0.9, y, 1.55), 0.3, "blue")
+    for x in (-1.12, -0.68):
+        hung_sword(m, x, y + 0.08, 1.9, 0.8)
+    for x, mat in ((0.35, "red"), (1.5, "hide")):
+        round_shield(m, (x, y, 1.5), 0.25, mat)
+    for x in (-1.9, 0.9):
+        m.log((x, y - 0.03, 1.95), (x + 0.04, y - 0.03, 0.9), 0.025, mat="wood")
+        m.box((x + 0.1, y, 1.86), (0.22, 0.03, 0.26), "iron", (0, 8, 0))
+    render(n, m.swapped())
+
+
+@piece
+def house_post(n):
+    m = Model(83)
+    stone_course(m, -0.16, 0.16, 0, 0, 0.22, 0.3)
+    m.log((0, 0, 0.15), (0, 0, 2.3), 0.085, 0.07, "wood")
+    m.log((0, 0, 1.75), (0.38, 0, 2.05), 0.035, mat="wood")
+    m.log((-0.02, 0, 2.05), (0.46, 0, 2.05), 0.04, mat="wood")
+    lx = 0.4                                              # a lantern
+    m.log((lx, 0, 2.04), (lx, 0, 1.82), 0.008, mat="iron", ends=None)
+    m.lathe((lx, 0, 1.54), [(0, 0), (0.09, 0.02), (0.09, 0.04), (0, 0.04)], "iron", 6)
+    m.lathe((lx, 0, 1.76), [(0, 0.09), (0.12, 0.0), (0.12, 0.02), (0, 0.02)], "iron", 6)
+    for a in range(4):
+        dx, dy = math.cos(a * math.pi / 2 + 0.78) * 0.075, math.sin(a * math.pi / 2 + 0.78) * 0.075
+        m.log((lx + dx, dy, 1.56), (lx + dx, dy, 1.78), 0.009, mat="iron")
+    m.lathe((lx, 0, 1.59), [(0, 0), (0.04, 0.03), (0.035, 0.09), (0, 0.15)], "flame", 8, tone=1.0)
+    render(n, m)
+
+
+@piece
+def house_sill(n):
+    """A low stone wall along x, at the open front of the house."""
+    m = Model(84)
+    for k in range(2):
+        stone_course(m, -0.8, 0.8, 0, k * 0.17, 0.17, 0.3)
+    m.log((-0.85, 0, 0.37), (0.85, 0, 0.37), 0.06, mat="wood")
+    render(n, m)
+
+
+@piece
+def house_sill_y(n):
+    m = Model(85)
+    for k in range(2):
+        stone_course(m, -1.2, 1.2, 0, k * 0.17, 0.17, 0.3)
+    m.log((-1.25, 0, 0.37), (1.25, 0, 0.37), 0.06, mat="wood")
+    render(n, m.swapped())
+
+
+@piece
+def workbench(n):
+    m = Model(86)
+    m.planks((-1.0, -0.28, 0.62), (2.0, 0, 0), (0, 0.56, 0), 3, 0.07)
+    for x in (-0.9, 0, 0.9):
+        for y in (-0.2, 0.2):
+            m.log((x, y, 0), (x, y, 0.62), 0.045, mat="wood")
+    m.planks((-0.95, -0.22, 0.2), (1.9, 0, 0), (0, 0.44, 0), 3)
+    for i in range(3):                                    # ingots
+        for j in range(3 - i):
+            m.box((-0.75 + j * 0.17 + i * 0.085, -0.05, 0.69 + i * 0.065), (0.14, 0.26, 0.06), "iron", bevel=0.02,
+                  tone=m.r.uniform(0.9, 1.3))
+    m.box((-0.05, 0.1, 0.72), (0.16, 0.12, 0.12), "iron")        # a vice
+    m.log((-0.05, 0.15, 0.72), (-0.05, 0.36, 0.72), 0.018, mat="iron")
+    m.box((0.45, -0.02, 0.675), (0.7, 0.07, 0.025), "steel", (0, 0, 14), tone=0.6)   # a blade being worked
+    m.log((0.1, -0.11, 0.68), (-0.06, -0.15, 0.68), 0.022, mat="hide")
+    m.log((0.55, 0.12, 0.68), (0.85, 0.16, 0.68), 0.018, mat="wood")
+    m.box((0.87, 0.16, 0.69), (0.07, 0.15, 0.07), "iron")
+    m.lathe((0.82, -0.14, 0.655), [(0, 0), (0.07, 0), (0.09, 0.1), (0.05, 0.16), (0, 0.16)], "clay", 12)
+    for k in range(9):                                    # a sack and offcuts underneath
+        m.stone((m.r.uniform(0.2, 0.8), m.r.uniform(-0.15, 0.15), 0.27), m.r.uniform(0.04, 0.07), "iron")
+    m.drape((-0.55, 0, 0.23), (0.22, 0.18, 0.15))
+    candle(m, -0.92, 0.12, 0.66, 0.16, 0.035)
+    render(n, m)
+
+
+@piece
+def bellows(n):
+    m = Model(87)
+    for x in (-0.3, 0.3):
+        m.log((x, 0, 0), (x, 0, 0.5), 0.05, mat="wood")
+    m.box((0, 0, 0.5), (0.72, 0.5, 0.06), "plank")
+    for k in range(5):                                    # the folds
+        w = 0.62 - k * 0.02
+        m.box((0.02, 0, 0.57 + k * 0.055), (w, 0.42 - k * 0.015, 0.035), "hide", (0, -k * 2.5, 0),
+              tone=1.2 if k % 2 else 0.8)
+    m.box((0, 0, 0.87), (0.7, 0.48, 0.06), "plank", (0, -12, 0))
+    m.log((-0.3, 0, 0.93), (-0.62, 0, 1.12), 0.028, mat="wood")
+    m.log((0.36, 0, 0.55), (0.72, 0, 0.6), 0.055, 0.025, "iron")
+    render(n, m)
+
+
+@piece
+def grindstone(n):
+    m = Model(88)
+    c = V([0, 0, 0.58])
+    t = np.arange(28) / 28 * 2 * np.pi
+    for y, sign in ((-0.08, -1), (0.08, 1)):               # the wheel, turning around y
+        p = [c + [0, y, 0]] + [c + [math.cos(a) * 0.36, y, math.sin(a) * 0.36] for a in t]
+        f = [[0, 1 + i, 1 + (i + 1) % 28][::sign] for i in range(28)]
+        m.add(p, f, "stone", None, 1.05, False)
+    rim = [c + [math.cos(a) * 0.36, y, math.sin(a) * 0.36] for a in t for y in (-0.08, 0.08)]
+    m.add(rim, [[2 * i, 2 * i + 1, (2 * i + 3) % 56, (2 * i + 2) % 56] for i in range(28)], "stone", None, 0.75, False)
+    m.log((0, -0.24, 0.58), (0, 0.24, 0.58), 0.03, mat="iron")
+    m.log((0, 0.24, 0.58), (0.14, 0.26, 0.46), 0.018, mat="iron")
+    m.log((0.14, 0.26, 0.46), (0.14, 0.36, 0.46), 0.022, mat="wood")
+    for y in (-0.18, 0.18):
+        for x in (-0.3, 0.3):
+            m.log((x * 1.4, y, 0), (0, y, 0.6), 0.04, mat="wood")
+    m.log((-0.45, -0.18, 0.08), (0.45, -0.18, 0.08), 0.03, mat="wood")
+    m.planks((-0.3, -0.14, 0.08), (0.6, 0, 0), (0, 0.28, 0), 2)
+    render(n, m)
+
+
+@piece
+def quench_trough(n):
+    m = Model(89)
+    for y, z0 in ((-0.24, 0.06), (0.24, 0.06)):
+        m.planks((-0.55, y, z0), (1.1, 0, 0), (0, 0, 0.36), 3, 0.06)
+    for x in (-0.55, 0.55):
+        m.planks((x, -0.24, 0.06), (0, 0.48, 0), (0, 0, 0.36), 3, 0.06)
+    m.box((0, 0, 0.36), (1.06, 0.44, 0.02), "water")
+    for x in (-0.38, 0.38):
+        m.box((x, 0, 0.25), (0.07, 0.56, 0.38), "iron", bevel=0.006)
+        m.box((x, 0, 0.04), (0.12, 0.62, 0.08), "wood")
+    for x, lean in ((-0.15, -0.2), (0.02, 0.15), (0.22, 0.05)):   # blades cooling
+        m.box((x, 0, 0.55), (0.055, 0.02, 0.45), "iron", (0, math.degrees(lean), 0), tone=1.3)
+    render(n, m)
+
+
+@piece
+def coal_bin(n):
+    m = Model(90)
+    m.planks((-0.42, -0.4, 0.0), (0.84, 0, 0), (0, 0, 0.45), 3, 0.05)
+    m.planks((-0.42, -0.4, 0.0), (0, 0.8, 0), (0, 0, 0.45), 3, 0.05)
+    m.planks((-0.42, 0.4, 0.0), (0.84, 0, 0), (0, 0, 0.2), 2, 0.05)
+    m.planks((0.42, -0.4, 0.0), (0, 0.8, 0), (0, 0, 0.2), 2, 0.05)
+    for _ in range(130):
+        x, y = m.r.uniform(-0.36, 0.36), m.r.uniform(-0.34, 0.34)
+        z = max(0.04, 0.34 - (x + 0.2) ** 2 * 0.5 - (y + 0.2) ** 2 * 0.5)
+        m.stone((x, y, z), m.r.uniform(0.04, 0.085), "char", tone=m.r.uniform(0.6, 1.5))
+    for _ in range(12):
+        m.stone((m.r.uniform(-0.3, 0.6), m.r.uniform(0.42, 0.56), 0.03), m.r.uniform(0.03, 0.055), "char")
+    m.log((0.15, 0.1, 0.25), (0.55, 0.3, 0.85), 0.022, mat="wood")           # a shovel
+    m.box((0.12, 0.09, 0.22), (0.18, 0.16, 0.03), "iron", (20, -40, 0))
+    render(n, m)
+
+
+@piece
+def armour_stand(n):
+    m = Model(91)
+    for a in (0.5, 2.6, 4.7):
+        m.log((math.cos(a) * 0.3, math.sin(a) * 0.3, 0), (0, 0, 0.18), 0.035, mat="wood")
+    m.log((0, 0, 0.1), (0, 0, 1.2), 0.035, mat="wood")
+    m.log((-0.3, 0, 1.12), (0.3, 0, 1.12), 0.03, mat="wood")
+    m.lathe((0, 0, 0.68), [(0, 0), (0.17, 0.02), (0.15, 0.12), (0.22, 0.36), (0.23, 0.46), (0.12, 0.54), (0, 0.55)],
+            "iron", 18, tone=1.2)
+    m.ring((0, 0, 0.72), (0, 0, 1), 0.17, 0.022, "hide")
+    for x in (-0.26, 0.26):
+        m.stone((x, 0, 1.13), (0.13, 0.12, 0.09), "iron", rough=0.03)
+    m.lathe((0, 0, 1.24), [(0.13, 0), (0.14, 0.04), (0.11, 0.15), (0.05, 0.22), (0, 0.24)], "steel", 16, tone=0.55)
+    m.box((0, 0.125, 1.25), (0.03, 0.04, 0.14), "iron")
+    render(n, m)
+
+
+@piece
+def smith_stores(n):
+    m = Model(92)
+    crate(m, -0.3, -0.45, 0.6, 0, 7)
+    crate(m, -0.32, -0.45, 0.42, 0.6, -10)
+    crate(m, 0.35, -0.5, 0.5, 0, -6)
+    for x, y, z, w, turn in ((0.15, 0.2, 0.0, 0.68, 6),):
+        m.box((x, y, z + 0.14), (w, 0.38, 0.28), "plank", (0, 0, turn))
+        for dx in (-w / 2 + 0.07, w / 2 - 0.07):
+            m.box((x + dx, y, z + 0.15), (0.05, 0.4, 0.3), "iron", (0, 0, turn))
+        m.log((x - w / 2, y, z + 0.29), (x + w / 2, y, z + 0.29), 0.15, mat="plank", sides=12, wobble=0.02)
+    barrel(m, -0.45, 0.35, 0.95)
+    m.drape((0.42, -0.02, 0.0), (0.18, 0.16, 0.14))
+    render(n, m)
+
+
+@piece
+def sword_barrel(n):
+    m = Model(93)
+    barrel(m, 0, 0, 1.05)
+    for _ in range(7):
+        a, d = m.r.uniform(0, 6.3), m.r.uniform(0.03, 0.12)
+        x, y = math.cos(a) * d, math.sin(a) * d
+        top = V([x * 2.6, y * 2.6, m.r.uniform(0.95, 1.15)])
+        low = V([x, y, 0.4])
+        m.log(low, top, 0.022, 0.022, "iron", sides=4, wobble=0)
+        side = V([0.09, -0.09, 0])
+        m.log(top - side, top + side, 0.018, mat="iron")
+        m.log(top, top + (top - low) * 0.25, 0.022, mat="hide")
+    render(n, m)
+
+
+@piece
+def smith_floor(n):
+    m = Model(94)
+    flagstones(m, 3.9, 2.55, 94)
+    render(n, m, shadow=False)
+
+
+# ---------------------------------------------------------------- around Lucy's tent
+
+@piece
+def candle_stand(n):
+    m = Model(95)
+    for a in (0.4, 2.5, 4.6):
+        m.log((math.cos(a) * 0.22, math.sin(a) * 0.22, 0), (0, 0, 0.3), 0.022, mat="iron")
+    m.log((0, 0, 0.25), (0, 0, 1.05), 0.028, mat="wood")
+    m.lathe((0, 0, 1.03), [(0, 0), (0.17, 0.03), (0.17, 0.06), (0, 0.05)], "gold", 16)
+    for x, y, h in ((0, 0, 0.3), (0.09, 0.05, 0.18), (-0.09, 0.03, 0.22), (0.02, -0.1, 0.14)):
+        candle(m, x, y, 1.08, h, 0.035)
+    render(n, m)
+
+
+@piece
+def book_pile(n):
+    m = Model(96)
+    for bx, by, k in ((-0.18, 0.05, 6), (0.16, -0.08, 4), (0.2, 0.2, 2)):
+        z = 0.0
+        for i in range(k):
+            h = m.r.uniform(0.045, 0.075)
+            turn = m.r.uniform(-25, 25)
+            w, d = m.r.uniform(0.22, 0.3), m.r.uniform(0.17, 0.22)
+            m.box((bx, by, z + h / 2), (w, d, h), str(m.r.choice(["red", "hide", "night", "plank"])), (0, 0, turn), tone=1.2)
+            m.box((bx, by, z + h / 2), (w * 0.94, d * 1.03, h * 0.6), "bone", (0, 0, turn), tone=0.7)
+            z += h
+    candle(m, -0.18, 0.05, 0.36, 0.1, 0.03)
+    for x, y in ((0.42, 0.02), (0.48, 0.14)):
+        m.log((x - 0.14, y - 0.06, 0.04), (x + 0.14, y + 0.06, 0.04), 0.035, mat="bone", sides=8, tone=0.8)
+    render(n, m)
+
+
+@piece
+def herb_frame(n):
+    """A rack of drying herbs and jars."""
+    m = Model(97)
+    for x in (-0.6, 0.6):
+        m.log((x, 0, 0), (x, 0, 1.75), 0.04, mat="wood", wobble=0.2)
+    m.log((-0.72, 0, 1.68), (0.72, 0, 1.7), 0.032, mat="wood")
+    for k, x in enumerate((-0.46, -0.23, 0.0, 0.23, 0.46)):
+        herbs(m, x, 0.02, 1.6 - 0.04 * (k % 2), 0.32 + 0.07 * (k % 3), k + 3)
+    m.planks((-0.6, -0.16, 0.45), (1.2, 0, 0), (0, 0.32, 0), 2)
+    for x, mat in ((-0.42, "clay"), (-0.18, "blue"), (0.08, "clay"), (0.32, "red"), (0.48, "clay")):
+        s = m.r.uniform(0.8, 1.15)
+        m.lathe((x, m.r.uniform(-0.05, 0.05), 0.47), [(0, 0), (0.06 * s, 0), (0.09 * s, 0.09 * s), (0.04 * s, 0.17 * s),
+                                                     (0.05 * s, 0.2 * s), (0, 0.19 * s)], mat, 14)
+    m.drape((-0.2, 0.05, 0.0), (0.22, 0.2, 0.17))
+    m.drape((0.25, -0.02, 0.0), (0.18, 0.18, 0.14))
     render(n, m)
 
 

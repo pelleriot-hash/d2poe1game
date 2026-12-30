@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cl44li04u0unf"
-path="res://.godot/imported/awning_back.png-42826afbba778a69dc1d44eaf229d185.ctex"
+uid="uid://bc0dv3knpc3g6"
+path="res://.godot/imported/smith_stores_shadow.png-fee985fb9fac4d803cd60838de08eb91.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/camp/awning_back.png"
-dest_files=["res://.godot/imported/awning_back.png-42826afbba778a69dc1d44eaf229d185.ctex"]
+source_file="res://assets/camp/smith_stores_shadow.png"
+dest_files=["res://.godot/imported/smith_stores_shadow.png-fee985fb9fac4d803cd60838de08eb91.ctex"]
 
 [params]
 
