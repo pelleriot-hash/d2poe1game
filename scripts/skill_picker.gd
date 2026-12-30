@@ -13,6 +13,7 @@ const QUIET_COLOR := Color(0.62, 0.58, 0.5)
 const ABOVE := 8.0
 ## Room for the name in front of a choice that is not a skill.
 const BASIC_NAME := 88.0
+const LEAST_WIDTH := 360.0
 
 var binds: SkillBinds
 var _bar: SkillBar
@@ -22,18 +23,25 @@ var _tabs: Array = []
 @onready var view: Control = $View
 
 
-func setup(new_binds: SkillBinds, tabs: Array, bar: SkillBar) -> void:
+func setup(new_binds: SkillBinds, bar: SkillBar) -> void:
 	binds = new_binds
 	_bar = bar
-	# Tabs without skills would only be empty rows.
-	_tabs = tabs.filter(func(tab: Dictionary) -> bool: return not tab.skills.is_empty())
-	var most := 0
-	for tab: Dictionary in _tabs:
-		most = maxi(most, tab.skills.size())
-	view.custom_minimum_size = Vector2(maxf(NAME_WIDTH + most * STEP, 260.0), HEAD + _tabs.size() * STEP)
 	view.picker = self
+	_list_skills()
 	bar.slot_clicked.connect(_on_slot_clicked)
 	close()
+
+
+## Only learned active skills are listed, and only tabs that have some.
+func _list_skills() -> void:
+	_tabs.clear()
+	var most := 0
+	for tab: Dictionary in binds.tree.tabs:
+		var learned: Array = tab.skills.keys().filter(func(id: String) -> bool: return binds.tree.can_bind(id))
+		if not learned.is_empty():
+			_tabs.append({ "name": tab.name, "skills": learned })
+			most = maxi(most, learned.size())
+	view.custom_minimum_size = Vector2(maxf(NAME_WIDTH + most * STEP, LEAST_WIDTH), HEAD + maxi(1, _tabs.size()) * STEP)
 
 
 func close() -> void:
@@ -48,6 +56,7 @@ func _on_slot_clicked(slot: String) -> void:
 		return
 	_slot = slot
 	_bar.choosing = slot
+	_list_skills()
 	reset_size()
 	var wanted := _bar.global_position + Vector2(_bar.size.x - size.x, -size.y - ABOVE)
 	global_position = wanted.clamp(Vector2.ZERO, (get_viewport_rect().size - size).max(Vector2.ZERO))
@@ -109,6 +118,9 @@ func draw_on(on: Control, mouse: Vector2) -> void:
 	for row: int in _tabs.size():
 		on.draw_string(font, Vector2(0, HEAD + row * STEP + ICON / 2.0 + 5.0), _tabs[row].name,
 				HORIZONTAL_ALIGNMENT_LEFT, NAME_WIDTH - 8.0, FONT_SIZE, QUIET_COLOR)
+	if _tabs.is_empty():
+		on.draw_string(font, Vector2(0, HEAD + ICON / 2.0 + 5.0), "Active skills you learn appear here.",
+				HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, QUIET_COLOR)
 	var all := choices()
 	for basic: String in SkillBinds.basics(_slot):
 		on.draw_string(font, Vector2(all[basic].position.x - BASIC_NAME, 23), SkillBinds.choice_name(basic),
