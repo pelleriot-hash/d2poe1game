@@ -47,6 +47,7 @@
 		"npcs": [
 			{ "id": "merchant_1", "at": [31.0, 20.6] },
 			{ "id": "merchant_2", "at": [18.7, 8.9] },
+			{ "id": "lorekeeper", "at": [19.2, 16.6] },
 			{ "id": "admin_vendor", "at": [19.4, 13.4] }
 		],
 		"targets": [{ "id": "training_dummy", "at": [14.5, 17.0] }],

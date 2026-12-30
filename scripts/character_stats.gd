@@ -13,8 +13,8 @@ const BONUSES: Array[String] = ["armour", "dodge", "evasion", "magical_shield", 
 ## The bonuses that are plain numbers. The others are percentages.
 const PLAIN_BONUSES: Array[String] = ["armour", "evasion", "magical_shield"]
 ## What only the modifiers of items give, with their texts in modifiers.json.
-const ITEM_BONUSES: Array[String] = ["life", "mana", "life_on_hit", "life_on_kill", "mana_on_hit", "accuracy", "critical_damage",
-		"attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels"]
+const ITEM_BONUSES: Array[String] = ["life", "mana", "life_on_hit", "life_on_kill", "life_steal", "current_life_damage", "no_healing", "mana_on_hit", "accuracy",
+		"critical_damage", "attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels", "area_of_effect"]
 ## How many percent heavy armour slows its wearer. Only items have it.
 const MOVE_PENALTY := "move_penalty"
 ## What fighting with a weapon in each hand gives, in percent. "dual_wield" in stats.json has it for
@@ -153,12 +153,24 @@ func damage(left := false) -> Vector2:
 ## make of it is rounded up or down by chance: 5.5 is 5 half of the time and 6 the other
 ## half. That way even a tiny bonus counts.
 func roll_damage(critical := false, left := false) -> int:
+	var exact := 0.0
+	for part: float in roll_damages(critical, left).values():
+		exact += part
+	return round_by_chance(exact)
+
+
+## The same before rounding, by type: "physical" and the elements of the weapon.
+func roll_damages(critical := false, left := false) -> Dictionary:
 	var base := _base_damage(left)
-	var exact := randi_range(int(base[0]), int(base[1])) * _damage_multiplier(left)
-	for element: Array in in_hand(left).get("elements", {}).values():
-		exact += randi_range(int(element[0]), int(element[1]))
-	if critical:
-		exact *= critical_multiplier()
+	var times := critical_multiplier() if critical else 1.0
+	var found := { "physical": randi_range(int(base[0]), int(base[1])) * _damage_multiplier(left) * times }
+	var elements: Dictionary = in_hand(left).get("elements", {})
+	for element: String in elements:
+		found[element] = randi_range(int(elements[element][0]), int(elements[element][1])) * times
+	return found
+
+
+static func round_by_chance(exact: float) -> int:
 	# The tiny extra keeps a result like 2.9999999 from ever being 2.
 	return int(exact + 0.000001 + randf() * 0.999999)
 
@@ -178,8 +190,32 @@ func roll_critical(left := false) -> bool:
 
 
 ## The attack rating, to weigh against the evasion of an enemy with Defence.chance_to_hit.
-func accuracy() -> int:
-	return int(_rules.accuracy + _rules.accuracy_per_level * (level - 1)) + int(worn.get("accuracy", 0))
+## A skill can raise it by some percent.
+func accuracy(raised := 0) -> int:
+	var plain := int(_rules.accuracy + _rules.accuracy_per_level * (level - 1)) + int(worn.get("accuracy", 0))
+	return roundi(plain * (1.0 + raised / 100.0))
+
+
+## Life that was stolen but doesn't make a whole point yet.
+var _stolen := 0.0
+
+
+## The extra damage on an enemy that has this much life left.
+func current_life_damage(enemy_life: int) -> int:
+	return ceili(enemy_life * int(worn.get("current_life_damage", 0)) / 100.0)
+
+
+## For how many seconds a hit stops an enemy from regaining life.
+func no_healing_seconds() -> int:
+	return int(worn.get("no_healing", 0))
+
+
+## Call this with the life that an attack takes from an enemy.
+func steal_life(damage: int) -> void:
+	_stolen += damage * int(worn.get("life_steal", 0)) / 100.0
+	var whole := int(_stolen)
+	_stolen -= whole
+	life = mini(life + whole, max_life())
 
 
 ## Call this for every enemy that dies.

@@ -23,12 +23,16 @@
 		"spell_damage": "{0}% increased spell damage",
 		"skill_levels": "+{0} to the level of all skills",
 		"buff_effect": "{0}% increased effect of your buffs",
+		"area_of_effect": "{0}% increased area of effect",
 		"debuff_effect": "{0}% increased effect of your curses and debuffs",
 		"life": "+{0} to life",
 		"mana": "+{0} to mana",
 		"life_on_hit": "+{0} life for each hit",
 		"mana_on_hit": "+{0} mana for each hit",
 		"life_on_kill": "+{0} life for each kill",
+		"life_steal": "{0}% of damage dealt comes back as life",
+		"current_life_damage": "{0}% of the enemy's current life as extra damage",
+		"no_healing": "Hit enemies can't regain life for {0} seconds",
 		"move_speed": "{0}% increased movement speed",
 		"armour": "+{0} to armour",
 		"evasion": "+{0} to evasion",
@@ -360,6 +364,21 @@
 				{ "level": 45, "weight": 287, "rolls": [[17, 21]] },
 				{ "level": 31, "weight": 436, "rolls": [[12, 16]] },
 				{ "level": 16, "weight": 660, "rolls": [[8, 11]] },
+				{ "level": 1, "weight": 1000, "rolls": [[4, 7]] }
+			]
+		},
+		"area_of_effect": {
+			"kind": "prefix",
+			"on": ["skill_types", "gloves", "amulet"],
+			"gives": ["area_of_effect"],
+			"common": 100,
+			"names": ["Wide", "Sweeping", "Boundless"],
+			"tiers": [
+				{ "level": 72, "weight": 125, "rolls": [[26, 32]] },
+				{ "level": 58, "weight": 190, "rolls": [[21, 25]] },
+				{ "level": 45, "weight": 287, "rolls": [[16, 20]] },
+				{ "level": 31, "weight": 436, "rolls": [[11, 15]] },
+				{ "level": 16, "weight": 660, "rolls": [[8, 10]] },
 				{ "level": 1, "weight": 1000, "rolls": [[4, 7]] }
 			]
 		},

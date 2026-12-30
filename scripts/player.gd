@@ -50,6 +50,9 @@ var _swing_seconds := 1.0
 ## What is left of a swing that was broken off after its hit. Walking is free at
 ## once, but the next swing has to wait, so breaking off never makes attacks faster.
 var _recovery := 0.0
+## The skill to attack with, and that of the current or last swing. "" is a normal attack.
+var _skill := ""
+var swing_skill := ""
 var _class: Dictionary
 ## The data of the item in the hand, or empty.
 var _held: Dictionary = {}
@@ -95,6 +98,15 @@ func hold_weapon(item: Dictionary, left_item: Dictionary = {}) -> void:
 		left_swing = item.is_empty() and not left_item.is_empty()
 		reach = item.merged(left_item).get("reach", _bare_reach)
 	_show_sheets(_swing >= 0.0)
+
+
+## The light around the weapon of each hand, as two colours, or empty for none.
+func glow(colors: Array[Color], left_colors: Array[Color] = []) -> void:
+	for pair: Array in [[weapon, colors], [left_weapon, left_colors]]:
+		var layer: Sprite2D = pair[0]
+		if pair[1] != layer.get_meta("glow", []):
+			layer.set_meta("glow", pair[1])
+			layer.material = null if pair[1].is_empty() else ItemGlow.material(pair[1])
 
 
 ## Two weapons take turns, starting with the right hand.
@@ -156,12 +168,14 @@ static func _show_sheet(layer: Sprite2D, path: String, attacking: bool) -> void:
 
 
 ## Walks up to a target and swings at it: once, or until `release_attack` or another order.
-func attack(target: Target) -> void:
+## With a skill, the swings are that skill.
+func attack(target: Target, skill := "") -> void:
 	if target != _target:
 		cancel_attack()
 		_target = target
 		if not _in_reach():
 			walk_to(target.grid_position)
+	_skill = skill
 	_attack_held = true
 	_attack_waiting = true
 
@@ -338,6 +352,7 @@ func _process(delta: float) -> void:
 				_swing = 0.0
 				_swing_seconds = 1.0 / attacks_per_second
 				_attack_waiting = false
+				swing_skill = _skill
 				_choose_hand()
 				_show_sheets(true)
 		elif is_walking():

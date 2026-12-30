@@ -393,18 +393,23 @@ static func validate_starting_items(classes_: Dictionary, rules: Dictionary, ite
 static func validate_skills(rules: Dictionary, classes_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
 	_check_whole_numbers(found, "skills.json", rules, ["columns", "rows", "points_per_level", "max_points"], 1)
-	_check_whole_numbers(found, "skills.json", rules, ["free_resets"], 0)
 	if not rules.get("classes") is Dictionary:
 		found.append("skills.json: \"classes\" must be a { } block.")
 	if not rules.get("tabs") is Array or rules.tabs.is_empty() or not rules.tabs.all(func(tab: Variant) -> bool:
 			return tab is Dictionary and tab.get("name") is String and tab.get("passive") is bool):
 		found.append("skills.json: \"tabs\" must be a [ ] list, each with a \"name\" and \"passive\" true or false.")
 	var levels: Variant = rules.get("row_levels")
-	if not levels is Array or levels.size() != rules.get("rows") \
-			or not levels.all(func(level: Variant) -> bool: return level is float and level >= 1 and level == floorf(level)):
+	if not _are_whole_levels(levels, rules.get("rows")):
 		found.append("skills.json: \"row_levels\" must be a [ ] list with one whole number, 1 or higher, for each row.")
+	_check_whole_numbers(found, "skills.json", rules, ["subclass_level"], 1)
+	var subclass_levels: Variant = rules.get("subclass_row_levels")
+	if not _are_whole_levels(subclass_levels, rules.get("rows")):
+		found.append("skills.json: \"subclass_row_levels\" must be a [ ] list with one whole number, 1 or higher, for each row.")
+	if not rules.get("subclasses") is Dictionary:
+		found.append("skills.json: \"subclasses\" must be a { } block.")
 	if not found.is_empty():
 		return found
+	_check_subclass_skills(found, rules, classes_)
 	for class_id: String in rules.classes:
 		var where := "skills.json: " + class_id
 		var tabs: Variant = rules.classes[class_id]
@@ -428,6 +433,56 @@ static func validate_skills(rules: Dictionary, classes_: Dictionary) -> PackedSt
 	return found
 
 
+static func _are_whole_levels(levels: Variant, rows: Variant) -> bool:
+	return levels is Array and levels.size() == rows \
+			and levels.all(func(level: Variant) -> bool: return level is float and level >= 1 and level == floorf(level))
+
+
+static func _check_subclass_skills(found: PackedStringArray, rules: Dictionary, classes_: Dictionary) -> void:
+	var known: Array = []
+	var taken: Array = []
+	for class_id: String in classes_:
+		known.append_array(classes_[class_id].get("subclasses", {}).keys())
+	for tabs: Variant in rules.classes.values():
+		for tab: Variant in tabs if tabs is Array else []:
+			if tab is Dictionary and tab.get("skills") is Dictionary:
+				taken.append_array(tab.skills.keys())
+	for id: String in rules.subclasses:
+		var where := "skills.json: subclass " + id
+		var about: Variant = rules.subclasses[id]
+		if not id in known:
+			found.append("%s is not a subclass in classes.json." % where)
+		if not about is Dictionary or not about.get("skills") is Dictionary or not about.get("look", {}) is Dictionary:
+			found.append("%s needs a \"skills\" { } block, and \"look\" must be one too if it is there." % where)
+			continue
+		var look: Dictionary = about.get("look", {})
+		for key: String in ["edge", "title", "quiet", "back"]:
+			if look.has(key) and not (look[key] is String and Color.html_is_valid(look[key])):
+				found.append("%s: \"%s\" must be a colour, like \"#5f7f96\"." % [where, key])
+		if look.has("panel"):
+			_check_image(found, where, look.panel)
+		_check_tab(found, where, about.skills, rules)
+		for skill: String in about.skills:
+			if skill in taken:
+				found.append("%s: %s is already another skill. Each skill needs its own id." % [where, skill])
+			taken.append(skill)
+
+
+## The numbers of a skill that is a blow with pulses after it. See SkillNumbers.
+static func _is_strike(about: Variant) -> bool:
+	if not about is Dictionary:
+		return false
+	for part: String in ["attack_rating", "convert", "pulse", "chill"]:
+		if not about.get(part) is Dictionary:
+			return false
+	var pulse: Dictionary = about.pulse
+	return ["first", "step", "growth"].all(func(key: String) -> bool: return about.attack_rating.get(key) is float) \
+			and about.convert.get("from") is String and about.convert.get("to") is String and about.convert.get("percent") is float \
+			and ["chance", "slow", "seconds"].all(func(key: String) -> bool: return about.chill.get(key) is float) \
+			and _is_above(pulse.get("seconds"), 0) and _is_above(pulse.get("radius"), 0) and _are_numbers(pulse.get("damage"), 0) \
+			and _are_numbers(pulse.get("every"), 0) and pulse.every[0] > 0 and pulse.every[1] > 0
+
+
 static func _check_tab(found: PackedStringArray, where: String, skills_: Dictionary, rules: Dictionary) -> void:
 	var taken := {}
 	for id: String in skills_:
@@ -441,6 +496,8 @@ static func _check_tab(found: PackedStringArray, where: String, skills_: Diction
 		taken[skill.at] = id
 		if skill.has("icon"):
 			_check_image(found, "%s: %s" % [where, id], skill.icon)
+		if skill.has("strike") and not _is_strike(skill.strike):
+			found.append("%s: %s: \"strike\" needs \"attack_rating\", \"convert\", \"pulse\" and \"chill\", each with all its numbers." % [where, id])
 	for id: String in skills_:
 		var after: Variant = skills_[id].get("after", [])
 		if not after is Array:
@@ -507,8 +564,11 @@ static func validate_npcs(npcs_: Dictionary, areas_: Dictionary) -> PackedString
 			found.append("%s needs \"sells_everything\" to be true or false." % where)
 		if not npc.get("gambles", false) is bool:
 			found.append("%s needs \"gambles\" to be true or false." % where)
-		if not npc.get("resets_skills", false) is bool:
-			found.append("%s needs \"resets_skills\" to be true or false." % where)
+		if not npc.get("resets_character", false) is bool:
+			found.append("%s needs \"resets_character\" to be true or false." % where)
+		if not npc.get("chooses_subclass", false) is bool:
+			found.append("%s needs \"chooses_subclass\" to be true or false." % where)
+	var choosers: Array = npcs_.keys().filter(func(id: String) -> bool: return npcs_[id] is Dictionary and npcs_[id].get("chooses_subclass", false))
 	for area_id: String in areas_:
 		var area: Variant = areas_[area_id]
 		if not area is Dictionary or not area.has("npcs"):
@@ -530,6 +590,9 @@ static func validate_npcs(npcs_: Dictionary, areas_: Dictionary) -> PackedString
 			if not map.fits(at):
 				found.append("%s: %s stands somewhere blocked or outside the map." % [where, npc.id])
 			map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
+		# The Lorekeeper is in every town.
+		if area.get("town", false) and not area.npcs.any(func(npc: Variant) -> bool: return npc is Dictionary and npc.get("id") in choosers):
+			found.append("%s is a town, so it needs someone who \"chooses_subclass\"." % where)
 		if not map.fits(Vector2(area.start[0] + 0.5, area.start[1] + 0.5)):
 			found.append("%s: someone stands on the \"start\"." % where)
 	return found
@@ -579,6 +642,9 @@ static func validate_monsters(monsters_: Dictionary) -> PackedStringArray:
 		for key: String in ["life", "damage", "gold"]:
 			if not _are_numbers(about.get(key), 1 if key == "life" else 0, true) or about[key][0] > about[key][1]:
 				found.append("%s: \"%s\" must be the lowest and highest number, like [4, 8]." % [where, key])
+		var resistances: Variant = about.get("resistances", {})
+		if not resistances is Dictionary or not resistances.values().all(func(percent: Variant) -> bool: return percent is float and percent <= 100):
+			found.append("%s: \"resistances\" must be a { } block, like { \"cold\": 50 }." % where)
 		for key: String in ["through_walls", "leaves_body"]:
 			if not about.get(key, false) is bool:
 				found.append("%s: \"%s\" must be true or false." % [where, key])

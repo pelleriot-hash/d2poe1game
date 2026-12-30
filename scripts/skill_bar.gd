@@ -4,7 +4,7 @@ extends Control
 
 signal slot_clicked(slot: String)
 ## A bound button or key other than the left button went down. `what` is a skill id or "attack".
-## Nothing can be done with skills yet, so for them the slot only lights up.
+## Most skills do nothing yet, so for them the slot only lights up.
 signal used(slot: String, what: String)
 ## It went up again, even if something else is bound by now.
 signal released(slot: String, what: String)
