@@ -54,6 +54,7 @@
 			"intelligence": 15,
 			"wisdom": 16
 		},
+		"starting_equipment": { "chest": "peasant_tunic", "weapon": "rapier" },
 		"subclasses": {
 			"aristocrat": {
 				"name": "Aristocrat",
@@ -84,6 +85,7 @@
 			"intelligence": 15,
 			"wisdom": 15
 		},
+		"starting_equipment": { "chest": "peasant_tunic", "weapon": "club" },
 		"subclasses": {
 			"ascetic": {
 				"name": "Ascetic",
@@ -119,6 +121,7 @@
 			"intelligence": 25,
 			"wisdom": 25
 		},
+		"starting_equipment": { "chest": "peasant_tunic", "weapon": "gnarled_staff" },
 		"subclasses": {
 			"sorceress": {
 				"name": "Sorceress",
@@ -150,6 +153,7 @@
 			"intelligence": 16,
 			"wisdom": 12
 		},
+		"starting_equipment": { "chest": "peasant_tunic", "weapon": "short_sword", "shield": "short_sword" },
 		"subclasses": {
 			"assassin": {
 				"name": "Assassin",

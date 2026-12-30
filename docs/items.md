@@ -21,7 +21,23 @@ Magic find makes everything better than normal more likely.
 - Modifiers on a weapon change the weapon itself: 100% increased physical damage makes 10-20 into 20-40.
 - Weapons can roll physical damage, physical damage with attack speed, attack speed and attack rating.
 
+- Magic, rare and unique items drop **unidentified**. A scroll reveals them.
+- There are four things to read: Identification Scroll, Scroll of Town Portal, Book of Identification and Book of Town Portal.
+
+## Identifying
+
+An unidentified item shows its normal name in the colour of its rarity, and nothing about its modifiers. It can be sold or carried but not
+worn. Right-click a scroll or book and then click the item. Right-click again to stop. The admin vendor's goods are always identified.
+
+Scrolls stack up to 20. A book holds 20 scrolls of its kind, takes up 1 x 2 spaces and is bought with 5 in it. Scrolls that are picked up or
+bought go into a book in the bag first, then onto a stack. An empty book stays and can be filled again. Lucy sells all four
+and never runs out. The prices, the 5 scrolls and the chances to drop (`drop_chance`, in percent) are first guesses, in `data/items.json`.
+
+The Skill Reset Scroll takes back all spent skill points, see [classes.md](classes.md). It is rare, and no merchant sells it.
+
 ## How a drop is rolled
+
+First, each scroll and book has its own chance to drop instead of gear. For gear:
 
 1. The rarity, from the `chance` numbers. A unique then picks one from `uniques.json` that fits the level. If none does, the
    item becomes rare.

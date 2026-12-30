@@ -1,0 +1,185 @@
+extends RefCounted
+## Checks of the random wild areas, the monsters, and dying. Run by run_tests.gd.
+
+
+func run(tests: SceneTree, data: Node, characters: Node) -> void:
+	check_wrong_data(tests, data)
+	check_areas(tests, data)
+	check_losing_xp(tests, data)
+	await check_travel(tests, data, characters)
+
+
+func check_wrong_data(tests: SceneTree, data: Node) -> void:
+	var odd: Dictionary = data.monsters.duplicate(true)
+	odd.skeleton.life = [9.0, 3.0]
+	odd.ghost.sheets.erase("die")
+	tests.check(data.validate_monsters(odd).size() == 2, "wrong monsters are reported")
+	odd = data.areas.duplicate(true)
+	odd.camp.exits[0].to = "nowhere"
+	odd.grave_fields.random.monsters = { "dragon": 1.0 }
+	tests.check(data.validate_wilds(odd, data.places, data.monsters, data.objects).size() == 2, "wrong exits and wrong monsters in an area are reported")
+	odd = data.places.duplicate(true)
+	odd.abbey.objects[0].id = "castle"
+	tests.check(data.validate_wilds(data.areas, odd, data.monsters, data.objects).size() == 1, "an unknown object in a place is reported")
+
+
+func check_areas(tests: SceneTree, data: Node) -> void:
+	var slowest := 0.0
+	var looks := {}
+	var good := true
+	var waypoints_good := true
+	var fewest := INF
+	var most := 0
+	for i: int in 6:
+		var began := Time.get_ticks_usec()
+		var made := Wilds.make(data.areas.grave_fields, data.places, data.objects, i * 1000)
+		slowest = maxf(slowest, (Time.get_ticks_usec() - began) / 1000.0)
+		looks["".join(made.map)] = true
+		fewest = minf(fewest, made.monsters.size())
+		most = maxi(most, made.monsters.size())
+		var map := AreaMap.new(made)
+		var arrive := Vector2(made.exits[0].arrive[0], made.exits[0].arrive[1])
+		var back := Vector2(made.exits[0].box[0] + 0.3, arrive.y)
+		good = good and map.fits(arrive) and Wilds._reaches(map, arrive, back)
+		var waypoint := Vector2(made.waypoint[0], made.waypoint[1])
+		for corner: Vector2 in [Vector2.ZERO, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			waypoints_good = waypoints_good and Wilds._reaches(map, arrive, waypoint + corner * 1.2)
+		for y: int in made.map.size():
+			good = good and not (map.fits(Vector2(0.5, y + 0.5)) and Wilds._reaches(map, arrive, Vector2(0.5, y + 0.5)))
+	tests.check(good, "the way back can be reached in every wild area, and nobody can leave the map")
+	tests.check(waypoints_good, "every wild area has a clear spot for a waypoint")
+	tests.check(looks.size() == 6, "every wild area is different")
+	tests.check(fewest >= 25, "there are enough monsters (%d to %d)" % [fewest, most])
+	tests.check(slowest < 6000.0, "a wild area is made quickly (at most %.0f ms)" % slowest)
+	var one := Wilds.make(data.areas.grave_fields, data.places, data.objects, 5)
+	var two := Wilds.make(data.areas.grave_fields, data.places, data.objects, 5)
+	tests.check(one.map == two.map and one.monsters == two.monsters and one.objects == two.objects, "the same number makes the same area")
+
+
+func check_losing_xp(tests: SceneTree, data: Node) -> void:
+	var stats := CharacterStats.new(data.classes.northborn, data.stats)
+	stats.add_xp(105)
+	tests.check(stats.lose_xp(10) == 5 and stats.level == 2 and stats.xp == 0, "dying never costs a level")
+	stats.add_xp(150)
+	tests.check(stats.lose_xp(10) == 20 and stats.xp == 130, "dying costs the given share of the XP the level takes")
+	tests.check(data.stats.death.xp_percent == 5, "which is 5% when a character dies")
+	stats.level = 98
+	stats.xp = 0
+	stats.add_xp(1000000)
+	tests.check(stats.level == 99 and stats.xp == 0 and stats.xp_to_next_level() == 0, "99 is the highest level")
+	stats.restore({ "level": 200.0, "xp": 50.0 })
+	tests.check(stats.level == 99 and stats.xp == 0, "also for a saved character")
+
+
+func enter(tests: SceneTree, characters: Node, where: String, from: String) -> Node:
+	var area: Node = load("res://scenes/area.tscn").instantiate()
+	tests.root.add_child(area)
+	await tests.process_frame
+	area.travel(where)
+	if from != "":
+		area._arrive_by_road(from)
+	await tests.process_frame
+	return area
+
+
+func leave(tests: SceneTree, area: Node) -> void:
+	area.queue_free()
+	await tests.process_frame
+
+
+func check_travel(tests: SceneTree, data: Node, characters: Node) -> void:
+	characters.current = { "id": "test", "name": "Tester", "class": "northborn" }
+	seed(3)
+	var began := Time.get_ticks_msec()
+	var area := await enter(tests, characters, "grave_fields", "camp")
+	print("      entering the wild takes %d ms" % (Time.get_ticks_msec() - began))
+	var exit: Dictionary = area._area.exits[0]
+	tests.check(area.player.grid_position.distance_to(Vector2(exit.arrive[0], exit.arrive[1])) < 0.01, "the character arrives at the bridge")
+	tests.check(area.monsters.all(func(m: Monster) -> bool: return m.state == Monster.WAITING), "no monster has noticed the character yet")
+	await check_fight(tests, area)
+	area.player.arrive(Vector2(exit.arrive[0], exit.arrive[1]))
+	var wild: AreaMap = area.map
+	var left: int = area.monsters.size()
+	area._take_road("camp")
+	await tests.process_frame
+	tests.check(area.player.grid_position.x < 7.0 and area.monsters.is_empty(), "the road back leads to the camp's bridge")
+	area._take_road("grave_fields")
+	await tests.process_frame
+	tests.check(area.map == wild and area.monsters.size() == left, "the wild area is as it was left")
+	await check_dying(tests, area, data)
+	area._on_return_from_death()
+	await tests.process_frame
+	tests.check(area.area_id == "camp" and not area.player.is_dead() and area.stats.life == area.stats.max_life(), "after dying the character gets up in the camp")
+	tests.check(not area.death_screen.visible, "and plays on")
+	await leave(tests, area)
+	characters.current = { "id": "test", "name": "Tester", "class": "northborn" }
+
+
+## Lets the game go on for some seconds, in steps like those of 30 frames a second.
+func go_on(area: Node, seconds: float, until := Callable()) -> void:
+	for i: int in int(seconds * 30.0):
+		area.player._process(1.0 / 30.0)
+		for monster: Monster in area.monsters.duplicate():
+			monster._process(1.0 / 30.0)
+		if until.is_valid() and until.call():
+			return
+
+
+## A spot some tiles away with open ground all the way, so that walls of the random layout are not in the way.
+func open_spot(area: Node, from: Vector2) -> Vector2:
+	for far: float in [5.0, 4.0, 3.0, 2.0]:
+		for turn: int in 16:
+			var spot := from + Vector2.from_angle(PI + turn * TAU / 16.0) * far
+			if area.map.can_walk_straight(spot, from):
+				return spot
+	return from
+
+
+func check_fight(tests: SceneTree, area: Node) -> void:
+	# The monsters of the area would get in the way of the ones that are tried here.
+	for monster: Monster in area.monsters.duplicate():
+		if monster.grid_position.distance_to(area.player.grid_position) < 25.0:
+			area.monsters.erase(monster)
+			area.targets.erase(monster)
+			monster.queue_free()
+	for id: String in ["shambling_corpse", "skeleton", "ghost"]:
+		area.stats.life = area.stats.max_life()
+		var here: Vector2 = area.player.grid_position
+		area._add_monster(id, open_spot(area, here))
+		var monster: Monster = area.monsters[-1]
+		var life: int = area.stats.life
+		go_on(area, 12.0, func() -> bool: return area.stats.life < life)
+		tests.check(area.stats.life < life, "a %s comes after the character and hurts them" % id)
+		tests.check(monster.grid_position.distance_to(here) < 1.3, "and stands next to them")
+		var xp: int = area.stats.xp + area.stats.level * 1000
+		area.player.attack(monster)
+		go_on(area, 40.0, func() -> bool:
+			area.stats.life = area.stats.max_life()
+			return monster.is_dead())
+		tests.check(monster.is_dead() and not monster in area.monsters and not monster in area.targets, "it can be killed")
+		tests.check(area.stats.xp + area.stats.level * 1000 > xp, "which gives XP")
+		area.player.release_attack()
+		area.player.cancel_attack()
+	area.inventory.gold = 100
+	var pile := GoldPile.new(25, area.player.grid_position)
+	area.objects.add_child(pile)
+	area.gold_piles.append(pile)
+	area._pick_up_gold()
+	tests.check(area.inventory.gold >= 125, "walking over gold picks it up")
+	await tests.process_frame
+
+
+func check_dying(tests: SceneTree, area: Node, _data: Node) -> void:
+	area.inventory.gold = 301
+	area.stats.level = 3
+	area.stats.xp = 100
+	var worn: Dictionary = area.inventory.equipped.duplicate(true)
+	area.hurt_player(100000.0, "physical")
+	tests.check(area.player.is_dead() and area.stats.life == 0, "without life the character dies")
+	tests.check(area.inventory.gold == 151, "dying costs half of the carried gold")
+	tests.check(area.stats.level == 3 and area.stats.xp == 85, "and some XP")
+	tests.check(area.inventory.equipped == worn, "but no gear")
+	tests.check(area.death_screen.visible, "and says so")
+	area.hurt_player(5.0, "physical")
+	tests.check(area.inventory.gold == 151, "nobody dies twice")
+	await tests.process_frame

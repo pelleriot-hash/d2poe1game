@@ -152,19 +152,19 @@ func _draw() -> void:
 		if SkillBinds.MOUSE_SLOTS.has(slot):
 			_draw_mouse(rect.end - Vector2(12, 15), slot == "left")
 		else:
-			_draw_key(rect, slot_name(slot))
+			draw_key(self, rect, slot_name(slot))
 
 
 ## The key in the corner. Long names get smaller, and names of two words become initials.
-func _draw_key(rect: Rect2, key: String) -> void:
-	var font := get_theme_default_font()
+static func draw_key(on: Control, rect: Rect2, key: String) -> void:
+	var font := on.get_theme_default_font()
 	var text := SkillIcon.initials(key) if key.contains(" ") else key
 	var letters := KEY_FONT_SIZE
 	while letters > 7 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > SLOT - 2.0:
 		letters -= 1
 	var at := Vector2(rect.end.x - maxf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x, 9.0) - 1.0, rect.end.y - 3.0)
-	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, 5, Color.BLACK)
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, KEY_COLOR)
+	on.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, 5, Color.BLACK)
+	on.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, KEY_COLOR)
 
 
 ## A small mouse with one button marked.

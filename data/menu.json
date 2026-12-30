@@ -1,0 +1,357 @@
+{
+	"size": [
+		2580,
+		1080
+	],
+	"middle": [
+		1290,
+		827
+	],
+	"figures": {
+		"northborn": {
+			"idle": {
+				"at": [
+					700,
+					196
+				],
+				"size": [
+					360,
+					576
+				],
+				"frames": 14,
+				"columns": 11,
+				"shadow_at": [
+					560,
+					704
+				],
+				"shadow_size": [
+					640,
+					108
+				],
+				"shadow_columns": 14
+			},
+			"selected": {
+				"at": [
+					656,
+					132
+				],
+				"size": [
+					464,
+					680
+				],
+				"frames": 20,
+				"columns": 8,
+				"shadow_at": [
+					516,
+					704
+				],
+				"shadow_size": [
+					744,
+					148
+				],
+				"shadow_columns": 20
+			},
+			"hold": {
+				"at": [
+					656,
+					128
+				],
+				"size": [
+					468,
+					684
+				],
+				"frames": 12,
+				"columns": 8,
+				"shadow_at": [
+					516,
+					704
+				],
+				"shadow_size": [
+					748,
+					148
+				],
+				"shadow_columns": 12
+			},
+			"depth": [
+				-0.18,
+				0.42645151245495955
+			]
+		},
+		"acolyte": {
+			"idle": {
+				"at": [
+					1188,
+					268
+				],
+				"size": [
+					208,
+					496
+				],
+				"frames": 14,
+				"columns": 14,
+				"shadow_at": [
+					1048,
+					696
+				],
+				"shadow_size": [
+					488,
+					108
+				],
+				"shadow_columns": 14
+			},
+			"selected": {
+				"at": [
+					1116,
+					268
+				],
+				"size": [
+					348,
+					532
+				],
+				"frames": 20,
+				"columns": 11,
+				"shadow_at": [
+					976,
+					696
+				],
+				"shadow_size": [
+					628,
+					144
+				],
+				"shadow_columns": 20
+			},
+			"hold": {
+				"at": [
+					1112,
+					276
+				],
+				"size": [
+					356,
+					524
+				],
+				"frames": 12,
+				"columns": 11,
+				"shadow_at": [
+					972,
+					696
+				],
+				"shadow_size": [
+					636,
+					144
+				],
+				"shadow_columns": 12
+			},
+			"depth": [
+				-0.38,
+				0.24
+			]
+		},
+		"outcast": {
+			"idle": {
+				"at": [
+					1904,
+					240
+				],
+				"size": [
+					248,
+					552
+				],
+				"frames": 14,
+				"columns": 14,
+				"shadow_at": [
+					1764,
+					716
+				],
+				"shadow_size": [
+					528,
+					116
+				],
+				"shadow_columns": 14
+			},
+			"selected": {
+				"at": [
+					1812,
+					240
+				],
+				"size": [
+					356,
+					588
+				],
+				"frames": 20,
+				"columns": 11,
+				"shadow_at": [
+					1672,
+					716
+				],
+				"shadow_size": [
+					636,
+					152
+				],
+				"shadow_columns": 20
+			},
+			"hold": {
+				"at": [
+					1820,
+					256
+				],
+				"size": [
+					324,
+					572
+				],
+				"frames": 12,
+				"columns": 12,
+				"shadow_at": [
+					1680,
+					716
+				],
+				"shadow_size": [
+					604,
+					152
+				],
+				"shadow_columns": 12
+			},
+			"depth": [
+				0.1,
+				0.6663981837384125
+			]
+		},
+		"nobleman": {
+			"idle": {
+				"at": [
+					388,
+					264
+				],
+				"size": [
+					280,
+					528
+				],
+				"frames": 14,
+				"columns": 14,
+				"shadow_at": [
+					248,
+					716
+				],
+				"shadow_size": [
+					560,
+					116
+				],
+				"shadow_columns": 14
+			},
+			"selected": {
+				"at": [
+					392,
+					264
+				],
+				"size": [
+					360,
+					560
+				],
+				"frames": 20,
+				"columns": 11,
+				"shadow_at": [
+					252,
+					716
+				],
+				"shadow_size": [
+					640,
+					148
+				],
+				"shadow_columns": 20
+			},
+			"hold": {
+				"at": [
+					444,
+					268
+				],
+				"size": [
+					308,
+					560
+				],
+				"frames": 12,
+				"columns": 12,
+				"shadow_at": [
+					304,
+					716
+				],
+				"shadow_size": [
+					588,
+					152
+				],
+				"shadow_columns": 12
+			},
+			"depth": [
+				0.1,
+				0.6663981837384125
+			]
+		},
+		"mystic": {
+			"idle": {
+				"at": [
+					1552,
+					260
+				],
+				"size": [
+					248,
+					516
+				],
+				"frames": 14,
+				"columns": 14,
+				"shadow_at": [
+					1412,
+					704
+				],
+				"shadow_size": [
+					528,
+					112
+				],
+				"shadow_columns": 14
+			},
+			"selected": {
+				"at": [
+					1472,
+					256
+				],
+				"size": [
+					324,
+					556
+				],
+				"frames": 20,
+				"columns": 12,
+				"shadow_at": [
+					1332,
+					704
+				],
+				"shadow_size": [
+					604,
+					148
+				],
+				"shadow_columns": 20
+			},
+			"hold": {
+				"at": [
+					1472,
+					264
+				],
+				"size": [
+					324,
+					548
+				],
+				"frames": 12,
+				"columns": 12,
+				"shadow_at": [
+					1332,
+					704
+				],
+				"shadow_size": [
+					604,
+					148
+				],
+				"shadow_columns": 12
+			},
+			"depth": [
+				-0.18,
+				0.42645151245495955
+			]
+		}
+	}
+}

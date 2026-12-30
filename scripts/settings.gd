@@ -23,18 +23,28 @@ const KEY_ACTIONS := {
 	"skill_s": "Skill slot 6",
 	"skill_d": "Skill slot 7",
 	"skill_f": "Skill slot 8",
+	"flask_1": "Flask 1",
+	"flask_2": "Flask 2",
+	"flask_3": "Flask 3",
+	"flask_4": "Flask 4",
+	"flask_5": "Flask 5",
 	"stat_window": "Stat window",
 	"inventory": "Inventory",
 	"skill_window": "Skill window",
+	"town_portal": "Town portal",
+	"map_overlay": "Map over screen",
 	"test_level_up": "Gain a level (test)",
 	"test_weapons": "Every weapon (test)",
 	"test_drop_items": "Drop random items (test)",
+	"test_hurt": "Lose half life and mana (test)",
 }
 const MOUSE_NAMES := {
 	MOUSE_BUTTON_MIDDLE: "Middle mouse",
 	MOUSE_BUTTON_XBUTTON1: "Mouse 4",
 	MOUSE_BUTTON_XBUTTON2: "Mouse 5",
 }
+## Saves are kept in a folder with the game's name, which used to be this.
+const OLD_NAME := "Untitled ARPG"
 ## Esc always opens the menu, and the Windows key belongs to the computer.
 const RESERVED_KEYS: Array[int] = [KEY_NONE, KEY_ESCAPE, KEY_META, KEY_UNKNOWN]
 
@@ -44,6 +54,8 @@ var mode := Mode.WINDOWED
 var window_size := DEFAULT_SIZE
 ## From 0, silent, to 1, the sound's own volume.
 var volumes := {}
+## How solid the map is when it lies over the screen, from 0.1 to 1.
+var map_opacity := 0.5
 ## The key code of each action, or a mouse button as a negative number. 0 is no key.
 var keys := {}
 var _first_keys := {}
@@ -55,12 +67,36 @@ func _ready() -> void:
 	for action: String in KEY_ACTIONS:
 		_first_keys[action] = code_of(InputMap.action_get_events(action)[0])
 	keys = _first_keys.duplicate()
+	bring_old_saves(OS.get_user_data_dir().get_base_dir().path_join(OLD_NAME), OS.get_user_data_dir())
 	load_file()
 	for bus: String in BUSES:
 		set_volume(bus, volumes[bus])
 	_apply_keys()
 	if mode != Mode.WINDOWED or window_size != DEFAULT_SIZE:
 		apply()
+
+
+## Copies the settings and characters kept under the old name, unless the new folder has its own.
+## The old folder stays as it was.
+static func bring_old_saves(from: String, to: String) -> void:
+	for found: String in ["settings.cfg", "characters"]:
+		var old := from.path_join(found)
+		var new := to.path_join(found)
+		if FileAccess.file_exists(new) or DirAccess.dir_exists_absolute(new):
+			continue
+		if FileAccess.file_exists(old):
+			DirAccess.make_dir_recursive_absolute(to)
+			DirAccess.copy_absolute(old, new)
+		elif DirAccess.dir_exists_absolute(old):
+			_copy_folder(old, new)
+
+
+static func _copy_folder(from: String, to: String) -> void:
+	DirAccess.make_dir_recursive_absolute(to)
+	for name_: String in DirAccess.get_files_at(from):
+		DirAccess.copy_absolute(from.path_join(name_), to.path_join(name_))
+	for name_: String in DirAccess.get_directories_at(from):
+		_copy_folder(from.path_join(name_), to.path_join(name_))
 
 
 func load_file() -> void:
@@ -77,6 +113,9 @@ func load_file() -> void:
 		var saved_volume: Variant = config.get_value("audio", bus, 1.0)
 		if saved_volume is float or saved_volume is int:
 			volumes[bus] = clampf(saved_volume, 0.0, 1.0)
+	var saved_opacity: Variant = config.get_value("display", "map_opacity", 0.5)
+	if saved_opacity is float or saved_opacity is int:
+		map_opacity = clampf(saved_opacity, 0.1, 1.0)
 	_load_keys(config)
 
 
@@ -96,6 +135,7 @@ func save_file() -> void:
 	var config := ConfigFile.new()
 	config.set_value("display", "mode", mode)
 	config.set_value("display", "window_size", window_size)
+	config.set_value("display", "map_opacity", map_opacity)
 	for bus: String in BUSES:
 		config.set_value("audio", bus, volumes[bus])
 	for action: String in KEY_ACTIONS:

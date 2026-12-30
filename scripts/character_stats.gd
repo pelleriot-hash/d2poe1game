@@ -241,8 +241,15 @@ func meets(needed: Dictionary) -> bool:
 	return needed.keys().all(func(id: String) -> bool: return total(id) >= needed[id])
 
 
-## How much more XP the next level takes.
+## Whether there is no level left to gain. See "max_level" in stats.json.
+func at_max_level() -> bool:
+	return level >= int(_rules.max_level)
+
+
+## How much more XP the next level takes. Nothing at the highest level.
 func xp_to_next_level() -> int:
+	if at_max_level():
+		return 0
 	return level * int(_rules.xp_per_level) - xp
 
 
@@ -257,10 +264,21 @@ func gain_xp(amount: int) -> void:
 ## Adds exactly this much XP, and the levels it is enough for.
 func add_xp(amount: int) -> void:
 	xp += amount
-	while xp_to_next_level() <= 0:
+	while not at_max_level() and xp_to_next_level() <= 0:
 		xp -= level * int(_rules.xp_per_level)
 		level += 1
+	if at_max_level():
+		xp = 0
 	progressed.emit()
+
+
+## What dying costs: this many percent of the XP that the whole level takes, but never a level.
+## Returns how much was lost.
+func lose_xp(percent: float) -> int:
+	var lost := mini(xp, int(level * _rules.xp_per_level * percent / 100.0))
+	xp -= lost
+	progressed.emit()
+	return lost
 
 
 func unspent_points() -> int:
@@ -289,8 +307,8 @@ func to_save() -> Dictionary:
 
 ## Loads what `to_save` made. Anything that makes no sense counts as nothing.
 func restore(saved: Dictionary) -> void:
-	level = maxi(1, _whole(saved.get("level")))
-	xp = clampi(_whole(saved.get("xp")), 0, level * int(_rules.xp_per_level) - 1)
+	level = clampi(_whole(saved.get("level")), 1, int(_rules.max_level))
+	xp = 0 if at_max_level() else clampi(_whole(saved.get("xp")), 0, level * int(_rules.xp_per_level) - 1)
 	var points: Variant = saved.get("spent")
 	for id: String in ATTRIBUTES:
 		spent[id] = maxi(0, _whole(points.get(id))) if points is Dictionary else 0

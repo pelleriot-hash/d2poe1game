@@ -10,7 +10,9 @@ What WB has decided. Read this before making art for any area, creature, item or
 - Models are made in Blender and saved as flat 2D pictures.
 - **A weapon in the inventory looks the same as the weapon in the character's hand.** This goes for every weapon.
   Model it once and make both pictures from that model, as `tools/make_weapon_art.py` does.
-- **Every weapon can be told apart by its outline**, not only by its colour, also within its type. Metal is worn and grey,
+- **Every weapon can be told apart by its outline**, not only by its colour, also within its type. The pictures of items in the bag
+  have the feel of Diablo 2's, which WB picked from samples: leaning, seen slightly from the side, grainy. Their light
+  and tone are in `tools/item_look.py`. Metal is worn and grey,
   glow and blood are rare.
 - The Great Axe has two broad crescent blades with engraved feathers, a spike on top and a long haft wound with
   red-brown leather, after a picture WB sent. Take inspiration from such pictures, but don't copy them.
@@ -45,3 +47,5 @@ These are starting points, not decisions. Use them so that new areas match.
 - Compare new art in the game, next to the camp, and not on its own: the darkness of the area comes on top.
 - Flames are pictures of a simulated 3D fire (`burn()` in `tools/make_camp_art.py`), see-through and never white.
   Their light reaches far but is weak, has no visible edge or bright middle, and wavers slowly (`scripts/fire.gd`).
+- Magic is cold and dim, not colourful: waypoints and town portals are grey-blue and nearly black, their light is weaker
+  than a torch's, and nothing in them is white (`tools/make_travel_art.py`).

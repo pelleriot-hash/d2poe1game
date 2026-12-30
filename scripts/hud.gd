@@ -3,6 +3,7 @@ extends Control
 ## The skill bar and the list to choose skills from look after themselves, except for Esc.
 
 var stats: CharacterStats
+var skills: SkillTree
 
 @onready var stat_window: StatWindow = $StatWindow
 @onready var inventory_window: Control = $InventoryWindow
@@ -20,11 +21,17 @@ var stats: CharacterStats
 @onready var amount_question: AmountQuestion = $AmountQuestion
 ## Only there while "test_keys" is on.
 var test_weapons: TestWeapons
+## Made in setup_waypoints.
+var waypoint_window: PanelContainer
+var waypoint_view := WaypointView.new()
 
 
 func _ready() -> void:
+	# Item pictures are larger than they are shown, so they are shrunk without flicker.
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	npc_menu.topic_chosen.connect(_show_text)
 	npc_menu.trade_chosen.connect(_open_trade)
+	npc_menu.reset_chosen.connect(_ask_reset)
 	npc_menu.closed.connect(stop_talking)
 	npc_text.closed.connect(_close_text)
 	trade_view.close_pressed.connect(stop_talking)
@@ -50,6 +57,41 @@ func setup_stash(inventory: Inventory, gold_per_level: int) -> void:
 	stash_view.gold_per_level = gold_per_level
 
 
+## The map lies under everything else here, so open windows cover it.
+func setup_map(area: Node) -> void:
+	var map := Minimap.new()
+	map.name = "Map"
+	add_child(map)
+	move_child(map, 0)
+	map.setup(area)
+
+
+## The window of the waypoints, at the left like the stat window.
+func setup_waypoints(waypoints: Waypoints) -> void:
+	waypoint_window = PanelContainer.new()
+	waypoint_window.name = "WaypointWindow"
+	waypoint_window.add_theme_stylebox_override("panel", inventory_window.get_theme_stylebox("panel"))
+	waypoint_window.anchor_left = 0.5
+	waypoint_window.anchor_right = 0.5
+	waypoint_window.offset_left = stat_window.offset_left
+	waypoint_window.offset_right = stat_window.offset_left
+	waypoint_window.offset_top = stat_window.offset_top
+	waypoint_window.hide()
+	add_child(waypoint_window)
+	waypoint_window.add_child(waypoint_view)
+	waypoint_view.setup(waypoints)
+	waypoint_view.close_pressed.connect(stop_talking)
+
+
+## `here` is the area of the waypoint the character stands on.
+func open_waypoints(here: String) -> void:
+	stop_talking()
+	stat_window.hide()
+	_hide_test_weapons()
+	waypoint_view.open(here)
+	waypoint_window.show()
+
+
 ## Only for testing: the window with every weapon.
 func setup_test_weapons(types: Dictionary) -> void:
 	test_weapons = TestWeapons.new()
@@ -62,13 +104,14 @@ func setup_test_weapons(types: Dictionary) -> void:
 
 ## Shows the skills of a character, and what is bound.
 func setup_skills(tree: SkillTree, binds: SkillBinds) -> void:
+	skills = tree
 	skill_bar.setup(binds)
 	skill_picker.setup(binds, skill_bar)
 	$SkillWindow/View.setup(tree)
 	var refresh := func() -> void:
 		$SkillWindow/View.queue_redraw()
 		$Bar.point_out("Skills", tree.can_learn_any())
-	tree.learned.connect(refresh)
+	tree.changed.connect(refresh)
 	stats.progressed.connect(refresh)
 	refresh.call()
 
@@ -114,6 +157,8 @@ func stop_talking() -> void:
 	npc_menu.hide()
 	npc_text.hide()
 	question.hide()
+	if waypoint_window != null:
+		waypoint_window.hide()
 	if trade_window.visible:
 		trade_window.hide()
 		inventory_view.shop = null
@@ -134,6 +179,22 @@ func _show_text(text: String) -> void:
 func _close_text() -> void:
 	npc_text.hide()
 	npc_menu.show()
+
+
+## Someone offers to take back all skill points, which they do only a few times for each character.
+func _ask_reset() -> void:
+	var left := skills.free_resets_left()
+	if left == 0:
+		_show_text("I can't take back your skill points any more. Only a rare scroll can do that now.")
+	elif skills.spent_points() == 0:
+		_show_text("You have no skill points to take back. I can do it %s for you." % _times(left))
+	else:
+		question.ask("Take back all %d spent skill points? This can be done %s for this character." % [skills.spent_points(), _times(left)],
+				skills.reset.bind(true))
+
+
+static func _times(left: int) -> String:
+	return "one more time" if left == 1 else "%d more times" % left
 
 
 func _open_trade() -> void:
@@ -174,7 +235,7 @@ func _talk_key(event: InputEvent) -> bool:
 	if back and npc_text.visible:
 		_close_text()
 		return true
-	if back and (npc_menu.visible or _beside_inventory() != null):
+	if back and (npc_menu.visible or waypoint_window.visible or _beside_inventory() != null):
 		stop_talking()
 		return true
 	return false
@@ -195,7 +256,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		test_weapons.hide()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("stat_window"):
-		if _beside_inventory() != null:
+		if _beside_inventory() != null or waypoint_window.visible:
 			stop_talking()
 		stat_window.visible = not stat_window.visible
 		_hide_test_weapons()

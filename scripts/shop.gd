@@ -14,6 +14,7 @@ var inventory: Inventory
 ## Whether a sold item can be seen among the goods.
 var shows_sold := true
 var _stats: CharacterStats
+var _endless: Array[String] = []
 
 
 func _init(trade_rules: Dictionary, stock: Array, character_inventory: Inventory, stats: CharacterStats) -> void:
@@ -24,6 +25,9 @@ func _init(trade_rules: Dictionary, stock: Array, character_inventory: Inventory
 		tabs.append([])
 	for id: String in stock:
 		_put_on_display({ "id": id })
+		# Scrolls and books never sell out.
+		if inventory.data({ "id": id }).has("use"):
+			_endless.append(id)
 
 
 func size() -> Vector2i:
@@ -56,6 +60,11 @@ func choose(_tab: int, _choice: int) -> void:
 	pass
 
 
+## Puts one more thing among the goods, such as an item with modifiers, if there is room.
+func display(item: Dictionary) -> void:
+	_put_on_display(item)
+
+
 ## The number of the goods in a space of a tab, or Inventory.EMPTY.
 func item_at(tab: int, space: Vector2i) -> int:
 	for i: int in tabs[tab].size():
@@ -66,7 +75,8 @@ func item_at(tab: int, space: Vector2i) -> int:
 
 
 func price(item: Dictionary) -> int:
-	return int(inventory.data(item).get("price", 0) * inventory.modifiers.rarity(item).get("price", 1))
+	var amount := inventory.count(item) if inventory.data(item).type == "scroll" else 1
+	return int(inventory.data(item).get("price", 0) * inventory.modifiers.rarity(item).get("price", 1) * amount)
 
 
 ## What a merchant pays for an item, or 0 if it can't be sold.
@@ -88,7 +98,12 @@ func most_gold() -> int:
 
 ## Why these goods can't be bought, or "" if they can.
 func buying_problem(item: Dictionary) -> String:
-	return "You don't have enough gold." if price(item) > inventory.gold else ""
+	return "You don't have enough gold." if price(item) > inventory.gold + inventory.stash_gold else ""
+
+
+## How much of the price comes out of the stash, because carried gold goes first.
+func paid_from_stash(item: Dictionary) -> int:
+	return maxi(0, price(item) - inventory.gold)
 
 
 ## Buys goods. Returns what went wrong, or "".
@@ -97,9 +112,11 @@ func buy(tab: int, index: int) -> String:
 	var problem := buying_problem(item)
 	if problem != "":
 		return problem
-	if not inventory.add(item, -price(item)):
+	var endless: bool = item.id in _endless
+	if not inventory.add(item.duplicate() if endless else item, -price(item)):
 		return "You don't have enough room."
-	tabs[tab].remove_at(index)
+	if not endless:
+		tabs[tab].remove_at(index)
 	changed.emit()
 	return ""
 
@@ -146,7 +163,7 @@ static func tab_of(trade_rules: Dictionary, type: String) -> int:
 ## A sold item can be bought back, unless its tab is full. Then it is gone.
 func _put_on_display(item: Dictionary) -> void:
 	var tab := tab_of(rules, inventory.data(item).type)
-	if tab == -1:
+	if tab == -1 or item.id in _endless:
 		return
 	var at := find_space(tabs[tab], item)
 	if at != NO_SPACE:

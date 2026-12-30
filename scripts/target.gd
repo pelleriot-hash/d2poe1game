@@ -1,7 +1,7 @@
 class_name Target
 extends Node2D
 ## Something in an area that can be attacked. What it is comes from data/targets.json.
-## It has no life of its own yet: it shows every hit and stays standing.
+## It shows every hit and stays standing. Monsters build on it, see monster.gd.
 
 const SHAKE_SECONDS := 0.3
 const SHAKE_DEGREES := 5.0
@@ -22,7 +22,7 @@ func _init(about: Dictionary, at: Vector2) -> void:
 	size = about.size
 	title = about.name
 	position = AreaMap.to_screen(at)
-	_stand(_sprite, load(about.image))
+	_dress(about)
 	add_child(_sprite)
 	_name.text = title
 	_name.z_index = 1
@@ -32,6 +32,14 @@ func _init(about: Dictionary, at: Vector2) -> void:
 	add_child(_name)
 	_name.reset_size()
 	_name.position = Vector2(-_name.size.x / 2.0, top() - _name.size.y - 4.0)
+
+
+func _dress(about: Dictionary) -> void:
+	_stand(_sprite, load(about.image))
+
+
+func is_dead() -> bool:
+	return false
 
 
 ## Its shadow, to put in a layer below everything that stands, or null without one.
@@ -82,12 +90,14 @@ func highlight(pointed_at: bool) -> void:
 	_sprite.modulate = Color(1.3, 1.3, 1.3) if pointed_at else Color.WHITE
 
 
-## `from` is where the attacker stands, in tiles. It is pushed away from there.
+## No damage means that the attack missed. `from` is where the attacker stands, in tiles. It is pushed away from there.
 func take_hit(damage: int, from: Vector2, critical := false) -> void:
 	_seconds_since_hit = 0.0
 	var away := AreaMap.to_screen(grid_position - from).x
 	_push = -1.0 if away < 0.0 else 1.0
-	add_child(DamageNumber.new(damage, top(), critical))
+	# A miss is a word, not a number, so it always shows.
+	if damage <= 0 or DamageNumber.numbers:
+		add_child(DamageNumber.new(damage, top(), critical))
 
 
 func _process(delta: float) -> void:
