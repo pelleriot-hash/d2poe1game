@@ -27,6 +27,7 @@ var stats: CharacterStats
 var inventory: Inventory
 var targets: Array[Target] = []
 var skills: SkillTree
+var quests := Quests.new(GameData.quests)
 var flasks: Flasks
 var binds: SkillBinds
 ## Other players would not wait, so a multiplayer game has to turn this off.
@@ -79,6 +80,7 @@ func _ready() -> void:
 	DamageNumber.numbers = GameData.game.get("damage_numbers", false)
 	waypoints.restore(Characters.load_waypoints(Characters.current.id))
 	var character := Characters.current
+	quests.restore(Characters.load_quests(character.id))
 	player.struck.connect(_on_player_struck)
 	player.get_node("Camera").zoom = Vector2.ONE * GameData.game.camera_zoom
 	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
@@ -109,6 +111,12 @@ func _ready() -> void:
 	if GameData.game.get("test_keys", false):
 		$Interface/Hud.setup_test_weapons(GameData.weapons.types)
 	$Interface/Hud.setup_waypoints(waypoints)
+	$Interface/Hud.setup_quests(quests)
+	quests.changed.connect(func() -> void:
+		Characters.save_quests(Characters.current.id, quests.to_save())
+		_mark_givers())
+	quests.progressed.connect(_on_quest_progressed)
+	quests.completed.connect(_on_quest_completed)
 	$Interface/Hud.waypoint_view.chosen.connect(_on_waypoint_chosen)
 	waypoints.changed.connect(func() -> void: Characters.save_waypoints(Characters.current.id, waypoints.to_save()))
 	skills = SkillTree.new(GameData.skills, character.class, stats)
@@ -141,6 +149,7 @@ func _ready() -> void:
 
 func _add_monster(id: String, at: Vector2) -> void:
 	var monster := Monster.new(GameData.monsters[id], at)
+	monster.kind = id
 	monster.setup(map, player, monsters)
 	monster.struck.connect(_on_monster_struck)
 	monster.died.connect(_on_monster_died)
@@ -148,6 +157,41 @@ func _add_monster(id: String, at: Vector2) -> void:
 	objects.add_child(monster)
 	monsters.append(monster)
 	targets.append(monster)
+
+
+func _level_up() -> void:
+	stats.life = stats.max_life()
+	stats.mana = stats.max_mana()
+	player.add_child(FloatingText.new("Level %d" % stats.level, -128.0))
+
+
+func _on_quest_progressed(id: String) -> void:
+	var text: String = "%s: %d / %d" % [quests.data[id].name, quests.count(id), quests.goal(id)]
+	if quests.state(id) == Quests.READY:
+		text = "Return to %s" % GameData.npcs[quests.data[id].giver].name
+	player.add_child(FloatingText.new(text, -148.0))
+
+
+## Charisma and wisdom can make rewards larger. Gold that doesn't fit is left at the character's feet.
+func _on_quest_completed(id: String) -> void:
+	var rewards: Dictionary = quests.data[id].rewards
+	var gold := stats.quest_reward(int(rewards.get("gold", 0)))
+	var taken := mini(gold, maxi(0, stats.level * int(GameData.trade.gold_per_level) - inventory.gold))
+	inventory.gold += taken
+	if gold > taken:
+		var pile := GoldPile.new(gold - taken, player.grid_position)
+		objects.add_child(pile)
+		gold_piles.append(pile)
+	inventory.changed.emit()
+	var level := stats.level
+	stats.add_xp(stats.quest_reward(int(rewards.get("xp", 0))))
+	if stats.level > level:
+		_level_up()
+
+
+func _mark_givers() -> void:
+	for npc: Npc in _npcs:
+		npc.mark(quests.wants_player(npc.id))
 
 
 ## Writes where an exit leads.
@@ -223,15 +267,14 @@ func _on_monster_died(monster: Monster) -> void:
 	monsters.erase(monster)
 	targets.erase(monster)
 	flasks.gain_from_kill("normal")
+	quests.killed(monster.kind, area_id)
 	# What lies on the ground is under everyone's feet.
 	monster.reparent.call_deferred(shadows)
 	var about := monster.about
 	var level := stats.level
 	stats.gain_xp(int(about.xp))
 	if stats.level > level:
-		stats.life = stats.max_life()
-		stats.mana = stats.max_mana()
-		player.add_child(FloatingText.new("Level %d" % stats.level, -128.0))
+		_level_up()
 	# A ghost can die inside a wall, where nobody could get at what it leaves.
 	var at := monster.grid_position
 	if not map.fits(at):
@@ -391,7 +434,7 @@ func _build(area: Dictionary) -> void:
 	for npc: Dictionary in area.get("npcs", []):
 		if GameData.npcs[npc.id].get("sells_everything", false) and not GameData.game.get("test_keys", false):
 			continue
-		_add_npc(GameData.npcs[npc.id], Vector2(npc.at[0], npc.at[1]))
+		_add_npc(npc.id, Vector2(npc.at[0], npc.at[1]))
 	for entry: Dictionary in area.get("monsters", []):
 		_add_monster(entry.id, Vector2(entry.at[0], entry.at[1]))
 	for exit: Dictionary in area.get("exits", []):
@@ -445,8 +488,10 @@ func _add_waypoint(at: Vector2) -> void:
 		_waypoint.light_up()
 
 
-func _add_npc(data: Dictionary, at: Vector2) -> void:
+func _add_npc(npc_id: String, at: Vector2) -> void:
+	var data: Dictionary = GameData.npcs[npc_id]
 	var npc := Npc.new()
+	npc.id = npc_id
 	npc.setup(data, at)
 	npc.face(player.grid_position)
 	if data.get("sells_everything", false):
@@ -458,11 +503,12 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 			npc.shop.display(roller.roll(id, stats.level, "magic"))
 	map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
 	objects.add_child(npc)
+	npc.mark(quests.wants_player(npc_id))
 	_npcs.append(npc)
 
 
 func _show_help() -> void:
-	$Interface/Help.text = "Click or hold the left mouse button to walk. Click an enemy to attack it. %s: big map." % Settings.key_name("map_overlay")
+	$Interface/Help.text = "Click or hold the left mouse button to walk. Click an enemy to attack it. %s: big map. %s: quests." % [Settings.key_name("map_overlay"), Settings.key_name("quest_log")]
 	if GameData.game.get("test_keys", false):
 		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon. %s takes half of your life and mana.\n%s drops random items of your level, with Shift of level %d." % [
 				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_hurt"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
