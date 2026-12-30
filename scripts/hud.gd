@@ -24,6 +24,8 @@ var test_weapons: TestWeapons
 
 
 func _ready() -> void:
+	# Item pictures are larger than they are shown, so they are shrunk without flicker.
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	npc_menu.topic_chosen.connect(_show_text)
 	npc_menu.trade_chosen.connect(_open_trade)
 	npc_menu.reset_chosen.connect(_ask_reset)
