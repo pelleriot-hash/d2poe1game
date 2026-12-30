@@ -4,9 +4,9 @@ import numpy as np
 from weapon_parts import *
 from . import weapon
 
-thrusting = lambda cells=(1, 4): weapon("thrusting_sword", cells, 90)
-longs = lambda cells=(1, 4): weapon("long_sword", cells, 100)
-great = lambda cells=(2, 7), grip=230: weapon("two_handed_sword", cells, grip, "two_handed")
+thrusting = lambda cells=(1, 4): weapon("thrusting_sword", cells, 90, front=-1)
+longs = lambda cells=(1, 4): weapon("long_sword", cells, 100, front=-1)
+great = lambda cells=(2, 7), grip=230: weapon("two_handed_sword", cells, grip, "two_handed", front=-1)
 
 
 def path(points):
