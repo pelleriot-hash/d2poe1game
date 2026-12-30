@@ -291,6 +291,9 @@ func hurt_player(damage: float, kind: String) -> void:
 			number.text = "0"
 		player.add_child(number)
 	stats.life = maxi(0, stats.life - lost)
+	# The stack counts from the next hit on.
+	if kind == "physical" and lost > 0 and stats.gain_temper():
+		player.add_child(FloatingText.new("Temper %d" % stats.temper, -132.0))
 	if stats.life == 0 and stats.save_from_death():
 		Sounds.play("quest")
 		player.add_child(FloatingText.new("The Second Toll", -148.0))
@@ -304,6 +307,7 @@ func hurt_player(damage: float, kind: String) -> void:
 ## The cost is paid at once, so leaving the game doesn't avoid it. See "death" in stats.json.
 func _die() -> void:
 	player.die()
+	stats.temper = 0
 	Sounds.play("death")
 	flasks.stop()
 	heartbeat.stop()
@@ -925,6 +929,7 @@ func _process(delta: float) -> void:
 		stats.regenerate(delta)
 	var resting := stats.death_save_left > 0.0
 	stats.advance_death_save(delta)
+	stats.advance_temper(delta)
 	if resting and stats.death_save_left == 0.0:
 		Characters.save_progress(Characters.current.id, stats.to_save())
 	_follow_zone()

@@ -24,6 +24,7 @@ const UNIDENTIFIED_COLOR := Color(0.9, 0.3, 0.24)
 const TEXT_COLOR := Color(0.86, 0.83, 0.76)
 const MODIFIED_COLOR := Color(0.56, 0.62, 1.0)
 const QUIET_COLOR := Color(0.55, 0.52, 0.47)
+const FLAVOUR_COLOR := Color(0.8, 0.52, 0.32)
 const ELEMENT_COLORS := { "fire": Color(0.95, 0.5, 0.34), "cold": Color(0.55, 0.75, 1.0), "lightning": Color(0.96, 0.88, 0.42) }
 
 ## For each grid, a list of { "item", "at" }, where "at" is its top left space.
@@ -542,13 +543,15 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		add.call("Test item: can be worn anyway")
 	for line: Dictionary in _modifier_lines(item):
 		lines.append(line.merged({ "color": MODIFIED_COLOR }))
+	if not hidden and stats != null and stats.temper > 0 and modifiers.effects(item).has("temper"):
+		lines.append({ "text": "Temper: %d of %d" % [stats.temper, CharacterStats.TEMPER_MOST], "color": QUIET_COLOR })
 	if not hidden and stats != null and stats.death_save_left > 0.0 and modifiers.effects(item).has("death_save"):
 		var left := ceili(stats.death_save_left)
 		lines.append({ "text": "Ready again in %d:%02d" % [left / 60, left % 60], "color": QUIET_COLOR })
 	if hidden:
 		lines.append({ "text": "Unidentified", "color": UNIDENTIFIED_COLOR })
 	elif item.has("unique"):
-		lines.append({ "text": modifiers.uniques[item.unique].get("about", ""), "color": QUIET_COLOR })
+		lines.append({ "text": modifiers.uniques[item.unique].get("about", ""), "color": FLAVOUR_COLOR, "flavour": true })
 	if item.has("sockets"):
 		var filled: int = item.get("inserts", []).size()
 		var count := int(item.sockets)

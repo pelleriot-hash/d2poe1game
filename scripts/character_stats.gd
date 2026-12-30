@@ -14,7 +14,10 @@ const BONUSES: Array[String] = ["armour", "dodge", "evasion", "magical_shield", 
 const PLAIN_BONUSES: Array[String] = ["armour", "evasion", "magical_shield"]
 ## What only the modifiers of items give, with their texts in modifiers.json.
 const ITEM_BONUSES: Array[String] = ["life", "mana", "life_on_hit", "life_on_kill", "life_steal", "current_life_damage", "no_healing", "mana_on_hit", "accuracy",
-		"critical_damage", "attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels", "area_of_effect", "death_save"]
+		"critical_damage", "attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels", "area_of_effect", "death_save", "temper"]
+## Stacks of Temper all run out together, this long after the last physical hit.
+const TEMPER_SECONDS := 3.0
+const TEMPER_MOST := 5
 ## How long nothing can hurt the character after being saved from death.
 const DEATH_SAVE_GRACE := 1.0
 ## How many percent heavy armour slows its wearer. Only items have it.
@@ -59,6 +62,9 @@ var mana := 0
 ## Seconds until an item can save from death again, and until the character can be hurt after it did.
 var death_save_left := 0.0
 var death_save_grace := 0.0
+## Stacks of Temper from being hit, and the seconds until they are gone.
+var temper := 0
+var temper_left := 0.0
 var _class: Dictionary
 var _rules: Dictionary
 ## The part of an XP bonus that was too small to be a whole point yet.
@@ -391,6 +397,28 @@ func save_from_death() -> bool:
 func advance_death_save(delta: float) -> void:
 	death_save_left = maxf(0.0, death_save_left - delta)
 	death_save_grace = maxf(0.0, death_save_grace - delta)
+
+
+## A hit of physical damage, with something worn that tempers. Returns whether it added a stack.
+func gain_temper() -> bool:
+	if total("temper") <= 0:
+		return false
+	temper_left = TEMPER_SECONDS
+	if temper >= TEMPER_MOST:
+		return false
+	temper += 1
+	return true
+
+
+func advance_temper(delta: float) -> void:
+	temper_left = maxf(0.0, temper_left - delta)
+	if temper_left == 0.0:
+		temper = 0
+
+
+## How many percent less physical damage is taken because of Temper.
+func temper_reduction() -> float:
+	return temper * total("temper")
 
 
 func to_save() -> Dictionary:
