@@ -16,6 +16,8 @@ const EMPTY := -1
 ## What "requires" can ask for besides attributes.
 const LEVEL := "level"
 const SHIELD := "shield"
+## Arrows or bolts, worn in the shield slot. They never run out.
+const QUIVER := "quiver"
 ## What scrolls and books do.
 const USES: Array[String] = ["identify", "town_portal", "reset_skills"]
 const UNIDENTIFIED_COLOR := Color(0.9, 0.3, 0.24)
@@ -103,9 +105,10 @@ func slot_accepts(slot: String, item: Dictionary) -> bool:
 	return fits_slot(rules.slots[slot], data(item))
 
 
-## A one-handed weapon also goes in the shield slot, for a weapon in each hand.
+## The shield slot also takes a quiver, and a one-handed weapon, for a weapon in each hand.
 static func fits_slot(slot_rules: Dictionary, about: Dictionary) -> bool:
 	return slot_rules.accepts == about.type \
+			or (slot_rules.accepts == SHIELD and about.type == QUIVER) \
 			or (slot_rules.accepts == SHIELD and about.type == "weapon" and not about.get("two_handed", false))
 
 
@@ -304,7 +307,10 @@ func try_out(id: String) -> bool:
 func try_out_item(made: Dictionary) -> bool:
 	var item := made.duplicate(true)
 	item.test = true
-	var slot: String = rules.slots.keys().filter(slot_accepts.bind(item))[0]
+	var slots: Array = rules.slots.keys().filter(slot_accepts.bind(item))
+	# A second ring or flask goes beside the first. A weapon takes the place of the one in the right hand.
+	var free: Array = slots.filter(func(id: String) -> bool: return not equipped.has(id))
+	var slot: String = slots[0] if free.is_empty() or data(item).type == "weapon" else free[0]
 	for worn: String in _leaving(slot, item):
 		if not equipped[worn].has("test") and not _put_in_bag(equipped[worn]):
 			return false
@@ -489,6 +495,9 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		add.call(_kind_of(about))
 	elif about.has("armour_class"):
 		add.call(about.type_name)
+	if about.type == QUIVER:
+		add.call(about.type_name)
+		add.call(about.about)
 	if about.has("flask"):
 		_describe_flask(item, about, add)
 	if about.has("use"):
@@ -690,11 +699,18 @@ func _cleaned(value: Variant) -> Variant:
 func _conflicts(item: Dictionary, slot: String) -> Array[String]:
 	var found: Array[String] = []
 	var about := data(item)
-	if not about.type in ["weapon", SHIELD]:
+	if not about.type in ["weapon", SHIELD, QUIVER]:
 		return found
 	for id: String in equipped:
 		var other := data(equipped[id])
-		if id == slot or not other.type in ["weapon", SHIELD]:
+		if id == slot or not other.type in ["weapon", SHIELD, QUIVER]:
+			continue
+		# A bow or crossbow takes both hands, but leaves room for the quiver of its own ammunition.
+		if about.type == QUIVER or other.type == QUIVER:
+			var quiver: Dictionary = about if about.type == QUIVER else other
+			var beside: Dictionary = other if about.type == QUIVER else about
+			if beside.get("two_handed", false) and beside.get("weapon_type") != quiver.ammo:
+				found.append(id)
 			continue
 		var both_weapons: bool = about.type == "weapon" and other.type == "weapon"
 		if about.get("two_handed", false) or other.get("two_handed", false) \

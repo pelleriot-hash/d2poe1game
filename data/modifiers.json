@@ -416,7 +416,7 @@
 		},
 		"accuracy": {
 			"kind": "suffix",
-			"on": ["attack", "gloves", "ring", "amulet", "helmet"],
+			"on": ["attack", "gloves", "ring", "amulet", "helmet", "quiver"],
 			"gives": ["accuracy"],
 			"common": 100,
 			"names": ["of Aim", "of the Marksman", "of the Falcon", "of the Unerring"],
@@ -449,7 +449,7 @@
 		},
 		"critical_damage": {
 			"kind": "suffix",
-			"on": ["attack", "amulet"],
+			"on": ["attack", "amulet", "quiver"],
 			"gives": ["critical_damage"],
 			"common": 80,
 			"names": ["of Ire", "of Rage", "of Ruin", "of Destruction"],
@@ -464,7 +464,7 @@
 		},
 		"life_on_hit": {
 			"kind": "suffix",
-			"on": ["attack", "gloves", "ring"],
+			"on": ["attack", "gloves", "ring", "quiver"],
 			"gives": ["life_on_hit"],
 			"common": 60,
 			"names": ["of Thirst", "of the Leech", "of the Vampire"],
@@ -478,7 +478,7 @@
 		},
 		"mana_on_hit": {
 			"kind": "suffix",
-			"on": ["attack", "ring"],
+			"on": ["attack", "ring", "quiver"],
 			"gives": ["mana_on_hit"],
 			"common": 40,
 			"names": ["of Sipping", "of Draining", "of Devouring"],
@@ -599,7 +599,7 @@
 		},
 		"life": {
 			"kind": "prefix",
-			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet"],
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet", "quiver"],
 			"gives": ["life"],
 			"common": 130,
 			"names": ["Hale", "Sturdy", "Stalwart", "Vigorous", "Titan's"],
@@ -618,7 +618,7 @@
 		},
 		"mana": {
 			"kind": "prefix",
-			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "back", "ring", "amulet", "spell", "support", "spell_armour"],
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "back", "ring", "amulet", "spell", "support", "spell_armour", "quiver"],
 			"gives": ["mana"],
 			"common": 100,
 			"names": ["Cobalt", "Azure", "Sapphire", "Gentian"],
@@ -681,7 +681,7 @@
 		},
 		"dexterity": {
 			"kind": "suffix",
-			"on": ["attack", "boots", "gloves", "chest", "back", "ring", "amulet"],
+			"on": ["attack", "boots", "gloves", "chest", "back", "ring", "amulet", "quiver"],
 			"gives": ["dexterity"],
 			"common": 60,
 			"names": ["of the Lynx", "of the Fox", "of the Panther", "of the Wind"],
@@ -794,7 +794,7 @@
 		},
 		"fire_resistance": {
 			"kind": "suffix",
-			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet"],
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet", "quiver"],
 			"gives": ["fire_resistance"],
 			"common": 100,
 			"names": ["of Embers", "of the Hearth", "of the Furnace", "of the Volcano"],
@@ -810,7 +810,7 @@
 		},
 		"cold_resistance": {
 			"kind": "suffix",
-			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet"],
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet", "quiver"],
 			"gives": ["cold_resistance"],
 			"common": 100,
 			"names": ["of the Hare", "of the Seal", "of the White Bear", "of the Ice"],
@@ -826,7 +826,7 @@
 		},
 		"lightning_resistance": {
 			"kind": "suffix",
-			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet"],
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet", "quiver"],
 			"gives": ["lightning_resistance"],
 			"common": 100,
 			"names": ["of Clouds", "of the Squall", "of the Storm", "of Thunder"],
@@ -842,7 +842,7 @@
 		},
 		"magic_resistance": {
 			"kind": "suffix",
-			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet"],
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet", "quiver"],
 			"gives": ["magic_resistance"],
 			"common": 60,
 			"names": ["of Warding", "of Banishing", "of Nullity"],
@@ -911,7 +911,7 @@
 		},
 		"attack_speed_gear": {
 			"kind": "suffix",
-			"on": ["gloves", "ring"],
+			"on": ["gloves", "ring", "quiver"],
 			"gives": ["attack_speed"],
 			"common": 60,
 			"names": ["of Ease", "of Haste", "of Fury"],
