@@ -30,6 +30,8 @@ var npcs: Dictionary = {}
 var trade: Dictionary = {}
 ## The things that can stand in an area, such as tents: picture, shadow, solid space and fire.
 var objects: Dictionary = {}
+## Where the pictures of the character screens belong. Made by tools/make_menu_art.py.
+var menu: Dictionary = {}
 ## Rarities, and the random modifiers of items with their tiers.
 var modifiers: Dictionary = {}
 var uniques: Dictionary = {}
@@ -59,6 +61,7 @@ func _init() -> void:
 	npcs = _load_json("res://data/npcs.json")
 	trade = _load_json("res://data/trade.json")
 	objects = _load_json("res://data/objects.json")
+	menu = _load_json("res://data/menu.json")
 	if errors.is_empty():
 		errors = validate_objects(objects, areas) + Weapons.validate(weapons, items)
 	if errors.is_empty():
