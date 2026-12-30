@@ -22,6 +22,7 @@ from mathutils import Matrix, Vector as V
 from PIL import Image, ImageFilter
 from scipy.ndimage import grey_dilation
 
+import item_look
 import make_placeholders as mannequin
 import weapons
 from make_camp_art import grim
@@ -29,8 +30,9 @@ from weapon_parts import Materials
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "weapons")
 UNIT = 64 * math.sqrt(2)         # pixels per tile edge
-CELL = 96                        # pixels per space in the bag
-LIGHT = 1.3                      # how bright the icons are
+CELL = 64                        # pixels per space in the bag
+LEAN, TILT, YAW = 10, 30, -28    # how a weapon lies in the bag, in degrees
+STRETCH = 1.2                    # and how much taller than wide it is drawn
 WEAPONS = weapons.load()
 
 
@@ -114,37 +116,40 @@ def save(im, name, light, threshold, folder=OUT, near=None):
     Image.fromarray(np.clip(a, 0, 255).astype("uint8")).save(os.path.join(folder, name + ".png"), optimize=True)
 
 
-def studio():
-    """Soft light from the upper left, a cold rim from the right, and dim clouds for the metal to mirror."""
-    lamp("SUN", (-.62, -.60, .72), 3.0, .22, (1, .95, .88))
-    lamp("SUN", (.92, -.10, .12), 2.0, .30, (.62, .72, 1))
-    lamp("SUN", (-.1, -.9, -.45), .5, .5, (.8, .75, .7))
-    t = bpy.context.scene.world.node_tree; n, link = t.nodes, t.links.new
-    way, noise, ramp = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeTexNoise"), n.new("ShaderNodeValToRGB")
-    noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = 2.6, 3
-    link(way.outputs["Generated"], noise.inputs["Vector"]); link(noise.outputs[0], ramp.inputs["Fac"])
-    for stop, at, colour in zip(ramp.color_ramp.elements, (.40, .64), ((.05, .055, .065), (1.0, 1.02, 1.08))):
-        stop.position, stop.color = at, (*colour, 1)
-    link(ramp.outputs["Color"], n["Background"].inputs[0]); n["Background"].inputs[1].default_value = .95
-
-
 def points(o):
     p = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get("co", p)
     return p.reshape(-1, 3)
 
 
-def icon(name, folder=OUT, samples=48):
+def icon(name, folder=OUT, samples=40):
+    """The weapon as it lies in the bag: leaning, turned a little to the side and seen from slightly above."""
     scene, weapon, about = setup(name)
     w, h = about["cells"][0] * CELL, about["cells"][1] * CELL
-    corners = points(weapon)
-    low, high = corners.min(0), corners.max(0)
-    unit = min((w - 6) / (high[0] - low[0]), (h - 10) / (high[2] - low[2]))
-    weapon.location = (-(low[0] + high[0]) / 2, 0, -(low[2] + high[2]) / 2)
-    studio()
-    picture = np.array(photo(scene, w, h, unit, (0, -1, 0), (0, 0, 1), samples, 2).filter(ImageFilter.UnsharpMask(.7, 60, 0)), float)
-    picture[..., :3] = grim(np.clip(picture[..., :3] / 255 * LIGHT, 0, 1)) * 255
+    p = points(weapon)
+    low, high = p.min(0), p.max(0)
+    turn = Matrix.Rotation(math.radians(-LEAN), 3, "Y") @ Matrix.Rotation(math.radians(TILT), 3, "X") @ Matrix.Rotation(math.radians(180 + YAW), 3, "Z")
+    turn = np.array(turn)
+    middle = turn @ ((low + high) / 2)
+    q = p @ turn.T - middle
+    far = 1.9 * (high[2] - low[2])
+    weapon.matrix_world = Matrix.Translation(V(-middle)) @ Matrix(turn.tolist()).to_4x4()
+    # A camera with perspective, far away, framed tightly around the weapon.
+    seen = q[:, ::2] / (q[:, 1:2] + far)
+    low, high = seen.min(0), seen.max(0)
+    step = max((high[0] - low[0]) / (w * .95), (high[1] - low[1]) / (h / STRETCH * .97))     # per pixel
+    camera = bpy.data.cameras.new("camera"); camera.sensor_fit, camera.sensor_width = "HORIZONTAL", 36
+    camera.lens = 36 / (step * w)
+    camera.shift_x, camera.shift_y = (low + high) / 2 / (step * w)
+    eye = bpy.data.objects.new("camera", camera); scene.collection.objects.link(eye); scene.camera = eye
+    eye.location, eye.rotation_euler = (0, -far, 0), (math.pi / 2, 0, 0)
+    item_look.lights(scene, (0, 0, 0), h)
+    scene.render.resolution_x, scene.render.resolution_y = w * 3, round(h * 3 / STRETCH)
+    scene.cycles.samples = samples
+    path = os.path.join(tempfile.mkdtemp(), "icon.png")
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
     os.makedirs(folder, exist_ok=True)
-    Image.fromarray(np.clip(picture, 0, 255).astype("uint8")).save(os.path.join(folder, name + ".png"), optimize=True)
+    item_look.finish(Image.open(path), w, h).save(os.path.join(folder, name + ".png"), optimize=True)
 
 
 def nearness(scene, w, h, back, larger):
