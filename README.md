@@ -151,7 +151,7 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 Beside each body sheet is a `_depth` picture, and `hands.json` says where the hands are in every frame.
 
 `tools/make_placeholders.py` draws the grey figure that people in the camp still have, and has the keyframes of the swings.
-`tools/make_weapon_art.py` renders the weapons for the inventory and the hand. The models are in `tools/weapons`, one file per type,
+`tools/make_weapon_art.py` renders the weapons for the inventory and the hand. The models are in `tools/weapons`, grouped in files of like types,
 and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_main_menu_art.py` models, renders and paints the main menu background with Blender.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
