@@ -124,6 +124,7 @@ func _initialize() -> void:
 	await check_interface(data, characters)
 	await stash_tests.check_window(self, data, characters)
 	await load("res://tests/travel_tests.gd").new().run(self, data, characters)
+	await load("res://tests/quest_tests.gd").new().run(self, data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
 	var point := Vector2(3.2, 7.9)
@@ -1363,7 +1364,7 @@ func check_talking(area: Node) -> void:
 	check(menu.visible and not area.player.is_walking(), "the menu opens on arrival")
 	check(area.player.grid_position.distance_to(npc.grid_position) <= area.TALK_DISTANCE, "next to them")
 	await process_frame
-	check(choices(menu) == ["Talk", "Trade", "Cancel"], "a merchant can be talked to and traded with")
+	check(choices(menu) == ["The Restless Dead", "Talk", "Trade", "Cancel"], "a merchant offers a quest, and can be talked to and traded with")
 	await choose(menu, "Talk")
 	await choose(menu, "Topic 2")
 	check(hud.npc_text.visible and not menu.visible, "a topic opens its text")

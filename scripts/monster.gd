@@ -31,6 +31,8 @@ const ELBOW_ROOM := 0.75
 const PLAYER_ROOM := 0.5
 
 var about: Dictionary
+## Its id in monsters.json.
+var kind := ""
 var map: AreaMap
 var prey: Player
 ## Every living monster in the area, to keep apart from.

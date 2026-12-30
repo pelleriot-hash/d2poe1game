@@ -6,11 +6,13 @@ signal topic_chosen(text: String)
 signal trade_chosen
 signal reset_chosen
 signal closed
+signal quest_chosen(id: String)
 
 const FONT_SIZE := 18
 const HOVER_COLOR := Color(1.0, 0.86, 0.5)
 
 var npc: Npc
+var quests: Quests
 
 @onready var box: VBoxContainer = $Box
 
@@ -32,6 +34,11 @@ func _process(_delta: float) -> void:
 
 func _show_main() -> void:
 	_clear()
+	if quests != null:
+		for id: String in quests.of_giver(npc.id):
+			var button := _add_choice(quests.data[id].name, quest_chosen.emit.bind(id))
+			if quests.state(id) != Quests.ACTIVE:
+				button.add_theme_color_override("font_color", StatWindow.POINTS_COLOR)
 	if not npc.data.get("talk", {}).is_empty():
 		_add_choice("Talk", _show_topics)
 	if npc.shop != null:
@@ -39,6 +46,12 @@ func _show_main() -> void:
 	if npc.data.get("resets_skills", false):
 		_add_choice("Reset skills", reset_chosen.emit)
 	_add_choice("Cancel", closed.emit)
+
+
+## Back to the first choices, as quests may have changed.
+func reopen() -> void:
+	_show_main()
+	show()
 
 
 func _show_topics() -> void:
@@ -60,7 +73,7 @@ func _clear() -> void:
 	box.add_child(title)
 
 
-func _add_choice(text: String, on_chosen: Callable) -> void:
+func _add_choice(text: String, on_chosen: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.flat = true
@@ -70,3 +83,4 @@ func _add_choice(text: String, on_chosen: Callable) -> void:
 	button.add_theme_color_override("font_hover_color", HOVER_COLOR)
 	button.pressed.connect(on_chosen)
 	box.add_child(button)
+	return button
