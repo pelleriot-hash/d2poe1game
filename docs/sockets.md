@@ -59,8 +59,9 @@ The key that drops test items (H) also drops a short sword and a tunic with 2 so
 ## The look
 
 WB's direction: geometric constructions, circles, intersecting lines and broken symmetry, ancient inscriptions that look almost
-mathematical, symbols that appear carved into reality itself, and different materials for different rarities. The pictures are still
-placeholders, made by `tools/make_item_art.py`.
+mathematical, symbols that appear carved into reality itself, and different materials for different rarities. WB approved the
+style: amber symbols carved into dark stone, drawn by `tools/make_axiom_art.py`. All Axioms are equally rare, so they share one
+material. The gem pictures are still placeholders.
 
 ## In the code
 
