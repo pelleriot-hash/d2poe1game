@@ -972,7 +972,7 @@ func _attack_at(point: Vector2, skill := "") -> bool:
 
 ## The same for something the character already knows of. "" is a normal attack.
 func use_skill_on(target: Target, skill: String) -> bool:
-	if player.is_dead():
+	if player.is_dead() or _out_of_bounds(target):
 		return false
 	if inventory.needs_ammunition():
 		var missing: String = "arrows" if inventory.held_weapon().projectile == "arrow" else "bolts"
@@ -986,6 +986,11 @@ func use_skill_on(target: Target, skill: String) -> bool:
 	_picking_up = null
 	player.attack(target, skill)
 	return true
+
+
+## As in Diablo 2, there is no fighting from town: nothing done there reaches a monster.
+func _out_of_bounds(target: Target) -> bool:
+	return target is Monster and flasks.in_town
 
 
 ## Bare hands count too, but nothing that shoots or is thrown.
@@ -1019,7 +1024,7 @@ func _pulse() -> void:
 	shadows.add_child(FrostPulse.new(at, numbers.radius))
 	# Those that die leave the list.
 	for target: Target in targets.duplicate():
-		if target.is_dead() or target.distance_from(at) > numbers.radius or not map.can_hit_across(at, target.grid_position):
+		if _out_of_bounds(target) or target.is_dead() or target.distance_from(at) > numbers.radius or not map.can_hit_across(at, target.grid_position):
 			continue
 		var critical := stats.roll_critical(heartbeat.left_hand)
 		var damages := SkillNumbers.converted(stats.roll_damages(critical, heartbeat.left_hand), numbers.convert)
@@ -1064,6 +1069,8 @@ func _on_player_struck(target: Target) -> void:
 ## Rolls one attack on a target: its "damage", 0 for a miss, and whether it is "critical".
 func _roll_hit(target: Target, left: bool, strike: Dictionary) -> Dictionary:
 	# Without damage it shows as a miss.
+	if _out_of_bounds(target):
+		return { "damage": 0, "critical": false }
 	if target is Monster and randf() * 100.0 >= Defence.chance_to_hit(stats.accuracy(strike.get("attack_rating", 0)),
 			target.about.evasion, stats.level, int(target.about.level)):
 		return { "damage": 0, "critical": false }

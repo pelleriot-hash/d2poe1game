@@ -57,6 +57,9 @@ var _class: Dictionary
 ## The data of the item in the hand, or empty.
 var _held: Dictionary = {}
 var _held_left: Dictionary = {}
+## The sheets of the body and of what is held, kept loaded. A sheet that nothing holds on to is read from
+## disk again the next time, which would stall the game at the start and end of every swing.
+var _kept: Dictionary[String, Texture2D] = {}
 ## Whether the current swing, or the last one, is with the left hand.
 var left_swing := false
 ## The hand of the last swing that hit. Breaking off a swing doesn't pass the turn on.
@@ -79,6 +82,7 @@ func setup(area_map: AreaMap, start: Vector2, class_data: Dictionary, game: Dict
 	_bare_reach = game.attack_reach
 	reach = _bare_reach
 	_class = class_data
+	_keep_sheets()
 	_show_sheets(false)
 	sprite.modulate = Color.from_string(class_data.tint, Color.WHITE)
 	position = AreaMap.to_screen(grid_position)
@@ -97,7 +101,22 @@ func hold_weapon(item: Dictionary, left_item: Dictionary = {}) -> void:
 	else:
 		left_swing = item.is_empty() and not left_item.is_empty()
 		reach = item.merged(left_item).get("reach", _bare_reach)
+	_keep_sheets()
 	_show_sheets(_swing >= 0.0)
+
+
+func _keep_sheets() -> void:
+	var paths: Array[String] = []
+	for body: String in ["sprite", "attack_sprite", "two_handed_sprite", "two_handed_attack_sprite"]:
+		paths.append(_class.get(body, ""))
+	for item: Dictionary in [_held, _held_left]:
+		for sheet: String in ["walk", "attack"]:
+			paths.append(_weapon_sheet(item.get("in_hand", {}).get(sheet, "")))
+	var kept: Dictionary[String, Texture2D] = {}
+	for path: String in paths:
+		if path != "":
+			kept[path] = load(path)
+	_kept = kept
 
 
 ## The effect on the weapon of each hand, as ItemGlow takes it, or empty for none.

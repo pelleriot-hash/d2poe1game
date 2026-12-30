@@ -51,6 +51,8 @@ void fragment() {
 
 static var _rims: Dictionary[String, Texture2D] = {}
 static var _spark: Texture2D
+## One for all weapons, so that it is only built once.
+static var _shader: Shader
 
 
 static func colors(effect: Dictionary) -> Array[Color]:
@@ -162,10 +164,11 @@ static func _blurred(from: PackedFloat32Array, lines: int, count: int, step: int
 
 
 static func material(effect: Dictionary) -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = SHADER
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = SHADER
 	var made := ShaderMaterial.new()
-	made.shader = shader
+	made.shader = _shader
 	var two := colors(effect)
 	made.set_shader_parameter("first", two[0])
 	made.set_shader_parameter("second", two[1])
