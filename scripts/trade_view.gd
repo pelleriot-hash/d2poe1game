@@ -10,6 +10,9 @@ enum Mode { NONE, BUY, SELL }
 
 const TITLE_HEIGHT := 28.0
 const TAB_HEIGHT := 28.0
+## The row to turn pages, for a merchant with more than one page on a tab.
+const PAGE_HEIGHT := 28.0
+const ARROW_WIDTH := 40.0
 const TAB_GAP := 4.0
 const MESSAGE_HEIGHT := 34.0
 const BUTTON_HEIGHT := 34.0
@@ -33,6 +36,15 @@ var _pointed: Dictionary = {}
 var _cell := 28.0
 ## Pictures in use. Without this they are thrown away before they reach the screen.
 var _pictures: Dictionary[String, Texture2D] = {}
+var _page_menu := PopupMenu.new()
+
+
+func _ready() -> void:
+	add_child(_page_menu)
+	_page_menu.add_theme_stylebox_override("panel", get_theme_stylebox("panel", "TooltipPanel"))
+	_page_menu.add_theme_font_size_override("font_size", 15)
+	_page_menu.add_theme_constant_override("v_separation", 2)
+	_page_menu.id_pressed.connect(func(page: int) -> void: shop.turn_to(open_tab, page))
 
 
 func open(merchant: String, new_shop: Shop) -> void:
@@ -41,7 +53,7 @@ func open(merchant: String, new_shop: Shop) -> void:
 	shop = new_shop
 	shop.changed.connect(queue_redraw)
 	_title = merchant
-	_cell = shop.inventory.rules.cell_pixels
+	_cell = shop.cell_pixels()
 	message = ""
 	# Starts on the first tab with something on it.
 	open_tab = 0
@@ -49,7 +61,9 @@ func open(merchant: String, new_shop: Shop) -> void:
 		if not shop.tabs[i].is_empty():
 			open_tab = i
 	set_mode(Mode.NONE)
-	custom_minimum_size = Vector2(grid_rect().size.x, TITLE_HEIGHT + TAB_HEIGHT + grid_rect().size.y + MESSAGE_HEIGHT + BUTTON_HEIGHT)
+	custom_minimum_size = Vector2(grid_rect().size.x, grid_rect().end.y + MESSAGE_HEIGHT + BUTTON_HEIGHT)
+	# A smaller merchant's window doesn't shrink by itself.
+	(get_parent() as Control).reset_size()
 
 
 func set_mode(new_mode: Mode) -> void:
@@ -64,8 +78,21 @@ func say(text: String) -> void:
 	queue_redraw()
 
 
+func has_pages() -> bool:
+	return range(shop.tabs.size()).any(func(tab: int) -> bool: return not shop.page_names(tab).is_empty())
+
+
 func grid_rect() -> Rect2:
-	return Rect2(Vector2(0, TITLE_HEIGHT + TAB_HEIGHT), Vector2(shop.size()) * _cell)
+	var top := TITLE_HEIGHT + TAB_HEIGHT + (PAGE_HEIGHT if has_pages() else 0.0)
+	return Rect2(Vector2(0, top), Vector2(shop.size()) * _cell)
+
+
+## The row above the goods: 0 is the arrow back, 1 the page's name and 2 the arrow on.
+func page_rect(part: int) -> Rect2:
+	var width := grid_rect().size.x
+	var from: float = [0.0, ARROW_WIDTH, width - ARROW_WIDTH][part]
+	var to: float = [ARROW_WIDTH, width - ARROW_WIDTH, width][part]
+	return Rect2(from, TITLE_HEIGHT + TAB_HEIGHT, to - from, PAGE_HEIGHT)
 
 
 func tab_rect(index: int) -> Rect2:
@@ -105,6 +132,10 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event.button_index == MOUSE_BUTTON_LEFT:
 		_click(event.position)
+	elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		shop.turn_to(open_tab, shop.page(open_tab) + 1)
+	elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		shop.turn_to(open_tab, shop.page(open_tab) - 1)
 	elif event.button_index == MOUSE_BUTTON_RIGHT and shop.inventory.held.is_empty():
 		var index := _goods_under(event.position)
 		if index != Inventory.EMPTY:
@@ -116,6 +147,13 @@ func _click(at: Vector2) -> void:
 	for i: int in shop.tabs.size():
 		if tab_rect(i).has_point(at):
 			open_tab = i
+	if has_pages():
+		if page_rect(0).has_point(at):
+			shop.turn_to(open_tab, shop.page(open_tab) - 1)
+		elif page_rect(1).has_point(at):
+			_show_page_menu()
+		elif page_rect(2).has_point(at):
+			shop.turn_to(open_tab, shop.page(open_tab) + 1)
 	match _button_under(at):
 		0: set_mode(Mode.NONE if mode == Mode.BUY else Mode.BUY)
 		1: set_mode(Mode.NONE if mode == Mode.SELL else Mode.SELL)
@@ -124,6 +162,17 @@ func _click(at: Vector2) -> void:
 		sell_held()
 	elif _goods_under(at) != Inventory.EMPTY and mode != Mode.SELL:
 		_ask_to_buy(_goods_under(at))
+
+
+## A list of all pages of the open tab, to jump to one.
+func _show_page_menu() -> void:
+	_page_menu.clear()
+	for page_name: String in shop.page_names(open_tab):
+		_page_menu.add_item(page_name)
+	if _page_menu.item_count > 0:
+		_page_menu.set_focused_item(shop.page(open_tab))
+		var below := get_screen_position() + Vector2(page_rect(1).position.x, page_rect(1).end.y)
+		_page_menu.popup(Rect2i(Vector2i(below), Vector2i(int(page_rect(1).size.x), 0)))
 
 
 ## Sells what is on the cursor and shows the tab it went to.
@@ -146,20 +195,24 @@ func sell(grid: String, index: int, at_once: bool) -> void:
 	if at_once:
 		finish.call()
 	else:
-		question.emit("Sell %s for %d gold?" % [shop.inventory.title(item), shop.sell_price(item)], finish)
+		var pays := shop.sell_price(item)
+		var title := shop.inventory.title(item)
+		question.emit("Sell %s for %d gold?" % [title, pays] if pays > 0 else "Give back %s for nothing?" % title, finish)
 
 
 func _ask_to_buy(index: int) -> void:
 	var item: Dictionary = shop.tabs[open_tab][index].item
 	say(shop.buying_problem(item))
-	if message == "":
+	if message == "" and shop.price(item) == 0:
+		say(shop.buy(open_tab, index))
+	elif message == "":
 		question.emit("Buy %s for %d gold?" % [shop.inventory.title(item), shop.price(item)],
 				func() -> void: say(shop.buy(open_tab, index)))
 
 
 func _show_tab_of(item: Dictionary) -> void:
 	var tab := Shop.tab_of(shop.rules, shop.inventory.data(item).type)
-	if tab != -1:
+	if tab != -1 and shop.shows_sold:
 		open_tab = tab
 	queue_redraw()
 
@@ -176,15 +229,15 @@ func _get_tooltip(at: Vector2) -> String:
 		return ""
 	var item: Dictionary = shop.tabs[open_tab][index].item
 	_pointed = item
-	return "%s\nCost: %d gold" % [shop.inventory.describe(item), shop.price(item)]
+	var cost := "Cost: %d gold" % shop.price(item) if shop.price(item) > 0 else "Free"
+	var text := "%s\n%s" % [shop.inventory.describe(item), cost]
+	if shop.inventory.data(item).has("stand_in"):
+		text += "\nIts own picture isn't made yet"
+	return text
 
 
-func _make_custom_tooltip(_text: String) -> Object:
-	if _pointed.is_empty():
-		return null
-	var lines := shop.inventory.describe_lines(_pointed)
-	lines.append({ "text": "Cost: %d gold" % shop.price(_pointed), "color": InventoryView.GOLD_COLOR })
-	return ItemTooltip.new(lines)
+func _make_custom_tooltip(text: String) -> Object:
+	return null if _pointed.is_empty() else ItemTooltip.of(shop.inventory, _pointed, text)
 
 
 func _notification(what: int) -> void:
@@ -203,6 +256,11 @@ func _draw() -> void:
 	draw_string(font, Vector2(0, 17), _title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, SkillView.TITLE_COLOR)
 	for i: int in shop.tabs.size():
 		_draw_button(tab_rect(i), shop.rules.tabs[i].name, i == open_tab, SkillView.TREE_COLOR, mouse)
+	if has_pages():
+		var names := shop.page_names(open_tab)
+		var texts: Array[String] = ["<", names[shop.page(open_tab)] if not names.is_empty() else "Nothing here yet", ">"]
+		for part: int in 3:
+			_draw_button(page_rect(part), texts[part], part == 1, SkillView.TREE_COLOR, mouse)
 	_draw_goods(mouse)
 	draw_string(font, Vector2(0, grid_rect().end.y + 22), message, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, InventoryView.GOLD_COLOR)
 	for i: int in BUTTONS.size():

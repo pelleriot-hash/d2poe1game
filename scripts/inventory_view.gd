@@ -144,23 +144,14 @@ func _get_tooltip(at: Vector2) -> String:
 
 func _describe(item: Dictionary) -> String:
 	_pointed = item
-	return inventory.describe(item) + _worth(item)
-
-
-func _worth(item: Dictionary) -> String:
-	if shop == null:
-		return ""
-	var pays := shop.sell_price(item)
-	return "\nSells for: %d gold" % pays if pays > 0 else "\nCan't be sold"
-
-
-func _make_custom_tooltip(_text: String) -> Object:
-	if _pointed.is_empty():
-		return null
-	var lines := inventory.describe_lines(_pointed)
+	var text := inventory.describe(item)
 	if shop != null:
-		lines.append({ "text": _worth(_pointed).strip_edges(), "color": GOLD_COLOR })
-	return ItemTooltip.new(lines)
+		text += "\n" + shop.offer(item)
+	return text
+
+
+func _make_custom_tooltip(text: String) -> Object:
+	return null if _pointed.is_empty() else ItemTooltip.of(inventory, _pointed, text)
 
 
 ## The colour behind an item. Better than normal ones have that of their rarity.

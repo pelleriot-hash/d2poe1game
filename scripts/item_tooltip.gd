@@ -8,6 +8,14 @@ const TEXT_SIZE := 14
 const TIER_COLOR := Color(0.55, 0.52, 0.47)
 
 
+## For an item, from the plain text of its tooltip: what comes after the description of the item, such as its price, is gold.
+static func of(inventory: Inventory, item: Dictionary, text: String) -> ItemTooltip:
+	var lines := inventory.describe_lines(item)
+	for more: String in text.split("\n").slice(lines.size()):
+		lines.append({ "text": more, "color": InventoryView.GOLD_COLOR })
+	return ItemTooltip.new(lines)
+
+
 ## Each line is { "text", "color" }, with "tier" for a modifier that has one. The first line is the name.
 func _init(lines: Array[Dictionary]) -> void:
 	add_theme_constant_override("separation", 1)

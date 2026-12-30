@@ -525,6 +525,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	await check_skill_window(area)
 	await check_skill_bar(area)
 	await check_talking(area)
+	await check_admin_vendor(area, data)
 	await check_pause_menu(area, window)
 	area.queue_free()
 	await process_frame
@@ -1291,6 +1292,84 @@ func check_talking(area: Node) -> void:
 	check(choices(menu) == ["Talk", "Cancel"], "someone without goods can't be traded with")
 	await choose(menu, "Cancel")
 	check(not menu.visible, "Cancel closes the menu")
+
+
+## The test vendor has every item in the game, for free.
+func check_admin_vendor(area: Node, data: Node) -> void:
+	var hud: Control = area.get_node("Interface/Hud")
+	var trade: Control = hud.trade_view
+	var bag: RefCounted = area.inventory
+	var npc: Node2D = area._npcs[3]
+	area.player.stop()
+	area.player.grid_position = Vector2(9.5, 3.6)
+	await process_frame
+	await process_frame
+	await click_npc(npc)
+	await wait_for(hud.npc_menu)
+	await choose(hud.npc_menu, "Trade")
+	for i: int in 3:
+		await process_frame
+	var shop: RefCounted = trade.shop
+	var shown: Array = []
+	var tidy := true
+	for tab: int in shop.tabs.size():
+		for page: Dictionary in shop.pages[tab]:
+			for entry: Dictionary in page.goods:
+				shown.append(entry.item.id)
+				var rect := Rect2i(entry.at, bag.item_size(entry.item))
+				tidy = tidy and Rect2i(Vector2i.ZERO, shop.size()).encloses(rect) and page.goods.all(func(other: Dictionary) -> bool:
+					return other == entry or not rect.intersects(Rect2i(other.at, bag.item_size(other.item))))
+	var wanted: Array = data.items.keys()
+	shown.sort()
+	wanted.sort()
+	check(shown == wanted, "the admin vendor shows every item in the game once (%d)" % shown.size())
+	check(tidy, "and nothing on a page overlaps")
+	var normal := root.size
+	for size: Vector2i in root.get_node("Settings").SIZES:
+		root.size = size
+		for i: int in 3:
+			await process_frame
+		var rect: Rect2 = hud.trade_window.get_global_rect()
+		var clear := root.get_visible_rect().encloses(rect) and rect.end.y <= root.get_visible_rect().end.y - 84.0
+		for other: String in ["InventoryWindow", "Bar/LifeGlobe", "Bar/ManaGlobe"]:
+			clear = clear and not rect.intersects(hud.get_node(other).get_global_rect())
+		check(clear, "the admin vendor's window fits at %d x %d" % [size.x, size.y])
+	root.size = normal
+	for i: int in 3:
+		await process_frame
+
+	var origin := trade.global_position
+	await press_at(origin + trade.tab_rect(1).get_center())
+	var first: String = shop.page_names(1)[0]
+	await press_at(origin + trade.page_rect(2).get_center())
+	check(shop.page(1) == 1 and shop.page_names(1)[1] != first, "the arrow turns to the next page")
+	await press_at(origin + trade.page_rect(0).get_center())
+	await press_at(origin + trade.page_rect(0).get_center())
+	check(shop.page(1) == shop.pages[1].size() - 1, "going back from the first page opens the last")
+	await press_at(origin + trade.page_rect(1).get_center())
+	check(trade._page_menu.visible and trade._page_menu.item_count == shop.pages[1].size(), "clicking the page's name lists all pages")
+	trade._page_menu.hide()
+	trade._page_menu.id_pressed.emit(0)
+	check(shop.page(1) == 0, "choosing one opens it")
+
+	var gold: int = bag.gold
+	var before: int = bag.grids.bag.size()
+	var count: int = shop.tabs[1].size()
+	var last: Dictionary = shop.tabs[1][-1]
+	await press_at(origin + trade.goods_rect(last).get_center())
+	check(not hud.question.visible and bag.gold == gold and bag.grids.bag.size() == before + 1, "a click takes an item for free")
+	check(shop.tabs[1].size() == count, "and the vendor still has it")
+	var got: Dictionary = bag.grids.bag[-1].item
+	check(got.id == last.item.id and not bag.meets_requirements({ "id": got.id }) and bag.meets_requirements(got), "it can be worn whatever it requires")
+	check(area._npcs[0].shop.sell_price(got) == 0, "it can't be sold for gold")
+	var taken: Vector2 = hud.inventory_view.global_position + hud.inventory_view._spaces_rect("bag", bag.grids.bag[-1].at, got).get_center()
+	await press_at(taken, MOUSE_BUTTON_LEFT, true)
+	check(bag.gold == gold and bag.grids.bag.size() == before, "giving it back makes room")
+	await press_key(KEY_ESCAPE)
+	hud.inventory_view.shop = area._npcs[0].shop
+	trade.open("x", area._npcs[0].shop)
+	check(not trade.has_pages(), "other merchants have no pages")
+	hud.inventory_view.shop = null
 
 
 func click_npc(npc: Node2D) -> void:

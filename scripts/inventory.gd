@@ -99,7 +99,7 @@ func requirements(item: Dictionary) -> Dictionary:
 ## counts too, except for those about to come off.
 func meets_requirements(item: Dictionary, ignored_slots: Array[String] = []) -> bool:
 	var needs := requirements(item)
-	if needs.is_empty():
+	if needs.is_empty() or item.has(AdminShop.ANY_LEVEL):
 		return true
 	var sum := worn_sum(ignored_slots)
 	return needs.keys().all(func(id: String) -> bool:
@@ -318,6 +318,8 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 	var needs := requirements(item)
 	for id: String in needs:
 		add.call("Requires level %d" % needs[id] if id == LEVEL else "Requires %d %s" % [needs[id], id])
+	if item.has(AdminShop.ANY_LEVEL):
+		add.call("Test item: can be worn anyway")
 	for line: Dictionary in modifiers.lines(item):
 		lines.append(line.merged({ "color": MODIFIED_COLOR }))
 	if item.has("unique"):
