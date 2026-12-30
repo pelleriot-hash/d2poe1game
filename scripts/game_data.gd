@@ -3,7 +3,7 @@ extends Node
 ## Mistakes in those files are collected in `errors` and shown on the main menu.
 
 ## The types of items that aren't worn.
-const OTHER_TYPES: Array[String] = ["charm", "scroll", "book", "gem", "rune"]
+const OTHER_TYPES: Array[String] = ["charm", "scroll", "book", "gem", "axiom"]
 
 var game: Dictionary = {}
 var classes: Dictionary = {}
@@ -35,7 +35,7 @@ var menu: Dictionary = {}
 ## Rarities, and the random modifiers of items with their tiers.
 var modifiers: Dictionary = {}
 var uniques: Dictionary = {}
-## Sockets, gems, runes and vows. The gems and runes are in `items` too. See scripts/sockets.gd.
+## Sockets, gems, axioms and manifestations. The gems and axioms are in `items` too. See scripts/sockets.gd.
 var sockets: Dictionary = {}
 ## The enemies: what they can do, what they leave and how they look.
 var monsters: Dictionary = {}

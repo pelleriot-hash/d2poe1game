@@ -13,7 +13,7 @@ const BONUSES: Array[String] = ["armour", "dodge", "evasion", "magical_shield", 
 ## The bonuses that are plain numbers. The others are percentages.
 const PLAIN_BONUSES: Array[String] = ["armour", "evasion", "magical_shield"]
 ## What only the modifiers of items give, with their texts in modifiers.json.
-const ITEM_BONUSES: Array[String] = ["life", "mana", "life_on_hit", "mana_on_hit", "accuracy", "critical_damage",
+const ITEM_BONUSES: Array[String] = ["life", "mana", "life_on_hit", "life_on_kill", "mana_on_hit", "accuracy", "critical_damage",
 		"attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels"]
 ## How many percent heavy armour slows its wearer. Only items have it.
 const MOVE_PENALTY := "move_penalty"
@@ -180,6 +180,11 @@ func roll_critical(left := false) -> bool:
 ## The attack rating, to weigh against the evasion of an enemy with Defence.chance_to_hit.
 func accuracy() -> int:
 	return int(_rules.accuracy + _rules.accuracy_per_level * (level - 1)) + int(worn.get("accuracy", 0))
+
+
+## Call this for every enemy that dies.
+func gain_on_kill() -> void:
+	life = mini(life + int(worn.get("life_on_kill", 0)), max_life())
 
 
 ## Call this for every attack that hits something.

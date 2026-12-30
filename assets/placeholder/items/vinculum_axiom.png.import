@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://h3jfu7k0w6oj"
-path="res://.godot/imported/ulka_rune.png-83e33dc29176255cbe163940fd04da42.ctex"
+uid="uid://fhhf0hkq7ijt"
+path="res://.godot/imported/vinculum_axiom.png-490c2896388fae7cedff99ff065360bd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/items/ulka_rune.png"
-dest_files=["res://.godot/imported/ulka_rune.png-83e33dc29176255cbe163940fd04da42.ctex"]
+source_file="res://assets/placeholder/items/vinculum_axiom.png"
+dest_files=["res://.godot/imported/vinculum_axiom.png-490c2896388fae7cedff99ff065360bd.ctex"]
 
 [params]
 

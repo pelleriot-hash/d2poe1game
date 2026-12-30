@@ -3,7 +3,7 @@
 	"chance": {"normal": 25, "magic": 10, "rare": 5},
 	"most_with_modifiers": 1,
 	"gem_drop_chance": 5,
-	"rune_drop_chance": 3,
+	"axiom_drop_chance": 3,
 	"gem_qualities": [
 		{"id": "rough", "name": "Rough", "level": 1, "common": 100, "price": 100},
 		{"id": "cut", "name": "Cut", "level": 12, "common": 30, "price": 600},
@@ -53,93 +53,113 @@
 			"shield": {"gives": ["armour"], "values": [[12], [30], [60]]}
 		}
 	},
-	"runes": {
-		"vael": {
-			"name": "Vael",
+	"axioms": {
+		"vitae": {
+			"name": "Vitae",
+			"concept": "Life",
 			"level": 1,
 			"common": 100,
-			"weapon": {"gives": ["accuracy"], "values": [25]},
-			"armour": {"gives": ["life"], "values": [8]}
+			"weapon": {"gives": ["vitality"], "values": [5]},
+			"armour": {"gives": ["life"], "values": [15]}
 		},
-		"orun": {
-			"name": "Orun",
-			"level": 3,
-			"common": 80,
-			"weapon": {"gives": ["added_physical"], "values": [1, 2]},
-			"armour": {"gives": ["strength"], "values": [3]}
-		},
-		"skarn": {
-			"name": "Skarn",
-			"level": 6,
-			"common": 65,
-			"weapon": {"gives": ["added_cold"], "values": [3, 6]},
-			"armour": {"gives": ["cold_resistance"], "values": [10]}
-		},
-		"hesk": {
-			"name": "Hesk",
-			"level": 9,
-			"common": 50,
-			"weapon": {"gives": ["added_fire"], "values": [3, 8]},
-			"armour": {"gives": ["fire_resistance"], "values": [10]}
-		},
-		"ivra": {
-			"name": "Ivra",
-			"level": 12,
-			"common": 40,
-			"weapon": {"gives": ["local_attack_speed"], "values": [8]},
-			"armour": {"gives": ["dexterity"], "values": [5]}
-		},
-		"dhum": {
-			"name": "Dhum",
-			"level": 16,
-			"common": 30,
+		"mortis": {
+			"name": "Mortis",
+			"concept": "Death",
+			"level": 1,
+			"common": 100,
 			"weapon": {"gives": ["local_physical"], "values": [20]},
-			"armour": {"gives": ["armour"], "values": [25]}
+			"armour": {"gives": ["critical_damage"], "values": [10]}
 		},
-		"yrsa": {
-			"name": "Yrsa",
-			"level": 20,
-			"common": 22,
+		"ordo": {
+			"name": "Ordo",
+			"concept": "Order",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["accuracy"], "values": [40]},
+			"armour": {"gives": ["armour"], "values": [20]}
+		},
+		"chaos": {
+			"name": "Chaos",
+			"concept": "Chaos",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["added_lightning"], "values": [1, 20]},
+			"armour": {"gives": ["magic_find"], "values": [10]}
+		},
+		"motus": {
+			"name": "Motus",
+			"concept": "Motion",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["local_attack_speed"], "values": [8]},
+			"armour": {"gives": ["move_speed"], "values": [5]}
+		},
+		"stasis": {
+			"name": "Stasis",
+			"concept": "Stillness",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["added_cold"], "values": [3, 7]},
+			"armour": {"gives": ["cold_resistance"], "values": [12]}
+		},
+		"umbra": {
+			"name": "Umbra",
+			"concept": "Shadow",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["local_critical_chance"], "values": [15]},
+			"armour": {"gives": ["dodge"], "values": [3]}
+		},
+		"ignis": {
+			"name": "Ignis",
+			"concept": "Flame",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["added_fire"], "values": [3, 8]},
+			"armour": {"gives": ["fire_resistance"], "values": [12]}
+		},
+		"sanguis": {
+			"name": "Sanguis",
+			"concept": "Blood",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["life_on_hit"], "values": [3]},
+			"armour": {"gives": ["life_on_kill"], "values": [4]}
+		},
+		"ruina": {
+			"name": "Ruina",
+			"concept": "Ruin",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["added_physical"], "values": [2, 4]},
+			"armour": {"gives": ["magic_resistance"], "values": [5]}
+		},
+		"spiritus": {
+			"name": "Spiritus",
+			"concept": "Spirit",
+			"level": 1,
+			"common": 100,
 			"weapon": {"gives": ["mana_on_hit"], "values": [3]},
-			"armour": {"gives": ["mana"], "values": [25]}
+			"armour": {"gives": ["mana"], "values": [20]}
 		},
-		"ulka": {
-			"name": "Ulka",
-			"level": 25,
-			"common": 15,
-			"weapon": {"gives": ["added_lightning"], "values": [1, 25]},
-			"armour": {"gives": ["lightning_resistance"], "values": [15]}
-		},
-		"myr": {
-			"name": "Myr",
-			"level": 32,
-			"common": 9,
-			"weapon": {"gives": ["life_on_hit"], "values": [5]},
-			"armour": {"gives": ["magic_resistance"], "values": [6]}
-		},
-		"teyn": {
-			"name": "Teyn",
-			"level": 40,
-			"common": 5,
-			"weapon": {"gives": ["critical_damage"], "values": [30]},
-			"armour": {"gives": ["all_attributes"], "values": [5]}
+		"vinculum": {
+			"name": "Vinculum",
+			"concept": "Binding",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["strength"], "values": [5]},
+			"armour": {"gives": ["block"], "values": [4]}
 		}
 	},
-	"vow_color": "#59d3c2",
-	"vows": {
-		"vow_of_embers": {
-			"name": "Vow of Embers",
-			"runes": ["hesk", "orun"],
+	"manifestation_color": "#59d3c2",
+	"manifestations": {
+		"revenance": {
+			"name": "Revenance",
+			"axioms": ["vitae", "mortis"],
 			"on": ["weapon"],
-			"gives": ["added_fire", "local_physical", "strength"],
-			"values": [8, 16, 35, 10]
+			"gives": ["life_on_kill", "vitality", "local_physical"],
+			"values": [10, 8, 25]
 		},
-		"vow_of_the_long_night": {
-			"name": "Vow of the Long Night",
-			"runes": ["vael", "skarn"],
-			"on": ["chest"],
-			"gives": ["life", "cold_resistance", "vitality"],
-			"values": [40, 25, 8]
-		}
+		"bastion": {"name": "Bastion", "axioms": ["ordo", "vinculum"], "on": ["chest"], "gives": ["life", "armour", "block"], "values": [30, 35, 5]}
 	}
 }

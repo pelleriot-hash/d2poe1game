@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqqaph1wnttmy"
-path="res://.godot/imported/orun_rune.png-988176f4ea3c4f644c538d7d964b1e4e.ctex"
+uid="uid://to6fs0qu8wbr"
+path="res://.godot/imported/umbra_axiom.png-6b8c8ae596045efdd8b66a28fb46b98b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/items/orun_rune.png"
-dest_files=["res://.godot/imported/orun_rune.png-988176f4ea3c4f644c538d7d964b1e4e.ctex"]
+source_file="res://assets/placeholder/items/umbra_axiom.png"
+dest_files=["res://.godot/imported/umbra_axiom.png-6b8c8ae596045efdd8b66a28fb46b98b.ctex"]
 
 [params]
 

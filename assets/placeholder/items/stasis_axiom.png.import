@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://df44e7vnh7ghl"
-path="res://.godot/imported/myr_rune.png-451b8d7b54e880f138beed915508cb06.ctex"
+uid="uid://b87qm1upgrg70"
+path="res://.godot/imported/stasis_axiom.png-ba260b33866043d79b04df9ba67df769.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/items/myr_rune.png"
-dest_files=["res://.godot/imported/myr_rune.png-451b8d7b54e880f138beed915508cb06.ctex"]
+source_file="res://assets/placeholder/items/stasis_axiom.png"
+dest_files=["res://.godot/imported/stasis_axiom.png-ba260b33866043d79b04df9ba67df769.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://44qrw0bmvvrr"
-path="res://.godot/imported/yrsa_rune.png-b53f2466568b452adf8285fc9947fe52.ctex"
+uid="uid://co4i7x0mk53d"
+path="res://.godot/imported/vitae_axiom.png-3b71c436688e5011ca6589aaf8a8ca83.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/items/yrsa_rune.png"
-dest_files=["res://.godot/imported/yrsa_rune.png-b53f2466568b452adf8285fc9947fe52.ctex"]
+source_file="res://assets/placeholder/items/vitae_axiom.png"
+dest_files=["res://.godot/imported/vitae_axiom.png-3b71c436688e5011ca6589aaf8a8ca83.ctex"]
 
 [params]
 

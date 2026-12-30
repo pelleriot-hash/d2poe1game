@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d1qif8tjnpyt1"
-path="res://.godot/imported/vael_rune.png-5d2a5036b6d8b7e96c6f74fa4194ca70.ctex"
+uid="uid://cl3yfxf34knk2"
+path="res://.godot/imported/chaos_axiom.png-ff4f7ce7faaa69701e84c62724529f89.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/items/vael_rune.png"
-dest_files=["res://.godot/imported/vael_rune.png-5d2a5036b6d8b7e96c6f74fa4194ca70.ctex"]
+source_file="res://assets/placeholder/items/chaos_axiom.png"
+dest_files=["res://.godot/imported/chaos_axiom.png-ff4f7ce7faaa69701e84c62724529f89.ctex"]
 
 [params]
 

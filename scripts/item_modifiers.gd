@@ -30,7 +30,7 @@ const LEVEL_NEEDED := 0.8
 
 var rules: Dictionary
 var uniques: Dictionary
-## data/sockets.json, and the gems and runes from it as items.
+## data/sockets.json, and the gems and axioms from it as items.
 var sockets: Dictionary
 var _inserts: Dictionary
 
@@ -42,12 +42,12 @@ func _init(new_rules: Dictionary = {}, new_uniques: Dictionary = {}, new_sockets
 	_inserts = {} if sockets.is_empty() else Sockets.items_of(sockets)
 
 
-## The id of the vow in an item, or "".
-func vow(item: Dictionary) -> String:
-	return Sockets.vow_of(sockets, item)
+## The id of the manifestation in an item, or "".
+func manifestation(item: Dictionary) -> String:
+	return Sockets.manifestation_of(sockets, item)
 
 
-## The name of the gem or rune with this id.
+## The name of the gem or axiom with this id.
 func insert_name(id: String) -> String:
 	return _inserts[id].name if _inserts.has(id) else id
 
@@ -62,8 +62,8 @@ func rarity(item: Dictionary) -> Dictionary:
 
 
 func color(item: Dictionary) -> Color:
-	if vow(item) != "":
-		return Color(sockets.vow_color)
+	if manifestation(item) != "":
+		return Color(sockets.manifestation_color)
 	return Color(rarity(item).get("color", "#ffffff"))
 
 
@@ -88,9 +88,9 @@ func modifiers(item: Dictionary) -> Array[Dictionary]:
 		if _inserts.has(id):
 			var bonus: Dictionary = _inserts[id].bonuses[Sockets.place_of(item.get("socket_type", ""))]
 			found.append({ "gives": bonus.gives, "values": bonus["values"], "tier": 0 })
-	var sworn := vow(item)
-	if sworn != "":
-		found.append({ "gives": sockets.vows[sworn].gives, "values": sockets.vows[sworn]["values"], "tier": 0 })
+	var completed := manifestation(item)
+	if completed != "":
+		found.append({ "gives": sockets.manifestations[completed].gives, "values": sockets.manifestations[completed]["values"], "tier": 0 })
 	return found
 
 
@@ -204,8 +204,8 @@ func title(item: Dictionary, base_name: String) -> String:
 		return uniques[item.unique].name
 	if item.has("name"):
 		return item.name
-	if vow(item) != "":
-		return sockets.vows[vow(item)].name
+	if manifestation(item) != "":
+		return sockets.manifestations[manifestation(item)].name
 	var before := ""
 	var after := ""
 	for mod: Dictionary in item.get("mods", []):

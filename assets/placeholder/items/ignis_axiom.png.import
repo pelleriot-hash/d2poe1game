@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cdou0gjbbh5ha"
-path="res://.godot/imported/skarn_rune.png-411fb20c36598c9cccb9d6dd3bdd1374.ctex"
+uid="uid://b7304kk5fyl0c"
+path="res://.godot/imported/ignis_axiom.png-d311a72db2012d46e8085513992e0e22.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/items/skarn_rune.png"
-dest_files=["res://.godot/imported/skarn_rune.png-411fb20c36598c9cccb9d6dd3bdd1374.ctex"]
+source_file="res://assets/placeholder/items/ignis_axiom.png"
+dest_files=["res://.godot/imported/ignis_axiom.png-d311a72db2012d46e8085513992e0e22.ctex"]
 
 [params]
 
