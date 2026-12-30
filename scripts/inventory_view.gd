@@ -142,8 +142,7 @@ func _get_tooltip(at: Vector2) -> String:
 func _describe(item: Dictionary) -> String:
 	var text := inventory.describe(item)
 	if shop != null:
-		var pays := shop.sell_price(item)
-		text += "\nSells for: %d gold" % pays if pays > 0 else "\nCan't be sold"
+		text += "\n" + shop.offer(item)
 	return text
 
 
