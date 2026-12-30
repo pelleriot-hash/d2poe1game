@@ -5,17 +5,20 @@ extends Control
 
 const GAP := 10.0
 const DRAG_DISTANCE := 8.0
-const SPACE_COLOR := Color(0.03, 0.028, 0.026, 0.82)
 ## The carved box of the character window, around the slots and grids.
 const BOX := preload("res://scenes/stat_box.tres")
 ## Between the spaces of a carved grid.
 const CARVED_LINE := Color(0.4, 0.32, 0.19, 0.5)
 ## How far a box reaches past what it holds.
 const BOX_REACH := 3.0
+## How far the box around a grid reaches past its spaces. Windows leave this much room.
+const GRID_REACH := 4.0
+## Inside a plate button that is on, or under the cursor.
+const ON_COLOR := Color(0.36, 0.24, 0.12, 0.85)
+const LIT_COLOR := Color(1.0, 0.85, 0.55, 0.12)
+const VALUE_COLOR := Color(0.95, 0.92, 0.85)
 ## The pictures in the empty equipment slots.
 const EMPTY_SLOT := "res://assets/ui/empty_slots/%s.png"
-const LINE_COLOR := Color(0.24, 0.215, 0.18, 0.75)
-const EDGE_COLOR := Color(0.42, 0.37, 0.29)
 const ITEM_COLOR := Color(0.2, 0.22, 0.3, 0.4)
 const TITLE_COLOR := Color(0.7, 0.66, 0.58)
 const GOLD_COLOR := Color(0.92, 0.77, 0.42)
@@ -38,8 +41,6 @@ var shop: Shop
 var selling := false
 ## The grid that Ctrl and click moves an item to, or "" when there is none.
 var quick_to := ""
-## Whether the grids are drawn in the carved boxes of the character window.
-var carved := true
 var _cell := 28.0
 var _slots_size := Vector2.ZERO
 var _picked_at := Vector2.INF
@@ -94,8 +95,20 @@ func _slot_place(id: String) -> Rect2:
 
 
 func _process(_delta: float) -> void:
-	if inventory != null and not (inventory.held.is_empty() and inventory.reading.is_empty()) and is_visible_in_tree():
+	if inventory != null and is_visible_in_tree() and not (inventory.held.is_empty() and inventory.reading.is_empty() and not _any_glows()):
 		queue_redraw()
+
+
+## Whether something on show has a light that changes.
+func _any_glows() -> bool:
+	var shown: Array[Dictionary] = []
+	for id: String in shown_slots():
+		if inventory.equipped.has(id):
+			shown.append(inventory.equipped[id])
+	for grid: String in shown_grids():
+		for entry: Dictionary in inventory.grids[grid]:
+			shown.append(entry.item)
+	return shown.any(func(item: Dictionary) -> bool: return not inventory.modifiers.glow(item).is_empty())
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -244,17 +257,54 @@ func _draw() -> void:
 		_draw_fitted(inventory.data(inventory.reading).icon, Rect2(mouse + Vector2(10, 8), Vector2.ONE * _cell), Color.WHITE)
 
 
+## The carved box around a grid. It reaches GRID_REACH past the spaces.
+static func draw_grid_box(view: Control, rect: Rect2) -> void:
+	view.draw_style_box(BOX, rect.grow(GRID_REACH))
+
+
+## The lines between the spaces of a grid.
+static func draw_grid_lines(view: Control, rect: Rect2, spaces: Vector2i, cell: float) -> void:
+	for x: int in range(1, spaces.x):
+		view.draw_line(rect.position + Vector2(x * cell, 0), Vector2(rect.position.x + x * cell, rect.end.y), CARVED_LINE)
+	for y: int in range(1, spaces.y):
+		view.draw_line(rect.position + Vector2(0, y * cell), Vector2(rect.end.x, rect.position.y + y * cell), CARVED_LINE)
+
+
+## Words on a carved plate. They shrink when they are too long for it.
+static func draw_plate(view: Control, rect: Rect2, text: String, color: Color, letters := 14) -> void:
+	view.draw_style_box(BOX, rect)
+	var font := view.get_theme_default_font()
+	while letters > 9 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > rect.size.x - 8.0:
+		letters -= 1
+	view.draw_string(font, Vector2(rect.position.x, rect.get_center().y + letters * 0.36), text,
+			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, letters, color)
+
+
+## A plate that can be clicked: it lights up under the cursor and while it is on,
+## and is faded when it would do nothing.
+static func draw_plate_button(view: Control, rect: Rect2, text: String, mouse: Vector2, is_on := false,
+		usable := true, color := Color.TRANSPARENT, letters := 14) -> void:
+	var words := color if color.a > 0.0 else (VALUE_COLOR if is_on else TITLE_COLOR)
+	draw_plate(view, rect, "", words)
+	if is_on:
+		view.draw_rect(rect.grow(-4.0), ON_COLOR)
+	elif usable and rect.has_point(mouse):
+		view.draw_rect(rect.grow(-4.0), LIT_COLOR)
+	var font := view.get_theme_default_font()
+	while letters > 9 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > rect.size.x - 8.0:
+		letters -= 1
+	view.draw_string(font, Vector2(rect.position.x, rect.get_center().y + letters * 0.36), text,
+			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, letters, words if usable else words.darkened(0.55))
+
+
 ## The name of the charm inventory and the gold, each on a plate beside the charms.
 func _draw_plates() -> void:
 	var charms := grid_rect("charms")
-	var font := get_theme_default_font()
 	var plate := Vector2(minf(charms.position.x - GAP * 3.0, 116.0), 32.0)
 	for side: int in 2:
 		var x := charms.position.x - GAP * 1.5 - plate.x if side == 0 else charms.end.x + GAP * 1.5
 		var rect := Rect2(Vector2(x, charms.get_center().y - plate.y / 2.0), plate)
-		draw_style_box(BOX, rect)
-		draw_string(font, Vector2(rect.position.x, rect.get_center().y + 5), "Charms" if side == 0 else "Gold: %d" % inventory.gold,
-				HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 14, TITLE_COLOR if side == 0 else GOLD_COLOR)
+		draw_plate(self, rect, "Charms" if side == 0 else "Gold: %d" % inventory.gold, TITLE_COLOR if side == 0 else GOLD_COLOR)
 
 
 func _draw_slot(id: String) -> void:
@@ -276,26 +326,16 @@ func _draw_slot(id: String) -> void:
 
 func _draw_grid(grid: String) -> void:
 	var rect := grid_rect(grid)
-	if carved:
-		draw_style_box(BOX, rect.grow(BOX_REACH + 1.0))
-	else:
-		draw_rect(rect, SPACE_COLOR)
-	var line := CARVED_LINE if carved else LINE_COLOR
+	draw_grid_box(self, rect)
 	for entry: Dictionary in inventory.grids[grid]:
 		# Red when the character can't use it yet.
 		var back := back_color(inventory, entry.item) if inventory.meets_requirements(entry.item) else NO_COLOR
 		draw_rect(_spaces_rect(grid, entry.at, entry.item), back)
-	for x: int in range(1, inventory.size(grid).x):
-		draw_line(rect.position + Vector2(x * _cell, 0), Vector2(rect.position.x + x * _cell, rect.end.y), line)
-	for y: int in range(1, inventory.size(grid).y):
-		draw_line(rect.position + Vector2(0, y * _cell), Vector2(rect.end.x, rect.position.y + y * _cell), line)
+	draw_grid_lines(self, rect, inventory.size(grid), _cell)
 	for entry: Dictionary in inventory.grids[grid]:
 		_draw_icon(entry.item, _spaces_rect(grid, entry.at, entry.item))
 		if not inventory.reading.is_empty() and inventory.modifiers.is_unidentified(entry.item):
 			draw_rect(_spaces_rect(grid, entry.at, entry.item).grow(-1.0), REVEAL_COLOR, false, 2.0)
-	if not carved:
-		draw_rect(rect.grow(1.0), Color.BLACK, false, 1.0)
-		draw_rect(rect, EDGE_COLOR, false, 1.0)
 
 
 ## Shows where the held item would go, green if it can and red if it can't.
@@ -317,6 +357,10 @@ func _spaces_rect(grid: String, at: Vector2i, item: Dictionary) -> Rect2:
 
 
 func _draw_icon(item: Dictionary, rect: Rect2, tint := Color.WHITE) -> void:
+	var glow := inventory.modifiers.glow(item)
+	if not glow.is_empty():
+		var picture: Texture2D = _pictures.get_or_add(inventory.data(item).icon, load(inventory.data(item).icon))
+		ItemGlow.draw(self, inventory.data(item).icon, fitted(picture, rect), glow)
 	_draw_fitted(inventory.data(item).icon, rect, tint)
 	draw_count(self, inventory, item, rect)
 	draw_sockets(self, inventory, item, rect)

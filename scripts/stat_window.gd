@@ -76,6 +76,13 @@ func setup(character_name: String, character_class: String, stats: CharacterStat
 	_refresh()
 
 
+## For when a subclass is chosen.
+func rename_class(title: String) -> void:
+	_class = title
+	if _stats != null:
+		_refresh()
+
+
 func _process(_delta: float) -> void:
 	if visible:
 		_refresh()

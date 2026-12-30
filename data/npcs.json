@@ -1,6 +1,7 @@
 {
 	"merchant_1": {
 		"name": "Nicklas",
+		"map_icon": "anvil",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#c89058",
 		"talk": {
@@ -11,6 +12,7 @@
 	},
 	"merchant_2": {
 		"name": "Lucy",
+		"map_icon": "flask",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#7ca8a0",
 		"talk": {
@@ -18,8 +20,18 @@
 		},
 		"stock": ["small_life_flask", "small_life_flask", "small_mana_flask", "small_mana_flask", "identification_scroll", "town_portal_scroll", "identification_book", "town_portal_book"],
 		"magic_stock": ["yew_wand", "willow_wand", "gnarled_staff", "iron_ring", "ruby_ring", "amber_amulet", "knucklebone_charm"],
-		"resets_skills": true,
+		"resets_character": true,
 		"gambles": true
+	},
+	"lorekeeper": {
+		"name": "The Lorekeeper",
+		"sprite": "res://assets/placeholder/character.png",
+		"tint": "#8a5a58",
+		"talk": {
+			"Who are you?": "I am the keeper of knowledge, of paths and hidden potentials. The forgotten histories, voices and disciplines of the world are written in my books, so that they are not lost.",
+			"The deeper path": "There is more in you than you know. When you have lived and bled enough, I can wake it. But choose with care: a path that has been taken can't be left again."
+		},
+		"chooses_subclass": true
 	},
 	"admin_vendor": {
 		"name": "Admin Vendor (test)",

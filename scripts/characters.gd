@@ -94,6 +94,16 @@ func save_binds(id: String, binds: Dictionary) -> void:
 	_save_part(id, "binds", binds)
 
 
+## The id of the character's subclass, or "" before it is chosen.
+func load_subclass(id: String) -> String:
+	var saved: Variant = _read(id).get("subclass")
+	return saved if saved is String else ""
+
+
+func save_subclass(id: String, subclass: String) -> void:
+	_save_part(id, "subclass", subclass)
+
+
 ## The waypoints the character has found, or nothing if there are none.
 func load_waypoints(id: String) -> Dictionary:
 	return _load_part(id, "waypoints")
@@ -117,7 +127,7 @@ func _load_part(id: String, part: String) -> Dictionary:
 	return saved if saved is Dictionary else {}
 
 
-func _save_part(id: String, part: String, value: Dictionary) -> void:
+func _save_part(id: String, part: String, value: Variant) -> void:
 	var character := _read(id)
 	if character.is_empty():
 		return
