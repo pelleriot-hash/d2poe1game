@@ -88,7 +88,12 @@ func most_gold() -> int:
 
 ## Why these goods can't be bought, or "" if they can.
 func buying_problem(item: Dictionary) -> String:
-	return "You don't have enough gold." if price(item) > inventory.gold else ""
+	return "You don't have enough gold." if price(item) > inventory.gold + inventory.stash_gold else ""
+
+
+## How much of the price comes out of the stash, because carried gold goes first.
+func paid_from_stash(item: Dictionary) -> int:
+	return maxi(0, price(item) - inventory.gold)
 
 
 ## Buys goods. Returns what went wrong, or "".

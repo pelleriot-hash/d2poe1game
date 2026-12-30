@@ -215,7 +215,9 @@ func _ask_to_buy(index: int) -> void:
 	if message == "" and shop.price(item) == 0:
 		say(shop.buy(open_tab, index))
 	elif message == "":
-		question.emit("Buy %s for %d gold?" % [shop.inventory.title(item), shop.price(item)],
+		var from_stash := shop.paid_from_stash(item)
+		var note := " %d of it comes from your stash." % from_stash if from_stash > 0 else ""
+		question.emit("Buy %s for %d gold?%s" % [shop.inventory.title(item), shop.price(item), note],
 				func() -> void: say(shop.buy(open_tab, index)))
 
 

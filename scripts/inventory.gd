@@ -193,10 +193,14 @@ func put_away() -> bool:
 
 
 ## Puts a new item in the bag and changes the gold, or returns false if there is no room.
+## What the character can't pay with carried gold comes out of the stash.
 func add(item: Dictionary, gold_change: int) -> bool:
 	if not _put_in_bag(item):
 		return false
 	gold += gold_change
+	if gold < 0:
+		stash_gold += gold
+		gold = 0
 	changed.emit()
 	return true
 
