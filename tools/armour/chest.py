@@ -740,33 +740,3 @@ def dreadplate(b):
     belt(b, .676, .143, .119, .032, .010, "darkleather", buckle=None)
     chain(b, [trunk(b, a, z, .052) for a, z in ((-62, .672), (-40, .640), (-14, .664), (14, .664), (40, .640), (62, .672))], .0085, "iron", ["pelvis", "spine"], 25)
     b.disc(trunk(b, 0, .672, .046), (0, -1, 0), .028, .010, "iron", ["pelvis", "spine"], spokes=6)
-
-
-# ================================================================ unique
-
-@piece
-def blacksmiths_pride(b):
-    """A smith's own plate: soot-black iron, a hammer on the breast, seams still glowing from the forge, a leather apron."""
-    padding(b, "#3a2418", .50)
-    spread_mail(b, .55, .92, .0064, paint="#2a2624")
-    def relief(a, z):
-        x = np.abs(a)
-        dents = -.004 * near(a, 36, 6) * near(z, .80, .014) - .004 * near(a, -28, 8) * near(z, .745, .010)
-        return .012 * near(a, 0, 14) * ramp(z, .69, .80) + .006 * near(z, neckline(a) - .012, .004) + .006 * near(z, .702, .004) + dents
-    cuirass(b, "iron", lambda a: .672 - .014 * near(a, 0, 40), .017, relief=relief, paint=IRON, nu=420, nv=180, rim=.004, thick=.010)
-    p, n = on_trunk(b, np.r_[np.arange(-64, 65, 16), np.arange(116, 245, 16)], .690, .033)
-    rivets(b, p, n, .0058, "gold")
-    a = np.r_[np.arange(-48, 49, 12)]
-    p, n = on_trunk(b, a, neckline(a) - .026, .030)
-    rivets(b, p, n, .0050, "gold")
-    bone_between(b, trunk(b, 0, .722, .050), trunk(b, 0, .852, .050), .0095, BODY, paint="#8a5a2c")
-    bone_between(b, trunk(b, -20, .855, .054), trunk(b, 20, .855, .054), .022, BODY, paint="#c9a05a")
-    for k in (1, -1):                                     # cracks that still glow
-        rope(b, np.stack([trunk(b, k * q, z, .032) for q, z in ((44, .874), (34, .842), (46, .812), (30, .778), (40, .742), (27, .708))]), .0042, BODY, "#ff6a1e")
-    for s in "LR":
-        k = SIDES[s]
-        pauldron(b, s, "iron", 3, .066, .38, first=-.052, rim=.0035, nu=130, nv=36, relief=lambda u, v, i: .0030 * near(v, .82, .05))
-        for z in (.715, .765):
-            strap(b, np.stack(trunk(b, np.linspace(k * 70, k * 112, 8), np.full(8, z), .026), 1), .018, .35, size=.012)
-    belt(b, .668, .133, .109, .034, .009, "leather", buckle="gold", size=.023, spokes=0)
-    fan(b, (-26, 0, 26), .660, .520, "leather", "#4a2c17", 40, .030, .034, stitched="#8a6a3c")
