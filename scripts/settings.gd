@@ -23,12 +23,18 @@ const KEY_ACTIONS := {
 	"skill_s": "Skill slot 6",
 	"skill_d": "Skill slot 7",
 	"skill_f": "Skill slot 8",
+	"flask_1": "Flask 1",
+	"flask_2": "Flask 2",
+	"flask_3": "Flask 3",
+	"flask_4": "Flask 4",
+	"flask_5": "Flask 5",
 	"stat_window": "Stat window",
 	"inventory": "Inventory",
 	"skill_window": "Skill window",
 	"test_level_up": "Gain a level (test)",
 	"test_weapons": "Every weapon (test)",
 	"test_drop_items": "Drop random items (test)",
+	"test_hurt": "Lose half life and mana (test)",
 }
 const MOUSE_NAMES := {
 	MOUSE_BUTTON_MIDDLE: "Middle mouse",

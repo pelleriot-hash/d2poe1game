@@ -50,8 +50,10 @@ func roll_rarity(magic_find := 0.0) -> String:
 	return pick(chances)
 
 
-## An item with random modifiers. Normal ones have none, nor do things such as scrolls.
+## An item with random modifiers. Normal ones have none, nor do things such as scrolls. Flasks are never rare, as in Path of Exile.
 func roll(id: String, level: int, rarity: String) -> Dictionary:
+	if rarity == "rare" and _items[id].type == "flask":
+		rarity = "magic"
 	if rarity == ItemModifiers.NORMAL or _items[id].has("use"):
 		return { "id": id }
 	var about: Dictionary = _rules.rarities[rarity]
