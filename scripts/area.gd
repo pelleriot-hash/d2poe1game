@@ -14,6 +14,10 @@ const MOST_ON_GROUND := 40
 ## What one press of the test key drops, and the item level with Shift, which allows every tier.
 const TEST_DROPS := 6
 const TEST_TOP_LEVEL := 80
+## The variables that belong to one area. travel() puts them away, and takes out those of the other area.
+## Whatever is added here has to start empty in _forget_place().
+const PLACE: Array[String] = ["floor_layer", "shadows", "objects", "_weather", "map", "targets", "on_ground",
+		"_npcs", "_scenery", "_stashes", "_waypoint", "_portal_end"]
 
 var map: AreaMap
 var stats: CharacterStats
@@ -27,10 +31,18 @@ var _holding := false
 var _held_for := 0.0
 var _npcs: Array[Npc] = []
 var _scenery: Array[Scenery] = []
+## The area the character is in: an id from areas.json.
 var area_id := ""
+## The areas that were visited since the game was entered, by id. Each holds what PLACE lists, so that
+## everything in it is as it was left when the character comes back.
+var _places: Dictionary[String, Dictionary] = {}
 var waypoints := Waypoints.new(GameData.areas)
 ## The waypoint of this area, or null.
 var _waypoint: Waypoint
+## The end of the town portal in this area, or null.
+var _portal_end: TownPortal
+## The open town portal: "from", the area it was opened in, "at", where, and "town". Empty without one.
+var _portal: Dictionary = {}
 var _stashes: Array[StashChest] = []
 ## The person or the stash the character is walking to.
 var _going_to: Node2D
@@ -41,6 +53,8 @@ var roller := ItemRoller.new(GameData.items, GameData.modifiers, GameData.unique
 ## The item the character is walking to, to pick it up.
 var _picking_up: GroundItem
 
+## Holds the darkness and the rain.
+var _weather: Node2D
 @onready var floor_layer: Node2D = $Floor
 ## Shadows and things lying flat: above the ground, but under everything that stands.
 @onready var shadows: Node2D = $Shadows
@@ -50,9 +64,130 @@ var _picking_up: GroundItem
 
 
 func _ready() -> void:
-	area_id = GameData.game.starting_area
-	var area: Dictionary = GameData.areas[area_id]
 	waypoints.restore(Characters.load_waypoints(Characters.current.id))
+	var character := Characters.current
+	player.struck.connect(_on_player_struck)
+	player.get_node("Camera").zoom = Vector2.ONE * GameData.game.camera_zoom
+	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
+	stats = CharacterStats.new(GameData.classes[character.class], GameData.stats)
+	inventory = Inventory.new(GameData.inventory, GameData.items, ItemModifiers.new(GameData.modifiers, GameData.uniques))
+	inventory.gold = int(GameData.trade.starting_gold)
+	inventory.stats = stats
+	var saved := Characters.load_inventory(character.id)
+	if saved.is_empty():
+		inventory.start_with(GameData.classes[character.class])
+	else:
+		inventory.restore(saved)
+	inventory.changed.connect(_on_inventory_changed)
+	_enter(GameData.game.starting_area)
+	player.setup(map, player.grid_position, GameData.classes[character.class], GameData.game)
+	stats.wear(inventory.worn_sum(), inventory.worn_weapon(), inventory.worn_weapon(true))
+	stats.restore(Characters.load_progress(character.id))
+	stats.progressed.connect(_on_progressed)
+	_on_stats_changed()
+	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
+	$Interface/Hud.setup_stash(inventory, int(GameData.trade.gold_per_level))
+	$Interface/Hud.stash_window.visibility_changed.connect(_on_stash_window_changed)
+	if GameData.game.get("test_keys", false):
+		$Interface/Hud.setup_test_weapons(GameData.weapons.types)
+	$Interface/Hud.setup_waypoints(waypoints)
+	$Interface/Hud.waypoint_view.chosen.connect(_on_waypoint_chosen)
+	waypoints.changed.connect(func() -> void: Characters.save_waypoints(Characters.current.id, waypoints.to_save()))
+	skills = SkillTree.new(GameData.skills, character.class, stats)
+	skills.restore(Characters.load_skills(character.id))
+	skills.learned.connect(func() -> void: Characters.save_skills(Characters.current.id, skills.to_save()))
+	binds = SkillBinds.new(skills)
+	binds.restore(Characters.load_binds(character.id))
+	binds.changed.connect(func() -> void: Characters.save_binds(Characters.current.id, binds.to_save()))
+	$Interface/Hud.setup_skills(skills, binds)
+	$Interface/Hud.skill_bar.used.connect(_on_slot_used)
+	$Interface/Hud.skill_bar.released.connect(_on_slot_released)
+	# These two windows reach down to where the help text is.
+	var windows: Array[Control] = [$Interface/Hud/InventoryWindow, $Interface/Hud/SkillWindow]
+	for window: Control in windows:
+		window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not (windows[0].visible or windows[1].visible))
+	if GameData.game.get("test_keys", false):
+		$Interface/Help.offset_top -= 54.0
+	Settings.keys_changed.connect(_show_help)
+	_show_help()
+	pause_menu.hide()
+
+
+## Goes to another area. `arrive_at` is in tiles. Without it, the character arrives at the area's start.
+func travel(to: String, arrive_at := Vector2.INF) -> void:
+	$Interface/Hud.stop_talking()
+	_holding = false
+	_going_to = null
+	_picking_up = null
+	_opened = null
+	player.cancel_attack()
+	player.stop()
+	if to != area_id:
+		player.get_parent().remove_child(player)
+		_leave()
+	_enter(to, arrive_at)
+
+
+## Puts the current area away. Outside the scene, time stands still in it.
+func _leave() -> void:
+	var place := {}
+	for part: String in PLACE:
+		place[part] = get(part)
+	for layer: Node in [floor_layer, shadows, objects, _weather]:
+		remove_child(layer)
+	_places[area_id] = place
+
+
+## Shows an area, which is built when the character gets there for the first time.
+func _enter(id: String, arrive_at := Vector2.INF) -> void:
+	var area: Dictionary = GameData.areas[id]
+	if arrive_at == Vector2.INF:
+		arrive_at = Vector2(area.start[0], area.start[1]) + Vector2(0.5, 0.5)
+	player.grid_position = arrive_at
+	if id != area_id:
+		area_id = id
+		if _places.has(id):
+			for part: String in PLACE:
+				set(part, _places[id][part])
+			for layer: Node in [floor_layer, shadows, objects, _weather]:
+				add_child(layer)
+			_places.erase(id)
+		else:
+			_forget_place()
+			_build(area)
+		if player.get_parent() == null:
+			objects.add_child(player)
+	player.map = map
+	player.arrive(arrive_at)
+	player.get_node("Light").visible = area.has("darkness")
+	player.get_node("Camera").reset_smoothing()
+	$Interface/AreaName.text = area.name
+	_show_portal_end()
+
+
+## Empty layers and lists, for an area that is about to be built.
+func _forget_place() -> void:
+	# The scene already has the layers for the first area.
+	if not _places.is_empty():
+		floor_layer = Node2D.new()
+		shadows = Node2D.new()
+		objects = Node2D.new()
+		objects.process_mode = Node.PROCESS_MODE_PAUSABLE
+		objects.y_sort_enabled = true
+		for layer: Node2D in [floor_layer, shadows, objects]:
+			add_child(layer)
+	_weather = Node2D.new()
+	add_child(_weather)
+	targets = []
+	on_ground = []
+	_npcs = []
+	_scenery = []
+	_stashes = []
+	_waypoint = null
+	_portal_end = null
+
+
+func _build(area: Dictionary) -> void:
 	map = AreaMap.new(area)
 	for y: int in map.size.y:
 		for x: int in map.size.x:
@@ -72,57 +207,11 @@ func _ready() -> void:
 		targets.append(target)
 		var shadow := Target.make_shadow(GameData.targets[entry.id], target.grid_position)
 		if shadow != null:
-			$Shadows.add_child(shadow)
-	var start := Vector2(area.start[0], area.start[1]) + Vector2(0.5, 0.5)
-	var character := Characters.current
-	player.setup(map, start, GameData.classes[character.class], GameData.game)
-	player.struck.connect(_on_player_struck)
-	$Objects/Player/Camera.zoom = Vector2.ONE * GameData.game.camera_zoom
-	$Interface/AreaName.text = area.name
-	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
-	stats = CharacterStats.new(GameData.classes[character.class], GameData.stats)
-	inventory = Inventory.new(GameData.inventory, GameData.items, ItemModifiers.new(GameData.modifiers, GameData.uniques))
-	inventory.gold = int(GameData.trade.starting_gold)
-	inventory.stats = stats
-	var saved := Characters.load_inventory(character.id)
-	if saved.is_empty():
-		inventory.start_with(GameData.classes[character.class])
-	else:
-		inventory.restore(saved)
-	inventory.changed.connect(_on_inventory_changed)
-	stats.wear(inventory.worn_sum(), inventory.worn_weapon(), inventory.worn_weapon(true))
-	stats.restore(Characters.load_progress(character.id))
-	stats.progressed.connect(_on_progressed)
-	_on_stats_changed()
-	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
-	$Interface/Hud.setup_stash(inventory, int(GameData.trade.gold_per_level))
-	$Interface/Hud.stash_window.visibility_changed.connect(_on_stash_window_changed)
-	if GameData.game.get("test_keys", false):
-		$Interface/Hud.setup_test_weapons(GameData.weapons.types)
-	$Interface/Hud.setup_waypoints(waypoints)
-	waypoints.changed.connect(func() -> void: Characters.save_waypoints(Characters.current.id, waypoints.to_save()))
-	skills = SkillTree.new(GameData.skills, character.class, stats)
-	skills.restore(Characters.load_skills(character.id))
-	skills.learned.connect(func() -> void: Characters.save_skills(Characters.current.id, skills.to_save()))
-	binds = SkillBinds.new(skills)
-	binds.restore(Characters.load_binds(character.id))
-	binds.changed.connect(func() -> void: Characters.save_binds(Characters.current.id, binds.to_save()))
-	$Interface/Hud.setup_skills(skills, binds)
-	$Interface/Hud.skill_bar.used.connect(_on_slot_used)
-	$Interface/Hud.skill_bar.released.connect(_on_slot_released)
-	# These two windows reach down to where the help text is.
-	var windows: Array[Control] = [$Interface/Hud/InventoryWindow, $Interface/Hud/SkillWindow]
-	for window: Control in windows:
-		window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not (windows[0].visible or windows[1].visible))
+			shadows.add_child(shadow)
 	for npc: Dictionary in area.get("npcs", []):
 		if GameData.npcs[npc.id].get("sells_everything", false) and not GameData.game.get("test_keys", false):
 			continue
 		_add_npc(GameData.npcs[npc.id], Vector2(npc.at[0], npc.at[1]))
-	if GameData.game.get("test_keys", false):
-		$Interface/Help.offset_top -= 54.0
-	Settings.keys_changed.connect(_show_help)
-	_show_help()
-	pause_menu.hide()
 
 
 ## The painted ground, the scenery with its fires, the light and the rain.
@@ -151,12 +240,11 @@ func _add_surroundings(area: Dictionary) -> void:
 	if area.has("darkness"):
 		var darkness := CanvasModulate.new()
 		darkness.color = Color(area.darkness)
-		add_child(darkness)
-		$Objects/Player/Light.show()
+		_weather.add_child(darkness)
 	if area.get("rain", 0) > 0:
 		var rain := Rain.new()
 		rain.setup(int(area.rain))
-		add_child(rain)
+		_weather.add_child(rain)
 
 
 func _add_waypoint(at: Vector2) -> void:
@@ -217,6 +305,8 @@ func stash_under(point: Vector2) -> StashChest:
 
 ## The waypoint or portal under the cursor, or null.
 func travel_spot_under(point: Vector2) -> TravelSpot:
+	if _portal_end != null and _portal_end.is_under(point):
+		return _portal_end
 	return _waypoint if _waypoint != null and _waypoint.is_under(point) else null
 
 
@@ -225,6 +315,77 @@ func _use(spot: TravelSpot) -> void:
 		if waypoints.find(area_id):
 			spot.light_up(true)
 		$Interface/Hud.open_waypoints(area_id)
+	elif spot is TownPortal:
+		_go_through_portal()
+
+
+func _on_waypoint_chosen(to: String) -> void:
+	if to == area_id or not waypoints.is_found(to):
+		return
+	travel(to)
+	if _waypoint != null:
+		player.arrive(_waypoint.grid_position)
+
+
+## The town a portal from this area leads to: that of the same act, or else the first area of the game.
+func _nearest_town() -> String:
+	for id: String in GameData.areas:
+		if GameData.areas[id].get("town", false) and waypoints.act_of(id) == waypoints.act_of(area_id):
+			return id
+	return GameData.game.starting_area
+
+
+## Opens a portal to the town beside the character. An older one closes, because there is only one at a time.
+## Returns false, with a word about why, where that can't be done.
+func open_portal() -> bool:
+	if GameData.areas[area_id].get("town", false):
+		player.add_child(FloatingText.new("You are already in town", -112.0))
+		return false
+	_close_portal()
+	_portal = { "from": area_id, "at": TownPortal.spot_near(map, player.grid_position), "town": _nearest_town() }
+	_show_portal_end()
+	_portal_end.open_slowly()
+	return true
+
+
+## Puts the portal's end in this area, if it has one here that isn't there yet.
+func _show_portal_end() -> void:
+	if _portal_end != null or _portal.is_empty() or not area_id in [_portal.from, _portal.town]:
+		return
+	var here: bool = area_id == _portal.from
+	_portal_end = TownPortal.new()
+	_portal_end.setup(_portal.at if here else _portal_in_town(), GameData.areas[_portal.town if here else _portal.from].name)
+	objects.add_child(_portal_end)
+
+
+func _portal_in_town() -> Vector2:
+	var town: Dictionary = GameData.areas[_portal.town]
+	var at: Array = town.get("portal", town.start)
+	return Vector2(at[0], at[1])
+
+
+## To town and back. Whoever comes back closes the portal behind them.
+func _go_through_portal() -> void:
+	if area_id == _portal.from:
+		travel(_portal.town)
+		player.arrive(_portal_end.grid_position)
+	else:
+		var back: Vector2 = _portal.at
+		travel(_portal.from)
+		player.arrive(back)
+		_close_portal()
+
+
+## Closes both ends.
+func _close_portal() -> void:
+	_portal = {}
+	if _portal_end != null:
+		_portal_end.queue_free()
+		_portal_end = null
+	for place: Dictionary in _places.values():
+		if place._portal_end != null:
+			place._portal_end.free()
+			place._portal_end = null
 
 
 ## Starts talking, or opens the stash, once the character is near enough.
@@ -321,8 +482,9 @@ func _process(delta: float) -> void:
 	for target: Target in targets:
 		target.highlight(target == pointed_target)
 	var pointed_spot := travel_spot_under(mouse) if in_world and pointed == null and pointed_item == null and pointed_stash == null and pointed_target == null else null
-	if _waypoint != null:
-		_waypoint.highlight(_waypoint == pointed_spot)
+	for spot: TravelSpot in [_waypoint, _portal_end]:
+		if spot != null:
+			spot.highlight(spot == pointed_spot)
 	if _going_to != null:
 		_approach()
 	if _picking_up != null:
@@ -409,6 +571,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			player.go_to(point)
 	elif event.is_action_pressed("test_level_up") and GameData.game.get("test_keys", false):
 		stats.add_xp(stats.xp_to_next_level())
+	elif event.is_action_pressed("town_portal"):
+		_use_portal_scroll()
 	elif event.is_action_pressed("test_drop_items") and GameData.game.get("test_keys", false):
 		var level := TEST_TOP_LEVEL if event is InputEventWithModifiers and event.shift_pressed else stats.level
 		for i: int in TEST_DROPS:
@@ -450,6 +614,11 @@ func _on_stats_changed() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		# The areas that were put away aren't in the scene, so nothing else frees them.
+		for place: Dictionary in _places.values():
+			for layer: Node in [place.floor_layer, place.shadows, place.objects, place._weather]:
+				layer.free()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_holding = false
 		if player != null:

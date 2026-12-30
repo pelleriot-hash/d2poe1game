@@ -251,6 +251,17 @@ func face(direction: Vector2) -> void:
 		_show_frame(sprite.frame_coords.x)
 
 
+## Puts the character on a spot, or as near to it as there is room.
+func arrive(at: Vector2) -> void:
+	stop()
+	grid_position = at
+	for i: int in 200:
+		if map.fits(grid_position):
+			break
+		grid_position = at + Vector2.from_angle(i * 2.4) * i * 0.03
+	position = AreaMap.to_screen(grid_position)
+
+
 func stop() -> void:
 	_route.clear()
 
