@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cflhouteq3kll"
-path="res://.godot/imported/ivra_rune.png-482ef8517485662c9f10d362bd424587.ctex"
+uid="uid://cctthyhyrrxhb"
+path="res://.godot/imported/spiritus_axiom.png-cee228e9e7e45bb0d90eaeb0eb7f7631.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/items/ivra_rune.png"
-dest_files=["res://.godot/imported/ivra_rune.png-482ef8517485662c9f10d362bd424587.ctex"]
+source_file="res://assets/placeholder/items/spiritus_axiom.png"
+dest_files=["res://.godot/imported/spiritus_axiom.png-cee228e9e7e45bb0d90eaeb0eb7f7631.ctex"]
 
 [params]
 

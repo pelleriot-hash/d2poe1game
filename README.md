@@ -11,7 +11,7 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 3. When the editor opens, press **F5** (or the play button at the top right).
 
 Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. C opens the stat window. I opens the inventory. T opens the skills. O opens the quest log. Esc opens the menu, which pauses the game.
-Click an item on the ground to pick it up. To put a gem or rune in a socket, click it and then the item. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
+Click an item on the ground to pick it up. To put a gem or Axiom in a socket, click it and then the item. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
 Click a person to walk up and talk to them. Nicklas sells weapons and armour. Lucy sells flasks, scrolls and magic items, and resets skills.
@@ -46,7 +46,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/flasks.json` | Life and mana flasks: what they recover, their charges, and how many charges a kill gives. See [docs/flasks.md](docs/flasks.md) |
 | `data/modifiers.json` | Rarities with their colours and chances, and every random modifier with its tiers. Explained in [docs/items.md](docs/items.md) |
 | `data/uniques.json` | Unique items and their modifiers |
-| `data/sockets.json` | Sockets, gems, runes and vows. See [docs/sockets.md](docs/sockets.md) |
+| `data/sockets.json` | Sockets, gems, Axioms and Axiomatic Manifestations. See [docs/sockets.md](docs/sockets.md) |
 | `data/sounds.json` | Which sounds and music play when, and how loud. Where they come from is in [docs/sounds.md](docs/sounds.md) |
 | `data/inventory.json` | Bag, charm inventory and stash size, the most gold the stash holds (`stash_gold`), equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |

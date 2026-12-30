@@ -282,6 +282,7 @@ func _on_monster_died(monster: Monster) -> void:
 	monsters.erase(monster)
 	targets.erase(monster)
 	flasks.gain_from_kill(monster.rank)
+	stats.gain_on_kill()
 	quests.killed(monster.kind, area_id)
 	# What lies on the ground is under everyone's feet.
 	monster.reparent.call_deferred(shadows)
@@ -696,7 +697,7 @@ func drop_item(item: Dictionary, near: Vector2) -> void:
 	var dropped := GroundItem.new(item, at, inventory.title(item), inventory.color(item), load(inventory.data(item).icon))
 	objects.add_child(dropped)
 	on_ground.append(dropped)
-	if inventory.data(item).type in ["gem", "rune"]:
+	if inventory.data(item).type in ["gem", "axiom"]:
 		Sounds.play("drop_gem")
 	else:
 		Sounds.play("drop_rare" if item.get("rarity") in ["rare", "unique"] else "drop")
@@ -890,9 +891,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		for i: int in TEST_DROPS:
 			drop_item(roller.drop(level, stats.total("magic_find")), player.grid_position)
 		drop_item({ "id": "identification_scroll", "count": TEST_DROPS }, player.grid_position)
-		# What it takes to try the vows, and a gem.
-		for item: Dictionary in [{ "id": "short_sword", "sockets": 2 }, { "id": "peasant_tunic", "sockets": 2 }, { "id": "hesk_rune" },
-				{ "id": "orun_rune" }, { "id": "vael_rune" }, { "id": "skarn_rune" }, { "id": "rough_ruby" }]:
+		# What it takes to try the manifestations, and a gem.
+		for item: Dictionary in [{ "id": "short_sword", "sockets": 2 }, { "id": "peasant_tunic", "sockets": 2 }, { "id": "vitae_axiom" },
+				{ "id": "mortis_axiom" }, { "id": "ordo_axiom" }, { "id": "vinculum_axiom" }, { "id": "rough_ruby" }]:
 			drop_item(item, player.grid_position)
 	elif event.is_action_pressed("test_hurt") and GameData.game.get("test_keys", false):
 		stats.life = maxi(1, stats.life / 2)

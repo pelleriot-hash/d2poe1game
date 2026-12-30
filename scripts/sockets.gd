@@ -1,16 +1,16 @@
 class_name Sockets
 extends RefCounted
-## Sockets in items, the gems and runes that go in them, and vows: runes in the right order.
+## Sockets in items, the gems and axioms that go in them, and manifestations: axioms in the right order.
 ## They are in data/sockets.json. An item with sockets has, next to its "id":
 ## - "sockets": how many it has
-## - "inserts": the ids of the gems and runes in them, in the order they were put in
+## - "inserts": the ids of the gems and axioms in them, in the order they were put in
 ## - "socket_type": the type of item it is, such as "chest", saved when the first one is put in
 
-const TYPES: Array[String] = ["gem", "rune"]
+const TYPES: Array[String] = ["gem", "axiom"]
 const PICTURES := "res://assets/placeholder/items/%s.png"
 
 
-## The gems and runes as items, to go in with the others.
+## The gems and axioms as items, to go in with the others.
 static func items_of(rules: Dictionary) -> Dictionary:
 	var items := {}
 	for kind: String in rules.gems:
@@ -22,17 +22,17 @@ static func items_of(rules: Dictionary) -> Dictionary:
 			for place: String in ["weapon", "armour", "shield"]:
 				bonuses[place] = { "gives": gem[place].gives, "values": gem[place]["values"][i] }
 			items[id] = _item("%s %s" % [quality.name, gem.name], "gem", quality, bonuses, gem.color, PICTURES % id)
-	for kind: String in rules.runes:
-		var rune: Dictionary = rules.runes[kind]
-		var id: String = kind + "_rune"
+	for kind: String in rules.axioms:
+		var axiom: Dictionary = rules.axioms[kind]
+		var id: String = kind + "_axiom"
 		var bonuses := {}
 		for place: String in ["weapon", "armour", "shield"]:
-			# A shield takes what armour does, unless the rune says otherwise.
-			var bonus: Dictionary = rune.get(place, rune.armour)
+			# A shield takes what armour does, unless the axiom says otherwise.
+			var bonus: Dictionary = axiom.get(place, axiom.armour)
 			bonuses[place] = { "gives": bonus.gives, "values": bonus["values"] }
-		var about := { "level": rune.level, "common": rune.common, "price": 100.0 + rune.level * 40.0 }
-		items[id] = _item(rune.name + " Rune", "rune", about, bonuses, "#d8cfb8", PICTURES % id)
-		items[id].rune = kind
+		var about := { "level": axiom.level, "common": axiom.common, "price": 500.0 }
+		items[id] = _item(axiom.name, "axiom", about, bonuses, "#ffb347", PICTURES % id)
+		items[id].concept = axiom.concept
 	return items
 
 
@@ -56,19 +56,19 @@ static func most(rules: Dictionary, about: Dictionary) -> int:
 	return int(rules.most.get(about.type, 0))
 
 
-## Which of a gem's or rune's bonuses counts in an item of a type.
+## Which of a gem's or axiom's bonuses counts in an item of a type.
 static func place_of(type: String) -> String:
 	return type if type in ["weapon", "shield"] else "armour"
 
 
-## The id of the vow that an item's runes make, or "". Only a normal item can hold one, with every socket filled.
-static func vow_of(rules: Dictionary, item: Dictionary) -> String:
+## The id of the manifestation that an item's axioms make, or "". Only a normal item can hold one, with every socket filled.
+static func manifestation_of(rules: Dictionary, item: Dictionary) -> String:
 	if rules.is_empty() or item.has("rarity") or not item.has("inserts") or item.inserts.size() != int(item.get("sockets", 0)):
 		return ""
-	for id: String in rules.vows:
-		var vow: Dictionary = rules.vows[id]
-		var wanted: Array = vow.runes.map(func(rune: String) -> String: return rune + "_rune")
-		if item.get("socket_type") in vow.on and wanted == Array(item.inserts):
+	for id: String in rules.manifestations:
+		var manifestation: Dictionary = rules.manifestations[id]
+		var wanted: Array = manifestation.axioms.map(func(axiom: String) -> String: return axiom + "_axiom")
+		if item.get("socket_type") in manifestation.on and wanted == Array(item.inserts):
 			return id
 	return ""
 
@@ -76,7 +76,7 @@ static func vow_of(rules: Dictionary, item: Dictionary) -> String:
 ## Returns one plain sentence per problem in sockets.json, or nothing when all is well.
 static func validate(rules: Dictionary, effects: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
-	for key: String in ["most", "chance", "gems", "runes", "vows"]:
+	for key: String in ["most", "chance", "gems", "axioms", "manifestations"]:
 		if not rules.get(key) is Dictionary:
 			found.append("sockets.json: \"%s\" is missing." % key)
 	if not rules.get("gem_qualities") is Array:
@@ -89,15 +89,15 @@ static func validate(rules: Dictionary, effects: Dictionary) -> PackedStringArra
 			var bonus: Dictionary = rules.gems[kind].get(place, {})
 			for values: Array in bonus.get("values", [[]]):
 				checked.append(["%s in %s" % [kind, place], bonus.get("gives", []), values])
-	for kind: String in rules.runes:
+	for kind: String in rules.axioms:
 		for place: String in ["weapon", "armour"]:
-			var bonus: Dictionary = rules.runes[kind].get(place, {})
+			var bonus: Dictionary = rules.axioms[kind].get(place, {})
 			checked.append(["%s in %s" % [kind, place], bonus.get("gives", []), bonus.get("values", [])])
-	for id: String in rules.vows:
-		var vow: Dictionary = rules.vows[id]
-		checked.append([id, vow.gives, vow["values"]])
-		if not vow.runes.all(func(rune: String) -> bool: return rules.runes.has(rune)):
-			found.append("sockets.json: %s uses a rune that doesn't exist." % id)
+	for id: String in rules.manifestations:
+		var manifestation: Dictionary = rules.manifestations[id]
+		checked.append([id, manifestation.gives, manifestation["values"]])
+		if not manifestation.axioms.all(func(axiom: String) -> bool: return rules.axioms.has(axiom)):
+			found.append("sockets.json: %s uses an Axiom that doesn't exist." % id)
 	for entry: Array in checked:
 		var count := 0
 		for effect: String in entry[1]:

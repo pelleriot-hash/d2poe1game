@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ehid667ppky5"
-path="res://.godot/imported/hesk_rune.png-4429a60f6dfdf87a7e9a6e77b079f2cb.ctex"
+uid="uid://dtfov0gq6hv25"
+path="res://.godot/imported/sanguis_axiom.png-2aa0a2c59775c73cadd554fb6f7ea66f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/items/hesk_rune.png"
-dest_files=["res://.godot/imported/hesk_rune.png-4429a60f6dfdf87a7e9a6e77b079f2cb.ctex"]
+source_file="res://assets/placeholder/items/sanguis_axiom.png"
+dest_files=["res://.godot/imported/sanguis_axiom.png-2aa0a2c59775c73cadd554fb6f7ea66f.ctex"]
 
 [params]
 

@@ -28,6 +28,7 @@
 		"mana": "+{0} to mana",
 		"life_on_hit": "+{0} life for each hit",
 		"mana_on_hit": "+{0} mana for each hit",
+		"life_on_kill": "+{0} life for each kill",
 		"move_speed": "{0}% increased movement speed",
 		"armour": "+{0} to armour",
 		"evasion": "+{0} to evasion",

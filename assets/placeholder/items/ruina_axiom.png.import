@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bir3vn2j21rgi"
-path="res://.godot/imported/teyn_rune.png-7b38a1fbf0feea07f11e7eafffca0a34.ctex"
+uid="uid://qiduace7of0r"
+path="res://.godot/imported/ruina_axiom.png-49fe80ddd50822532cd58b533c0b11b2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/items/teyn_rune.png"
-dest_files=["res://.godot/imported/teyn_rune.png-7b38a1fbf0feea07f11e7eafffca0a34.ctex"]
+source_file="res://assets/placeholder/items/ruina_axiom.png"
+dest_files=["res://.godot/imported/ruina_axiom.png-49fe80ddd50822532cd58b533c0b11b2.ctex"]
 
 [params]
 
