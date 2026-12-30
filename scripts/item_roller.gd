@@ -35,8 +35,21 @@ func drop(level: int, magic_find := 0.0) -> Dictionary:
 	return item
 
 
-func _drop_gear(level: int, magic_find: float) -> Dictionary:
+## A piece of gear of at least this rarity, for the stronger monsters.
+func drop_at_least(level: int, magic_find: float, lowest: String) -> Dictionary:
+	var order := ["normal", "magic", "rare", "unique"]
 	var rarity := roll_rarity(magic_find)
+	if order.find(rarity) < order.find(lowest):
+		rarity = lowest
+	var item := _drop_gear(level, magic_find, rarity)
+	if item.has("rarity"):
+		item.unidentified = true
+	return item
+
+
+func _drop_gear(level: int, magic_find: float, rarity := "") -> Dictionary:
+	if rarity == "":
+		rarity = roll_rarity(magic_find)
 	if rarity == "unique":
 		var chances := {}
 		for id: String in _uniques:

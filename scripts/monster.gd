@@ -31,6 +31,15 @@ const ELBOW_ROOM := 0.75
 const PLAYER_ROOM := 0.5
 
 var about: Dictionary
+## "normal", "magic", "rare" or "unique", and what that gives it. See data/monster_ranks.json.
+var rank := "normal"
+var bonus := {}
+## The names of its powers.
+var powers: PackedStringArray = []
+## The elements its blows do on top, and how many times the life they take it gets back.
+var extra_damage: PackedStringArray = []
+var leech := 0.0
+var _tint := Color.WHITE
 ## Its id in monsters.json.
 var kind := ""
 var map: AreaMap
@@ -67,6 +76,39 @@ func setup(area_map: AreaMap, player: Player, everyone: Array[Monster]) -> void:
 	map = area_map
 	prey = player
 	others = everyone
+
+
+## Makes it stronger than others of its kind. Call this once, before the fight.
+func promote(new_rank: String, chosen: Array, ranks: Dictionary, own_name := "") -> void:
+	rank = new_rank
+	bonus = ranks.ranks[rank]
+	about = about.duplicate(true)
+	var life_times: float = bonus.life
+	var damage_times: float = bonus.damage
+	for id: String in chosen:
+		var power: Dictionary = ranks.powers[id]
+		powers.append(power.name)
+		life_times *= power.get("life", 1.0)
+		damage_times *= power.get("damage", 1.0)
+		about.speed *= power.get("speed", 1.0)
+		about.attacks_per_second *= power.get("attacks_per_second", 1.0)
+		about.accuracy *= power.get("accuracy", 1.0)
+		about.evasion += power.get("evasion_added", 0.0)
+		leech += power.get("leech", 0.0)
+		if power.has("extra"):
+			extra_damage.append(power.extra)
+	max_life = roundi(max_life * life_times)
+	life = max_life
+	about.damage = [about.damage[0] * damage_times, about.damage[1] * damage_times]
+	title = own_name if own_name != "" else "%s %s" % [powers[0], about.name]
+	_tint = Color(bonus.tint)
+	_sprite.scale = Vector2.ONE * bonus.scale
+	_sprite.self_modulate = _tint
+
+
+func heal(amount: int) -> void:
+	if not is_dead():
+		life = mini(max_life, life + amount)
 
 
 func _dress(new_about: Dictionary) -> void:

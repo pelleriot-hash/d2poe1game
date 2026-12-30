@@ -5,6 +5,7 @@ extends RefCounted
 func run(tests: SceneTree, data: Node, characters: Node) -> void:
 	check_wrong_data(tests, data)
 	check_areas(tests, data)
+	check_ranks(tests, data)
 	check_losing_xp(tests, data)
 	await check_travel(tests, data, characters)
 
@@ -54,6 +55,29 @@ func check_areas(tests: SceneTree, data: Node) -> void:
 	var one := Wilds.make(data.areas.grave_fields, data.places, data.objects, 5)
 	var two := Wilds.make(data.areas.grave_fields, data.places, data.objects, 5)
 	tests.check(one.map == two.map and one.monsters == two.monsters and one.objects == two.objects, "the same number makes the same area")
+
+
+func check_ranks(tests: SceneTree, data: Node) -> void:
+	var made := Wilds.make(data.areas.grave_fields, data.places, data.objects, 11, data.monster_ranks)
+	var count := { "magic": 0, "rare": 0, "unique": 0 }
+	var packs := {}
+	for monster: Dictionary in made.monsters:
+		if monster.has("rank"):
+			count[monster.rank] += 1
+		if monster.has("pack"):
+			packs[monster.pack] = packs.get(monster.pack, 0) + 1
+	tests.check(count.magic >= 3 and count.rare >= 1 and count.unique == 1, "there are magic, rare and one unique monster (%s)" % count)
+	tests.check(packs.values().all(func(size: int) -> bool: return size >= 5 and size <= 10), "packs are big (%s)" % str(packs.values()))
+	var monster := Monster.new(data.monsters.skeleton, Vector2.ZERO)
+	var plain := monster.max_life
+	monster.promote("rare", ["strong", "burning"], data.monster_ranks)
+	tests.check(monster.max_life == plain * 4 and monster.extra_damage.size() == 1 and data.monsters.skeleton.damage == [2.0, 5.0], "a rare monster is stronger, and its kind stays as it was")
+	monster.free()
+	var roller := ItemRoller.new(data.items, data.modifiers, data.uniques)
+	var good := true
+	for i: int in 50:
+		good = good and roller.drop_at_least(1, 0.0, "rare").get("rarity", "normal") != "normal"
+	tests.check(good, "stronger monsters drop better items")
 
 
 func check_losing_xp(tests: SceneTree, data: Node) -> void:
