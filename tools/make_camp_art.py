@@ -2014,7 +2014,8 @@ def flame(n):
     from scipy.ndimage import gaussian_filter, zoom
     w, h, cells, height, source, lick, cool, thick, seed = {
         "flame_torch": (48, 72, 36, 54, 6.2, 0.22, 0.019, 3.0, 4),
-        "flame_campfire": (112, 128, 56, 64, 12.5, 0.21, 0.027, 4.6, 8)}[n]
+        "flame_campfire": (112, 128, 56, 64, 12.5, 0.21, 0.027, 4.6, 8),
+        "flame_menu": (256, 304, 80, 95, 17.0, 0.26, 0.019, 6.5, 8)}[n]
     glow = burn(cells, height, source, lick, cool, seed)
     for i in range(BLEND):                               # the last frames lead back to the first one
         t = (i + 1) / (BLEND + 1)
