@@ -127,6 +127,33 @@ func meets_requirements(item: Dictionary, ignored_slots: Array[String] = []) -> 
 		return stats.attributes[id] + stats.spent[id] + sum.get(id, 0) >= needs[id])
 
 
+## Whether a gem or rune can go in an item: it needs an empty socket, and to be identified.
+func can_socket(item: Dictionary, insert: Dictionary) -> bool:
+	return Sockets.is_insert(data(insert)) and not modifiers.is_unidentified(item) \
+			and item.get("inserts", []).size() < int(item.get("sockets", 0))
+
+
+## Puts a gem or rune in the next socket. It stays there for good.
+func _socket(item: Dictionary, insert: Dictionary) -> void:
+	var inserts: Array = item.get_or_add("inserts", [])
+	inserts.append(insert.id)
+	item.socket_type = data(item).type
+	if insert.has(AdminShop.ANY_LEVEL):
+		item[AdminShop.ANY_LEVEL] = true
+
+
+## Puts the held gem or rune in a worn item. Refused when the item would then ask for more than the character has.
+func _socket_worn(slot: String) -> bool:
+	var after: Dictionary = equipped[slot].duplicate(true)
+	_socket(after, held)
+	if not meets_requirements(after, [slot]):
+		return false
+	_socket(equipped[slot], held)
+	_hold_swapped({})
+	changed.emit()
+	return true
+
+
 func can_wear(slot: String, item: Dictionary) -> bool:
 	return slot_accepts(slot, item) and not modifiers.is_unidentified(item) and meets_requirements(item, _leaving(slot, item))
 
@@ -153,6 +180,11 @@ func click_grid(grid: String, at: Vector2i) -> bool:
 		var swap := placing(held, grid, at)
 		if swap == REFUSED:
 			return false
+		if swap != EMPTY and can_socket(grids[grid][swap].item, held):
+			_socket(grids[grid][swap].item, held)
+			_hold_swapped({})
+			changed.emit()
+			return true
 		if swap != EMPTY and _fill(grids[grid][swap].item, held) > 0:
 			if count(held) == 0:
 				_hold_swapped({})
@@ -174,6 +206,8 @@ func click_slot(slot: String) -> bool:
 		held = equipped[slot]
 		equipped.erase(slot)
 		_held_from = { "slot": slot }
+	elif equipped.has(slot) and can_socket(equipped[slot], held):
+		return _socket_worn(slot)
 	else:
 		if not can_wear(slot, held):
 			return false
@@ -429,7 +463,7 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 	var add := func(text: String, better := false) -> void:
 		lines.append({ "text": text, "color": MODIFIED_COLOR if better else TEXT_COLOR })
 	var hidden := modifiers.is_unidentified(item)
-	if not hidden and (item.has("name") or item.has("unique")):
+	if not hidden and (item.has("name") or item.has("unique") or modifiers.vow(item) != ""):
 		lines.append({ "text": about.name, "color": color(item) })
 	if about.has("weapon_class"):
 		add.call(_kind_of(about))
@@ -467,6 +501,13 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		add.call("%s: %d%s" % [id.capitalize(), number, "%" if percent else ""], number != int(adds[id]))
 	if about.type == "charm":
 		add.call(about.about)
+	if Sockets.is_insert(about):
+		_describe_insert(about, add)
+	if item.has("sockets"):
+		var inside: Array = item.get("inserts", []).map(modifiers.insert_name)
+		for i: int in int(item.sockets) - inside.size():
+			inside.append("empty")
+		add.call("Sockets: " + ", ".join(inside))
 	var needs := requirements(item)
 	for id: String in needs:
 		add.call("Requires level %d" % needs[id] if id == LEVEL else "Requires %d %s" % [needs[id], id])
@@ -481,6 +522,21 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 	if item.has("level"):
 		lines.append({ "text": "%s item, level %d" % [modifiers.rarity(item).name, item.level], "color": QUIET_COLOR })
 	return lines
+
+
+## What a gem or rune gives in each kind of item.
+func _describe_insert(about: Dictionary, add: Callable) -> void:
+	for place: String in ["weapon", "armour", "shield"]:
+		var bonus: Dictionary = about.bonuses[place]
+		var values: Array = bonus["values"].map(func(value: float) -> int: return int(value))
+		var texts: Array[String] = []
+		for effect: String in bonus.gives:
+			var count := ItemModifiers.values_in(modifiers.rules.effects[effect])
+			texts.append(modifiers.rules.effects[effect].format(values.slice(0, count)))
+			values = values.slice(count)
+		add.call("In %s: %s" % [{ "weapon": "a weapon", "armour": "armour", "shield": "a shield" }[place], ", ".join(texts)])
+	add.call("Requires level %d" % about.level)
+	add.call("Click it onto an item with an empty socket")
 
 
 ## What drinking from a flask does.

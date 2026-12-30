@@ -224,7 +224,7 @@ func _make_custom_tooltip(text: String) -> Object:
 
 ## The colour behind an item. Better than normal ones have that of their rarity.
 static func back_color(inventory_: Inventory, item: Dictionary) -> Color:
-	return ITEM_COLOR if inventory_.modifiers.is_normal(item) else Color(inventory_.color(item), 0.2)
+	return ITEM_COLOR if inventory_.modifiers.is_normal(item) and inventory_.modifiers.vow(item) == "" else Color(inventory_.color(item), 0.2)
 
 
 func _draw() -> void:
@@ -304,7 +304,8 @@ func _draw_target(mouse: Vector2) -> void:
 	var slot := _slot_under(mouse)
 	var grid := _grid_under(mouse)
 	if slot != "":
-		draw_rect(slot_rect(slot), YES_COLOR if inventory.can_wear(slot, held) else NO_COLOR)
+		var fits := inventory.can_wear(slot, held) or (inventory.equipped.has(slot) and inventory.can_socket(inventory.equipped[slot], held))
+		draw_rect(slot_rect(slot), YES_COLOR if fits else NO_COLOR)
 	elif grid != "":
 		var at := _space_under(grid, mouse)
 		var target := _spaces_rect(grid, at, held).intersection(grid_rect(grid))
@@ -318,6 +319,20 @@ func _spaces_rect(grid: String, at: Vector2i, item: Dictionary) -> Rect2:
 func _draw_icon(item: Dictionary, rect: Rect2, tint := Color.WHITE) -> void:
 	_draw_fitted(inventory.data(item).icon, rect, tint)
 	draw_count(self, inventory, item, rect)
+	draw_sockets(self, inventory, item, rect)
+
+
+## A ring for each socket along the bottom of an item, filled with the colour of what is in it.
+static func draw_sockets(view: Control, inventory_: Inventory, item: Dictionary, rect: Rect2) -> void:
+	var count := int(item.get("sockets", 0))
+	var inserts: Array = item.get("inserts", [])
+	var radius := minf(5.0, rect.size.x / maxf(count, 1) / 2.4)
+	for i: int in count:
+		var at := Vector2(rect.get_center().x + (i - (count - 1) / 2.0) * radius * 2.3, rect.end.y - radius - 2.0)
+		view.draw_circle(at, radius, Color(0.02, 0.02, 0.02, 0.9))
+		if i < inserts.size():
+			view.draw_circle(at, radius - 1.5, Color(inventory_.data({ "id": inserts[i] }).color))
+		view.draw_arc(at, radius, 0.0, TAU, 16, Color(0.75, 0.68, 0.52), 1.2, true)
 
 
 ## As large as fits in the rect without stretching.

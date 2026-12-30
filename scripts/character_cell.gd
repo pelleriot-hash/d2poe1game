@@ -41,7 +41,7 @@ func _init(who: Dictionary) -> void:
 
 
 func _add_figure(about: Dictionary) -> void:
-	var inventory := Inventory.new(GameData.inventory, GameData.items, ItemModifiers.new(GameData.modifiers, GameData.uniques))
+	var inventory := Inventory.new(GameData.inventory, GameData.items, ItemModifiers.new(GameData.modifiers, GameData.uniques, GameData.sockets))
 	var saved := Characters.load_inventory(character.id)
 	if saved.is_empty():
 		inventory.start_with(about)

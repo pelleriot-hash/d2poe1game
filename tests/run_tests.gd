@@ -17,6 +17,7 @@ func _initialize() -> void:
 
 	check(data.errors.is_empty(), "shipped data has no problems: %s" % data.errors)
 	item_tests.run(self, data)
+	load("res://tests/socket_tests.gd").new().run(self, data)
 	await load("res://tests/camp_tests.gd").new().run(self, data, characters)
 	await load("res://tests/menu_tests.gd").new().run(self, data, characters)
 	await load("res://tests/wild_tests.gd").new().run(self, data, characters)

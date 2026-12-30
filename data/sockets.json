@@ -1,0 +1,145 @@
+{
+	"most": {"one_handed": 3, "two_handed": 4, "chest": 3, "helmet": 2, "shield": 3},
+	"chance": {"normal": 25, "magic": 10, "rare": 5},
+	"most_with_modifiers": 1,
+	"gem_drop_chance": 5,
+	"rune_drop_chance": 3,
+	"gem_qualities": [
+		{"id": "rough", "name": "Rough", "level": 1, "common": 100, "price": 100},
+		{"id": "cut", "name": "Cut", "level": 12, "common": 30, "price": 600},
+		{"id": "radiant", "name": "Radiant", "level": 30, "common": 8, "price": 2400}
+	],
+	"gems": {
+		"ruby": {
+			"name": "Ruby",
+			"color": "#d0433a",
+			"weapon": {"gives": ["added_fire"], "values": [[2, 4], [6, 10], [14, 22]]},
+			"armour": {"gives": ["life"], "values": [[10], [22], [40]]},
+			"shield": {"gives": ["fire_resistance"], "values": [[10], [18], [28]]}
+		},
+		"sapphire": {
+			"name": "Sapphire",
+			"color": "#4a7fe0",
+			"weapon": {"gives": ["added_cold"], "values": [[1, 3], [4, 8], [10, 16]]},
+			"armour": {"gives": ["mana"], "values": [[10], [22], [40]]},
+			"shield": {"gives": ["cold_resistance"], "values": [[10], [18], [28]]}
+		},
+		"topaz": {
+			"name": "Topaz",
+			"color": "#e8c840",
+			"weapon": {"gives": ["added_lightning"], "values": [[1, 6], [2, 16], [3, 36]]},
+			"armour": {"gives": ["magic_find"], "values": [[6], [10], [16]]},
+			"shield": {"gives": ["lightning_resistance"], "values": [[10], [18], [28]]}
+		},
+		"emerald": {
+			"name": "Emerald",
+			"color": "#3fae5a",
+			"weapon": {"gives": ["accuracy"], "values": [[20], [50], [100]]},
+			"armour": {"gives": ["dexterity"], "values": [[3], [6], [10]]},
+			"shield": {"gives": ["evasion"], "values": [[10], [25], [50]]}
+		},
+		"amethyst": {
+			"name": "Amethyst",
+			"color": "#a060d0",
+			"weapon": {"gives": ["strength"], "values": [[3], [6], [10]]},
+			"armour": {"gives": ["energy"], "values": [[3], [6], [10]]},
+			"shield": {"gives": ["magic_resistance"], "values": [[3], [6], [10]]}
+		},
+		"onyx": {
+			"name": "Onyx",
+			"color": "#8c8c96",
+			"weapon": {"gives": ["life_on_hit"], "values": [[1], [3], [6]]},
+			"armour": {"gives": ["vitality"], "values": [[3], [6], [10]]},
+			"shield": {"gives": ["armour"], "values": [[12], [30], [60]]}
+		}
+	},
+	"runes": {
+		"vael": {
+			"name": "Vael",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["accuracy"], "values": [25]},
+			"armour": {"gives": ["life"], "values": [8]}
+		},
+		"orun": {
+			"name": "Orun",
+			"level": 3,
+			"common": 80,
+			"weapon": {"gives": ["added_physical"], "values": [1, 2]},
+			"armour": {"gives": ["strength"], "values": [3]}
+		},
+		"skarn": {
+			"name": "Skarn",
+			"level": 6,
+			"common": 65,
+			"weapon": {"gives": ["added_cold"], "values": [3, 6]},
+			"armour": {"gives": ["cold_resistance"], "values": [10]}
+		},
+		"hesk": {
+			"name": "Hesk",
+			"level": 9,
+			"common": 50,
+			"weapon": {"gives": ["added_fire"], "values": [3, 8]},
+			"armour": {"gives": ["fire_resistance"], "values": [10]}
+		},
+		"ivra": {
+			"name": "Ivra",
+			"level": 12,
+			"common": 40,
+			"weapon": {"gives": ["local_attack_speed"], "values": [8]},
+			"armour": {"gives": ["dexterity"], "values": [5]}
+		},
+		"dhum": {
+			"name": "Dhum",
+			"level": 16,
+			"common": 30,
+			"weapon": {"gives": ["local_physical"], "values": [20]},
+			"armour": {"gives": ["armour"], "values": [25]}
+		},
+		"yrsa": {
+			"name": "Yrsa",
+			"level": 20,
+			"common": 22,
+			"weapon": {"gives": ["mana_on_hit"], "values": [3]},
+			"armour": {"gives": ["mana"], "values": [25]}
+		},
+		"ulka": {
+			"name": "Ulka",
+			"level": 25,
+			"common": 15,
+			"weapon": {"gives": ["added_lightning"], "values": [1, 25]},
+			"armour": {"gives": ["lightning_resistance"], "values": [15]}
+		},
+		"myr": {
+			"name": "Myr",
+			"level": 32,
+			"common": 9,
+			"weapon": {"gives": ["life_on_hit"], "values": [5]},
+			"armour": {"gives": ["magic_resistance"], "values": [6]}
+		},
+		"teyn": {
+			"name": "Teyn",
+			"level": 40,
+			"common": 5,
+			"weapon": {"gives": ["critical_damage"], "values": [30]},
+			"armour": {"gives": ["all_attributes"], "values": [5]}
+		}
+	},
+	"vow_color": "#59d3c2",
+	"vows": {
+		"vow_of_embers": {
+			"name": "Vow of Embers",
+			"runes": ["hesk", "orun"],
+			"on": ["weapon"],
+			"gives": ["added_fire", "local_physical", "strength"],
+			"values": [8, 16, 35, 10]
+		},
+		"vow_of_the_long_night": {
+			"name": "Vow of the Long Night",
+			"runes": ["vael", "skarn"],
+			"on": ["chest"],
+			"gives": ["life", "cold_resistance", "vitality"],
+			"values": [40, 25, 8]
+		}
+	}
+}
