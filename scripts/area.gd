@@ -132,6 +132,11 @@ func _ready() -> void:
 	$Interface/Hud.add_child(target_bar)
 	death_screen.left.connect(_on_return_from_death)
 	$Interface.add_child(death_screen)
+	$Interface/Hud.setup_map(self)
+	var menu_box: Control = $Interface/PauseMenu/Center/Box
+	var opacity := MapOpacityRow.new()
+	menu_box.add_child(opacity)
+	menu_box.move_child(opacity, $Interface/PauseMenu/Center/Box/Leave.get_index())
 
 
 func _add_monster(id: String, at: Vector2) -> void:
@@ -457,7 +462,7 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 
 
 func _show_help() -> void:
-	$Interface/Help.text = "Click or hold the left mouse button to walk. Click an enemy to attack it."
+	$Interface/Help.text = "Click or hold the left mouse button to walk. Click an enemy to attack it. %s: big map." % Settings.key_name("map_overlay")
 	if GameData.game.get("test_keys", false):
 		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon. %s takes half of your life and mana.\n%s drops random items of your level, with Shift of level %d." % [
 				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_hurt"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]

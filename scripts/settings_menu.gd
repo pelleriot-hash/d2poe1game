@@ -18,6 +18,9 @@ func _ready() -> void:
 	mode_box.select(mode_box.get_item_index(Settings.mode))
 	$Center/Box/Embedded.visible = not Settings.can_apply()
 	_show_sizes()
+	var opacity := MapOpacityRow.new()
+	$Center/Box.add_child(opacity)
+	$Center/Box.move_child(opacity, $Center/Box/More.get_index())
 	mode_box.grab_focus()
 
 
