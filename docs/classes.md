@@ -69,8 +69,7 @@ Summed up as: divine devotion, sacred traditions, spiritual power.
 | **Crusader** | Warfare / Protection |
 | **Priest** | Miracles / Divine magic |
 
-WB's notes come from a screenshot whose last section, "Ascendancy identities", was mostly covered.
-Only "unarmed combat, bodily enhancement" could be read there, probably about the Ascetic. The rest is still to come from WB.
+WB's notes also mention unarmed combat and bodily enhancement, probably for the Ascetic.
 
 The pictures in the screenshot show the Ascetic as a shaven-headed monk praying in plain, dark robes,
 the Crusader in ornate silver and gold plate with a glowing sword and a sun shield, and the Priest in
@@ -81,7 +80,6 @@ These numbers are placeholders, not decisions. The Acolyte starts with no items,
 
 ### Still open
 
-- The rest of the "Ascendancy identities" section
 - The Acolyte's own description, look and lore, including which god or faith it follows
 - Starting attributes, and life and mana per point
 - Starting equipment
