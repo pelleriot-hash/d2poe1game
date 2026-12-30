@@ -35,6 +35,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/stats.json` | XP and stat points per level, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
 | `data/items.json` | Items that aren't weapons: name, type, size in the bag, icon |
 | `data/weapons.json` | The weapon types and every weapon: damage, attack speed, reach and what it requires. See [docs/weapons.md](docs/weapons.md) |
+| `data/armour.json` | Armour: 24 types, each with 5 pieces: name, class, defences and what they require. See [docs/armour.md](docs/armour.md) |
 | `data/modifiers.json` | Rarities with their colours and chances, and every random modifier with its tiers. Explained in [docs/items.md](docs/items.md) |
 | `data/uniques.json` | Unique items and their modifiers |
 | `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
@@ -66,8 +67,10 @@ A person without `stock` has no Trade button. One with `"sells_everything": true
 Changed starting items only apply to characters whose inventory was never changed.
 In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
 skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
-A class that isn't in the file gets empty tabs. The arrows and rows are only a drawing so far: skills can't be learned or used yet.
-Every skill can be put on the skill bar for now. A skill without an `icon` shows its initials there.
+The `tabs` at the top say which tabs hold active skills and which hold passives, for every class. Passives can't be put
+on the skill bar. A class that isn't in the file gets empty tabs. Each level gives `points_per_level` skill points, and a skill takes up to `max_points`.
+`row_levels` is the character level each row needs, from the top. Every point already in a skill raises that by one.
+An arrow means that the skill above has to be learned first. Learned skills can be put on the skill bar, but don't do anything yet. A skill without an `icon` shows its initials there.
 A class with `"hidden": true` is not offered for new characters, but existing characters keep it.
 Keep the ids (such as `northborn` or `short_sword`) once characters use them; change `name` instead.
 If a file has a mistake, the main menu says which file and where.
@@ -112,6 +115,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   shows the Short Sword or the Great Axe instead. There is one for the inventory and two for the hand, `_walk` and `_attack`,
   which are drawn over the character's sheets and have the same frames. All three must show the same weapon, so
   `tools/make_weapon_art.py` makes them from one Blender model.
+- **Armour:** save a piece's inventory picture in `assets/armour` under its id from `armour.json`, and the game finds it.
+  Until then it shows the faint shape of the slot.
 - **Main menu background:** `assets/main_menu/background.jpg`. To change it, save another picture over it with the same
   name. Any size works, but 3440 x 1440 is best. It fills the screen: a 16:9 screen cuts off the left and right
   eighth, so keep what matters away from the sides, and the middle calm for the menu.

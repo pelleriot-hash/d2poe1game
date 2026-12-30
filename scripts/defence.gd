@@ -6,6 +6,7 @@ extends RefCounted
 
 enum { HIT, EVADED, DODGED, BLOCKED }
 
+const ELEMENTS: Array[String] = ["fire", "cold", "lightning"]
 const LOWEST_CHANCE_TO_HIT := 5
 ## Without attacks for this many seconds, the counter starts over.
 const RESET_SECONDS := 3.33
@@ -45,6 +46,26 @@ func receive_attack(accuracy: float, now: float) -> int:
 ## Spells can't be evaded or dodged, only blocked with spell block.
 func receive_spell() -> int:
 	return BLOCKED if _happens(_stats.total("spell_block")) else HIT
+
+
+## What is left of a hit that landed, whether from close by, from afar or from a spell. `damages` says
+## how much it does of each type, such as { "physical": 10, "fire": 5 }.
+func damage_taken(damages: Dictionary) -> int:
+	var sum := 0.0
+	for type: String in damages:
+		sum += reduce(damages[type], type)
+	return roundi(sum)
+
+
+## What is left of damage of one type: "physical", "fire", "cold", "lightning" or "magic".
+## Armour only weakens physical damage and magical shield only the elements. Resistances come on top.
+func reduce(damage: float, type: String) -> float:
+	if type == "physical":
+		return damage * (1.0 - _stats.damage_reduction("armour", damage) / 100.0)
+	var left := damage
+	if type in ELEMENTS:
+		left *= 1.0 - _stats.damage_reduction("magical_shield", damage) / 100.0
+	return left * (1.0 - minf(_stats.total(type + "_resistance"), 100.0) / 100.0)
 
 
 func _happens(percent: float) -> bool:

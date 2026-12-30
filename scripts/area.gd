@@ -17,6 +17,7 @@ var map: AreaMap
 var stats: CharacterStats
 var inventory: Inventory
 var targets: Array[Target] = []
+var skills: SkillTree
 var binds: SkillBinds
 ## Other players would not wait, so a multiplayer game has to turn this off.
 var menu_pauses := true
@@ -83,10 +84,13 @@ func _ready() -> void:
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
 	if GameData.game.get("test_keys", false):
 		$Interface/Hud.setup_test_weapons(GameData.weapons.types)
-	binds = SkillBinds.new(SkillView.tabs_of(GameData.skills, character.class))
+	skills = SkillTree.new(GameData.skills, character.class, stats)
+	skills.restore(Characters.load_skills(character.id))
+	skills.learned.connect(func() -> void: Characters.save_skills(Characters.current.id, skills.to_save()))
+	binds = SkillBinds.new(skills)
 	binds.restore(Characters.load_binds(character.id))
 	binds.changed.connect(func() -> void: Characters.save_binds(Characters.current.id, binds.to_save()))
-	$Interface/Hud.setup_skills(GameData.skills, character.class, binds)
+	$Interface/Hud.setup_skills(skills, binds)
 	$Interface/Hud.skill_bar.used.connect(_on_slot_used)
 	$Interface/Hud.skill_bar.released.connect(_on_slot_released)
 	# These two windows reach down to where the help text is.

@@ -49,11 +49,17 @@ func setup_test_weapons(types: Dictionary) -> void:
 	test_weapons.setup(types, inventory_view.inventory)
 
 
-## Shows the skill tabs of a class, and what its character has bound.
-func setup_skills(rules: Dictionary, class_id: String, binds: SkillBinds) -> void:
-	$SkillWindow/View.setup(rules, class_id)
+## Shows the skills of a character, and what is bound.
+func setup_skills(tree: SkillTree, binds: SkillBinds) -> void:
 	skill_bar.setup(binds)
-	skill_picker.setup(binds, SkillView.tabs_of(rules, class_id), skill_bar)
+	skill_picker.setup(binds, skill_bar)
+	$SkillWindow/View.setup(tree)
+	var refresh := func() -> void:
+		$SkillWindow/View.queue_redraw()
+		$Bar.point_out("Skills", tree.can_learn_any())
+	tree.learned.connect(refresh)
+	stats.progressed.connect(refresh)
+	refresh.call()
 
 
 func _process(_delta: float) -> void:

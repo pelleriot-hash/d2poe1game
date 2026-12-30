@@ -1,8 +1,8 @@
 class_name Inventory
 extends RefCounted
 ## What a character carries and wears, and the rules for moving it around.
-## The layout is in data/inventory.json, the items are in data/items.json and
-## the weapons in data/weapons.json.
+## The layout is in data/inventory.json, the items are in data/items.json, the
+## weapons in data/weapons.json and the armour in data/armour.json.
 ## An item is a Dictionary with the "id" it has in those files.
 
 signal changed
@@ -308,6 +308,8 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		lines.append({ "text": about.name, "color": color(item) })
 	if about.has("weapon_class"):
 		add.call(_kind_of(about))
+	elif about.has("armour_class"):
+		add.call(about.type_name)
 	var weapon := modifiers.weapon(item, about)
 	if about.has("damage"):
 		add.call("Damage: %d-%d" % weapon.damage, weapon.damage[0] != int(about.damage[0]) or weapon.damage[1] != int(about.damage[1]))

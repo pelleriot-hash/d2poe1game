@@ -76,6 +76,15 @@ func save_progress(id: String, progress: Dictionary) -> void:
 	_save_part(id, "progress", progress)
 
 
+## The points in each skill, or nothing if none were ever spent.
+func load_skills(id: String) -> Dictionary:
+	return _load_part(id, "skills")
+
+
+func save_skills(id: String, skills: Dictionary) -> void:
+	_save_part(id, "skills", skills)
+
+
 ## What the mouse buttons and keys are bound to, or nothing if that was never changed.
 func load_binds(id: String) -> Dictionary:
 	return _load_part(id, "binds")
