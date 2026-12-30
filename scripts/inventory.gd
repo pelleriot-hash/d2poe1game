@@ -9,7 +9,8 @@ signal changed
 ## Started or stopped choosing an item to identify.
 signal reading_changed
 
-const GRIDS: Array[String] = ["bag", "charms"]
+## The stash is not carried: it stands in town, and what is in it stays there when the character dies.
+const GRIDS: Array[String] = ["bag", "charms", "stash"]
 const REFUSED := -2
 const EMPTY := -1
 ## What "requires" can ask for besides attributes.
@@ -24,14 +25,16 @@ const QUIET_COLOR := Color(0.55, 0.52, 0.47)
 const ELEMENT_COLORS := { "fire": Color(0.95, 0.5, 0.34), "cold": Color(0.55, 0.75, 1.0), "lightning": Color(0.96, 0.88, 0.42) }
 
 ## For each grid, a list of { "item", "at" }, where "at" is its top left space.
-var grids: Dictionary[String, Array] = { "bag": [], "charms": [] }
+var grids: Dictionary[String, Array] = { "bag": [], "charms": [], "stash": [] }
 ## Worn items by slot id.
 var equipped: Dictionary[String, Dictionary] = {}
 ## The item on the cursor, or empty.
 var held: Dictionary = {}
 ## The scroll or book being read while the player chooses what to identify, or empty.
 var reading: Dictionary = {}
+## The gold the character carries.
 var gold := 0
+var stash_gold := 0
 ## Saved items that have no place now, for example because the data files changed. Tried again on every load.
 var lost: Array = []
 var rules: Dictionary
@@ -214,6 +217,38 @@ func add(item: Dictionary, gold_change: int) -> bool:
 	return true
 
 
+## Moves an item to the first free place in another grid. Returns false if there is no room.
+## Of scrolls, part can still have gone into books and other stacks there.
+func move(from: String, index: int, to: String) -> bool:
+	var item: Dictionary = grids[from][index].item
+	var before := count(item)
+	if not _put_in(to, item):
+		if count(item) != before:
+			changed.emit()
+		return false
+	grids[from].remove_at(index)
+	changed.emit()
+	return true
+
+
+## How much gold can go in the stash now.
+func most_to_stash() -> int:
+	return clampi(int(rules.stash_gold) - stash_gold, 0, gold)
+
+
+## How much gold can come out of the stash now, for a character who can carry `most_carried`.
+func most_from_stash(most_carried: int) -> int:
+	return clampi(most_carried - gold, 0, stash_gold)
+
+
+## Puts gold in the stash, or takes it out when the amount is below 0.
+func stash_away(amount: int) -> void:
+	amount = clampi(amount, -stash_gold, gold)
+	gold -= amount
+	stash_gold += amount
+	changed.emit()
+
+
 ## Only for testing: puts a new weapon in the hand, whatever it requires. The one that was tried
 ## before it is gone, and anything else that was worn goes to the bag. Returns false if there is no room.
 func try_out(id: String) -> bool:
@@ -268,11 +303,12 @@ func find_usable(use: String) -> Dictionary:
 	return found
 
 
-## Takes one scroll from a stack or book in the bag. An empty book stays.
+## Takes one scroll from a stack or book in the bag or stash. An empty book stays.
 func use_up(item: Dictionary) -> void:
 	item.count = count(item) - 1
 	if item.count <= 0 and data(item).type == "scroll":
-		grids.bag = grids.bag.filter(func(entry: Dictionary) -> bool: return not is_same(entry.item, item))
+		for grid: String in GRIDS:
+			grids[grid] = grids[grid].filter(func(entry: Dictionary) -> bool: return not is_same(entry.item, item))
 	changed.emit()
 
 
@@ -439,7 +475,7 @@ func start_with(class_data: Dictionary) -> void:
 
 
 func to_save() -> Dictionary:
-	var saved := { "equipped": equipped, "held": held, "lost": lost, "gold": gold }
+	var saved := { "equipped": equipped, "held": held, "lost": lost, "gold": gold, "stash_gold": stash_gold }
 	for grid: String in GRIDS:
 		saved[grid] = grids[grid].map(func(entry: Dictionary) -> Dictionary:
 			return { "item": entry.item, "at": [entry.at.x, entry.at.y] })
@@ -451,6 +487,8 @@ func restore(saved: Dictionary) -> void:
 	# Characters from before there was gold keep what the inventory was given.
 	if saved.get("gold") is float:
 		gold = maxi(0, int(saved.gold))
+	if saved.get("stash_gold") is float:
+		stash_gold = maxi(0, int(saved.stash_gold))
 	saved = _cleaned(saved)
 	var homeless: Array = []
 	for grid: String in GRIDS:
@@ -462,6 +500,8 @@ func restore(saved: Dictionary) -> void:
 			var known := _items.has(entry.item.id) and at.size() == 2 and at[0] is float and at[1] is float
 			if known and placing(entry.item, grid, Vector2i(at[0], at[1])) == EMPTY:
 				grids[grid].append({ "item": entry.item, "at": Vector2i(at[0], at[1]) })
+			elif grid == "stash" and _items.has(entry.item.id) and _put_in(grid, entry.item):
+				pass
 			else:
 				homeless.append(entry.item)
 	equipped.clear()
@@ -524,18 +564,22 @@ func _hold_swapped(next: Dictionary) -> void:
 
 
 func _put_in_bag(item: Dictionary) -> bool:
+	return _put_in("bag", item)
+
+
+func _put_in(grid: String, item: Dictionary) -> bool:
 	if data(item).type == "scroll":
 		# Books first, then stacks.
 		for type: String in ["book", "scroll"]:
-			for entry: Dictionary in grids.bag:
+			for entry: Dictionary in grids[grid]:
 				if data(entry.item).type == type:
 					_fill(entry.item, item)
 		if count(item) == 0:
 			return true
-	for x: int in size("bag").x:
-		for y: int in size("bag").y:
-			if placing(item, "bag", Vector2i(x, y)) == EMPTY:
-				grids.bag.append({ "item": item, "at": Vector2i(x, y) })
+	for x: int in size(grid).x:
+		for y: int in size(grid).y:
+			if placing(item, grid, Vector2i(x, y)) == EMPTY:
+				grids[grid].append({ "item": item, "at": Vector2i(x, y) })
 				return true
 	return false
 

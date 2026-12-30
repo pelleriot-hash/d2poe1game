@@ -295,5 +295,14 @@ func check_reading(tests: SceneTree, area: Node) -> void:
 	check.call(not bag.reading.is_empty(), "right-clicking a scroll starts reading it")
 	await tests.press_at(middle.call(0), MOUSE_BUTTON_LEFT)
 	check.call(not bag.grids.bag[0].item.has("unidentified") and bag.held.is_empty() and bag.count(bag.grids.bag[1].item) == 1, "then a click identifies the item")
+	bag.grids.stash.clear()
+	var in_stash := { "id": "identification_scroll", "count": 19 }
+	bag.grids.stash.append({ "item": in_stash, "at": Vector2i.ZERO })
+	bag.move("bag", 1, "stash")
+	check.call(bag.grids.bag.size() == 1 and bag.grids.stash.size() == 1 and bag.count(in_stash) == 20, "scrolls moved to the stash join the stack there")
+	in_stash.count = 1
+	bag.grids.bag[0].item.unidentified = true
+	bag.read(in_stash)
+	check.call(bag.identify(bag.grids.bag[0].item) and bag.grids.stash.is_empty(), "a scroll in the stash works too, and the last one is gone after")
 	bag.restore(JSON.parse_string(JSON.stringify(before)))
 	bag.changed.emit()
