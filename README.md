@@ -38,7 +38,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 
 | File | What it holds |
 |------|---------------|
-| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far bare hands reach (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `damage_numbers` (whether hits show their damage), `test_keys` (set to `false` to turn off the L key that gives a level the G key that shows every weapon, and the admin vendor) |
+| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far bare hands reach (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `damage_numbers` (whether hits show their damage), `test_keys` (set to `false` to turn off the L key that gives a level the G key that shows every item, and the admin vendor) |
 | `data/classes.json` | Classes: name, description, sprite, colour tint, life before vitality (`base_life`, optional), life per vitality, mana per energy, starting attributes, starting equipment and bag, subclasses |
 | `data/stats.json` | XP and stat points per level, the highest level, what dying costs, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
 | `data/items.json` | Scrolls, books, rings, amulets and charms: name, type, size in the bag, icon |

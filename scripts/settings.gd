@@ -35,7 +35,7 @@ const KEY_ACTIONS := {
 	"town_portal": "Town portal",
 	"map_overlay": "Map over screen",
 	"test_level_up": "Gain a level (test)",
-	"test_weapons": "Every weapon (test)",
+	"test_weapons": "Every item (test)",
 	"test_drop_items": "Drop random items (test)",
 }
 const MOUSE_NAMES := {

@@ -3,7 +3,7 @@ extends Node
 ## Mistakes in those files are collected in `errors` and shown on the main menu.
 
 ## The types of items that aren't worn.
-const OTHER_TYPES: Array[String] = ["charm", "scroll", "book", "gem", "axiom"]
+const OTHER_TYPES: Array[String] = ["charm", "scroll", "book", "gem", "axiom", "quiver"]
 
 var game: Dictionary = {}
 var classes: Dictionary = {}
