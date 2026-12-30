@@ -6,21 +6,21 @@ extends Control
 const GAP := 10.0
 const DRAG_DISTANCE := 8.0
 ## The carved box of the character window, around the slots and grids.
-const BOX := preload("res://scenes/stat_box.tres")
+const BOX := preload("res://scenes/stone_box.tres")
 ## Between the spaces of a carved grid.
-const CARVED_LINE := Color(0.4, 0.32, 0.19, 0.5)
+const CARVED_LINE := Color(0.42, 0.42, 0.43, 0.5)
 ## How far a box reaches past what it holds.
 const BOX_REACH := 3.0
 ## How far the box around a grid reaches past its spaces. Windows leave this much room.
 const GRID_REACH := 4.0
 ## Inside a plate button that is on, or under the cursor.
-const ON_COLOR := Color(0.36, 0.24, 0.12, 0.85)
-const LIT_COLOR := Color(1.0, 0.85, 0.55, 0.12)
-const VALUE_COLOR := Color(0.95, 0.92, 0.85)
+const ON_COLOR := Color(0.3, 0.32, 0.37, 0.85)
+const LIT_COLOR := Color(0.8, 0.85, 1.0, 0.12)
+const VALUE_COLOR := Color(0.95, 0.95, 0.93)
 ## The pictures in the empty equipment slots.
 const EMPTY_SLOT := "res://assets/ui/empty_slots/%s.png"
 const ITEM_COLOR := Color(0.2, 0.22, 0.3, 0.4)
-const TITLE_COLOR := Color(0.7, 0.66, 0.58)
+const TITLE_COLOR := Color(0.72, 0.72, 0.7)
 const GOLD_COLOR := Color(0.92, 0.77, 0.42)
 const YES_COLOR := Color(0.3, 0.7, 0.3, 0.3)
 const NO_COLOR := Color(0.8, 0.15, 0.1, 0.3)
@@ -391,7 +391,7 @@ static func draw_sockets(view: Control, inventory_: Inventory, item: Dictionary,
 			view.draw_texture_rect(picture, Rect2(middle - Vector2.ONE * size * 0.47, Vector2.ONE * size * 0.94), false)
 		else:
 			view.draw_circle(middle, size * 0.3, Color(0.02, 0.02, 0.02, 0.8), true, -1.0, true)
-			view.draw_arc(middle, size * 0.3, 0.0, TAU, 24, Color(0.55, 0.5, 0.4, 0.9), 1.2, true)
+			view.draw_arc(middle, size * 0.3, 0.0, TAU, 24, Color(0.52, 0.52, 0.53, 0.9), 1.2, true)
 
 
 ## As large as fits in the rect without stretching.

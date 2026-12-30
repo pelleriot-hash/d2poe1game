@@ -3,7 +3,7 @@ extends PanelContainer
 ## Rows of everything there is to know about the character. It opens beside the stat window.
 
 const WIDTH := 300.0
-const HEADING_COLOR := Color(1.0, 0.72, 0.25)
+const HEADING_COLOR := Color(0.88, 0.84, 0.74)
 const TITLE_COLOR := Color(0.72, 0.72, 0.7)
 const VALUE_COLOR := Color(0.95, 0.92, 0.85)
 const FONT_SIZE := 13
