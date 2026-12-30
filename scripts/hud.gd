@@ -112,6 +112,7 @@ func setup_quests(quests: Quests) -> void:
 	quest_window.add_child(quest_log)
 	quest_log.setup(quests)
 	npc_menu.quests = quests
+	npc_menu.full_reset_chosen.connect(_ask_full_reset.bind(quests))
 	npc_menu.quest_chosen.connect(func(id: String) -> void: _show_text(quests.speak(id)))
 
 
@@ -215,6 +216,15 @@ func _close_text() -> void:
 	npc_menu.reopen()
 
 
+## The reward of a quest: skill points and stat points all come back, once.
+func _ask_full_reset(quests: Quests) -> void:
+	question.ask("Take back all skill points and stat points? This uses up your character reset.", func() -> void:
+		skills.take_all_back()
+		stats.take_points_back()
+		quests.use_reset()
+		npc_menu.reopen())
+
+
 ## Someone offers to take back all skill points, which they do only a few times for each character.
 func _ask_reset() -> void:
 	var left := skills.free_resets_left()
@@ -308,7 +318,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		quest_window.hide()
 		_hide_test_weapons()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("quest_log"):
+	elif event.is_action_pressed("quest_journal"):
 		_toggle_quest_log()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("inventory"):

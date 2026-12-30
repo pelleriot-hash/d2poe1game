@@ -171,34 +171,11 @@ def jewellery():
         p.save(name + ".png")
 
 
-# The strokes of the mark cut into each rune stone, on a 64 x 64 picture.
-MARKS = {
-    "vael": [[(24, 18), (32, 46), (40, 18)]],
-    "orun": [[(32, 17), (42, 28), (32, 39), (22, 28), (32, 17)], [(32, 39), (32, 48)]],
-    "skarn": [[(24, 18), (24, 46)], [(24, 24), (42, 18)], [(24, 36), (42, 30)]],
-    "hesk": [[(23, 46), (32, 18), (41, 46)], [(26, 36), (38, 36)]],
-    "ivra": [[(32, 17), (32, 47)], [(22, 26), (32, 36), (42, 26)]],
-    "dhum": [[(22, 20), (42, 20), (32, 46), (22, 20)]],
-    "yrsa": [[(22, 18), (32, 30), (42, 18)], [(32, 30), (32, 48)], [(24, 40), (40, 40)]],
-    "ulka": [[(38, 16), (25, 33), (39, 32), (26, 49)]],
-    "myr": [[(21, 46), (21, 20), (32, 34), (43, 20), (43, 46)]],
-    "teyn": [[(20, 24), (32, 16), (44, 24)], [(32, 16), (32, 48)], [(23, 48), (41, 48)]],
-}
 GEMS = {"ruby": (150, 36, 30), "sapphire": (40, 76, 160), "topaz": (172, 140, 30), "emerald": (32, 128, 58),
         "amethyst": (112, 52, 150), "onyx": (62, 60, 72)}
-STONE = (98, 94, 86)
 
 
-def runes_and_gems():
-    for name, strokes in MARKS.items():
-        p = Picture(64, 64)
-        stone = [(18, 6), (46, 8), (56, 20), (55, 50), (44, 58), (17, 57), (8, 44), (9, 17)]
-        p.part(p.mask(("polygon", stone)), STONE, 9, 0.04, 0.18, (0.8, 0.8))
-        for stroke in strokes:
-            im = Image.new("L", (64 * SS, 64 * SS))
-            ImageDraw.Draw(im).line([(x * SS, y * SS) for x, y in stroke], fill=255, width=4 * SS, joint="curve")
-            p.part(np.array(im) > 0, (214, 176, 100), 2, 0.1)
-        p.save(name + "_rune.png")
+def gems():
     for name, color in GEMS.items():
         for quality, size, gloss in (("rough", 0.66, 0.1), ("cut", 0.82, 0.35), ("radiant", 1.0, 0.6)):
             p = Picture(64, 64)
@@ -231,4 +208,4 @@ if __name__ == "__main__":
     slots()
     scrolls_and_books()
     jewellery()
-    runes_and_gems()
+    gems()

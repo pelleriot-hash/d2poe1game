@@ -224,7 +224,7 @@ func _make_custom_tooltip(text: String) -> Object:
 
 ## The colour behind an item. Better than normal ones have that of their rarity.
 static func back_color(inventory_: Inventory, item: Dictionary) -> Color:
-	return ITEM_COLOR if inventory_.modifiers.is_normal(item) and inventory_.modifiers.vow(item) == "" else Color(inventory_.color(item), 0.2)
+	return ITEM_COLOR if inventory_.modifiers.is_normal(item) and inventory_.modifiers.manifestation(item) == "" else Color(inventory_.color(item), 0.2)
 
 
 func _draw() -> void:

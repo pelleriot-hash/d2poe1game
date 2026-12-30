@@ -127,13 +127,13 @@ func meets_requirements(item: Dictionary, ignored_slots: Array[String] = []) -> 
 		return stats.attributes[id] + stats.spent[id] + sum.get(id, 0) >= needs[id])
 
 
-## Whether a gem or rune can go in an item: it needs an empty socket, and to be identified.
+## Whether a gem or axiom can go in an item: it needs an empty socket, and to be identified.
 func can_socket(item: Dictionary, insert: Dictionary) -> bool:
 	return Sockets.is_insert(data(insert)) and not modifiers.is_unidentified(item) \
 			and item.get("inserts", []).size() < int(item.get("sockets", 0))
 
 
-## Puts a gem or rune in the next socket. It stays there for good.
+## Puts a gem or axiom in the next socket. It stays there for good.
 func _socket(item: Dictionary, insert: Dictionary) -> void:
 	var inserts: Array = item.get_or_add("inserts", [])
 	inserts.append(insert.id)
@@ -142,7 +142,7 @@ func _socket(item: Dictionary, insert: Dictionary) -> void:
 		item[AdminShop.ANY_LEVEL] = true
 
 
-## Puts the held gem or rune in a worn item. Refused when the item would then ask for more than the character has.
+## Puts the held gem or axiom in a worn item. Refused when the item would then ask for more than the character has.
 func _socket_worn(slot: String) -> bool:
 	var after: Dictionary = equipped[slot].duplicate(true)
 	_socket(after, held)
@@ -463,7 +463,7 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 	var add := func(text: String, better := false) -> void:
 		lines.append({ "text": text, "color": MODIFIED_COLOR if better else TEXT_COLOR })
 	var hidden := modifiers.is_unidentified(item)
-	if not hidden and (item.has("name") or item.has("unique") or modifiers.vow(item) != ""):
+	if not hidden and (item.has("name") or item.has("unique") or modifiers.manifestation(item) != ""):
 		lines.append({ "text": about.name, "color": color(item) })
 	if about.has("weapon_class"):
 		add.call(_kind_of(about))
@@ -519,13 +519,17 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		lines.append({ "text": "Unidentified", "color": UNIDENTIFIED_COLOR })
 	elif item.has("unique"):
 		lines.append({ "text": modifiers.uniques[item.unique].get("about", ""), "color": QUIET_COLOR })
+	if modifiers.manifestation(item) != "":
+		lines.append({ "text": "Axiomatic Manifestation", "color": QUIET_COLOR })
 	if item.has("level"):
 		lines.append({ "text": "%s item, level %d" % [modifiers.rarity(item).name, item.level], "color": QUIET_COLOR })
 	return lines
 
 
-## What a gem or rune gives in each kind of item.
+## What a gem or axiom gives in each kind of item.
 func _describe_insert(about: Dictionary, add: Callable) -> void:
+	if about.has("concept"):
+		add.call("Axiom of %s" % about.concept)
 	for place: String in ["weapon", "armour", "shield"]:
 		var bonus: Dictionary = about.bonuses[place]
 		var values: Array = bonus["values"].map(func(value: float) -> int: return int(value))

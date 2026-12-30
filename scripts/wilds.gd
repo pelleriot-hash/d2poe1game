@@ -111,6 +111,10 @@ static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chos
 			road.append(front + Vector2(-minf(extent.x / 2.0 + 1.0, room / 2.0), 1.6))
 		for thing: Dictionary in place.objects:
 			made.objects.append({ "id": thing.id, "at": [ground.position.x + thing.at[0], ground.position.y + thing.at[1]] })
+		for exit: Dictionary in place.get("exits", []):
+			var box: Array = exit.box
+			made.exits.append({ "to": exit.to, "box": [ground.position.x + box[0], ground.position.y + box[1], ground.position.x + box[2], ground.position.y + box[3]],
+					"arrive": [ground.position.x + exit.arrive[0], ground.position.y + exit.arrive[1]] })
 		for monster: Dictionary in place.get("monsters", []):
 			made.monsters.append({ "id": monster.id, "at": [ground.position.x + monster.at[0], ground.position.y + monster.at[1]] })
 	var way := _curve(road)
@@ -167,6 +171,9 @@ static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chos
 	# Everything that matters must be within reach.
 	for ground: Rect2 in taken:
 		if not _reaches(map, arrive, Vector2(ground.get_center().x, ground.end.y + 1.0)):
+			return {}
+	for exit: Dictionary in made.exits.slice(1):
+		if not _reaches(map, arrive, Vector2(exit.arrive[0], exit.arrive[1])):
 			return {}
 	for monster: Dictionary in made.monsters:
 		if not _reaches(map, arrive, Vector2(monster.at[0], monster.at[1])):

@@ -3,7 +3,7 @@ extends Node
 ## Mistakes in those files are collected in `errors` and shown on the main menu.
 
 ## The types of items that aren't worn.
-const OTHER_TYPES: Array[String] = ["charm", "scroll", "book", "gem", "rune"]
+const OTHER_TYPES: Array[String] = ["charm", "scroll", "book", "gem", "axiom"]
 
 var game: Dictionary = {}
 var classes: Dictionary = {}
@@ -35,7 +35,7 @@ var menu: Dictionary = {}
 ## Rarities, and the random modifiers of items with their tiers.
 var modifiers: Dictionary = {}
 var uniques: Dictionary = {}
-## Sockets, gems, runes and vows. The gems and runes are in `items` too. See scripts/sockets.gd.
+## Sockets, gems, axioms and manifestations. The gems and axioms are in `items` too. See scripts/sockets.gd.
 var sockets: Dictionary = {}
 ## The enemies: what they can do, what they leave and how they look.
 var monsters: Dictionary = {}
@@ -96,7 +96,7 @@ func _init() -> void:
 		errors = validate_stock(npcs, trade, items) + validate_modifiers(modifiers, uniques, items) \
 				+ validate_monsters(monsters) + validate_wilds(areas, places, monsters, objects) \
 				+ validate_ranks(monster_ranks, monsters) \
-				+ Quests.validate(quests, npcs, areas, monsters)
+				+ Quests.validate(quests, npcs, areas)
 
 
 ## An area, ready to be entered. A random one is new with every call.
@@ -761,9 +761,9 @@ static func _check_area(found: PackedStringArray, where: String, area: Dictionar
 		if not tiles[symbol] is Dictionary:
 			found.append("%s: tile \"%s\" must be a { } block." % [where, symbol])
 			return
-		if not tiles[symbol].has("ground"):
+		if not tiles[symbol].has("ground") and not tiles[symbol].get("bare", false):
 			_check_image(found, "%s: tile \"%s\"" % [where, symbol], tiles[symbol].get("floor"))
-		elif not tiles[symbol].ground in Ground.KINDS:
+		elif tiles[symbol].has("ground") and not tiles[symbol].ground in Ground.KINDS:
 			found.append("%s: tile \"%s\": \"ground\" must be one of: %s." % [where, symbol, ", ".join(Ground.KINDS)])
 		if tiles[symbol].has("object"):
 			_check_image(found, "%s: tile \"%s\"" % [where, symbol], tiles[symbol].object)

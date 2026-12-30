@@ -1,5 +1,5 @@
 extends RefCounted
-## Checks of quests: taking them, counting kills, handing them in and the log. Run by run_tests.gd.
+## Checks of the quest: taking it, clearing the cellar, the rewards and the journal. Run by run_tests.gd.
 
 
 func run(tests: SceneTree, data: Node, characters: Node) -> void:
@@ -16,19 +16,25 @@ func run(tests: SceneTree, data: Node, characters: Node) -> void:
 
 func check_rules(tests: SceneTree, data: Node) -> void:
 	var quests := Quests.new(data.quests)
-	tests.check(quests.wants_player("merchant_1") and not quests.wants_player("merchant_2"), "only the giver of a new quest is marked")
-	quests.killed("skeleton", "grave_fields")
-	tests.check(quests.count("restless_dead") == 0, "kills before a quest is taken don't count")
-	tests.check(quests.speak("restless_dead") == data.quests.restless_dead.texts.offer and quests.state("restless_dead") == Quests.ACTIVE, "a quest is taken")
-	quests.killed("skeleton", "test_area")
-	for i: int in 12:
-		quests.killed("skeleton", "grave_fields")
-	tests.check(quests.count("restless_dead") == 10 and quests.state("restless_dead") == Quests.READY, "kills in its area count, up to the goal")
+	tests.check(quests.wants_player("merchant_2") and not quests.wants_player("merchant_1"), "only the giver of a new quest is marked")
+	tests.check(quests.speak("defiled_cellar") == data.quests.defiled_cellar.texts.offer and quests.state("defiled_cellar") == Quests.ACTIVE, "a quest is taken")
+	quests.count_left("cathedral_cellar", 3)
+	tests.check(quests.remaining("defiled_cellar") == 3 and quests.state("defiled_cellar") == Quests.ACTIVE, "it counts what is left")
+	quests.count_left("cathedral_cellar", 0)
+	tests.check(quests.state("defiled_cellar") == Quests.READY, "a cleared cellar completes it")
+	tests.check(quests.reward_total("skill_points") == 0, "no reward before it is handed in")
+	quests.speak("defiled_cellar")
+	tests.check(quests.reward_total("skill_points") == 1 and quests.resets_left() == 1, "handing in gives a skill point and a reset")
+	quests.use_reset()
 	var again := Quests.new(data.quests)
 	again.restore(JSON.parse_string(JSON.stringify(quests.to_save())))
-	tests.check(again.state("restless_dead") == Quests.READY, "a quest is back after saving")
-	again.restore({ "taken": { "gone": {}, "restless_dead": 3 } })
-	tests.check(again.taken().is_empty(), "a damaged save is not a crash")
+	tests.check(again.state("defiled_cellar") == Quests.DONE and again.resets_left() == 0, "a used reset stays used after saving")
+	again.restore({ "taken": { "restless_dead": { "count": 3 }, "defiled_cellar": 3 }, "resets_used": "x" })
+	tests.check(again.taken().is_empty() and again.resets_used == 0, "a damaged save is not a crash")
+	var early := Quests.new(data.quests)
+	early.count_left("cathedral_cellar", 0)
+	early.speak("defiled_cellar")
+	tests.check(early.state("defiled_cellar") == Quests.READY, "a cellar cleared before the quest was taken counts")
 
 
 func check_game(tests: SceneTree, data: Node, characters: Node) -> void:
@@ -38,24 +44,53 @@ func check_game(tests: SceneTree, data: Node, characters: Node) -> void:
 	tests.root.add_child(area)
 	await tests.process_frame
 	var hud: Control = area.get_node("Interface/Hud")
-	var smith: Npc = area._npcs.filter(func(npc: Npc) -> bool: return npc.id == "merchant_1")[0]
-	tests.check(smith._mark.visible, "Nicklas has a ! over his head")
-	hud.talk_to(smith)
-	hud.npc_menu.quest_chosen.emit("restless_dead")
-	tests.check(hud.npc_text.visible and not smith._mark.visible, "choosing the quest takes it")
-	for i: int in 10:
-		area.quests.killed("skeleton", "grave_fields")
-	tests.check(smith._mark.visible, "the ! is back when the quest can be handed in")
-	var gold: int = area.inventory.gold
-	var level: int = area.stats.level
-	hud.npc_menu.quest_chosen.emit("restless_dead")
-	tests.check(area.inventory.gold > gold and area.stats.level > level, "handing in gives gold and XP")
-	tests.check(characters.load_quests(characters.current.id).taken.restless_dead.done, "the finished quest is saved")
+	var lucy: Npc = area._npcs.filter(func(npc: Npc) -> bool: return npc.id == "merchant_2")[0]
+	tests.check(lucy._mark.visible, "Lucy has a ! over her head")
+	hud.talk_to(lucy)
+	hud.npc_menu.quest_chosen.emit("defiled_cellar")
+	tests.check(hud.npc_text.visible and not lucy._mark.visible, "choosing the quest takes it")
+
+	area.travel("grave_fields")
+	var down: Array = area._area.exits.filter(func(exit: Dictionary) -> bool: return exit.to == "cathedral_cellar")
+	tests.check(down.size() == 1, "the Grave Fields have the way down under the cathedral")
+	area._take_road("cathedral_cellar")
+	var boss: Array = area.monsters.filter(func(monster: Monster) -> bool: return monster.rank == "boss")
+	tests.check(area.area_id == "cathedral_cellar" and boss.size() == 1 and boss[0].title == "The Bone Sexton", "the cellar has its mini boss")
+	var from: Vector2 = area.player.grid_position
+	var unreached: Array = area.monsters.filter(func(monster: Monster) -> bool:
+		var way: PackedVector2Array = area.map.route(from, monster.grid_position)
+		return way.is_empty() or way[-1].distance_to(monster.grid_position) > 0.5)
+	tests.check(unreached.is_empty(), "every monster in the cellar can be reached")
+	var up: Array = area._area.exits[0].box
+	var stairs := Vector2((up[0] + up[2]) / 2.0, (up[1] + up[3]) / 2.0)
+	tests.check(area.map.route(from, stairs)[-1].distance_to(stairs) < 0.3, "and so can the stairs back up")
+	tests.check(not area.map.fits(Vector2(2.5, 30.5)), "the rock around the cellar is solid")
+	for monster: Monster in area.monsters.duplicate():
+		monster.take_hit(100000, monster.grid_position + Vector2(1, 0), false)
+	await tests.process_frame
+	tests.check(area.quests.state("defiled_cellar") == Quests.READY, "slaying them all completes the quest")
+
+	area.travel("camp")
+	lucy = area._npcs.filter(func(npc: Npc) -> bool: return npc.id == "merchant_2")[0]
+	tests.check(lucy._mark.visible, "the ! is back when the quest can be handed in")
+	var points: int = area.skills.unspent_points()
+	hud.talk_to(lucy)
+	hud.npc_menu.quest_chosen.emit("defiled_cellar")
+	tests.check(area.skills.unspent_points() == points + 1, "handing in gives a free skill point")
+	tests.check(characters.load_quests(characters.current.id).taken.defiled_cellar.done, "the finished quest is saved")
+	area.stats.level = 5
+	area.stats.spend("vitality")
+	area.skills.restore({ "tab_1_skill_1": 2 })
+	hud._close_text()
+	tests.check(hud.npc_menu.box.get_children().any(func(child: Node) -> bool: return child is Button and child.text == "Reset character"), "Lucy offers the reset")
+	hud.npc_menu.full_reset_chosen.emit()
+	hud.question.answer(true)
+	tests.check(area.stats.spent.vitality == 0 and area.skills.spent_points() == 0 and area.quests.resets_left() == 0, "it takes back stat and skill points, once")
 	hud.stop_talking()
-	await press(tests, "quest_log")
-	tests.check(hud.quest_window.visible and hud.quest_log._rows[0].visible and hud.quest_log._progress.text == "Completed", "the quest log opens with the quest")
+	await press(tests, "quest_journal")
+	tests.check(hud.quest_window.visible and hud.quest_log._rows[0].visible and hud.quest_log._progress.text == "Completed", "the journal opens with the quest")
 	await press(tests, "stat_window")
-	tests.check(hud.stat_window.visible and not hud.quest_window.visible, "the stat window takes the place of the log")
+	tests.check(hud.stat_window.visible and not hud.quest_window.visible, "the stat window takes the place of the journal")
 	area.queue_free()
 	await tests.process_frame
 	data.game.starting_area = before_start

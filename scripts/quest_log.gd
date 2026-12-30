@@ -1,6 +1,6 @@
 class_name QuestLog
 extends Control
-## The quest log, in the carved boxes of the stat window: the quests that were taken at the top,
+## The quest journal, in the carved boxes of the stat window: the quests that were taken at the top,
 ## and below them the one that is picked. Click a quest to pick it.
 
 const SIZE := Vector2(456, 496)
@@ -63,7 +63,7 @@ func refresh() -> void:
 	if not _picked in taken:
 		_picked = "" if taken.is_empty() else taken[0]
 	var act := 1 if _picked == "" else int(_quests.data[_picked].get("act", 1))
-	_title.text = "Quests, Act %s" % ACTS[clampi(act - 1, 0, ACTS.size() - 1)]
+	_title.text = "Quest Journal, Act %s" % ACTS[clampi(act - 1, 0, ACTS.size() - 1)]
 	for i: int in ROWS:
 		var row := _rows[i]
 		row.visible = i < taken.size()
@@ -84,12 +84,16 @@ func refresh() -> void:
 	_name.text = quest.name
 	_text.text = quest.texts.offer
 	match _quests.state(_picked):
-		Quests.ACTIVE: _progress.text = "%s: %d / %d" % [quest.goal.text, _quests.count(_picked), _quests.goal(_picked)]
+		Quests.ACTIVE:
+			var left := _quests.remaining(_picked)
+			_progress.text = quest.goal.text if left < 0 else "%s: %d left" % [quest.goal.text, left]
 		Quests.READY: _progress.text = "Return to %s" % giver
 		Quests.DONE: _progress.text = "Completed"
 	var rewards: PackedStringArray = []
 	for part: String in quest.rewards:
-		rewards.append("%d %s" % [quest.rewards[part], "XP" if part == "xp" else part])
+		var amount := int(quest.rewards[part])
+		var word: String = { "xp": "XP", "gold": "gold", "skill_points": "skill point", "resets": "character reset" }[part]
+		rewards.append("%d %s%s" % [amount, word, "s" if amount > 1 and part in ["skill_points", "resets"] else ""])
 	_reward.text = "Given by %s.  Reward: %s" % [giver, ", ".join(rewards)]
 
 

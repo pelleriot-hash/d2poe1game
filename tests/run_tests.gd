@@ -1369,7 +1369,7 @@ func check_talking(area: Node) -> void:
 	check(menu.visible and not area.player.is_walking(), "the menu opens on arrival")
 	check(area.player.grid_position.distance_to(npc.grid_position) <= area.TALK_DISTANCE, "next to them")
 	await process_frame
-	check(choices(menu) == ["The Restless Dead", "Talk", "Trade", "Cancel"], "a merchant offers a quest, and can be talked to and traded with")
+	check(choices(menu) == ["Talk", "Trade", "Cancel"], "a merchant can be talked to and traded with")
 	await choose(menu, "Talk")
 	await choose(menu, "Topic 2")
 	check(hud.npc_text.visible and not menu.visible, "a topic opens its text")
@@ -1467,7 +1467,7 @@ func check_talking(area: Node) -> void:
 	await process_frame
 	await click_npc(area._npcs[1])
 	await wait_for(menu)
-	check(choices(menu) == ["Talk", "Trade", "Gamble", "Reset skills", "Cancel"], "Lucy also gambles and resets skills")
+	check(choices(menu) == ["The Defiled Cellar", "Talk", "Trade", "Gamble", "Reset skills", "Cancel"], "Lucy has a quest, and also gambles and resets skills")
 	var saved: Dictionary = area.skills.to_save()
 	area.skills.restore({})
 	await choose(menu, "Reset skills")
