@@ -3,7 +3,7 @@ extends Node
 ## Mistakes in those files are collected in `errors` and shown on the main menu.
 
 ## The types of items that aren't worn.
-const OTHER_TYPES: Array[String] = ["charm", "scroll", "book"]
+const OTHER_TYPES: Array[String] = ["charm", "scroll", "book", "gem", "rune"]
 
 var game: Dictionary = {}
 var classes: Dictionary = {}
@@ -35,6 +35,8 @@ var menu: Dictionary = {}
 ## Rarities, and the random modifiers of items with their tiers.
 var modifiers: Dictionary = {}
 var uniques: Dictionary = {}
+## Sockets, gems, runes and vows. The gems and runes are in `items` too. See scripts/sockets.gd.
+var sockets: Dictionary = {}
 ## The enemies: what they can do, what they leave and how they look.
 var monsters: Dictionary = {}
 ## Hand-made pieces that random areas are built around.
@@ -57,6 +59,7 @@ func _init() -> void:
 	flasks = _load_json("res://data/flasks.json")
 	modifiers = _load_json("res://data/modifiers.json")
 	uniques = _load_json("res://data/uniques.json")
+	sockets = _load_json("res://data/sockets.json")
 	monsters = _load_json("res://data/monsters.json")
 	places = _load_json("res://data/places.json")
 	skills = _load_json("res://data/skills.json")
@@ -74,6 +77,9 @@ func _init() -> void:
 		items.merge(Armour.items_of(armour))
 		errors = Flasks.validate(flasks, items)
 	if errors.is_empty():
+		errors = Sockets.validate(sockets, modifiers.get("effects", {}))
+	if errors.is_empty():
+		items.merge(Sockets.items_of(sockets))
 		items.merge(Flasks.items_of(flasks))
 		for area: Variant in areas.values():
 			if area is Dictionary and area.has("objects"):
