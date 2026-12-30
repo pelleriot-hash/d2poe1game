@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ma5ldlk24vd3"
-path="res://.godot/imported/stat_box.png-3a6264e24c26e5a8cc0c2810af35e40e.ctex"
+uid="uid://ckaggsdt6nsqh"
+path="res://.godot/imported/meteoric_quiver.png-30156e57d0e74ae68600b17663158863.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/stat_box.png"
-dest_files=["res://.godot/imported/stat_box.png-3a6264e24c26e5a8cc0c2810af35e40e.ctex"]
+source_file="res://assets/weapons/meteoric_quiver.png"
+dest_files=["res://.godot/imported/meteoric_quiver.png-30156e57d0e74ae68600b17663158863.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

@@ -353,9 +353,9 @@ MATERIALS = {
     "water": ("#04080a", "#0d1719", "#1b2a2a", (2, 2), 0.25, 0.08, 0, 0),
     "emblem": ("#5c4620", "#9a7c3c", "#c4a55e", (20, 20), 0.2, 0.6, 0, 0),
     "hearth": ("#161514", "#45423d", "#6a665e", (7, 7), 0.7, 0.9, 0.12, 0),
-    "greystone": ("#141618", "#3d4248", "#676d73", (7, 7), 0.7, 0.85, 0.18, 0),
-    "slate": ("#101316", "#31383f", "#565e66", (20, 4), 0.6, 0.75, 0.1, 0),
-    "wetmud": ("#09090a", "#1e1b19", "#35302b", (9, 9), 0.6, 0.45, 0, 0),
+    "fieldstone": ("#1a1511", "#453a2f", "#6b5c4b", (7, 7), 0.7, 0.9, 0.14, 0),
+    "shingle": ("#140d08", "#3d2a1a", "#614630", (20, 4), 0.6, 0.85, 0.08, 0),
+    "wetmud": ("#0c0806", "#261a10", "#43301f", (9, 9), 0.6, 0.6, 0, 0),
     "glass": ("#5a300c", "#b0701f", "#e0a84a", (5, 5), 0.0, 0.3, 0, 0.9),
     "night": ("#100e1a", "#2a2842", "#454263", (6, 6), 0.4, 0.95, 0, 0),
     "flame": ("#b4641c", "#f0b050", "#ffe2a0", (4, 4), 0.0, 1.0, 0, 1.6),
@@ -365,6 +365,12 @@ MATERIALS = {
     "blood": ("#120203", "#2e0608", "#470b0e", (8, 8), 0.1, 0.25, 0, 0),
     "drape": ("#160406", "#3a0a10", "#58121a", (8, 8), 0.4, 0.95, 0, 0),
     "wax": ("#6a6658", "#98937f", "#bdb7a0", (9, 9), 0.1, 0.6, 0, 0),
+    "slate": ("#0b0e13", "#222933", "#3a434f", (12, 12), 0.5, 0.7, 0, 0),
+    "glass_red": ("#3a0a10", "#7a1c22", "#a8343a", (14, 14), 0.1, 0.3, 0, 0.55),
+    "glass_blue": ("#0c1c3c", "#24487a", "#4a78ac", (14, 14), 0.1, 0.3, 0, 0.55),
+    "glass_amber": ("#4a2408", "#8a5018", "#c08838", (14, 14), 0.1, 0.3, 0, 0.6),
+    "linen": ("#4a4a46", "#76746c", "#9a978c", (9, 9), 0.3, 0.9, 0, 0),
+    "brownwood": ("#1c0f08", "#4a2c17", "#70482a", (26, 3), 0.6, 0.75, 0, 0),
     "dark": ("#020202", "#050404", "#080706", (4, 4), 0.0, 1.0, 0, 0),
 }
 
@@ -391,7 +397,7 @@ def material(name):
     uv, place = n.new("ShaderNodeUVMap"), n.new("ShaderNodeMapping")
     place.inputs["Scale"].default_value = (grain[0], grain[1], 1)
     source = uv.outputs[0]
-    if name in ("crypt", "crypt_floor", "blood", "greystone", "wetmud", "stone", "block", "dirt", "soil", "ash", "ember", "water", "clay", "bone", "iron", "steel", "gold"):
+    if name in ("crypt", "crypt_floor", "slate", "blood", "greystone", "fieldstone", "wetmud", "stone", "block", "dirt", "soil", "ash", "ember", "water", "clay", "bone", "iron", "steel", "gold"):
         source = n.new("ShaderNodeNewGeometry").outputs["Position"]
         place.inputs["Scale"].default_value = (grain[0],) * 3
     link(source, place.inputs[0])
@@ -560,14 +566,11 @@ def shoot(box, larger=LARGER):
     return a
 
 
-COLD = False                       # WB wants new art greyer and bluer, less warm
-
-
 def grim(c):
     """The tone of the whole game: dark, dirty and drained of colour, with deep shadows. Only fire stays bright."""
     grey = (c @ V([0.35, 0.45, 0.20]))[..., None]
-    out = grey + (c - grey) * (0.52 if COLD else 0.80)
-    out = np.clip(out, 0, 1) ** 1.12 * V([0.85, 0.88, 0.93] if COLD else [0.92, 0.86, 0.83])
+    out = grey + (c - grey) * 0.80
+    out = np.clip(out, 0, 1) ** 1.12 * V([0.92, 0.86, 0.83])
     fire = np.clip((c[..., :1] - c[..., 2:3] - 0.45) / 0.2, 0, 1) * np.clip((c[..., :1] - 0.6) / 0.2, 0, 1)
     return out * (1 - fire) + c * fire
 
@@ -1889,7 +1892,7 @@ def stash_floor(n):
     render(n, m, shadow=False)
 
 
-# ---------------------------------------------------------------- the village corner: cold, grey and ordinary
+# ---------------------------------------------------------------- the village corner: ordinary things in dark browns
 
 @piece
 def cottage(n):
@@ -1901,15 +1904,15 @@ def cottage(n):
         z = k * 0.22
         spans = [(-W, -0.95), (-0.25, 0.35), (1.15, W)] if 0.66 <= z < 1.32 else [(-W, -0.95), (-0.25, W)] if z < 1.32 else [(-W, W)]
         for a, b in spans:
-            stone_course(front, a, b, -0.12, z, 0.22, 0.24, "greystone")
+            stone_course(front, a, b, -0.12, z, 0.22, 0.24, "fieldstone")
     m.join(front)
     side = Model(103)
     for k in range(7):
-        stone_course(side, -D, -0.12, -0.12, k * 0.22, 0.22, 0.24, "greystone")
+        stone_course(side, -D, -0.12, -0.12, k * 0.22, 0.22, 0.24, "fieldstone")
     m.join(side.swapped(), at=(W, 0, 0))
     m.box((0, -D / 2 - 0.12, H / 2), (2 * W - 0.14, D - 0.2, H), "dark")          # what is behind the windows
-    m.box((-W + 0.1, -D / 2, H / 2), (0.2, D, H), "greystone")
-    m.box((0, -D + 0.1, H / 2), (2 * W, 0.2, H), "greystone")
+    m.box((-W + 0.1, -D / 2, H / 2), (0.2, D, H), "fieldstone")
+    m.box((0, -D + 0.1, H / 2), (2 * W, 0.2, H), "fieldstone")
     # door
     m.planks((-0.95, -0.14, 0.04), (0, 0, 1.28), (0.7, 0, 0), 5, 0.05)
     for z in (0.32, 1.0):
@@ -1918,14 +1921,14 @@ def cottage(n):
     for x in (-0.99, -0.21):
         m.box((x, -0.02, 0.68), (0.11, 0.2, 1.36), "wood")
     m.box((-0.6, -0.02, 1.4), (1.0, 0.22, 0.14), "wood")
-    m.box((-0.6, 0.12, 0.04), (0.95, 0.4, 0.09), "greystone", bevel=0.03)
+    m.box((-0.6, 0.12, 0.04), (0.95, 0.4, 0.09), "fieldstone", bevel=0.03)
     # the lit window
     m.box((0.75, -0.18, 0.99), (0.8, 0.04, 0.66), "glass", tone=1.0)
     for x in (0.35, 0.75, 1.15):
         m.box((x, -0.11, 0.99), (0.045, 0.05, 0.68), "wood")
     for z in (0.66, 0.99, 1.32):
         m.box((0.75, -0.105, z), (0.86, 0.05, 0.045), "wood")
-    m.box((0.75, 0.0, 0.61), (1.0, 0.24, 0.09), "greystone", bevel=0.03)
+    m.box((0.75, 0.0, 0.61), (1.0, 0.24, 0.09), "fieldstone", bevel=0.03)
     # timber under the roof and the gable at the right end
     m.log((-W - 0.08, -0.03, H + 0.03), (W + 0.08, -0.03, H + 0.03), 0.075, mat="wood")
     m.log((W + 0.02, -D - 0.08, H + 0.03), (W + 0.02, 0.06, H + 0.03), 0.075, mat="wood")
@@ -1949,7 +1952,7 @@ def cottage(n):
             while x < W + 0.2:
                 w = m.r.uniform(0.15, 0.25)
                 m.box((x + w / 2, y + m.r.uniform(-0.015, 0.015), z + m.r.uniform(-0.008, 0.012)), (w - 0.014, 0.3, 0.035),
-                      "slate", (tilt, 0, m.r.uniform(-3, 3)), tone=m.r.uniform(0.5, 1.15))
+                      "shingle", (tilt, 0, m.r.uniform(-3, 3)), tone=m.r.uniform(0.5, 1.15))
                 x += w
         m.add([(-W - 0.15, edge, H - 0.19), (W + 0.15, edge, H - 0.19), (W + 0.15, mid, R - 0.02), (-W - 0.15, mid, R - 0.02)],
               [[0, 1, 2, 3]], "char", None, 0.8, False)
@@ -1959,9 +1962,9 @@ def cottage(n):
     for k in range(7):                                   # chimney
         z = 2.0 + k * 0.2
         for dx, dy, sx, sy in ((0, 0.19, 0.52, 0.14), (0, -0.19, 0.52, 0.14), (0.19, 0, 0.14, 0.26), (-0.19, 0, 0.14, 0.26)):
-            m.box((-0.85 + dx, mid - 0.3 + dy, z), (sx, sy, 0.19), "greystone", jitter=0.014, tone=m.r.uniform(0.55, 1.0), bevel=0.03)
+            m.box((-0.85 + dx, mid - 0.3 + dy, z), (sx, sy, 0.19), "fieldstone", jitter=0.014, tone=m.r.uniform(0.55, 1.0), bevel=0.03)
     for x in np.linspace(-1.5, -1.15, 3):                # moss-grown stones and weeds at the foot
-        m.stone((x, 0.14, 0.05), 0.11, "greystone")
+        m.stone((x, 0.14, 0.05), 0.11, "fieldstone")
     m.tufts([(x, 0.1, 0) for x in (-1.55, -1.1, 0.1, 0.5, 1.4, 1.65)] + [(W + 0.12, y, 0) for y in (-0.3, -1.2, -1.9)], 0.17)
     render(n, m)
 
@@ -1986,7 +1989,7 @@ def notice_board(n):
             x = -0.74
             while x < 0.72:
                 w = m.r.uniform(0.14, 0.22)
-                m.box((x + w / 2, y, z), (w - 0.012, 0.15, 0.028), "slate", (-s * 30, 0, m.r.uniform(-3, 3)), tone=m.r.uniform(0.6, 1.1))
+                m.box((x + w / 2, y, z), (w - 0.012, 0.15, 0.028), "shingle", (-s * 30, 0, m.r.uniform(-3, 3)), tone=m.r.uniform(0.6, 1.1))
                 x += w
     m.log((-0.76, 0, 1.92), (0.76, 0, 1.92), 0.038, mat="wood")
     m.tufts([(x, 0.05, 0) for x in (-0.6, -0.45, 0.55, 0.68)], 0.16)
@@ -2022,13 +2025,13 @@ def cobble_model():
             if big[q[0], q[1]] < -1.05 or r.random() < 0.05:
                 continue
             s = step * r.uniform(0.36, 0.52)
-            m.stone((p[0], p[1], height[q[0], q[1]] - 0.01), (s, s * r.uniform(0.8, 1.0), 0.045), "greystone",
+            m.stone((p[0], p[1], height[q[0], q[1]] - 0.01), (s, s * r.uniform(0.8, 1.0), 0.045), "fieldstone",
                     rough=0.08, tone=r.uniform(0.5, 1.05))
     for _ in range(1400):
         p = r.uniform(0, PATCH, 2)
         q = (p / PATCH * n).astype(int) % n
         s = r.uniform(0.008, 0.026)
-        m.stone((p[0], p[1], height[q[0], q[1]]), s, "greystone", tone=r.uniform(0.35, 0.8))
+        m.stone((p[0], p[1], height[q[0], q[1]]), s, "fieldstone", tone=r.uniform(0.35, 0.8))
     for _ in range(12):                                  # puddles
         p = r.uniform(0.5, PATCH - 0.5, 2)
         q = (p / PATCH * n).astype(int) % n
@@ -2986,5 +2989,4 @@ if __name__ == "__main__":
     else:
         os.makedirs(OUT, exist_ok=True)
         for name in names or PIECES:
-            COLD = name in ("cottage", "notice_board", "bench", "ground_cobble")
             PIECES[name](name)

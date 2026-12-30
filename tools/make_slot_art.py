@@ -1,5 +1,5 @@
 """Draws the pictures in the empty equipment slots of the inventory: engraved, worn pieces of
-gear in dim bronze, in assets/ui/empty_slots. Needs Python with numpy, scipy and Pillow.
+gear in dim iron, in assets/ui/empty_slots. Needs Python with numpy, scipy and Pillow.
 
 The plain shapes in assets/ui/slots, from make_item_art.py, still stand in for items without
 a picture of their own.
@@ -221,7 +221,7 @@ def main():
         a = np.dstack([np.clip(p.rgb, 0, 255), p.solid * 255.0]).astype("uint8")
         a = np.array(Image.fromarray(a).convert("RGBa").resize((w, h), Image.LANCZOS).convert("RGBA")).astype(float)
         grey = a[..., :3] @ [0.3, 0.55, 0.15]
-        lit = np.clip(grey[..., None] * [1.1, 0.95, 0.68], 0, 255)
+        lit = np.clip(grey[..., None] * [0.96, 0.95, 0.92], 0, 255)
         Image.fromarray(np.dstack([lit, a[..., 3] * 0.82]).astype("uint8")).save(os.path.join(OUT, name + ".png"))
 
 

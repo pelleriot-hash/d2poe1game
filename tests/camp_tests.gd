@@ -85,15 +85,15 @@ func check_fading(tests: SceneTree, camp: Dictionary, data: Node, characters: No
 	tests.root.add_child(area)
 	await tests.process_frame
 	var stable: Scenery
-	for i: int in camp.objects.size():
-		if camp.objects[i].id == "stable":
+	for i: int in area._area.objects.size():
+		if area._area.objects[i].id == "stable":
 			stable = area._scenery[i]
 	var roof: Node2D = stable._pieces[-1].node
 	for i: int in 60:
-		stable.uncover(AreaMap.to_screen(Vector2(34.6, 11.8)), 0.05)
+		stable.uncover(AreaMap.to_screen(area.town_offset() + Vector2(34.6, 11.8)), 0.05)
 	tests.check(roof.modulate.a < 0.5, "the stable's roof fades when the character is under it")
 	for i: int in 60:
-		stable.uncover(AreaMap.to_screen(Vector2(34.4, 13.4)), 0.05)
+		stable.uncover(AreaMap.to_screen(area.town_offset() + Vector2(34.4, 13.4)), 0.05)
 	tests.check(roof.modulate.a == 1.0, "and is solid again when the character is in front")
 	area.queue_free()
 	await tests.process_frame

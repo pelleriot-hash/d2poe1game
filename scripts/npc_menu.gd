@@ -13,7 +13,7 @@ signal subclass_chosen(id: String)
 signal subclass_refused
 
 const FONT_SIZE := 18
-const HOVER_COLOR := Color(1.0, 0.86, 0.5)
+const HOVER_COLOR := Color(0.78, 0.86, 1.0)
 
 var npc: Npc
 var quests: Quests

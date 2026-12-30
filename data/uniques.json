@@ -1,7 +1,6 @@
 {
 	"second_toll": {
 		"name": "The Second Toll",
-		"about": "The bell rings once for the living and once for the dead. It has not yet rung the second time for you.",
 		"item": "garnet_amulet",
 		"icon": "res://assets/jewellery/second_toll.png",
 		"level": 5,
@@ -11,6 +10,19 @@
 			{ "gives": ["death_save"], "rolls": [[180, 240]] },
 			{ "gives": ["life"], "rolls": [[25, 40]] },
 			{ "gives": ["elemental_resistances"], "rolls": [[8, 12]] }
+		]
+	},
+	"blacksmiths_pride": {
+		"name": "Blacksmith's Pride",
+		"about": "The hammer of Nicklas rung across the camp. Every strike shooting sparks. Every strike a focused hateful tone for the raging infernal anger of his thirst for revenge.",
+		"item": "iron_breastplate",
+		"icon": "res://assets/armour/blacksmiths_pride.png",
+		"level": 6,
+		"common": 100,
+		"modifiers": [
+			{ "gives": ["strength"], "rolls": [[5, 5]] },
+			{ "gives": ["vitality"], "rolls": [[5, 5]] },
+			{ "gives": ["temper"], "rolls": [[5, 5]] }
 		]
 	},
 	"test_unique": {

@@ -17,14 +17,14 @@ const TAB_FONT_SIZE := 15
 const TITLE_FONT_SIZE := 18
 ## The most letters on one line of a tooltip.
 const TOOLTIP_LETTERS := 44
-const TREE_COLOR := Color(0.03, 0.028, 0.026, 0.72)
-const TAB_COLOR := Color(0.03, 0.028, 0.026, 0.45)
-const HOVER_COLOR := Color(0.3, 0.26, 0.2, 0.45)
-const EDGE_COLOR := Color(0.42, 0.37, 0.29)
-const TITLE_COLOR := Color(0.88, 0.82, 0.7)
-const QUIET_COLOR := Color(0.62, 0.58, 0.5)
+const TREE_COLOR := Color(0.027, 0.028, 0.032, 0.72)
+const TAB_COLOR := Color(0.027, 0.028, 0.032, 0.45)
+const HOVER_COLOR := Color(0.27, 0.29, 0.33, 0.45)
+const EDGE_COLOR := Color(0.42, 0.42, 0.43)
+const TITLE_COLOR := Color(0.85, 0.85, 0.83)
+const QUIET_COLOR := Color(0.6, 0.6, 0.6)
 const POINTS_COLOR := Color(1.0, 0.72, 0.25)
-const PATH_COLOR := Color(0.5, 0.44, 0.34)
+const PATH_COLOR := Color(0.47, 0.48, 0.51)
 const NO_SUBCLASS := "Subclass"
 
 ## Which tab is open, counted from 0.
@@ -276,7 +276,7 @@ func _draw_skill(id: String) -> void:
 		draw_rect(rect, Color(0, 0, 0, 0.5))
 		return
 	var box := Rect2(rect.end - Vector2(20, 17), Vector2(22, 19))
-	draw_rect(box, Color(0.05, 0.045, 0.04))
+	draw_rect(box, Color(0.042, 0.043, 0.048))
 	draw_rect(box, POINTS_COLOR if open else _look("edge", EDGE_COLOR), false, 1.0)
 	draw_string(get_theme_default_font(), box.position + Vector2(0, 14.5), str(points),
 			HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 14, POINTS_COLOR if open else _look("title", TITLE_COLOR))
@@ -314,3 +314,7 @@ func _draw_path(points: PackedVector2Array, color: Color) -> void:
 	draw_colored_polygon([end + Vector2(-8, -10), end + Vector2(8, -10), end + Vector2(0, 1)], Color.BLACK)
 	draw_polyline(points, color, 3.0)
 	draw_colored_polygon([end + Vector2(-5.5, -8.5), end + Vector2(5.5, -8.5), end + Vector2(0, -1)], color)
+
+
+func _make_custom_tooltip(for_text: String) -> Object:
+	return SkillTooltip.new(for_text)

@@ -87,6 +87,17 @@ The first real unique item, an amulet. WB picked it. The numbers are first guess
 - Only The Bone Sexton in the Cathedral Cellar drops it, with a 10% chance (`drops` in `data/areas.json`). Magic find
   doesn't change that. It is never found elsewhere or gambled for. The admin vendor shows it.
 
+## Blacksmith's Pride
+
+WB designed it. Heavy chest armour made from the Iron Breastplate (so it has its armour, 5% slower movement and 20 strength
+requirement), level 6, +5 strength, +5 vitality.
+
+- **Tempered Resolve:** each hit of physical damage that hurts adds a stack of Temper. A stack is 5% less physical damage
+  taken, after armour, up to 5 stacks. All stacks last 3 seconds from the last hit.
+- It drops like any unique, from level 6.
+
+The story of a unique item shows in small slanted letters (IM Fell English, `assets/fonts`).
+
 ## Jewellery and charms
 
 WB asked for rings, amulets, cloaks, shields and charms. The names and numbers are first guesses. Shields and cloaks are in

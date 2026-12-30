@@ -62,12 +62,14 @@ func check_window(tests: SceneTree, data: Node, characters: Node) -> void:
 	tests.check(area._stashes.size() == 1, "the camp has one stash")
 	var chest: Node2D = area._stashes[0]
 	seed(5)
+	# The camp is part of one map with the wild, so it stands somewhere else than areas.json draws it.
+	var by: Vector2 = area.town_offset()
 	var in_camp := func(spot: Vector2) -> bool:
-		var out: PackedVector2Array = area.map.route(spot, Vector2(16.5, 14.5))
-		return not out.is_empty() and out[-1].is_equal_approx(Vector2(16.5, 14.5))
+		var out: PackedVector2Array = area.map.route(spot, by + Vector2(16.5, 14.5))
+		return not out.is_empty() and out[-1].is_equal_approx(by + Vector2(16.5, 14.5))
 	var stuck: Array[Vector2] = []
 	for i: int in 300:
-		var from: Vector2 = Vector2(randf_range(10.5, 37.5), randf_range(4.5, 25.5)) if i < 150 \
+		var from: Vector2 = by + Vector2(randf_range(10.5, 37.5), randf_range(4.5, 25.5)) if i < 150 \
 				else chest.grid_position + Vector2(randf_range(-3.0, 3.0), randf_range(-3.0, 3.0))
 		if not area.map.fits(from) or not in_camp.call(from):
 			continue
@@ -75,7 +77,7 @@ func check_window(tests: SceneTree, data: Node, characters: Node) -> void:
 		if way.is_empty() or chest.distance_from(way[-1]) > area.STASH_DISTANCE:
 			stuck.append(from)
 	tests.check(stuck.is_empty(), "the stash can be reached from everywhere in the camp %s" % [stuck])
-	area.player.grid_position = Vector2(23.0, 16.5)
+	area.player.grid_position = by + Vector2(23.0, 16.5)
 	await tests.process_frame
 	await tests.process_frame
 	await click_chest(tests, area, chest)

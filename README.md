@@ -73,6 +73,8 @@ An item's `type` decides where it can be worn: it must match what a slot in `inv
 `{ "armour": 5 }`, using the ids in `stats.json` and the attributes. `requires` is what the character needs to wear it, such as `{ "strength": 20 }`.
 In `weapons.json`, everything a type says goes for all its weapons, and a weapon can say something else for itself, such as another `size`.
 `requires` can also ask for a `level`. `reach` is in tiles. `projectile` is what a weapon shoots: `arrow`, `bolt`, `magic` or `thrown`, the weapon itself.
+
+Bows and crossbows shoot only while the matching quiver (`"type": "quiver"`, `"ammo": "bow"` or `"crossbow"`) is worn in the shield slot. Its `tip` is added to the weapon's damage, and `drop_share` makes one quiver rarer than the others. The quiver modifiers `extra_projectiles`, `split`, `pierce`, `chain` and `projectile_speed` change how arrows and bolts fly.
 Only items of type `charm` go in the charm inventory.
 An item's `price` is what a merchant asks for it. Merchants pay `sell_fraction` of that (0.25 is a quarter), at most
 `highest_sell_price`. An item without a `price` can't be bought or sold. A character carries up to `gold_per_level` gold per level.
@@ -100,7 +102,7 @@ If a file has a mistake, the main menu says which file and where.
 `"waypoint": [13.6, 13.2]` puts a waypoint in an area, in tiles. It needs about 3 x 3 tiles of room. An area with a random layout
 has `"waypoint": true` instead. The waypoint window lists the areas in the order of the file, with a tab for each `"act"` (1 without it).
 `"portal": [18.2, 16.2]` is where the other end of a town portal stands in a town.
-Areas stay as they were left until you leave the game: monsters, items on the ground and random layouts.
+A town with "joins" in areas.json is one map with that wild area, so you walk out of camp with no loading. Monsters stay out of town. Areas stay as they were left until you leave the game: monsters, items on the ground and random layouts.
 Found waypoints are saved with the character. Portals are not.
 
 ## Change the camp
