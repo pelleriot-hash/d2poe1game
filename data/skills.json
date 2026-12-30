@@ -14,78 +14,78 @@
 	"classes": {
 		"northborn": [
 			{
-				"name": "Active 1",
+				"name": "Weapons",
 				"skills": {
-					"tab_1_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [0, 0] },
-					"tab_1_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [1, 0] },
-					"tab_1_skill_3": { "name": "Skill 3", "description": "Placeholder. You decide what this is.", "at": [2, 1] },
-					"tab_1_skill_4": { "name": "Skill 4", "description": "Placeholder. You decide what this is.", "at": [0, 1], "after": ["tab_1_skill_1"] },
-					"tab_1_skill_5": { "name": "Skill 5", "description": "Placeholder. You decide what this is.", "at": [1, 2], "after": ["tab_1_skill_2"] },
-					"tab_1_skill_6": { "name": "Skill 6", "description": "Placeholder. You decide what this is.", "at": [2, 3], "after": ["tab_1_skill_3"] },
-					"tab_1_skill_7": { "name": "Skill 7", "description": "Placeholder. You decide what this is.", "at": [0, 3], "after": ["tab_1_skill_4"] },
-					"tab_1_skill_8": { "name": "Skill 8", "description": "Placeholder. You decide what this is.", "at": [1, 4], "after": ["tab_1_skill_5"] },
-					"tab_1_skill_9": { "name": "Skill 9", "description": "Placeholder. You decide what this is.", "at": [0, 5], "after": ["tab_1_skill_7"] },
-					"tab_1_skill_10": { "name": "Skill 10", "description": "Placeholder. You decide what this is.", "at": [2, 5], "after": ["tab_1_skill_6", "tab_1_skill_8"] }
+					"tab_1_skill_1": { "name": "Heavy Blow", "description": "Placeholder. One hard strike that does more damage than a normal attack.", "at": [0, 0] },
+					"tab_1_skill_2": { "name": "Axe Throw", "description": "Placeholder. Throws a spinning axe at an enemy out of reach.", "at": [2, 0] },
+					"tab_1_skill_3": { "name": "Shield Shove", "description": "Placeholder. Knocks an enemy back and stuns it briefly. Only works with a shield.", "at": [1, 1] },
+					"tab_1_skill_4": { "name": "Wide Swing", "description": "Placeholder. Hits every enemy in front of you.", "at": [0, 1], "after": ["tab_1_skill_1"] },
+					"tab_1_skill_5": { "name": "Rending Cut", "description": "Placeholder. Leaves a wound that bleeds for several seconds.", "at": [0, 2], "after": ["tab_1_skill_4"] },
+					"tab_1_skill_6": { "name": "Splitting Throw", "description": "Placeholder. The thrown axe splits into three.", "at": [2, 2], "after": ["tab_1_skill_2"] },
+					"tab_1_skill_7": { "name": "Battering Run", "description": "Placeholder. Runs in a straight line and knocks aside everything in the way.", "at": [1, 3], "after": ["tab_1_skill_3"] },
+					"tab_1_skill_8": { "name": "Bear's Roar", "description": "Placeholder. For a short time you hit harder and attack faster.", "at": [0, 3], "after": ["tab_1_skill_5"] },
+					"tab_1_skill_9": { "name": "Returning Axe", "description": "Placeholder. The thrown axe flies back to you and hits again on the way.", "at": [2, 4], "after": ["tab_1_skill_6"] },
+					"tab_1_skill_10": { "name": "Felling Strike", "description": "Placeholder. A slow, massive strike that does far more damage to enemies low on life.", "at": [0, 5], "after": ["tab_1_skill_7", "tab_1_skill_8"] }
 				}
 			},
 			{
-				"name": "Active 2",
+				"name": "Frost",
 				"skills": {
-					"tab_2_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [1, 0] },
-					"tab_2_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [2, 0] },
-					"tab_2_skill_3": { "name": "Skill 3", "description": "Placeholder. You decide what this is.", "at": [0, 1] },
-					"tab_2_skill_4": { "name": "Skill 4", "description": "Placeholder. You decide what this is.", "at": [1, 1], "after": ["tab_2_skill_1"] },
-					"tab_2_skill_5": { "name": "Skill 5", "description": "Placeholder. You decide what this is.", "at": [2, 2], "after": ["tab_2_skill_2"] },
-					"tab_2_skill_6": { "name": "Skill 6", "description": "Placeholder. You decide what this is.", "at": [0, 3], "after": ["tab_2_skill_3"] },
-					"tab_2_skill_7": { "name": "Skill 7", "description": "Placeholder. You decide what this is.", "at": [1, 3], "after": ["tab_2_skill_4"] },
-					"tab_2_skill_8": { "name": "Skill 8", "description": "Placeholder. You decide what this is.", "at": [2, 4], "after": ["tab_2_skill_5"] },
-					"tab_2_skill_9": { "name": "Skill 9", "description": "Placeholder. You decide what this is.", "at": [1, 5], "after": ["tab_2_skill_7"] },
-					"tab_2_skill_10": { "name": "Skill 10", "description": "Placeholder. You decide what this is.", "at": [0, 5], "after": ["tab_2_skill_6"] }
+					"tab_2_skill_1": { "name": "Ice Shard", "description": "Placeholder. Throws a shard of ice that does cold damage.", "at": [0, 0] },
+					"tab_2_skill_2": { "name": "Winter Breath", "description": "Placeholder. Breathes cold over the enemies in front of you and slows them.", "at": [1, 0] },
+					"tab_2_skill_3": { "name": "Rime Weapon", "description": "Placeholder. Your weapon ices over, and its hits add cold damage for a time.", "at": [2, 1] },
+					"tab_2_skill_4": { "name": "Ice Grip", "description": "Placeholder. Freezes one enemy to the spot for a few seconds.", "at": [1, 1], "after": ["tab_2_skill_2"] },
+					"tab_2_skill_5": { "name": "Shard Fan", "description": "Placeholder. Throws a spread of shards at once.", "at": [0, 2], "after": ["tab_2_skill_1"] },
+					"tab_2_skill_6": { "name": "Ice Palisade", "description": "Placeholder. Raises a wall of ice stakes that blocks the way.", "at": [1, 2], "after": ["tab_2_skill_4"] },
+					"tab_2_skill_7": { "name": "Shatter", "description": "Placeholder. A blow that breaks a frozen enemy and hurts those around it.", "at": [1, 3], "after": ["tab_2_skill_4"] },
+					"tab_2_skill_8": { "name": "Frozen Ground", "description": "Placeholder. Covers the ground with ice that slows and hurts whoever stands on it.", "at": [0, 3], "after": ["tab_2_skill_5"] },
+					"tab_2_skill_9": { "name": "Ice Shell", "description": "Placeholder. A shell of ice takes damage for you, then bursts outwards.", "at": [2, 4], "after": ["tab_2_skill_3"] },
+					"tab_2_skill_10": { "name": "Long Winter", "description": "Placeholder. A snowstorm rages around you and slowly freezes everything in it.", "at": [0, 5], "after": ["tab_2_skill_7", "tab_2_skill_8"] }
 				}
 			},
 			{
-				"name": "Active 3",
+				"name": "Runes",
 				"skills": {
-					"tab_3_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [0, 0] },
-					"tab_3_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [2, 0] },
-					"tab_3_skill_3": { "name": "Skill 3", "description": "Placeholder. You decide what this is.", "at": [1, 1] },
-					"tab_3_skill_4": { "name": "Skill 4", "description": "Placeholder. You decide what this is.", "at": [0, 2], "after": ["tab_3_skill_1"] },
-					"tab_3_skill_5": { "name": "Skill 5", "description": "Placeholder. You decide what this is.", "at": [2, 2], "after": ["tab_3_skill_2"] },
-					"tab_3_skill_6": { "name": "Skill 6", "description": "Placeholder. You decide what this is.", "at": [1, 3], "after": ["tab_3_skill_3"] },
-					"tab_3_skill_7": { "name": "Skill 7", "description": "Placeholder. You decide what this is.", "at": [0, 4], "after": ["tab_3_skill_4"] },
-					"tab_3_skill_8": { "name": "Skill 8", "description": "Placeholder. You decide what this is.", "at": [2, 4], "after": ["tab_3_skill_5"] },
-					"tab_3_skill_9": { "name": "Skill 9", "description": "Placeholder. You decide what this is.", "at": [1, 5], "after": ["tab_3_skill_6"] },
-					"tab_3_skill_10": { "name": "Skill 10", "description": "Placeholder. You decide what this is.", "at": [2, 5], "after": ["tab_3_skill_8"] }
+					"tab_3_skill_1": { "name": "Fire Rune", "description": "Placeholder. Kenaz. Draws a burning rune that shoots fire at an enemy.", "at": [0, 0] },
+					"tab_3_skill_2": { "name": "Might Rune", "description": "Placeholder. Uruz. Raises your physical damage for a time.", "at": [2, 0] },
+					"tab_3_skill_3": { "name": "Thorn Rune", "description": "Placeholder. Thurisaz. Lies on the ground and bursts when an enemy steps on it.", "at": [0, 1], "after": ["tab_3_skill_1"] },
+					"tab_3_skill_4": { "name": "Ward Rune", "description": "Placeholder. Algiz. Raises your resistances for a time.", "at": [2, 1], "after": ["tab_3_skill_2"] },
+					"tab_3_skill_5": { "name": "Sun Rune", "description": "Placeholder. Sowilo. A flash that blinds enemies, so they miss more often.", "at": [1, 2], "after": ["tab_3_skill_1"] },
+					"tab_3_skill_6": { "name": "Need Rune", "description": "Placeholder. Naudiz. A curse that makes enemies slower and weaker.", "at": [2, 2], "after": ["tab_3_skill_4"] },
+					"tab_3_skill_7": { "name": "Journey Rune", "description": "Placeholder. Raidho. Marks a spot. Use it again to jump back there.", "at": [0, 3], "after": ["tab_3_skill_3"] },
+					"tab_3_skill_8": { "name": "Twin Runes", "description": "Placeholder. The next rune you use works twice.", "at": [1, 3], "after": ["tab_3_skill_5"] },
+					"tab_3_skill_9": { "name": "Raven Rune", "description": "Placeholder. Ansuz. Two ravens circle you and attack enemies, after Odin's ravens.", "at": [2, 4], "after": ["tab_3_skill_6"] },
+					"tab_3_skill_10": { "name": "Victory Rune", "description": "Placeholder. Tiwaz. A great rune on the ground. Inside it you are stronger and enemies are weaker.", "at": [1, 5], "after": ["tab_3_skill_8", "tab_3_skill_9"] }
 				}
 			},
 			{
 				"name": "Offensive passives",
 				"skills": {
-					"tab_4_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [1, 0] },
-					"tab_4_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [0, 1] },
-					"tab_4_skill_3": { "name": "Skill 3", "description": "Placeholder. You decide what this is.", "at": [2, 1] },
-					"tab_4_skill_4": { "name": "Skill 4", "description": "Placeholder. You decide what this is.", "at": [1, 2], "after": ["tab_4_skill_1"] },
-					"tab_4_skill_5": { "name": "Skill 5", "description": "Placeholder. You decide what this is.", "at": [0, 2], "after": ["tab_4_skill_2"] },
-					"tab_4_skill_6": { "name": "Skill 6", "description": "Placeholder. You decide what this is.", "at": [2, 3], "after": ["tab_4_skill_3"] },
-					"tab_4_skill_7": { "name": "Skill 7", "description": "Placeholder. You decide what this is.", "at": [0, 4], "after": ["tab_4_skill_5"] },
-					"tab_4_skill_8": { "name": "Skill 8", "description": "Placeholder. You decide what this is.", "at": [1, 4], "after": ["tab_4_skill_4"] },
-					"tab_4_skill_9": { "name": "Skill 9", "description": "Placeholder. You decide what this is.", "at": [2, 5], "after": ["tab_4_skill_6"] },
-					"tab_4_skill_10": { "name": "Skill 10", "description": "Placeholder. You decide what this is.", "at": [0, 5], "after": ["tab_4_skill_7"] }
+					"tab_4_skill_1": { "name": "Weapon Training", "description": "Placeholder. More damage with melee weapons.", "at": [0, 0] },
+					"tab_4_skill_2": { "name": "Steady Arm", "description": "Placeholder. More damage with thrown and ranged weapons.", "at": [1, 0] },
+					"tab_4_skill_3": { "name": "Quick Hands", "description": "Placeholder. Faster attacks.", "at": [0, 1], "after": ["tab_4_skill_1"] },
+					"tab_4_skill_4": { "name": "Biting Cold", "description": "Placeholder. More cold damage.", "at": [2, 1] },
+					"tab_4_skill_5": { "name": "Two-Handed Force", "description": "Placeholder. More damage with two-handed weapons.", "at": [1, 2], "after": ["tab_4_skill_1"] },
+					"tab_4_skill_6": { "name": "Rune Lore", "description": "Placeholder. Runes do more damage and last longer.", "at": [0, 2] },
+					"tab_4_skill_7": { "name": "Open Wounds", "description": "Placeholder. Attacks have a chance to make enemies bleed.", "at": [0, 3], "after": ["tab_4_skill_3"] },
+					"tab_4_skill_8": { "name": "Deep Frost", "description": "Placeholder. Slowing and freezing last longer.", "at": [2, 3], "after": ["tab_4_skill_4"] },
+					"tab_4_skill_9": { "name": "Killing Eye", "description": "Placeholder. Attacks have a chance to do double damage.", "at": [0, 4], "after": ["tab_4_skill_7"] },
+					"tab_4_skill_10": { "name": "Blood Fury", "description": "Placeholder. Each kill raises your damage for a few seconds, and kills in a row add up.", "at": [0, 5], "after": ["tab_4_skill_9"] }
 				}
 			},
 			{
 				"name": "Defensive passives",
 				"skills": {
-					"tab_5_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [0, 0] },
-					"tab_5_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [1, 0] },
-					"tab_5_skill_3": { "name": "Skill 3", "description": "Placeholder. You decide what this is.", "at": [2, 0] },
-					"tab_5_skill_4": { "name": "Skill 4", "description": "Placeholder. You decide what this is.", "at": [1, 1], "after": ["tab_5_skill_2"] },
-					"tab_5_skill_5": { "name": "Skill 5", "description": "Placeholder. You decide what this is.", "at": [0, 2], "after": ["tab_5_skill_1"] },
-					"tab_5_skill_6": { "name": "Skill 6", "description": "Placeholder. You decide what this is.", "at": [2, 2], "after": ["tab_5_skill_3"] },
-					"tab_5_skill_7": { "name": "Skill 7", "description": "Placeholder. You decide what this is.", "at": [1, 3], "after": ["tab_5_skill_4"] },
-					"tab_5_skill_8": { "name": "Skill 8", "description": "Placeholder. You decide what this is.", "at": [0, 4], "after": ["tab_5_skill_5"] },
-					"tab_5_skill_9": { "name": "Skill 9", "description": "Placeholder. You decide what this is.", "at": [2, 4], "after": ["tab_5_skill_6"] },
-					"tab_5_skill_10": { "name": "Skill 10", "description": "Placeholder. You decide what this is.", "at": [1, 5], "after": ["tab_5_skill_7"] }
+					"tab_5_skill_1": { "name": "Hardy", "description": "Placeholder. More life.", "at": [1, 0] },
+					"tab_5_skill_2": { "name": "Thick Hide", "description": "Placeholder. More armour.", "at": [0, 0] },
+					"tab_5_skill_3": { "name": "Shield Training", "description": "Placeholder. Blocks more often with a shield.", "at": [1, 1] },
+					"tab_5_skill_4": { "name": "Born to Winter", "description": "Placeholder. More cold resistance.", "at": [2, 1], "after": ["tab_5_skill_1"] },
+					"tab_5_skill_5": { "name": "Used to the Weight", "description": "Placeholder. Heavy armour slows you down less.", "at": [0, 2], "after": ["tab_5_skill_2"] },
+					"tab_5_skill_6": { "name": "Sure Feet", "description": "Placeholder. Dodges more often.", "at": [1, 2] },
+					"tab_5_skill_7": { "name": "Quick Healing", "description": "Placeholder. Life slowly comes back by itself.", "at": [1, 3], "after": ["tab_5_skill_1"] },
+					"tab_5_skill_8": { "name": "Marked Skin", "description": "Placeholder. More fire, lightning and magic resistance.", "at": [2, 3], "after": ["tab_5_skill_4"] },
+					"tab_5_skill_9": { "name": "Answering Blow", "description": "Placeholder. After a block, your next attack does more damage.", "at": [2, 4], "after": ["tab_5_skill_3"] },
+					"tab_5_skill_10": { "name": "Last Stand", "description": "Placeholder. You take less damage while low on life.", "at": [0, 5], "after": ["tab_5_skill_5", "tab_5_skill_7"] }
 				}
 			}
 		]
