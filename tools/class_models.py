@@ -76,8 +76,14 @@ def arm(b, s, mat, thick=1.0, muscle=0.0, part=("upper", "fore"), paint=None, to
     return b.solid(build, lo, hi, .004, mat, ["uarm" + s, "farm" + s], paint=paint, tone=tone, soft=.012)
 
 
-def hand(b, s, mat="skin", open_=False, thick=1.0, paint=None):
-    """A hand closed around a grip that runs forward through the palm, or an open one."""
+def hand(b, s, mat="skin", thick=1.0, paint=None):
+    """Two hands: one closed around a grip that runs forward through the palm, and an open one. A pose shows one of them."""
+    one_hand(b, s, mat, False, thick, paint, "closed" + s)
+    if b.coarse == 1:
+        one_hand(b, s, mat, True, thick, paint, "open" + s)
+
+
+def one_hand(b, s, mat, open_, thick, paint, show):
     j, k, t = b.j, SIDES[s], thick
     wr, pa = j["wrist" + s], j["palm" + s]
     q = lambda x, y, z: pa + V([k * x, y, z])
@@ -103,7 +109,7 @@ def hand(b, s, mat="skin", open_=False, thick=1.0, paint=None):
         else:
             c.limb(q(.002, -.020, .022), q(-.014, -.032, .010), .0095 * t, .0085 * t, .006)
             c.limb(q(-.014, -.032, .010), q(-.021, -.022, -.008), .0085 * t, .007 * t, .002)
-    return b.solid(build, pa - [.05, .07, .08], pa + [.05, .05, .09], .0026, mat, ["hand" + s], paint=paint)
+    return b.solid(build, pa - [.05, .07, .08], pa + [.05, .05, .09], .0026, mat, ["hand" + s], paint=paint, show=show)
 
 
 def leg(b, s, trousers="wool", boots="leather", top=.27, thick=1.0, paint=None):
@@ -157,10 +163,10 @@ def face(b, female=False, brow=1.0, jaw=1.0, iris="#5a6a70", paint=None, stubble
         c.limb((0, -.385, .075), (0, -.492, -.085), .026, .036 - .006 * fem, .035)
         c.blob((0, -.488, -.105), (.036, .036, .032), k=.02)
         c.blob((.043, -.435, -.120), (.028, .042, .026), k=.018)
-        c.blob((0, -.375, -.255), (.115, .060, .085), k=.05)
-        c.limb((0, -.436, -.232), (.075, -.395, -.246), .017 + .003 * fem, .010, .012)
-        c.limb((0, -.430, -.285), (.065, -.395, -.276), .019 + .005 * fem, .011, .012)
-        c.limb((0, -.462, -.258), (.095, -.402, -.258), .006, .005, .006, cut=True)
+        c.blob((0, -.325, -.250), (.150, .070, .100), k=.08)
+        c.limb((.018, -.396, -.228), (.092, -.362, -.252), .017 + .004 * fem, .007, .010)
+        c.limb((0, -.394, -.287), (.080, -.366, -.270), .021 + .006 * fem, .009, .010)
+        c.limb((0, -.428, -.257), (.108, -.376, -.259), .011, .008, .005, cut=True)
         c.limb((.030, -.445, -.145), (.034, -.452, -.150), .009, .009, .005, cut=True)
         for a, d, r in (((.075, -.385, .030), (.145, -.398, .050), .016), ((.145, -.398, .050), (.222, -.330, .022), .015),
                         ((.080, -.380, .000), (.145, -.388, -.018), .012), ((.145, -.388, -.018), (.215, -.335, .004), .012)):
@@ -180,7 +186,10 @@ def face(b, female=False, brow=1.0, jaw=1.0, iris="#5a6a70", paint=None, stubble
     col = np.zeros((len(p), 4))
     near = lambda cx, cy, cz, r: np.exp(-(((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / r ** 2))
     col = over(col, "#3c2219", .65 * near(.145, -.38, .015, .085))                       # deep-set eyes
-    col = over(col, lips, .8 * front * np.exp(-((z + .258) / .040) ** 2) * (x < .10) * (y < -.385))
+    arch = np.sqrt(np.clip(1 - (x / .108) ** 2, 0, 1))
+    mouth = ramp(z, -.262 - .058 * arch, -.254 - .054 * arch) * (1 - ramp(z, -.250 + .036 * arch, -.242 + .040 * arch)) * (x < .108)
+    col = over(col, lips, .85 * front * mouth)
+    col = over(col, "#1c0d0c", .9 * front * np.exp(-((z + .258) / .007) ** 2) * (x < .112))
     if stubble:
         grow = front * ramp(-z, .10, .24) * (1 - np.exp(-((z + .258) / .035) ** 2) * (x < .09)) + ramp(-z, .18, .28) * (y > -.1) * (y < .1) * ramp(-z, -1, .3)
         col = over(col, stubble_colour, np.clip(grow, 0, 1) * stubble)
@@ -191,7 +200,7 @@ def face(b, female=False, brow=1.0, jaw=1.0, iris="#5a6a70", paint=None, stubble
     b.add(q, f, "skin", ["neck", "head"], paint=col, soft=.012)
     look_at = lambda n: over(over(over(np.zeros((len(n), 4)), iris, ramp(-n[:, 1], .80, .86)), "#050505", ramp(-n[:, 1], .95, .97)), "#6a3a30", .5 * ramp(np.abs(n[:, 0]), .55, .95))
     for k in (1, -1):
-        b.ball(at(k * .145, -.322, .016), .068 * HEAD, "eye", ["head"], n=18, paint=look_at)
+        b.ball(at(k * .145, -.322, .016), .061 * HEAD, "eye", ["head"], n=18, paint=look_at)
         # The upper lid throws a shadow over the eye.
         lid = V([[k * .070, -.392, .020], [k * .105, -.408, .044], [k * .145, -.412, .050], [k * .188, -.385, .040], [k * .228, -.340, .012]]) * HEAD + FACE
         b.band_round(lid, .010 * HEAD * (1.5 if female else 1), "hair", ["head"], tone=.25)
@@ -208,7 +217,7 @@ def brows(b, mat="hair", paint=None, thick=1.0, count=46):
     b.strands(b.grow(roots, np.concatenate(ways), .013, (0, 0, -.1), .1, 4), .0011 * thick * b.coarse ** .7, mat, ["head"], paint=paint)
 
 
-SKULL = [((0, .05 * HEAD - .004, 1.066 + .10 * HEAD), (0, .09 * HEAD - .004, 1.066 + .17 * HEAD), .375 * HEAD)]
+SKULL = [((0, .05 * HEAD - .004, 1.066 + .10 * HEAD), (0, .09 * HEAD - .004, 1.066 + .17 * HEAD), .385 * HEAD)]
 CLEAR_FACE = [((0, -.40 * HEAD - .004, 1.066 - .36 * HEAD), (0, -.40 * HEAD - .004, 1.066 + .22 * HEAD), .235 * HEAD)]
 TRUNK = [((-.09, .01, .885), (.09, .01, .885), .066), ((-.05, .0, .80), (.05, 0, .80), .092)]
 
@@ -220,7 +229,7 @@ def scalp(b, count, where):
     p = n * [.355, .43, .335] + [0, .07, .16]
     keep = where(p[:, 0], p[:, 1], p[:, 2])
     p, n = p[keep][:count], n[keep][:count]
-    return p * HEAD + FACE, n
+    return p * 1.035 * HEAD + FACE, n
 
 
 def under_hood(paths, wide=.40):
@@ -569,8 +578,8 @@ def nobleman(coarse=1.0):
             mark = np.maximum(mark, np.hypot(ax - t * bx, ay - t * by) < r * .105)
         damask = .22 * (np.sin(u * 95) * np.sin(v * 62) > .35)
         return over(over(paint, "#2a0a10", damask), gold, np.clip(mark, 0, 1) * .85)
-    cape(b, .958, .20, 236, "cloth", plain(wine, trim=gold, trim_width=.045, length=.76, edge=True, dirt=.3, second=lion), wide=1.05, flare=.10, folds=.012, waves=7, grow=.010)
-    fur = collar(b, .968, .878, "fur", None, wide=1.0, neck=(.072, .066), out=(.180, .112), folds=.003, waves=5, hem=lambda u: .12 + .88 * ramp(np.abs(((u + .5) % 1) - .5) * 2, .20, .42), tone=.45)
+    cape(b, .945, .20, 236, "cloth", plain(wine, trim=gold, trim_width=.045, length=.76, edge=True, dirt=.3, second=lion), wide=1.05, flare=.10, folds=.012, waves=7, grow=.010)
+    fur = collar(b, .968, .878, "fur", None, wide=1.0, neck=(.076, .072), out=(.194, .134), folds=.003, waves=5, hem=lambda u: .12 + .88 * ramp(np.abs(((u + .5) % 1) - .5) * 2, .20, .42), tone=.45)
     back = lambda q: ramp(q[:, 1] + .9 * np.abs(q[:, 0]) - .02, .0, .05)
     flip = fur[1] if up_facing(*fur) else fur[1][:, ::-1]
     b.fur((fur[0], flip), 2600, .038, SHOULDERS, (0, 0, -1), .62, .0042, back, paint="#4b4643")
@@ -582,7 +591,7 @@ def nobleman(coarse=1.0):
     dark = "#2a1e18"
     brows(b, paint=dark, thick=1.1)
     beard(b, 420, .016, (0, -.2, -1), wide=.26, paint=dark, radius=.0019, top=-.21)
-    roots, ways = scalp(b, int(1900 / coarse ** 1.6), lambda x, y, z: (z > .16 - .45 * (y + .08)) & (y > -.31) & (z > -.18))
+    roots, ways = scalp(b, int(1900 / coarse ** 1.6), lambda x, y, z: (z > .24 - .52 * (y + .08)) & (y > -.27) & (z > -.18))
     sideways = np.stack([np.sign(roots[:, 0] - .006) * .42, np.full(len(roots), .75), np.full(len(roots), .05)], 1)
     b.strands(b.grow(roots, ways * .18 + sideways, .108 * b.r.uniform(.65, 1.1, len(roots)), (0, .10, -1), .36, 11, .45, SKULL + TRUNK), .0030 * coarse ** .6, "hair", ["head", "neck"], paint=dark, soft=.05)
     return b.finish()
@@ -677,11 +686,11 @@ def acolyte(coarse=1.0):
     b.surface(lambda u, v: ((u - .5) * 2 * .085 * np.sin(np.clip(1.15 - v, 0, 1) * np.pi / 2) ** .7 , .092 + .050 * np.sin(v * np.pi) * (1 - (2 * u - 1) ** 2) + .012 * (1 - v), .975 - .21 * v), 60, 50, "cloth", ["chest"],
               look=lambda u, v: plain("#574e40", dirt=.3)(u, v))
     # Prayer beads with a cross.
-    a = np.linspace(-2.75, 2.75, 31)
+    a = np.linspace(-1.75, 1.75, 21)
     x = np.sin(a) * .100
     y = -np.cos(a) * .138 + .004
     z = .968 - .150 * (np.cos(a / 2) ** 2) + .012
-    for i in range(31):
+    for i in range(21):
         b.ball((x[i], y[i] - .008 * (np.cos(a[i]) > 0), z[i]), .0098, "wood", ["chest"], n=9)
     cross(b, (0, -.146, .800), .024, .0044, "silver", ["chest"])
     # Shaven head, grey beard, thin lines of old scars.
@@ -746,7 +755,8 @@ def _mystic(b, coarse):
         for k in (1, -1):
             b.band_round(V([(k * .015, y, h), (0, y - .003, h - .010), (-k * .015, y, h - .020)]), .0022, "gold", TORSO, tone=.7)
     for s in "LR":
-        arm(b, s, "skin", .80, 0)
+        upper = b.j["elbow" + s][2] + .02
+        arm(b, s, "skin", .80, 0, paint=lambda p, upper=upper: colour(violet, ramp(p[:, 2], upper, upper + .01)))
         hand(b, s, thick=.80)
         wr, el = b.j["wrist" + s], b.j["elbow" + s]
         for t in (.90, .97):
@@ -782,7 +792,7 @@ def _mystic(b, coarse):
     face(b, female=True, brow=.62, jaw=.84, iris="#8a6fc0", paint=kohl, lips="#4f1f28", age=0)
     raven = "#1c1416"
     brows(b, paint=raven, thick=.8)
-    roots, ways = scalp(b, int(1500 / coarse ** 1.6), lambda x, y, zz: (zz > .10 - .5 * (y + .10)) & (y > -.36) & (y < .05) & (zz > -.2) & (np.abs(x) > .02))
+    roots, ways = scalp(b, int(1500 / coarse ** 1.6), lambda x, y, zz: (zz > .10 - .5 * (y + .10)) & (y > -.36) & (y < .05) & (zz > -.2) & (np.abs(x) > .004))
     side = np.sign(roots[:, 0])[:, None]
     clear = [(V(p_) - [0, 0, .048], V(q_) - [0, 0, .048], r) for p_, q_, r in SKULL + CLEAR_FACE] + [((-.05, .0, z(.885)), (.05, .0, z(.885)), .084), ((-.03, -.03, z(.83)), (.03, -.03, z(.83)), .098)]
     comb = np.concatenate([side * .02, np.full((len(roots), 1), -.22), np.full((len(roots), 1), -1.0)], 1)

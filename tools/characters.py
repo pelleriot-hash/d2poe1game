@@ -10,13 +10,13 @@ Needs Python with bpy (Blender), numpy, scipy and scikit-image.
 import math
 import numpy as np
 from character_parts import to_blender
-from character_rig import SIDES, apply, bake, keyed, mix, solve
+from character_rig import INDEX, SIDES, apply, bake, mix, solve
 from class_models import CLASSES
 
 V = np.array
 STEP_DISTANCE = 0.62                       # tiles that the steps of "selected" cover; the feet stay at the origin
-SECONDS = {"idle": 4.0, "selected": 1.7, "hold": 4.0, "run": 1.6 / 3.5}
-FRAMES = {"idle": 24, "selected": 34, "hold": 24, "run": 12}
+SECONDS = {"idle": 4.0, "selected": 1.7, "hold": 4.0}
+FRAMES = {"idle": 24, "selected": 34, "hold": 24}
 
 # ---------------------------------------------------------------- standing by the fire
 
@@ -25,8 +25,8 @@ def side(right, left):
 
 
 STAND = {
-    "northborn": dict(hips=(.012, 0, -.012), hips_turn=(0, 2, 4), chest=(2, 0, -3), head=(3, 0, -2), handR=(-.292, -.050, .520), handL=(.285, -.030, .525),
-                      gripR=(-.1, -1, -.35), gripL=(.1, -1, -.2), footR=(-.045, .010, 0), footL=(.040, -.035, 0), yawR=-24, yawL=16),
+    "northborn": dict(hips=(.012, 0, -.012), hips_turn=(0, 2, 4), chest=(2, 0, -3), head=(3, 0, -2), handR=(-.335, -.130, .572), handL=(.285, -.030, .525),
+                      gripR=(0, 0, 1), gripL=(.1, -1, -.2), footR=(-.045, .010, 0), footL=(.040, -.035, 0), yawR=-24, yawL=16),
     "nobleman": dict(hips=(-.016, 0, -.008), hips_turn=(0, -2, -4), chest=(-3, 0, 4), head=(-2, 0, 6), handR=(-.255, -.060, .525), handL=(.180, -.085, .640), poleL=(1, .5, 0),
                      gripR=(0, -1, -.3), gripL=(-.7, -.5, .15), footR=(-.010, 0, 0), footL=(.035, -.055, 0), yawR=-14, yawL=26),
     "acolyte": dict(hips=(0, 0, -.006), chest=(5, 0, 0), head=(12, 0, 0), handR=(-.028, -.175, .700), handL=(.034, -.172, .690), poleR=(-1, .5, -.6), poleL=(1, .5, -.6),
@@ -38,10 +38,10 @@ STAND = {
 }
 # The proud poses they step into.
 PROUD = {
-    "northborn": dict(hips=(0, 0, -.030), hips_turn=(-2, 0, 10), chest=(-8, 0, -4), head=(-5, 0, -6), handR=(-.345, -.150, .620), poleR=(-1, .7, 0), gripR=(-.45, -.80, .35),
+    "northborn": dict(hips=(0, 0, -.030), hips_turn=(-2, 0, 10), chest=(-8, 0, -4), head=(-5, 0, -6), handR=(-.225, -.190, .800), poleR=(-1, .7, -.6), gripR=(-.42, .30, .86),
                       handL=(.330, -.085, .580), poleL=(1, .7, 0), gripL=(.25, -1, .1), footR=(-.085, .055, 0), footL=(.080, -.070, 0), yawR=-34, yawL=14),
     "nobleman": dict(hips=(-.012, 0, -.010), hips_turn=(0, -2, 14), chest=(-7, 0, 2), head=(-7, 0, -14), handL=(.158, -.030, .655), poleL=(1, .25, .1), gripL=(-.5, -.8, -.1),
-                     handR=(-.300, -.215, .800), poleR=(-.7, .3, -.8), gripR=(.25, -.55, .75), footR=(-.020, .050, 0), footL=(.030, -.085, 0), yawR=-30, yawL=10),
+                     handR=(-.105, -.170, .800), poleR=(-1, .3, -.5), gripR=(.45, -.30, .80), footR=(-.020, .050, 0), footL=(.030, -.085, 0), yawR=-30, yawL=10),
     "acolyte": dict(hips=(0, 0, -.010), chest=(-10, 0, 0), neck=(-6, 0, 0), head=(-14, 0, 0), handR=(-.330, -.200, .770), handL=(.330, -.200, .770), poleR=(-.4, .5, -1), poleL=(.4, .5, -1),
                     gripR=(-.90, -.10, .45), gripL=(.90, -.10, .45), footL=(.020, -.050, 0), footR=(-.020, .020, 0)),
     "mystic": dict(hips=(.018, 0, -.010), hips_turn=(0, 4, 12), chest=(-6, -4, -6), head=(-6, 3, -8), handL=(.300, -.235, .905), poleL=(.6, .5, -1), gripL=(.75, -.10, .65),
@@ -49,6 +49,9 @@ PROUD = {
     "outcast": dict(hips=(0, -.010, -.050), hips_turn=(8, 0, 16), spine=(5, 0, 0), chest=(4, 0, -4), neck=(-4, 0, 0), head=(-8, 0, -12), handR=(-.215, -.225, .735), poleR=(-1, .4, -.2), gripR=(.55, -.65, .35),
                     handL=(.270, -.050, .620), poleL=(.8, .9, .1), gripL=(.10, -.8, -.55), footR=(-.070, .100, 0), footL=(.060, -.085, 0), yawR=-42, yawL=6),
 }
+
+OPEN = {"acolyte": ("openR", "openL"), "mystic": ("closedR", "openL")}      # the hands of the proud poses
+CLOSED = ("closedR", "closedL")
 
 
 def breathing(pose, t, deep=1.0):
@@ -90,15 +93,6 @@ def stepping(class_id, t):
     return body
 
 
-# ---------------------------------------------------------------- in the game
-
-def for_game(class_id):
-    return MODELS_FOR_GAME.get(class_id, {})
-
-
-MODELS_FOR_GAME = {}
-
-
 def pose_at(class_id, name, t):
     if name == "idle":
         return breathing(STAND[class_id], t)
@@ -134,7 +128,6 @@ def cloth_frames(class_id, name, coarse):
             wind = (0, .55, 0)
         out = bake(sims, b.j, at, SECONDS[name], FRAMES[name], name != "selected", wind, begin)
         if name == "selected":                       # come to rest exactly where hold begins
-            from character_rig import Cloth
             _baked[key] = out
             first = cloth_frames(class_id, "hold", coarse)[0]
             n = len(out)
@@ -144,7 +137,7 @@ def cloth_frames(class_id, name, coarse):
                 out[i] = [g * (1 - f) + h * f for g, h in zip(out[i], first)]
     else:
         import game_poses
-        out = game_poses.bake_cloth(class_id, name, b, sims, at)
+        out = game_poses.bake_cloth(name, b, sims, at)
     _baked[key] = out
     return out
 
@@ -153,22 +146,37 @@ def meshes(class_id, name, t, coarse=1.0):
     """The posed meshes, and the bones they follow."""
     b = model(class_id, coarse)
     frames = cloth_frames(class_id, name, coarse)
-    loops = name in ("idle", "hold", "run", "run_two_handed")
+    loops = name in ("idle", "hold", "run", "run_two_handed", "stand", "stand_two_handed")
     x = (t % 1.0 if loops else min(max(t, 0), 1)) * (len(frames) if loops else len(frames) - 1)
     i = min(int(x), len(frames) - 1)
     j = (i + 1) % len(frames) if loops else min(i + 1, len(frames) - 1)
     grids = [g + (h - g) * (x - i) for g, h in zip(frames[i], frames[j])]
     bones = solve(b.j, pose_at(class_id, name, t))
-    return b.posed(bones, grids), bones
+    proud = name == "hold" or name == "selected" and t > .35
+    return b.posed(bones, grids, OPEN.get(class_id, CLOSED) if proud else CLOSED), bones
 
 
-def figure(class_id, pose="idle", t=0.0, coarse=1.0):
-    """Adds the character to the open Blender scene and returns its objects. coarse is above 1 for small pictures."""
-    return to_blender(meshes(class_id, pose, t, coarse)[0], class_id)
+HOLDS = {"northborn": "great_axe"}         # what they have in the right hand by the fire
+
+
+def figure(class_id, pose="idle", t=0.0, coarse=1.0, weapon=True):
+    """Adds the character to the open Blender scene and returns its objects. coarse is above 1 for small pictures.
+    weapon=False leaves out what they hold by the fire."""
+    parts, bones = meshes(class_id, pose, t, coarse)
+    made = to_blender(parts, class_id)
+    if weapon and class_id in HOLDS:
+        import make_weapon_art
+        from mathutils import Matrix, Vector
+        o, _ = make_weapon_art.model(HOLDS[class_id])
+        z = Vector(pose_at(class_id, pose, t)["gripR"]).normalized()
+        n = Vector((0, -1, 0))                          # its flat side faces the viewer
+        n = (n - n.dot(z) * z).normalized()
+        o.data.transform(Matrix.Translation(Vector(grip(class_id, bones, coarse))) @ Matrix((n.cross(z), n, z)).transposed().to_4x4())
+        made.append(o)
+    return made
 
 
 def grip(class_id, bones, coarse=1.0, hand="R"):
     """Where the palm is, for something held in it."""
-    from character_rig import INDEX
     b = model(class_id, coarse)
     return apply(bones[INDEX["hand" + hand]], b.j["palm" + hand])

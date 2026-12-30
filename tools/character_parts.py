@@ -75,7 +75,7 @@ class Builder:
 
     # -- plain parts
 
-    def add(self, p, f, mat, bones=None, w=None, paint=None, tone=None, smooth=True, soft=.016):
+    def add(self, p, f, mat, bones=None, w=None, paint=None, tone=None, smooth=True, soft=.016, show=None):
         p = np.asarray(p, float)
         f = np.asarray(f, int)
         if len(p) == 0 or len(f) == 0:
@@ -84,7 +84,7 @@ class Builder:
             f = f[:, [0, 1, 2, 2]]
         if w is None:
             w = weights(p, self.j, bones, soft)
-        self.parts.append(dict(p=p, f=f, mat=mat, w=w, smooth=smooth, paint=self._paint(paint, len(p)),
+        self.parts.append(dict(p=p, f=f, mat=mat, w=w, smooth=smooth, show=show, paint=self._paint(paint, len(p)),
                                tone=np.broadcast_to(np.asarray(1.0 if tone is None else tone, float), (len(p),))))
         return p, f
 
@@ -354,18 +354,19 @@ class Builder:
         """Joins the plain parts that share a material."""
         groups = {}
         for q in self.parts:
-            groups.setdefault((q["mat"], q["smooth"]), []).append(q)
+            groups.setdefault((q["mat"], q["smooth"], q["show"]), []).append(q)
         self.joined = []
-        for (mat, smooth), parts in groups.items():
+        for (mat, smooth, show), parts in groups.items():
             start = np.cumsum([0] + [len(q["p"]) for q in parts])
-            self.joined.append(dict(mat=mat, smooth=smooth, f=np.concatenate([q["f"] + s for q, s in zip(parts, start)]),
+            self.joined.append(dict(mat=mat, smooth=smooth, show=show, f=np.concatenate([q["f"] + s for q, s in zip(parts, start)]),
                                     **{k: np.concatenate([q[k] for q in parts]) for k in ("p", "w", "paint", "tone")}))
         self.parts = []
         return self
 
-    def posed(self, bones, grids):
-        """Every mesh in a pose: a list of (points, points at rest, faces, material, paint, tone, smooth)."""
-        out = [(skin(q["p"], q["w"], bones), q["p"], q["f"], q["mat"], q["paint"], q["tone"], q["smooth"]) for q in self.joined]
+    def posed(self, bones, grids, hands=("closedR", "closedL")):
+        """Every mesh in a pose, with these hands: a list of (points, points at rest, faces, material, paint, tone, smooth)."""
+        out = [(skin(q["p"], q["w"], bones), q["p"], q["f"], q["mat"], q["paint"], q["tone"], q["smooth"]) for q in self.joined
+               if q["show"] is None or q["show"] in hands]
         for c, g in zip(self.cloths, grids):
             out.append((self.drape(c, g), c["rest"], c["f"], c["mat"], c["paint"], c["tone"], True))
         return out
