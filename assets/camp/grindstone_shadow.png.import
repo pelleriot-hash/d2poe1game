@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://rtcj5vaihspk"
-path="res://.godot/imported/awning_roof_shadow.png-c1973954930085f6a4bc0aa1b28ab7c5.ctex"
+uid="uid://px3qludfsxsv"
+path="res://.godot/imported/grindstone_shadow.png-c5bd99b9d6a93ef54fcb76c12773d99e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/camp/awning_roof_shadow.png"
-dest_files=["res://.godot/imported/awning_roof_shadow.png-c1973954930085f6a4bc0aa1b28ab7c5.ctex"]
+source_file="res://assets/camp/grindstone_shadow.png"
+dest_files=["res://.godot/imported/grindstone_shadow.png-c5bd99b9d6a93ef54fcb76c12773d99e.ctex"]
 
 [params]
 

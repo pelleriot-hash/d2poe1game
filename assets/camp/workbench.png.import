@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4rc3xd81gtpy"
-path="res://.godot/imported/awning_roof.png-e1955a914b9a5642429fd98ba3598bfd.ctex"
+uid="uid://b4o1mt648s8yt"
+path="res://.godot/imported/workbench.png-5d4498399342dc17547c28f530a377b3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/camp/awning_roof.png"
-dest_files=["res://.godot/imported/awning_roof.png-e1955a914b9a5642429fd98ba3598bfd.ctex"]
+source_file="res://assets/camp/workbench.png"
+dest_files=["res://.godot/imported/workbench.png-5d4498399342dc17547c28f530a377b3.ctex"]
 
 [params]
 
