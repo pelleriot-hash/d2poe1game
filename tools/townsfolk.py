@@ -1,0 +1,526 @@
+"""The people of the camp, after the owner's artwork: Nicklas the blacksmith, Lucy and the Lorekeeper.
+
+They are built like the Northborn (northborn.py): a real human body (human.py), photographed skin,
+leather and cloth, and clothes cut from the body's own surface. They only stand, so there is one
+pose each. make_npcs.py renders them.
+"""
+import math
+import numpy as np
+from scipy.spatial import cKDTree
+import class_models as cm
+import human
+from character_parts import Builder, PICTURES, linear, ragged, ramp
+from class_models import over
+from character_rig import INDEX, SIDES, apply, solve, unit
+from northborn import M, normals, part, pictures, shell, tinted, waist
+
+V = np.array
+
+
+def cloth(colour, rough=.95, size=.12):
+    return dict(colour="Fabric030.jpg", height="Fabric030_h.jpg", size=size, tint=tinted("Fabric030.jpg", colour), rough=rough)
+
+
+def hide(colour, rough=.6):
+    return dict(colour="Leather026.jpg", height="Leather026_h.jpg", size=.14, tint=tinted("Leather026.jpg", colour), rough=rough)
+
+
+def materials():
+    pictures()
+    skin = dict(normal="skin_north_nrm.jpg", rough=.55, round=True, dirt=(.85, 1.05))
+    PICTURES.update(
+        skin_ginger=dict(skin, colour="skin_ginger.jpg", tint=(.86, .72, .68)),
+        skin_woman=dict(colour="skin_woman.jpg", tint=(.82, .76, .74), rough=.5, round=True, dirt=(.94, 1.03)),
+        skin_old=dict(skin, colour="skin_old.jpg", tint=(.66, .63, .62)),
+        linen=cloth("#86745a"), trousers=cloth("#4a4234"), apron=hide("#3c2a1e"), black=cloth("#1c1b1d"),
+        blue=cloth("#37375e"), cream=cloth("#a8987a"), navy=cloth("#22243a"),
+        wine=cloth("#47181a"), dusk=cloth("#261a1c"))
+
+
+def person(shapes, height, skin, seed, paint=None, shaft=None, **hands):
+    """A naked body with eyes. Returns the builder and what the clothes are cut from."""
+    materials()
+    b = Builder(seed=seed)
+    d = human.body(shapes, height=height, shaft=shaft, **hands)
+    b.j = d["j"]
+    p, f, w, uv, used = human.tidy(d)
+    eye = d["marks"]["eyeL"]
+    ex, ez = abs(eye[0]), eye[2]
+    mz = ez - .046
+    face_y = float(p[(np.abs(p[:, 2] - mz) < .006) & (np.abs(p[:, 0]) < .01)][:, 1].min())
+    c = dict(p=p, f=f, w=w, ex=ex, ez=ez, mz=mz, face_y=face_y, crown=p[part(w, "head") > .7][:, 2].max(),
+             ear_y=float(d["marks"]["head"][1]) + .012, body=(p, f, w))
+    b.add(p, f, skin, w=w, uv=uv, paint=paint(p, w, c) if paint else None)
+    mid, fn = p[f].mean(1), normals(p, f)[f].mean(1)
+    trunk = (part(w[f].mean(1), "pelvis", "spine", "chest", "neck") > .6) & (mid[:, 2] < b.j["neck"][2])
+    b.torso_tree = (cKDTree(mid[trunk]), mid[trunk], fn[trunk])
+    q, ff, uu, ww = human.proxy(human.os.path.join(human.DATA, "eyes", "low-poly.mhclo"), d)
+    b.add(q, ff, "north_eye", w=ww, uv=uu)
+    return b, c
+
+
+def front(b, x, z):
+    """The point on the front of the trunk at this place."""
+    mid = b.torso_tree[1]
+    near = mid[(np.abs(mid[:, 0] - x) < .02) & (np.abs(mid[:, 2] - z) < .02)]
+    return float(near[:, 1].min())
+
+
+def brows(b, c, colour, thick=1.0):
+    p, w, ex, ez, face_y = c["p"], c["w"], c["ex"], c["ez"], c["face_y"]
+    head = p[part(w, "head") > .7]
+    head = head[(head[:, 1] < face_y + .06) & (np.abs(head[:, 2] - ez - .015) < .025)]
+    for k in SIDES.values():
+        n = 90
+        t = b.r.uniform(0, 1, n)
+        x = k * (ex * .35 + ex * 1.35 * t)
+        z = ez + .0150 + .006 * np.sin(t * math.pi * .85) - .003 * t + b.r.uniform(-.0025, .0025, n)
+        y = np.array([head[np.argsort((head[:, 0] - a) ** 2 + (head[:, 2] - h) ** 2)[:3], 1].min() for a, h in zip(x, z)])
+        ways = np.stack([np.full(n, k * 1.0), np.full(n, .15), .45 - .8 * t], 1)
+        b.strands(b.grow(np.stack([x, y - .0012, z], 1), ways, .0105, (k, .3, -.2), .2, 4), .00036 * thick, "hair", ["head"], paint=colour)
+
+
+def beard(b, c, colours, long, comb=(0, -.14, -1), top=0.0):
+    """colours: (how many, colour, how long, how thick) for each layer. long stretches them all."""
+    p, f, w, ex, mz, face_y, ear_y = c["p"], c["f"], c["w"], c["ex"], c["mz"], c["face_y"], c["ear_y"]
+    x, y, z = p[f].mean(1).T
+    head = part(w[f].mean(1), "head") > .7
+    chin = head & ((z < mz - .006) | (z < mz + .010 + top) & (np.abs(x) > ex * 1.6)) & (y < ear_y - .006) & (z > mz - .045)
+    for count, colour, length, radius in colours:
+        q, n = b.sample(p, f[chin][:, [0, 1, 2]], count)
+        under = np.clip((mz - q[:, 2]) / .04, 0, 1) * np.clip(1 - np.abs(q[:, 0]) / (ex * 2.2), 0, 1)
+        paths = b.grow(q, n * .55 + [0, -.1, -.6], length * long * (.35 + 1.0 * under) * b.r.uniform(.6, 1.1, len(q)), comb, .30, 11, .4)
+        b.strands(paths, radius, "hair", ["head"] if long < 1.5 else ["head", "neck", "chest"], paint=colour)
+    lip = head & (np.abs(z - mz - .007) < .004) & (np.abs(x) < ex * .9) & (y < face_y + .022)
+    if lip.any():
+        q, n = b.sample(p, f[lip][:, [0, 1, 2]], 420)
+        side = np.sign(q[:, 0])
+        ways = np.stack([side * .9, np.full(len(q), -.25), np.full(len(q), -.45)], 1)
+        b.strands(b.grow(q, ways, .032 * b.r.uniform(.6, 1.2, len(q)), (0, -.05, -1), .28, 6), .0011, "hair", ["head"], paint=colours[0][1])
+
+
+def boots(b, c, mat="north_hide"):
+    b.slot = None
+    shell(b, c["body"], lambda m, mw: (m[:, 2] < .235) & (part(mw, "shinL", "shinR", "footL", "footR") > .5), .012, mat, smooth=5)
+    for s in "LR":
+        kn, an = b.j["knee" + s], b.j["ankle" + s]
+        for t in (.18, .46):
+            cm.ring(b, an + (kn - an) * t + [0, .004, 0], .042, .046, .012, .006, "north_leather", ["shin" + s])
+
+
+def trousers(b, c, mat, loose=.006):
+    hi = b.j["pelvis"][2] + .05
+    shell(b, c["body"], lambda m, mw: (m[:, 2] < hi) & (m[:, 2] > .16) & (part(mw, "pelvis", "spine", "thighL", "thighR", "shinL", "shinR") > .6), loose, mat, smooth=3)
+
+
+def shirt(b, c, mat, to=1.0, loose=.008):
+    """Trunk and arms in one piece, so the shoulders are closed. to says how far down the arm it goes: 1 is to the elbow, 2 to the wrist."""
+    j = b.j
+    low, neck = j["pelvis"][2] + .03, j["neck"][2]
+
+    def covered(m, mw):
+        on = (m[:, 2] > low) & (m[:, 2] < neck + .024 - .048 * (m[:, 1] < 0) * (np.abs(m[:, 0]) < .035))
+        on &= part(mw, "pelvis", "spine", "chest", "neck", "uarmL", "uarmR", "farmL", "farmR", *[n for n in INDEX if n.startswith(("shoulder", "clav"))]) > .5
+        for s in "LR":
+            sh, el, wr = j["shoulder" + s], j["elbow" + s], j["wrist" + s]
+            upper = (m - sh) @ (el - sh) / ((el - sh) @ (el - sh))
+            fore = (m - el) @ (wr - el) / ((wr - el) @ (wr - el))
+            on &= ~((part(mw, "uarm" + s) > .5) & (upper > to))
+            on &= ~((part(mw, "farm" + s) > .5) & (fore > to - 1))
+            on |= (part(mw, "uarm" + s) > .5) & (upper <= to) & (to < 1)
+        return on
+    shell(b, c["body"], covered, loose, mat, smooth=2)
+
+
+def hammers(b, at, size, bones, head="north_steel"):
+    """Two crossed hammers, lying flat against something that faces the front."""
+    x, y, z = at
+    for k in (1, -1):
+        low, high = V([x - k * size * .5, y - .002 * (k > 0), z - size * .55]), V([x + k * size * .35, y - .002 * (k > 0), z + size * .38])
+        b.band_round([low, (low + high) / 2, high], size * .075, "north_leather" if head != "north_leather" else "north_steel", bones, paint="#8a7050")
+        across = unit(V([high[2] - z, 0, -(high[0] - x)])) * size * .27
+        mid = high + unit(high - low) * size * .06
+        b.band_round([mid - across, mid, mid + across], size * .14, head, bones, paint="#b09a78" if head != "north_steel" else None)
+
+
+def hood(b, c, mat, trim=None, wide=.092, high=.108, seed=0):
+    """A hood worn up: open round the face, closed behind, falling to the shoulders."""
+    ez, face_y, ear_y = c["ez"], c["face_y"], c["ear_y"]
+    cz, neck = ez - .004, c["mz"] - .055
+    front, back = face_y + .006, ear_y + .092
+
+    def at(u, v):
+        a = (u - .5) * 2 * np.radians(158 + 22 * np.clip((v - .15) / .4, 0, 1))
+        up, side = np.cos(a), np.sin(a)
+        low = np.clip(-up, 0, 1)
+        close = np.sqrt(np.clip(1 - (np.clip(v - .45, 0, 1) / .55) ** 2, 0, 1))
+        x = side * wide * (1 + .55 * low) * close
+        z = cz + np.where(up > 0, up * high, up * (cz - neck)) * (.08 + .92 * close)
+        fold = .005 * np.sin(u * 37 + seed + 4 * v) * np.sin(v * math.pi)
+        y = front + (back - front) * v + .030 * low + .012 * (1 - np.abs(side)) * (v < .08)
+        return x + fold * side, y + fold, z + fold * up
+
+    def look(u, v, left=None):
+        out = np.zeros((len(u), 4))
+        if trim:
+            out = over(out, trim, ((v < .07) | (np.abs(v - .14) < .012)) * .95)
+        return out, np.ones(len(u))
+    b.surface(at, 48, 26, mat, ["head"], look=look)
+
+
+# ---------------------------------------------------------------- Nicklas
+
+NICKLAS = {M + "caucasian-male-young": 1.0, M + "universal-male-young-maxmuscle-maxweight": .6, M + "universal-male-young-averagemuscle-maxweight": .4,
+           "neck/neck-scale-horiz-incr": .8, "neck/neck-scale-depth-incr": .5, "neck/measure-neck-height-decr": .5, "head/head-round": .5,
+           "torso/torso-scale-horiz-incr": .4, "torso/torso-muscle-pectoral-incr": .4, "stomach/stomach-pregnant-incr": .12,
+           "nose/nose-scale-horiz-incr": .25, "chin/chin-width-incr": .4, "eyebrows/eyebrows-trans-down": .4, "mouth/mouth-angles-down": .25}
+for _s in "lr":
+    for _n, _a in (("arms/%s-upperarm-muscle-incr", .7), ("arms/%s-lowerarm-muscle-incr", .7), ("cheek/%s-cheek-volume-incr", .4), ("eyes/%s-eye-height2-decr", .3)):
+        NICKLAS[_n % _s] = _a
+
+
+def tattoo(p, w, c):
+    """Knotwork on the right forearm."""
+    out = np.zeros((len(p), 4))
+    on = part(w, "farmR") > .55
+    x, y, z = p.T
+    knot = np.minimum(np.abs(np.sin(z * 260 + 2.4 * np.sin(np.arctan2(y, x + .26) * 5))), np.abs(np.sin(np.arctan2(y, x + .26) * 6 + z * 150)))
+    out[:, :3], out[:, 3] = linear("#24303a"), on * (knot < .38) * .7
+    return out
+
+
+def nicklas(coarse=1.0):
+    b, c = person(NICKLAS, 1.17, "skin_ginger", 21, paint=tattoo, arms=1.08, hands=1.15)
+    j, p, f, w = b.j, c["p"], c["f"], c["w"]
+    ex, ez, mz, face_y, ear_y, crown = c["ex"], c["ez"], c["mz"], c["face_y"], c["ear_y"], c["crown"]
+    trousers(b, c, "trousers", .010)
+    boots(b, c, "apron")
+    shirt(b, c, "linen", to=.84, loose=.010)
+    for s in "LR":
+        sh, el, wr = j["shoulder" + s], j["elbow" + s], j["wrist" + s]
+        near = p[part(w, "uarm" + s) > .7]
+        for t, extra in ((.78, .013), (.87, .011)):                     # the rolled sleeves
+            at = sh + (el - sh) * t
+            slab = near[np.abs((near - at) @ unit(el - sh)) < .012]
+            r = float(np.median(np.linalg.norm(np.cross(slab - at, unit(el - sh)), axis=1))) + extra - .006
+            cm.ring(b, at, r, r, .018, .009, "linen", ["uarm" + s], axis=sh - el, count=40)
+    # A leather bracer on the left forearm.
+    el, wr = j["elbowL"], j["wristL"]
+    shell(b, c["body"], lambda m, mw: (part(mw, "farmL") > .6) & ((m - el) @ (wr - el) / ((wr - el) @ (wr - el)) > .40), .008, "apron")
+    # -- the apron: a bib on the chest, a skirt of leather below, straps over the shoulders
+    top, low = .910, .70
+    shell(b, c["body"], lambda m, mw: (m[:, 1] < -.01) & (np.abs(m[:, 0]) < .082 + .25 * np.maximum(.80 - m[:, 2], 0)) & (m[:, 2] < top) & (m[:, 2] > low)
+          & (part(mw, "pelvis", "spine", "chest") > .5), .024, "apron", smooth=8)
+    rx, ry = waist(p, w, .675)
+    for a, wide, seed in ((-34, .11, 3), (0, .13, 4), (34, .11, 5)):
+        cm.strip(b, a, .705, .30, wide, "apron", seed=seed, flare=.055, waist=(rx + .024, ry + .026), hem=lambda u: 1 - .03 * np.abs(2 * u - 1))
+    sx = abs(j["shoulderL"][0])
+    for k in (1, -1):
+        b.band([(k * .070, front(b, k * .07, .90) - .02, .906), (k * sx * .52, -.035, .945), (k * sx * .45, .045, .925), (k * .02, .10, .82), (-k * .06, .09, .72)],
+               .028, .008, "north_leather", cm.TORSO, snap=.016, count=80)
+        b.disc((k * .070, front(b, k * .07, .89) - .030, .890), (0, -1, .1), .012, .005, "north_steel", ["chest"], spokes=0)
+    hammers(b, (0, front(b, 0, .858) - .034, .858), .066, ["chest"], head="north_leather")
+    cm.belt(b, .700, rx + .030, ry + .032, .040, .010, "north_leather", (0, 0), "north_steel", .026, spokes=4)
+    cm.pouch(b, -52, .645, rx + .036, ry + .040, (.028, .018, .036), mat="north_hide")
+    cm.strip(b, 62, .69, .46, .055, "cream", seed=9, flare=.02, waist=(rx + .050, ry + .050))
+    cm.pouch(b, 56, .650, rx + .034, ry + .036, mat="north_leather")
+    for x in (-.035, -.012):                                              # a hammer and tongs in the belt
+        y = -ry - .055
+        b.band_round([(x, y, .600), (x, y, .655), (x, y, .715)], .0055, "north_leather", ["pelvis"])
+    b.band_round([(-.060, -ry - .058, .722), (-.035, -ry - .060, .722), (-.012, -ry - .058, .722)], .012, "north_steel", ["pelvis"])
+    # -- the cap with its hammers, and the ear guards
+    brow = ez + .033
+    shell(b, c["body"], lambda m, mw: (part(mw, "head") > .7) & (m[:, 2] > brow + .006 + .55 * np.clip(ear_y - m[:, 1], -1, 0) + .25 * np.clip(m[:, 1] - ear_y, -.06, 0)),
+          .011, "black", smooth=3)
+    mid_y = face_y + .075
+    front_y = float(p[(part(w, "head") > .7) & (np.abs(p[:, 2] - brow - .014) < .008) & (np.abs(p[:, 0]) < .02)][:, 1].min())
+    b.surface(lambda u, v: ((u - .5) * .118 * (1 - .25 * v), front_y - .004 - .050 * v * np.sin(np.pi * (.12 + .76 * u)) ** .6, brow + .013 - .012 * v - .010 * (2 * u - 1) ** 2),
+              30, 10, "black", ["head"])
+    hammers(b, (0, front_y - .016, brow + .034), .036, ["head"])
+    head = p[(part(w, "head") > .7) & (np.abs(p[:, 2] - ez) < .02)]
+    half = float(np.abs(head[:, 0]).max())
+    for k in (1, -1):
+        b.ball((k * (half + .006), ear_y - .004, ez - .006), (.017, .027, .033), "black", ["head"], n=16)
+        b.ball((k * (half + .016), ear_y - .004, ez - .006), (.010, .020, .025), "north_steel", ["head"], n=14, tone=.45)
+    b.band_round([(half + .008, ear_y - .004, ez + .026), (half * .72, ear_y + .002, crown + .002), (0, ear_y + .004, crown + .020), (-half * .72, ear_y + .002, crown + .002),
+                  (-half - .008, ear_y - .004, ez + .026)], .0060, "black", ["head"])
+    # -- red hair at the back of the neck, the beard and its braid
+    red, deep = "#8a4420", "#6a3018"
+    x, y, z = p[f].mean(1).T
+    stubble = (part(w[f].mean(1), "head") > .6) & (y > ear_y - .028) & (z > mz - .012) & (z < brow + .02)
+    q, n = b.sample(p, f[stubble][:, [0, 1, 2]], 2600)
+    b.strands(b.grow(q, n * .35 + [0, .1, -1], .016 * b.r.uniform(.6, 1.2, len(q)), (0, 0, -1), .25, 4), .0008, "hair", ["head"], paint=deep)
+    brows(b, c, "#7a3c1c")
+    beard(b, c, ((1700, deep, .050, .0013), (1100, red, .064, .0011), (500, "#b0663a", .045, .0008)), 1.0, top=.008)
+    b.braid([(0, face_y + .010, mz - .040), (0, face_y - .012, mz - .080), (0, front(b, 0, .87) - .045, mz - .125)], .0095, "hair", ["head", "chest"], paint=red)
+    cm.ring(b, (0, face_y - .020, mz - .105), .0090, .0090, .012, .004, "north_steel", ["chest"], count=16)
+    return b.finish()
+
+
+# ---------------------------------------------------------------- Lucy
+
+LUCY = {M + "caucasian-female-young": 1.0, M + "universal-female-young-averagemuscle-averageweight": 1.0,
+        "head/head-oval": .4, "nose/nose-scale-horiz-decr": .2, "mouth/mouth-lowerlip-volume-incr": .4, "mouth/mouth-upperlip-volume-incr": .3,
+        "chin/chin-width-decr": .2, "neck/measure-neck-height-incr": .2}
+GOLD = "#9a7a3a"
+
+
+def star(b, at, size, bones, facing=(0, -1, .15)):
+    """Her eight-pointed star."""
+    at = V(at, float)
+    b.disc(at, facing, size * .42, size * .25, "gold", bones, spokes=0)
+    for i in range(8):
+        a = i * math.pi / 4
+        long = size * (1.0 if i % 2 == 0 else .62)
+        b.band_round([at + [0, -size * .1, 0], at + [math.sin(a) * long, -size * .08, math.cos(a) * long]], size * .085, "gold", bones)
+
+
+def edged(width, up=None):
+    """A gold line along the hem of a cloth, with leaves above it."""
+    def look(u, v, left=None):
+        near = -left if left is not None else 1 - v
+        gold = (np.abs(near - width) < width * .35) | ((near > width * 2) & (near < width * 5) & (np.sin(u * 140 + 3 * np.sin(near * 90)) * np.sin(near * 120) > .62))
+        return over(np.zeros((len(u), 4)), GOLD, gold * .95), np.ones(len(u))
+    return look
+
+
+def moon_and_star(under):
+    """Her sign on the back of the long cloak."""
+    def look(u, v, left=None):
+        paint, shade = under(u, v, left)
+        a, h = (u - .5) * .80, (v - .36) * .80
+        moon = (np.hypot(a, h) < .098) & (np.hypot(a - .030, h + .022) > .083)
+        t = np.arctan2(a - .012, h - .004)
+        star_ = np.hypot(a - .012, h - .004) < .018 + .045 * np.abs(np.cos(t * 2)) ** 8 + .022 * np.abs(np.sin(t * 2)) ** 8
+        return over(paint, GOLD, (moon | star_) * .95), shade
+    return look
+
+
+def lucy(coarse=1.0):
+    def freckles(p, w, c):
+        out = np.zeros((len(p), 4))
+        r = np.random.default_rng(3).uniform(0, 1, len(p))
+        face = (part(w, "head") > .7) & (p[:, 1] < c["face_y"] + .045)
+        lips = face & (np.abs(p[:, 2] - c["mz"]) < .009) & (np.abs(p[:, 0]) < c["ex"] * .85)
+        out[:, :3], out[:, 3] = linear("#7a4a36"), face * (r > .80) * (np.abs(p[:, 2] - c["ez"] + .020) < .016) * .45
+        out[lips, :3], out[lips, 3] = linear("#8a3a3c"), .55
+        scalp = (part(w, "head") > .7) & (p[:, 2] > c["ez"] + .054 - .55 * np.clip(p[:, 1] - c["face_y"] - .03, 0, 1))
+        out[scalp, :3], out[scalp, 3] = linear("#241612"), .93
+        return out
+    b, c = person(LUCY, 1.09, "skin_woman", 22, paint=freckles, shaft=None)
+    j, p, f, w = b.j, c["p"], c["f"], c["w"]
+    ex, ez, mz, face_y, ear_y, crown = c["ex"], c["ez"], c["mz"], c["face_y"], c["ear_y"], c["crown"]
+    pose = npc_pose("lucy")
+    m = solve(j, pose)
+    trousers(b, c, "navy")
+    boots(b, c, "apron")
+    shirt(b, c, "cream", to=1.82, loose=.012)
+    for s in "LR":
+        el, wr = j["elbow" + s], j["wrist" + s]
+        for t, mat in ((.80, "gold"), (.86, "north_leather"), (.93, "gold")):
+            cm.ring(b, el + (wr - el) * t, .026, .026, .012, .005, mat, ["farm" + s], axis=el - wr, count=30)
+    # The bodice.
+    shell(b, c["body"], lambda m_, mw: (m_[:, 2] > .66) & (m_[:, 2] < .865 + .06 * np.abs(m_[:, 0])) & (part(mw, "pelvis", "spine", "chest") > .5), .019, "navy", smooth=5)
+    rx, ry = waist(p, w, .675)
+    look = edged(.035)
+    cm.skirt(b, .70, .055, .105, "cream", None, hem=ragged(71, .05, 26), folds=.012, waves=12, waist=(rx + .010, ry + .010))
+    cm.skirt(b, .71, .15, .135, "blue", look, open_=68, hem=ragged(72, .16, 14), folds=.012, waves=9, waist=(rx + .020, ry + .020), grow=.008)
+    cm.belt(b, .705, rx + .034, ry + .034, .032, .009, "north_leather", (0, 0), "gold", .022, spokes=8)
+    cm.belt(b, .668, rx + .048, ry + .046, .018, .008, "north_hide", (.022, -.006), None)
+    cm.pouch(b, -58, .628, rx + .046, ry + .044, (.028, .018, .032), mat="north_leather")
+    cm.pouch(b, 62, .640, rx + .044, ry + .042, mat="north_hide")
+    for x, lean in ((.028, .012), (.056, .018)):                          # scrolls at her hip
+        b.band_round([(x + lean, -ry - .075, .54), (x, -ry - .068, .66)], .012, "cloth", ["pelvis"], paint="#c2ac80")
+    at = V([-.075, -ry - .075, .575])                                     # and a small lantern
+    b.band_round([at + [0, .008, .085], at + [0, 0, .030]], .0022, "gold", ["pelvis"])
+    b.ball(at, (.016, .016, .022), "cloth", ["pelvis"], n=12, paint="#ffc870")
+    for dz, r in ((.026, .019), (-.024, .017)):
+        cm.ring(b, at + [0, 0, dz], r, r, .010, .006, "gold", ["pelvis"], count=18)
+    for k in range(4):
+        a = k * math.pi / 2 + .4
+        side = V([math.cos(a) * .017, math.sin(a) * .017, 0])
+        b.band_round([at + side + [0, 0, .024], at + side - [0, 0, .022]], .0022, "gold", ["pelvis"])
+    # The book she holds against her, where her hands are.
+    hands = [apply(m[INDEX["hand" + s]], j["palm" + s]) for s in "RL"]
+    mid = (hands[0] + hands[1]) / 2 + [.004, .012, .022]
+    tilt = unit(V([.20, 0, 1.0]))
+    b.band([mid - tilt * .062, mid, mid + tilt * .062], .092, .032, "north_leather", ["chest"], out=mid + [0, .2, 0])
+    star(b, mid + [0, -.022, .006], .032, ["chest"])
+    for k in (-.048, .048):
+        b.band_round([mid + tilt * k + [-.046, -.019, 0], mid + tilt * k + [.046, -.019, 0]], .0040, "north_hide", ["chest"])
+    # Her hood and the short cape with the star, and the long one behind.
+    sx, top = abs(j["shoulderL"][0]), j["shoulderL"][2]
+    cm.collar(b, top + .050, top - .085, "blue", lambda u, v: (over(np.zeros((len(u), 4)), GOLD, ((np.abs(v - .90) < .03) | (np.abs(v - .76) < .012)) * .95), np.ones(len(u))),
+              wide=1.0, neck=(.058, .064), out=(sx + .085, .128), folds=.008, waves=7, drop=1.9, hem=lambda u: .72 + .28 * ramp(.5 - np.abs(((u + .5) % 1) - .5), 0, .25))
+    cm.cape(b, top + .02, .12, 196, "blue", moon_and_star(edged(.045)), flare=.095, folds=.016, waves=7, hem=ragged(73, .10, 15), grow=.022, neck=(.082, .080), shoulders=(sx + .062, .112), wide=1.0)
+    hood(b, c, "blue", GOLD)
+    star(b, (0, front(b, 0, .885) - .045, .885), .030, ["chest"])
+    b.band_round([(.048, front(b, .048, .93) - .030, .935), (0, front(b, 0, .895) - .036, .900), (-.048, front(b, -.048, .93) - .030, .935)], .0022, "gold", ["chest"])
+    for s in (1, -1):
+        b.disc((s * .070, face_y + .075, ez - .048), (s * .5, -1, 0), .0085, .004, "gold", ["head"], spokes=8)
+    # Dark hair: framing the face, and a thick braid over one shoulder.
+    dark, warm = "#241612", "#3c2419"
+    x, y, z = p[f].mean(1).T
+    head = part(w[f].mean(1), "head") > .7
+    hair = head & ((z > ez + .052 - .6 * np.clip(y - face_y - .03, 0, 1)) | ((y > ear_y + .012) & (z > mz))) & (y < ear_y + .02)
+    for count, colour in ((1500, dark), (600, warm)):
+        q, n = b.sample(p, f[hair][:, [0, 1, 2]], count)
+        side = np.where(q[:, 0] > 0, 1.0, -1.0)
+        # Parted in the middle and swept back behind the face.
+        ways = n * .25 + np.stack([side * .85, np.full(len(q), .75), np.full(len(q), -.15)], 1)
+        paths = b.grow(q, ways, .085 * b.r.uniform(.7, 1.15, len(q)), (0, .45, -1), .26, 12, .06,
+                       [(V([0, face_y + .066, ez - .006]), V([0, face_y + .082, ez - .006]), .067), (V([0, face_y + .012, ez - .012]), V([0, face_y + .012, mz]), .046)])
+        b.strands(paths, .0012, "hair", ["head", "neck", "chest"], paint=colour, soft=.05)
+    b.braid([(.048, face_y + .070, ez - .035), (.062, face_y + .040, mz - .040), (.058, front(b, .058, .90) - .045, .895), (.050, front(b, .05, .82) - .050, .815), (.046, front(b, .046, .76) - .045, .755)],
+            .0145, "hair", ["head", "neck", "chest"], paint=warm)
+    for h in (.80, .765):
+        cm.ring(b, (.048, front(b, .048, h) - .047, h), .015, .015, .011, .004, "silver", ["chest"], count=20)
+    brows(b, c, "#2c1c14", .8)
+    return b.finish()
+
+
+# ---------------------------------------------------------------- the Lorekeeper
+
+KEEPER = {M + "caucasian-male-old": 1.0, M + "universal-male-old-averagemuscle-averageweight": 1.0,
+          "nose/nose-hump-incr": .5, "nose/nose-scale-vert-incr": .3, "eyebrows/eyebrows-trans-down": .5, "mouth/mouth-angles-down": .5, "head/head-rectangular": .3}
+for _s in "lr":
+    for _n, _a in (("cheek/%s-cheek-bones-incr", .7), ("cheek/%s-cheek-volume-decr", .6), ("eyes/%s-eye-bag-incr", .8)):
+        KEEPER[_n % _s] = _a
+
+
+def runes(seed, rows=((.90, .035),)):
+    """Bands of gold signs on his robes, near the hem."""
+    def look(u, v, left=None):
+        near = -left if left is not None else 1 - v
+        band = (np.abs(near - .012) < .006) | (np.abs(near - .085) < .006)
+        signs = (near > .025) & (near < .072) & (np.sin(u * 230 + seed) * np.sin(u * 91) + np.sin(near * 260 + u * 60) > .85)
+        return over(np.zeros((len(u), 4)), GOLD, (band | signs) * .75), np.ones(len(u))
+    return look
+
+
+def dagger_ring(under):
+    """The sign on the back of his cloak: a circle pierced by a dagger."""
+    def look(u, v, left=None):
+        paint, shade = under(u, v, left)
+        a, h = (u - .5) * .80, (v - .34) * .86
+        d = np.hypot(a, h)
+        ring = (np.abs(d - .095) < .011) | (np.abs(d - .066) < .004)
+        blade = (np.abs(a) < .016 * np.clip((.19 - h) / .10, 0, 1)) & (h > -.06) & (h < .19)
+        guard = (np.abs(h + .072) < .011) & (np.abs(a) < .048)
+        grip = (np.abs(a) < .008) & (h > -.155) & (h < -.07)
+        return over(paint, GOLD, (ring | blade | guard | grip) * .95), shade
+    return look
+
+
+def lorekeeper(coarse=1.0):
+    def marks(p, w, c):
+        """The dark signs painted on his face."""
+        out = np.zeros((len(p), 4))
+        x, y, z = p.T
+        ax = np.abs(x)
+        face = (part(w, "head") > .6) & (y < c["face_y"] + .055)
+        ez, ex = c["ez"], c["ex"]
+        line = (np.abs(ax - ex * 1.05 - .12 * (ez - z)) < .0035) & (z < ez - .006) & (z > c["mz"] - .002)
+        line |= (np.abs(ax - ex * 1.6 + .5 * (ez - .02 - z)) < .0028) & (np.abs(z - ez + .024) < .016)
+        line |= (ax < .0035) & (z > ez + .022) & (z < ez + .060)
+        line |= (np.abs(z - ez - .045 - .35 * ax) < .0028) & (ax < ex * 1.3) & (ax > .012)
+        out[:, :3], out[:, 3] = linear("#171a20"), face * line * .8
+        return out
+    b, c = person(KEEPER, 1.17, "skin_old", 23, paint=marks, shaft=.008)
+    j, p, f, w = b.j, c["p"], c["f"], c["w"]
+    ex, ez, mz, face_y, ear_y, crown = c["ex"], c["ez"], c["mz"], c["face_y"], c["ear_y"], c["crown"]
+    m = solve(j, npc_pose("lorekeeper"))
+    trousers(b, c, "dusk")
+    boots(b, c, "apron")
+    shirt(b, c, "dusk", to=1.9, loose=.014)
+    rx, ry = waist(p, w, .675)
+    cm.skirt(b, .70, .035, .115, "dusk", runes(2), hem=ragged(81, .08, 26), folds=.012, waves=11, waist=(rx + .014, ry + .014))
+    cm.skirt(b, .72, .09, .150, "wine", runes(5), open_=60, hem=ragged(82, .14, 18), folds=.013, waves=9, waist=(rx + .026, ry + .026), grow=.010)
+    cm.strip(b, 0, .70, .24, .058, "wine", seed=3, flare=.115, waist=(rx + .030, ry + .032), look=runes(7))
+    for s in "LR":
+        el, wr = j["elbow" + s], j["wrist" + s]
+        cm.sleeve(b, s, -.08, 1.82, .050, .060, "wine", runes(9), loose=.12, folds=.006, droop=.055)
+        cm.ring(b, el + (wr - el) * .84, .030, .030, .020, .007, "north_leather", ["farm" + s], axis=el - wr, count=30)
+    cm.belt(b, .715, rx + .040, ry + .042, .036, .010, "north_leather", (0, 0), "gold", .026, spokes=8)
+    cm.belt(b, .680, rx + .054, ry + .054, .022, .008, "north_hide", (-.020, -.004), None)
+    for a, size in ((-55, (.028, .018, .040)), (48, (.024, .016, .032))):
+        cm.pouch(b, a, .645, rx + .052, ry + .052, size, mat="north_leather")
+    for k in (1, -1):                                                     # the facings of the robe
+        b.band([(k * .052, front(b, k * .05, .92) - .024, .925), (k * .040, front(b, k * .04, .82) - .028, .82), (k * .034, front(b, k * .034, .73) - .040, .725)],
+               .030, .008, "wine", cm.TORSO, snap=.022, paint=None, count=50)
+        b.band_round([(k * .064, front(b, k * .06, .92) - .036, .920), (k * .052, front(b, k * .05, .82) - .040, .82), (k * .046, front(b, k * .046, .735) - .052, .73)], .0030, "gold", cm.TORSO)
+    # -- the hood, the fur on his shoulders and the long cloak
+    sx, top = abs(j["shoulderL"][0]), j["shoulderL"][2]
+    mantle = cm.collar(b, top + .066, top - .050, "north_hide", None, wide=1.0, neck=(.064, .068), out=(sx + .080, .125), folds=.006, waves=5, drop=2.3, tone=.6)
+    mp, mf = mantle[0], mantle[1]
+    if (np.cross(mp[mf[:, 1]] - mp[mf[:, 0]], mp[mf[:, 2]] - mp[mf[:, 0]]) @ V([0, 0, 1.0])).sum() < 0:
+        mf = mf[:, ::-1]
+    b.fur((mp, mf), 9000, .042, cm.SHOULDERS, (0, 0, -1), .55, .0020, lambda q: 1.0 - .85 * (np.abs(q[:, 0]) < .055) * (q[:, 1] < 0), paint="#584c42")
+    cm.cape(b, top + .02, .07, 190, "wine", dagger_ring(runes(4)), flare=.100, folds=.018, waves=7, hem=ragged(83, .20, 19), grow=.048, neck=(.086, .084), shoulders=(sx + .064, .118), wide=1.0)
+    hood(b, c, "wine", GOLD, wide=.104, high=.122, seed=2)
+    y = front(b, 0, .88) - .060
+    b.disc((0, y, .880), (0, -1, .15), .030, .010, "gold", ["chest"], spokes=8)
+    cm.ring(b, (0, y - .008, .880), .036, .036, .008, .005, "gold", ["chest"], axis=V([0, -1.0, .15]), count=28)
+    # -- his long grey beard with two braids, and grey hair at the temples
+    grey, pale, iron = "#8e8a84", "#b9b4aa", "#5a5652"
+    brows(b, c, "#9a958c", 1.5)
+    beard(b, c, ((1500, iron, .070, .0012), (1300, grey, .085, .0010), (700, pale, .100, .0008)), 1.9, comb=(0, -.06, -1), top=.006)
+    for k in (1, -1):
+        b.braid([(k * .016, face_y - .002, mz - .040), (k * .024, front(b, k * .02, .88) - .070, .875), (k * .026, front(b, k * .026, .80) - .060, .800), (k * .024, front(b, k * .024, .745) - .055, .742)],
+                .0100, "hair", ["head", "chest"], paint=grey)
+        cm.ring(b, (k * .025, front(b, k * .026, .775) - .060, .772), .0105, .0105, .012, .004, "gold", ["chest"], count=16)
+    x, y_, z = p[f].mean(1).T
+    temple = (part(w[f].mean(1), "head") > .7) & (np.abs(x) > ex * 1.7) & (z > mz) & (z < ez + .04) & (y_ > ear_y - .03) & (y_ < ear_y + .01)
+    q, n = b.sample(p, f[temple][:, [0, 1, 2]], 700)
+    side = np.sign(q[:, 0])
+    paths = b.grow(q, n * .5 + np.stack([side * .1, np.full(len(q), -.5), np.full(len(q), -.3)], 1), .15 * b.r.uniform(.6, 1.1, len(q)), (0, -.1, -1), .3, 12, .1)
+    b.strands(paths, .0010, "hair", ["head", "neck", "chest"], paint=grey, soft=.05)
+    # -- the pendant that hangs from his raised hand
+    held = apply(m[INDEX["handR"]], j["palmR"])
+    back = np.linalg.inv(m[INDEX["handR"]])
+    local = lambda q: apply(back, q)
+    drop = held + [.008, -.018, -.105]
+    for i in range(9):
+        a = held + (drop - held) * (i / 9)
+        cm.ring(b, local(a + [0, 0, -.004]), .0052, .0052, .0026, .0022, "gold", ["handR"], axis=back[:3, :3] @ V([1.0, 0, 0] if i % 2 else [0, 1.0, 0]), count=12)
+    heart = drop + [0, 0, -.026]
+    face_on = back[:3, :3] @ V([0, -1.0, 0])
+    cm.ring(b, local(heart), .026, .026, .006, .004, "gold", ["handR"], axis=face_on, count=28)
+    b.ball(local(heart), .010, "cloth", ["handR"], n=12, paint="#ffd890")
+    for i in range(4):
+        a = i * math.pi / 4
+        way = V([math.sin(a), 0, math.cos(a)]) * .034
+        b.band_round([local(heart - way), local(heart + way)], .0022, "gold", ["handR"])
+    return b.finish()
+
+
+# ---------------------------------------------------------------- how they stand
+
+POSES = {
+    # Arms crossed over the chest.
+    "nicklas": dict(upperR=(-.10, -.66, -.74), foreR=(.86, -.47, .18), upperL=(.10, -.54, -.84), foreL=(-.87, -.49, .04),
+                    hips=(0, 0, -.004), chest=(-3, 0, 0), head=(-3, 0, 0), footR=(-.035, .005, 0), footL=(.035, -.010, 0), yawR=-16, yawL=16),
+    # Both hands before her, holding a book.
+    "lucy": dict(upperR=(-.16, .02, -.99), foreR=(.72, -.66, .20), upperL=(.16, -.05, -.99), foreL=(-.66, -.62, .42),
+                 hips=(.010, 0, -.006), hips_turn=(0, 2, 3), chest=(-2, 0, -3), head=(-6, 0, 2), footL=(-.006, -.025, 0), yawR=-10, yawL=10),
+    # He holds up his pendant.
+    "lorekeeper": dict(upperR=(-.42, -.30, -.86), foreR=(-.05, -.62, .78), upperL=(.14, .02, -.99), foreL=(.06, -.22, -.97),
+                       chest=(3, 0, 0), head=(2, 0, -4), footR=(-.020, .010, 0), footL=(.020, -.020, 0), yawR=-12, yawL=12),
+}
+NPCS = {"nicklas": nicklas, "lucy": lucy, "lorekeeper": lorekeeper}
+# How much wider and taller than usual they stand.
+STATURE = {"nicklas": (1.10, 1.01)}
+
+
+def npc_pose(who):
+    return dict(POSES[who])
+
+
+def register():
+    """Makes them known to characters.py, which poses and draws them like the classes."""
+    import characters
+    for who, build in NPCS.items():
+        characters.CLASSES[who] = build
+        characters.STAND[who] = POSES[who]
+        if who in STATURE:
+            characters.STATURE[who] = STATURE[who]

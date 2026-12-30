@@ -5,8 +5,8 @@ extends Node2D
 ## Half the width of the space they take up, in tiles.
 const BODY := 0.2
 ## The part of the picture that can be clicked, measured from the feet.
-const CLICK_AREA := Rect2(-26, -98, 52, 108)
-const HEAD := Vector2(0, -104)
+const CLICK_AREA := Rect2(-32, -122, 64, 132)
+const HEAD := Vector2(0, -128)
 const HOVER_COLOR := Color(1.35, 1.35, 1.35)
 
 var data: Dictionary
@@ -27,7 +27,8 @@ func setup(npc_data: Dictionary, at: Vector2) -> void:
 	grid_position = at
 	position = AreaMap.to_screen(at)
 	_sprite.texture = load(data.sprite)
-	_sprite.hframes = Player.COLUMNS
+	# Their own picture is one column, seen from eight sides; a character sheet has many.
+	_sprite.hframes = int(data.get("columns", Player.COLUMNS))
 	_sprite.vframes = Player.ROWS
 	_sprite.offset.y = Player.FEET_FROM_BOTTOM - _sprite.texture.get_height() / float(Player.ROWS) / 2.0
 	_sprite.self_modulate = Color.from_string(data.tint, Color.WHITE)
