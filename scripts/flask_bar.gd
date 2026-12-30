@@ -36,6 +36,7 @@ func slot_rect(slot: String) -> Rect2:
 
 func drink(slot: String) -> void:
 	if flasks.drink(slot):
+		Sounds.play("potion")
 		_lit[slot] = LIT_SECONDS
 
 
