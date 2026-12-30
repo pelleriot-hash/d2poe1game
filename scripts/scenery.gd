@@ -88,7 +88,7 @@ func _stand(texture: Texture2D, id: String, spot: Vector2, space: Rect2, sort: S
 		left = right
 	# Low things never hide enough of a character to matter.
 	if origin.y > 90:
-		_pieces.append({ "node": piece, "image": _image_of(texture), "corner": spot - origin, "spot": spot, "space": space, "sort": sort })
+		_pieces.append({ "node": piece, "image": _image_of(texture), "corner": spot - origin, "reach": Rect2(spot - origin, texture.get_size()), "spot": spot, "space": space, "sort": sort })
 
 
 static func _image_of(texture: Texture2D) -> Image:
@@ -109,8 +109,11 @@ static func ground_line(space: Rect2, x: float, sort: String) -> float:
 ## Fades the parts that hide the player, who stands at `feet` on the screen.
 func uncover(feet: Vector2, delta: float) -> void:
 	for piece: Dictionary in _pieces:
-		var goal := FADED if _hides(piece, feet) else 1.0
 		var node: Node2D = piece.node
+		# Almost everything is nowhere near the player, and there is a forest of it.
+		if node.modulate.a == 1.0 and not piece.reach.has_point(feet):
+			continue
+		var goal := FADED if _hides(piece, feet) else 1.0
 		if node.modulate.a != goal:
 			node.modulate.a = move_toward(node.modulate.a, goal, delta * (1.0 - FADED) / FADE_SECONDS)
 

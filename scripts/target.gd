@@ -15,6 +15,8 @@ var _seconds_since_hit := INF
 var _push := 1.0
 var _sprite := Sprite2D.new()
 var _name := Label.new()
+## Where in the picture something is drawn. Found once, because reading a picture back is slow.
+var _used := Rect2()
 
 
 func _init(about: Dictionary, at: Vector2) -> void:
@@ -88,7 +90,9 @@ func is_under(screen_point: Vector2) -> bool:
 
 
 func _picture() -> Rect2:
-	var used := Rect2(_sprite.texture.get_image().get_used_rect())
+	if not _used.has_area():
+		_used = Rect2(_sprite.texture.get_image().get_used_rect())
+	var used := _used
 	used.position += _sprite.get_rect().position
 	return used
 
