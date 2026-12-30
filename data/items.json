@@ -2,6 +2,10 @@
 	"peasant_tunic": {
 		"name": "Peasant Tunic",
 		"type": "chest",
+		"type_name": "Light chest armour",
+		"armour_class": "light",
+		"armour_kind": "light",
+		"can_roll": ["armour"],
 		"size": [2, 3],
 		"price": 40,
 		"adds": { "armour": 5 },

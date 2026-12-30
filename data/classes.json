@@ -140,6 +140,7 @@
 		"tint": "#ffffff",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
+		"dual_wield": { "attack_speed": 5, "damage": 5, "block": 0 },
 		"attributes": {
 			"strength": 15,
 			"dexterity": 30,

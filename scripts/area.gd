@@ -5,11 +5,19 @@ extends Node2D
 const CLICK_SECONDS := 0.12
 ## How near someone the character has to be to talk, in tiles.
 const TALK_DISTANCE := 1.0
+## How near an item on the ground has to be to pick it up, in tiles.
+const PICK_UP_DISTANCE := 0.7
+## When more items than this lie on the ground, the oldest ones disappear.
+const MOST_ON_GROUND := 40
+## What one press of the test key drops, and the item level with Shift, which allows every tier.
+const TEST_DROPS := 6
+const TEST_TOP_LEVEL := 80
 
 var map: AreaMap
 var stats: CharacterStats
 var inventory: Inventory
 var targets: Array[Target] = []
+var skills: SkillTree
 var binds: SkillBinds
 ## Other players would not wait, so a multiplayer game has to turn this off.
 var menu_pauses := true
@@ -19,6 +27,10 @@ var _npcs: Array[Npc] = []
 var _scenery: Array[Scenery] = []
 ## The person the character is walking to, to talk.
 var _going_to: Npc
+var on_ground: Array[GroundItem] = []
+var roller := ItemRoller.new(GameData.items, GameData.modifiers, GameData.uniques)
+## The item the character is walking to, to pick it up.
+var _picking_up: GroundItem
 
 @onready var floor_layer: Node2D = $Floor
 ## Shadows and things lying flat: above the ground, but under everything that stands.
@@ -56,7 +68,7 @@ func _ready() -> void:
 	$Interface/AreaName.text = area.name
 	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
 	stats = CharacterStats.new(GameData.classes[character.class], GameData.stats)
-	inventory = Inventory.new(GameData.inventory, GameData.items)
+	inventory = Inventory.new(GameData.inventory, GameData.items, ItemModifiers.new(GameData.modifiers, GameData.uniques))
 	inventory.gold = int(GameData.trade.starting_gold)
 	inventory.stats = stats
 	var saved := Characters.load_inventory(character.id)
@@ -65,17 +77,20 @@ func _ready() -> void:
 	else:
 		inventory.restore(saved)
 	inventory.changed.connect(_on_inventory_changed)
-	stats.wear(inventory.worn_sum(), inventory.worn_weapon())
+	stats.wear(inventory.worn_sum(), inventory.worn_weapon(), inventory.worn_weapon(true))
 	stats.restore(Characters.load_progress(character.id))
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
 	if GameData.game.get("test_keys", false):
 		$Interface/Hud.setup_test_weapons(GameData.weapons.types)
-	binds = SkillBinds.new(SkillView.tabs_of(GameData.skills, character.class))
+	skills = SkillTree.new(GameData.skills, character.class, stats)
+	skills.restore(Characters.load_skills(character.id))
+	skills.learned.connect(func() -> void: Characters.save_skills(Characters.current.id, skills.to_save()))
+	binds = SkillBinds.new(skills)
 	binds.restore(Characters.load_binds(character.id))
 	binds.changed.connect(func() -> void: Characters.save_binds(Characters.current.id, binds.to_save()))
-	$Interface/Hud.setup_skills(GameData.skills, character.class, binds)
+	$Interface/Hud.setup_skills(skills, binds)
 	$Interface/Hud.skill_bar.used.connect(_on_slot_used)
 	$Interface/Hud.skill_bar.released.connect(_on_slot_released)
 	# These two windows reach down to where the help text is.
@@ -83,9 +98,11 @@ func _ready() -> void:
 	for window: Control in windows:
 		window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not (windows[0].visible or windows[1].visible))
 	for npc: Dictionary in area.get("npcs", []):
+		if GameData.npcs[npc.id].get("sells_everything", false) and not GameData.game.get("test_keys", false):
+			continue
 		_add_npc(GameData.npcs[npc.id], Vector2(npc.at[0], npc.at[1]))
 	if GameData.game.get("test_keys", false):
-		$Interface/Help.offset_top -= 34.0
+		$Interface/Help.offset_top -= 54.0
 	Settings.keys_changed.connect(_show_help)
 	_show_help()
 	pause_menu.hide()
@@ -123,7 +140,9 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 	var npc := Npc.new()
 	npc.setup(data, at)
 	npc.face(player.grid_position)
-	if data.has("stock"):
+	if data.get("sells_everything", false):
+		npc.shop = AdminShop.new(GameData.trade, GameData.items, inventory, stats)
+	elif data.has("stock"):
 		npc.shop = Shop.new(GameData.trade, data.stock, inventory, stats)
 	map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
 	objects.add_child(npc)
@@ -133,7 +152,8 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 func _show_help() -> void:
 	$Interface/Help.text = "Click or hold the left mouse button to walk. Click the training dummy to attack it."
 	if GameData.game.get("test_keys", false):
-		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon." % [Settings.key_name("test_level_up"), Settings.key_name("test_weapons")]
+		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon.\n%s drops random items of your level, with Shift of level %d." % [
+				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
 
 
 ## Images stand on their tile: the bottom of the image is the tile's front corner.
@@ -166,19 +186,71 @@ func _approach() -> void:
 		_going_to = null
 
 
+## Puts an item on the ground near a point, where the character can walk to.
+func drop_item(item: Dictionary, near: Vector2) -> void:
+	var at := near
+	for i: int in 30:
+		var spot := near + Vector2.from_angle(randf() * TAU) * randf_range(0.7, 1.3 + i * 0.05)
+		if map.can_walk_straight(near, spot):
+			at = spot
+			if on_ground.all(func(other: GroundItem) -> bool: return other.grid_position.distance_to(spot) > 0.55):
+				break
+	var dropped := GroundItem.new(item, at, inventory.title(item), inventory.color(item), load(inventory.data(item).icon))
+	objects.add_child(dropped)
+	on_ground.append(dropped)
+	if on_ground.size() > MOST_ON_GROUND:
+		_remove_from_ground(on_ground[0])
+	GroundItem.spread_names(on_ground)
+
+
+func _remove_from_ground(dropped: GroundItem) -> void:
+	on_ground.erase(dropped)
+	if _picking_up == dropped:
+		_picking_up = null
+	dropped.queue_free()
+	GroundItem.spread_names(on_ground)
+
+
+## The item on the ground at a point, or null. The nearest name in front comes first.
+func ground_item_under(point: Vector2) -> GroundItem:
+	var found: GroundItem = null
+	for dropped: GroundItem in on_ground:
+		if dropped.is_under(point) and (found == null or dropped.name_rect().has_point(point) and not found.name_rect().has_point(point)):
+			found = dropped
+	return found
+
+
+## Picks the item up once the character is near enough. It stays there when the bag is full.
+func _reach_for_item() -> void:
+	if player.grid_position.distance_to(_picking_up.grid_position) <= PICK_UP_DISTANCE:
+		player.stop()
+		if inventory.add(_picking_up.item, 0):
+			_remove_from_ground(_picking_up)
+		else:
+			player.add_child(FloatingText.new("No room in the bag", -112.0))
+		_picking_up = null
+	elif not player.is_walking():
+		_picking_up = null
+
+
 func _process(delta: float) -> void:
 	for scenery: Scenery in _scenery:
 		scenery.uncover(player.position, delta)
 	var mouse := get_global_mouse_position()
-	var on_ground := get_viewport().gui_get_hovered_control() == null
-	var pointed := npc_under(mouse) if on_ground else null
+	var in_world := get_viewport().gui_get_hovered_control() == null
+	var pointed := npc_under(mouse) if in_world else null
 	for npc: Npc in _npcs:
 		npc.highlight(npc == pointed)
-	var pointed_target := target_under(mouse) if on_ground and pointed == null else null
+	var pointed_item := ground_item_under(mouse) if in_world and pointed == null else null
+	for dropped: GroundItem in on_ground:
+		dropped.highlight(dropped == pointed_item)
+	var pointed_target := target_under(mouse) if in_world and pointed == null and pointed_item == null else null
 	for target: Target in targets:
 		target.highlight(target == pointed_target)
 	if _going_to != null:
 		_approach()
+	if _picking_up != null:
+		_reach_for_item()
 	if not _holding:
 		return
 	_held_for += delta
@@ -202,6 +274,7 @@ func _attack_at(point: Vector2) -> bool:
 		return false
 	_holding = false
 	_going_to = null
+	_picking_up = null
 	player.attack(target)
 	return true
 
@@ -217,11 +290,15 @@ func release_attack() -> void:
 
 
 func _on_player_struck(target: Target) -> void:
-	var weapon := inventory.held_weapon()
+	var left := player.left_swing
+	var weapon := inventory.held_weapon(left)
+	var critical := stats.roll_critical(left)
+	var damage := stats.roll_damage(critical, left)
+	stats.gain_on_hit()
 	if weapon.has("projectile"):
-		objects.add_child(Projectile.new(weapon, player.grid_position, target, stats.roll_damage()))
+		objects.add_child(Projectile.new(weapon, player.grid_position, target, damage, critical))
 	else:
-		target.take_hit(stats.roll_damage(), player.grid_position)
+		target.take_hit(damage, player.grid_position, critical)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -238,6 +315,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				player.cancel_attack()
 				player.walk_to(_going_to.grid_position)
 				return
+			_picking_up = ground_item_under(point)
+			if _picking_up != null:
+				_holding = false
+				player.cancel_attack()
+				player.walk_to(_picking_up.grid_position)
+				return
 			if binds.at("left") == SkillBinds.ATTACK and _attack_at(point):
 				_holding = false
 				return
@@ -245,6 +328,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			player.go_to(point)
 	elif event.is_action_pressed("test_level_up") and GameData.game.get("test_keys", false):
 		stats.add_xp(stats.xp_to_next_level())
+	elif event.is_action_pressed("test_drop_items") and GameData.game.get("test_keys", false):
+		var level := TEST_TOP_LEVEL if event is InputEventWithModifiers and event.shift_pressed else stats.level
+		for i: int in TEST_DROPS:
+			drop_item(roller.drop(level, stats.total("magic_find")), player.grid_position)
 	elif event.is_action_pressed("ui_cancel"):
 		_set_menu_open(not pause_menu.visible)
 
@@ -260,7 +347,7 @@ func _on_slot_released(_slot: String, what: String) -> void:
 
 
 func _on_inventory_changed() -> void:
-	stats.wear(inventory.worn_sum(), inventory.worn_weapon())
+	stats.wear(inventory.worn_sum(), inventory.worn_weapon(), inventory.worn_weapon(true))
 	_on_stats_changed()
 	Characters.save_inventory(Characters.current.id, inventory.to_save())
 
@@ -273,7 +360,7 @@ func _on_progressed() -> void:
 func _on_stats_changed() -> void:
 	player.speed = GameData.game.walk_speed * stats.move_multiplier()
 	player.attacks_per_second = stats.attacks_per_second()
-	player.hold_weapon(inventory.held_weapon())
+	player.hold_weapon(inventory.held_weapon(), inventory.held_weapon(true))
 
 
 func _notification(what: int) -> void:

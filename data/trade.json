@@ -4,6 +4,7 @@
 	"sell_fraction": 0.25,
 	"highest_sell_price": 5000,
 	"grid": [10, 10],
+	"test_shop": { "grid": [16, 16], "cell_pixels": 24 },
 	"tabs": [
 		{ "name": "Armour", "types": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back"] },
 		{ "name": "Weapons", "types": ["weapon"] },

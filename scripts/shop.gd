@@ -5,10 +5,14 @@ extends RefCounted
 
 signal changed
 
+const NO_SPACE := Vector2i(-1, -1)
+
 ## The goods on each tab: a list of { "item", "at" }, where "at" is the top left space.
 var tabs: Array[Array] = []
 var rules: Dictionary
 var inventory: Inventory
+## Whether a sold item can be seen among the goods.
+var shows_sold := true
 var _stats: CharacterStats
 
 
@@ -26,6 +30,23 @@ func size() -> Vector2i:
 	return Vector2i(rules.grid[0], rules.grid[1])
 
 
+func cell_pixels() -> float:
+	return inventory.rules.cell_pixels
+
+
+## The pages of a tab, if there is more to show than fits. Most merchants have none.
+func page_names(_tab: int) -> PackedStringArray:
+	return []
+
+
+func page(_tab: int) -> int:
+	return 0
+
+
+func turn_to(_tab: int, _new_page: int) -> void:
+	pass
+
+
 ## The number of the goods in a space of a tab, or Inventory.EMPTY.
 func item_at(tab: int, space: Vector2i) -> int:
 	for i: int in tabs[tab].size():
@@ -36,14 +57,20 @@ func item_at(tab: int, space: Vector2i) -> int:
 
 
 func price(item: Dictionary) -> int:
-	return int(inventory.data(item).get("price", 0))
+	return int(inventory.data(item).get("price", 0) * inventory.modifiers.rarity(item).get("price", 1))
 
 
 ## What a merchant pays for an item, or 0 if it can't be sold.
 func sell_price(item: Dictionary) -> int:
-	if price(item) == 0:
+	# Free goods from the test shop are worth nothing, or they would make gold worthless.
+	if price(item) == 0 or item.has(AdminShop.ANY_LEVEL):
 		return 0
 	return clampi(int(price(item) * rules.sell_fraction), 1, int(rules.highest_sell_price))
+
+
+## What an item is worth here, for its tooltip.
+func offer(item: Dictionary) -> String:
+	return "Sells for: %d gold" % sell_price(item) if sell_price(item) > 0 else "Can't be sold"
 
 
 func most_gold() -> int:
@@ -112,11 +139,18 @@ func _put_on_display(item: Dictionary) -> void:
 	var tab := tab_of(rules, inventory.data(item).type)
 	if tab == -1:
 		return
+	var at := find_space(tabs[tab], item)
+	if at != NO_SPACE:
+		tabs[tab].append({ "item": item, "at": at })
+
+
+## The first free place for an item among goods, or NO_SPACE.
+func find_space(goods: Array, item: Dictionary) -> Vector2i:
 	var spaces := inventory.item_size(item)
-	for x: int in size().x - spaces.x + 1:
-		for y: int in size().y - spaces.y + 1:
+	for y: int in size().y - spaces.y + 1:
+		for x: int in size().x - spaces.x + 1:
 			var rect := Rect2i(Vector2i(x, y), spaces)
-			if not tabs[tab].any(func(entry: Dictionary) -> bool:
+			if not goods.any(func(entry: Dictionary) -> bool:
 					return rect.intersects(Rect2i(entry.at, inventory.item_size(entry.item)))):
-				tabs[tab].append({ "item": item, "at": Vector2i(x, y) })
-				return
+				return rect.position
+	return NO_SPACE

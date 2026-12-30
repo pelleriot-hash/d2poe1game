@@ -12,6 +12,24 @@ WB's sheet for the Mystic shows the Necromancer as a man, which is a mistake.
 **Looks:** WB's concept art (30 December 2026) shows the subclasses only, and is the guide for them. The base classes in the game are
 plainer versions made from what the subclasses share. Their models are in `tools/class_models.py`.
 
+## Learning skills
+
+Each class has five skill tabs, opened with T. All five belong to the base class: WB decided that
+subclasses get a window of their own, which comes later.
+
+Every class divides its tabs the same way: three for active skills, one for offensive passives and one for defensive passives.
+The order, active skills first, is a guess.
+
+WB also decided that learning skills works like in Diablo 2:
+
+- Each level after the first gives one skill point, to spend in the trees of the class.
+- Each row of a tree needs a character level, and an arrow means the skill above has to be learned first.
+
+These numbers follow Diablo 2 and can be changed in `data/skills.json`: rows need level 1, 6, 12, 18, 24 and 30,
+a skill takes up to 20 points, and every next point in the same skill needs one more character level.
+
+Still open: whether spent points can be taken back.
+
 ## Northborn
 
 The first starting class.
@@ -29,7 +47,7 @@ and an antler staff, the Viking a bearded axe and a round shield, and the Runebo
 Starting attributes: 20 strength, 18 dexterity, 20 vitality, 10 energy, 12 charisma, 12 intelligence, 15 wisdom.
 Each point of vitality gives 5 life and each point of energy gives 3 mana.
 
-Each class has five skill tabs, opened with T. For now they hold numbered placeholders in `data/skills.json`.
+For now the five skill tabs hold numbered placeholders in `data/skills.json`.
 
 ### Still open
 
@@ -37,9 +55,8 @@ Each class has five skill tabs, opened with T. For now they hold numbered placeh
 - What is different about the Jökul Warden's mechanics, and its part in the lore
 - When and how a character chooses a subclass
 - Weapon classes
-- The names of the five skill tabs, and the skills in them
-- How skills are learned: points, required levels, and whether an arrow means a skill is required
-- Whether the subclasses get their own tabs
+- The names of the three active skill tabs, and the skills in all five
+- The skills of the subclasses, in a window of their own
 - What armour does
 - The real numbers in `data/stats.json`, which are placeholders
 
@@ -65,7 +82,7 @@ The Nobleman starts with no items, and the five skill tabs are empty.
 
 - The Nobleman's own lore
 - Starting equipment
-- The names of the five skill tabs, and the skills in them
+- The names of the three active skill tabs, and the skills in all five
 - How retainers and servants work: whether they fight, and how many there can be
 - What wealth, political influence and prestige do in the game
 - How parrying differs from block, and how counterattacks work
@@ -103,7 +120,7 @@ The Acolyte starts with no items, and the five skill tabs are empty.
 
 - The Acolyte's own lore, including which god or faith it follows
 - Starting equipment
-- The names of the five skill tabs, and the skills in them
+- The names of the three active skill tabs, and the skills in all five
 - What unarmed combat and bodily enhancement do, and which subclass has them
 - Whether divine power uses mana or something of its own
 
@@ -137,7 +154,7 @@ The Mystic starts with no items, and the five skill tabs are empty.
 - Whether there is a third subclass, and what it is
 - The Mystic's own lore
 - Starting equipment
-- The names of the five skill tabs, and the skills in them
+- The names of the three active skill tabs, and the skills in all five
 - Which elements the Sorceress uses (the picture shows fire and lightning)
 - How the undead work: whether they follow and fight, and how many there can be
 - What curses, souls and life manipulation do
@@ -166,12 +183,20 @@ Starting attributes: 15 strength, 30 dexterity, 15 vitality, 10 energy, 15 chari
 Each point of vitality gives 3 life and each point of energy gives 3 mana.
 The Outcast starts with no items, and the five skill tabs are empty.
 
+Every class can fight with a weapon in each hand (see [stats.md](stats.md)). WB wants the Outcast to have a minor bonus
+for it and the Assassin really strong ones on top. The numbers are first guesses:
+
+| Who | Attack speed | Damage | Block | More |
+|-----|--------------|--------|-------|------|
+| Outcast, in the game now (`dual_wield` in `data/classes.json`) | +5% | +5% | | |
+| Assassin, on top of that, once subclasses exist | +15% | +25% | +5% | +50% chance of a critical hit, and every fourth attack strikes with both weapons at once |
+
 ### Still open
 
 - The Outcast's own lore, including what they were cast out from
 - Starting equipment
-- The names of the five skill tabs, and the skills in them
-- How fighting with two daggers works, as there is one weapon slot and one shield slot
+- The names of the three active skill tabs, and the skills in all five
+- The real numbers of the Assassin's bonuses with two weapons, and when they start, as subclasses can't be chosen yet
 - What tarot cards and dice do, and how much is left to chance
 - How traps and mines work: how many there can be, and what sets them off
 - How the Assassin and the Duelist differ, as both have critical strikes, precision and evasion
