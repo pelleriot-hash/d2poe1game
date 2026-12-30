@@ -89,6 +89,7 @@ var _area: Dictionary
 
 ## Holds the darkness and the rain.
 var _weather: Node2D
+var _light_layer := LightLayer.new()
 @onready var floor_layer: Node2D = $Floor
 ## Shadows and things lying flat: above the ground, but under everything that stands.
 @onready var shadows: Node2D = $Shadows
@@ -100,6 +101,7 @@ var _gold_heard := 0
 
 func _ready() -> void:
 	DamageNumber.numbers = GameData.game.get("damage_numbers", false)
+	add_child(_light_layer)
 	waypoints.restore(Characters.load_waypoints(Characters.current.id))
 	var character := Characters.current
 	quests.restore(Characters.load_quests(character.id))
@@ -245,7 +247,7 @@ func _mark_givers() -> void:
 func _name_exit(exit: Dictionary) -> void:
 	var label := Label.new()
 	label.text = GameData.areas[exit.to].name
-	label.z_index = 5
+	label.z_index = LightLayer.Z + 5
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", 20)
 	label.add_theme_constant_override("outline_size", 6)
@@ -468,6 +470,7 @@ func _enter(id: String, arrive_at := Vector2.INF) -> void:
 	player.get_node("Light").visible = _area.has("darkness")
 	player.get_node("Camera").reset_smoothing()
 	_fade_weather(INF)
+	_light_layer.darkness = _weather.get_meta("darkness")
 	_arrive_in_zone()
 
 
@@ -613,10 +616,7 @@ func _add_surroundings(area: Dictionary) -> void:
 			var fire := Fire.new()
 			fire.setup(thing.fire, AreaMap.to_screen(at), 2.0)
 			objects.add_child(fire)
-	if area.has("darkness"):
-		var darkness := CanvasModulate.new()
-		darkness.color = Color(area.darkness)
-		_weather.add_child(darkness)
+	_weather.set_meta("darkness", Color(area.get("darkness", "#ffffff")))
 	if area.get("rain", 0) > 0:
 		var rain := Rain.new()
 		rain.setup(int(area.rain))

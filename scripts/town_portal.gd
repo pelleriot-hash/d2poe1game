@@ -25,6 +25,7 @@ func setup(at: Vector2, leads_to: String) -> void:
 	_sprite.hframes = FRAMES
 	_sprite.offset.y = -PICTURE.get_height() / 2.0 + 2.0
 	_sprite.material = Fire.glowing()
+	_sprite.add_to_group("unlit")
 	add_child(_sprite)
 
 

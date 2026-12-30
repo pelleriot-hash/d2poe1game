@@ -16,7 +16,8 @@ var _times: PackedFloat32Array = []
 
 ## `drops` is about how many are on a 1280 x 720 screen.
 func setup(drops: int) -> void:
-	z_index = 50
+	# Under the LightLayer, so the night darkens it.
+	z_index = LightLayer.Z - 1
 	for i: int in drops:
 		_spots.append(Vector2(randf(), randf()))
 		_times.append(randf() * (FALL / FALL_SPEED + SPLASH_SECONDS) - SPLASH_SECONDS)
