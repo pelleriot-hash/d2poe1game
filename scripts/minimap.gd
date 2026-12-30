@@ -1,6 +1,7 @@
 class_name Minimap
 extends Control
 ## A map of the area in the top right corner, or laid see-through over the whole screen.
+## Only what the character has been near is on it, and monsters never are.
 ## The key "map_overlay" changes between the two. How see-through it is, is in Settings.
 
 ## Screen pixels per tile, to the right and down, in the corner and over the screen.
@@ -8,6 +9,8 @@ const CORNER_SCALE := Vector2(5, 2.5)
 const OVERLAY_SCALE := Vector2(12, 6)
 const CORNER_SIZE := Vector2(250, 170)
 const MARGIN := 16.0
+## How far around the character the ground gets drawn in, in tiles. About what is on the screen.
+const SIGHT := 11.0
 const EDGE := Color(0.82, 0.76, 0.62)
 const FLOOR := Color(0.55, 0.55, 0.58, 0.16)
 const ROAD := Color(0.72, 0.55, 0.32, 0.5)
@@ -16,9 +19,14 @@ const ROAD := Color(0.72, 0.55, 0.32, 0.5)
 static var overlay := false
 
 var _area: Node
-## The area the picture was made of. Walking into another area gives another one.
+## The area being shown. Walking into another area gives another one.
 var _drawn: AreaMap
-var _picture: ImageTexture
+## What is known of each area that was visited: its whole "picture", what of it is "shown", where
+## the character has "seen", and the "texture" of what is shown.
+var _known: Dictionary[AreaMap, Dictionary] = {}
+var _sight := _circle(int(SIGHT * AreaMap.STEPS_PER_TILE))
+## Where the ground was last drawn in from.
+var _looked_from := Vector2.INF
 var _view := Control.new()
 
 
@@ -33,6 +41,36 @@ func setup(area: Node) -> void:
 	_view.draw.connect(_paint)
 	add_child(_view)
 	_place_view()
+
+
+## Draws in what is around a place.
+func reveal(around: Vector2) -> void:
+	_looked_from = around
+	var known: Dictionary = _known[_drawn]
+	var half := _sight.get_width() / 2
+	var corner := Vector2i(around * AreaMap.STEPS_PER_TILE) - Vector2i(half, half)
+	# The part of the circle that lies on the map.
+	var part := Rect2i(corner, _sight.get_size()).intersection(Rect2i(Vector2i.ZERO, known.picture.get_size()))
+	var from := Rect2i(part.position - corner, part.size)
+	known.shown.blit_rect_mask(known.picture.get_region(part), _sight.get_region(from), Rect2i(Vector2i.ZERO, part.size), part.position)
+	known.seen.blit_rect_mask(_sight, _sight, from, part.position)
+	known.texture.update(known.shown)
+
+
+## Whether the character has been near a place in this area.
+func has_seen(at: Vector2) -> bool:
+	var seen: Image = _known[_drawn].seen
+	var pixel := Vector2i(at * AreaMap.STEPS_PER_TILE).clamp(Vector2i.ZERO, seen.get_size() - Vector2i.ONE)
+	return seen.get_pixelv(pixel).a > 0.0
+
+
+static func _circle(radius: int) -> Image:
+	var image := Image.create_empty(radius * 2 + 1, radius * 2 + 1, false, Image.FORMAT_RGBA8)
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			if Vector2(x - radius, y - radius).length() <= radius:
+				image.set_pixel(x, y, Color.WHITE)
+	return image
 
 
 ## The walkable ground, its roads and its edges, with one pixel for each search step of the map.
@@ -73,7 +111,13 @@ func _process(_delta: float) -> void:
 		return
 	if _drawn != _area.map:
 		_drawn = _area.map
-		_picture = ImageTexture.create_from_image(picture(_drawn, _area._area))
+		_looked_from = Vector2.INF
+		if not _known.has(_drawn):
+			var whole := picture(_drawn, _area._area)
+			var blank := Image.create_empty(whole.get_width(), whole.get_height(), false, Image.FORMAT_RGBA8)
+			_known[_drawn] = { "picture": whole, "shown": blank, "seen": blank.duplicate(), "texture": ImageTexture.create_from_image(blank) }
+	if _looked_from.distance_to(_area.player.grid_position) > 0.5:
+		reveal(_area.player.grid_position)
 	_place_view()
 	_view.modulate.a = Settings.map_opacity if overlay else 1.0
 	_view.queue_redraw()
@@ -89,7 +133,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _paint() -> void:
-	if _picture == null:
+	if _drawn == null:
 		return
 	var scale_now := OVERLAY_SCALE if overlay else CORNER_SCALE
 	if not overlay:
@@ -98,22 +142,24 @@ func _paint() -> void:
 	var to_map := Transform2D(Vector2(scale_now.x, scale_now.y), Vector2(-scale_now.x, scale_now.y), Vector2.ZERO)
 	to_map.origin = _view.size / 2.0 - to_map * _area.player.grid_position
 	_view.draw_set_transform_matrix(to_map)
-	_view.draw_texture_rect(_picture, Rect2(Vector2.ZERO, Vector2(_area.map.size)), false)
+	_view.draw_texture_rect(_known[_drawn].texture, Rect2(Vector2.ZERO, Vector2(_area.map.size)), false)
 	_view.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 	var dot := 4.5 if overlay else 3.0
 	for exit: Dictionary in _area._area.get("exits", []):
-		_diamond(to_map * _area._box_of(exit).get_center(), dot * 1.8, Color("e08a2e"))
-	if _area._waypoint != null:
+		var middle: Vector2 = _area._box_of(exit).get_center()
+		if has_seen(middle):
+			_diamond(to_map * middle, dot * 1.8, Color("e08a2e"))
+	if _area._waypoint != null and has_seen(_area._waypoint.grid_position):
 		_diamond(to_map * _area._waypoint.grid_position, dot * 1.8, Color("4f8dff"))
-	if _area._portal_end != null:
+	if _area._portal_end != null and has_seen(_area._portal_end.grid_position):
 		_mark(to_map * _area._portal_end.grid_position, dot * 1.3, Color("7fe6ff"))
 	for chest: StashChest in _area._stashes:
-		_diamond(to_map * chest.grid_position, dot * 1.3, Color("e8d24a"))
+		if has_seen(chest.grid_position):
+			_diamond(to_map * chest.grid_position, dot * 1.3, Color("e8d24a"))
 	for npc: Npc in _area._npcs:
-		_mark(to_map * npc.grid_position, dot, Color("5fc45a"))
-	for monster: Monster in _area.monsters:
-		_mark(to_map * monster.grid_position, dot * 0.85, Color("d8452e"))
+		if has_seen(npc.grid_position):
+			_mark(to_map * npc.grid_position, dot, Color("5fc45a"))
 	_mark(to_map * _area.player.grid_position, dot, Color.WHITE)
 	if not overlay:
 		_view.draw_rect(Rect2(Vector2.ONE, _view.size - Vector2.ONE * 2.0), Color("6e5d3c"), false, 2.0)

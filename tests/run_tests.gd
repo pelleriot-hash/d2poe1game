@@ -904,6 +904,14 @@ func check_map(area: Node) -> void:
 	check(map.overlay != overlay, "Tab changes between the corner map and the big one")
 	map._input(tab)
 	check(map.overlay == overlay, "and back")
+	map._process(0.0)
+	var here: Vector2 = area.player.grid_position
+	check(map.has_seen(here), "the map shows where the character is")
+	var far := Vector2(area.map.size) - Vector2.ONE if here.x < area.map.size.x / 2.0 else Vector2.ONE
+	if here.distance_to(far) > map.SIGHT + 1.0:
+		check(not map.has_seen(far), "and not what they haven't been near")
+		map.reveal(far)
+		check(map.has_seen(far) and map.has_seen(here), "which is added when they get there, and the rest stays")
 	var settings: Node = root.get_node("Settings")
 	var opacity: float = settings.map_opacity
 	settings.map_opacity = 0.8
