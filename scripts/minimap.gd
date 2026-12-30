@@ -16,6 +16,8 @@ const ROAD := Color(0.72, 0.55, 0.32, 0.5)
 static var overlay := false
 
 var _area: Node
+## The area the picture was made of. Walking into another area gives another one.
+var _drawn: AreaMap
 var _picture: ImageTexture
 var _view := Control.new()
 
@@ -23,7 +25,6 @@ var _view := Control.new()
 ## `area` is the running game: what stands where is read from it all the time.
 func setup(area: Node) -> void:
 	_area = area
-	_picture = ImageTexture.create_from_image(picture(area.map, area._area))
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_view.mouse_filter = MOUSE_FILTER_IGNORE
@@ -70,6 +71,9 @@ func _place_view() -> void:
 func _process(_delta: float) -> void:
 	if _area == null:
 		return
+	if _drawn != _area.map:
+		_drawn = _area.map
+		_picture = ImageTexture.create_from_image(picture(_drawn, _area._area))
 	_place_view()
 	_view.modulate.a = Settings.map_opacity if overlay else 1.0
 	_view.queue_redraw()
@@ -85,6 +89,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _paint() -> void:
+	if _picture == null:
+		return
 	var scale_now := OVERLAY_SCALE if overlay else CORNER_SCALE
 	if not overlay:
 		_view.draw_rect(Rect2(Vector2.ZERO, _view.size), Color(0.03, 0.03, 0.04, 0.72))
@@ -98,6 +104,10 @@ func _paint() -> void:
 	var dot := 4.5 if overlay else 3.0
 	for exit: Dictionary in _area._area.get("exits", []):
 		_diamond(to_map * _area._box_of(exit).get_center(), dot * 1.8, Color("e08a2e"))
+	if _area._waypoint != null:
+		_diamond(to_map * _area._waypoint.grid_position, dot * 1.8, Color("4f8dff"))
+	if _area._portal_end != null:
+		_mark(to_map * _area._portal_end.grid_position, dot * 1.3, Color("7fe6ff"))
 	for chest: StashChest in _area._stashes:
 		_diamond(to_map * chest.grid_position, dot * 1.3, Color("e8d24a"))
 	for npc: Npc in _area._npcs:

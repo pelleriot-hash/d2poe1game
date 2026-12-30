@@ -21,6 +21,9 @@ var skills: SkillTree
 @onready var amount_question: AmountQuestion = $AmountQuestion
 ## Only there while "test_keys" is on.
 var test_weapons: TestWeapons
+## Made in setup_waypoints.
+var waypoint_window: PanelContainer
+var waypoint_view := WaypointView.new()
 
 
 func _ready() -> void:
@@ -61,6 +64,32 @@ func setup_map(area: Node) -> void:
 	add_child(map)
 	move_child(map, 0)
 	map.setup(area)
+
+
+## The window of the waypoints, at the left like the stat window.
+func setup_waypoints(waypoints: Waypoints) -> void:
+	waypoint_window = PanelContainer.new()
+	waypoint_window.name = "WaypointWindow"
+	waypoint_window.add_theme_stylebox_override("panel", inventory_window.get_theme_stylebox("panel"))
+	waypoint_window.anchor_left = 0.5
+	waypoint_window.anchor_right = 0.5
+	waypoint_window.offset_left = stat_window.offset_left
+	waypoint_window.offset_right = stat_window.offset_left
+	waypoint_window.offset_top = stat_window.offset_top
+	waypoint_window.hide()
+	add_child(waypoint_window)
+	waypoint_window.add_child(waypoint_view)
+	waypoint_view.setup(waypoints)
+	waypoint_view.close_pressed.connect(stop_talking)
+
+
+## `here` is the area of the waypoint the character stands on.
+func open_waypoints(here: String) -> void:
+	stop_talking()
+	stat_window.hide()
+	_hide_test_weapons()
+	waypoint_view.open(here)
+	waypoint_window.show()
 
 
 ## Only for testing: the window with every weapon.
@@ -128,6 +157,8 @@ func stop_talking() -> void:
 	npc_menu.hide()
 	npc_text.hide()
 	question.hide()
+	if waypoint_window != null:
+		waypoint_window.hide()
 	if trade_window.visible:
 		trade_window.hide()
 		inventory_view.shop = null
@@ -204,7 +235,7 @@ func _talk_key(event: InputEvent) -> bool:
 	if back and npc_text.visible:
 		_close_text()
 		return true
-	if back and (npc_menu.visible or _beside_inventory() != null):
+	if back and (npc_menu.visible or waypoint_window.visible or _beside_inventory() != null):
 		stop_talking()
 		return true
 	return false
@@ -225,7 +256,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		test_weapons.hide()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("stat_window"):
-		if _beside_inventory() != null:
+		if _beside_inventory() != null or waypoint_window.visible:
 			stop_talking()
 		stat_window.visible = not stat_window.visible
 		_hide_test_weapons()

@@ -120,6 +120,7 @@ func _initialize() -> void:
 	check_settings(settings)
 	await check_interface(data, characters)
 	await stash_tests.check_window(self, data, characters)
+	await load("res://tests/travel_tests.gd").new().run(self, data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
 	var point := Vector2(3.2, 7.9)
@@ -531,6 +532,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	check(await click_reaches_ground(area, Vector2(900, 300)), "clicking the ground walks")
 	check(not await click_reaches_ground(area, window.get_global_rect().get_center()), "clicking the stat window does not walk")
 	check(not await click_reaches_ground(area, life.get_global_rect().get_center()), "clicking a globe does not walk")
+	check_map(area)
 	await check_bar(area)
 	check_following(area.player)
 	check_attack_rules(area)
@@ -571,7 +573,7 @@ func check_settings(settings: Node) -> void:
 	check(absf(db_to_linear(AudioServer.get_bus_volume_db(music)) - 0.5) < 0.001, "half volume is half as strong")
 	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Speech")) and not AudioServer.is_bus_mute(music), "volume 0 is silent")
 
-	check(settings.set_key("inventory", KEY_B) == "" and settings.key_name("inventory") == "B", "a free key can be chosen")
+	check(settings.set_key("inventory", KEY_N) == "" and settings.key_name("inventory") == "N", "a free key can be chosen")
 	check(settings.set_key("skill_q", KEY_T) == "skill_window" and settings.key_name("skill_window") == "Q", "a key in use swaps the two actions")
 	check(settings.set_key("skill_w", -MOUSE_BUTTON_XBUTTON1) == "" and settings.key_name("skill_w") == "Mouse 4", "extra mouse buttons can be used")
 	settings.set_key("skill_e", KEY_ESCAPE)
@@ -889,6 +891,28 @@ func hold(player: Node2D, offset: Vector2, seconds: float, fps: int) -> int:
 		if player.grid_position.distance_to(before) < 0.001 or player.sprite.frame_coords.x == 0:
 			still += 1
 	return still
+
+
+## Tab lays the map over the screen and takes it back, and how see-through it is, is remembered.
+func check_map(area: Node) -> void:
+	var map: Control = area.get_node("Interface/Hud/Map")
+	var tab := InputEventAction.new()
+	tab.action = "map_overlay"
+	tab.pressed = true
+	var overlay: bool = map.overlay
+	map._input(tab)
+	check(map.overlay != overlay, "Tab changes between the corner map and the big one")
+	map._input(tab)
+	check(map.overlay == overlay, "and back")
+	var settings: Node = root.get_node("Settings")
+	var opacity: float = settings.map_opacity
+	settings.map_opacity = 0.8
+	settings.save_file()
+	settings.map_opacity = 0.2
+	settings.load_file()
+	check(is_equal_approx(settings.map_opacity, 0.8), "the map's opacity is saved")
+	settings.map_opacity = opacity
+	settings.save_file()
 
 
 ## The bar has to hold together and stay clear of every window at every resolution.
