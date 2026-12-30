@@ -14,6 +14,9 @@ const MOST_ON_GROUND := 40
 ## What one press of the test key drops, and the item level with Shift, which allows every tier.
 const TEST_DROPS := 6
 const TEST_TOP_LEVEL := 80
+const RESULTS: Dictionary[int, String] = { Defence.EVADED: "Evaded", Defence.DODGED: "Dodged", Defence.BLOCKED: "Blocked" }
+## How near a monster has to be to hear another one wake up, in tiles.
+const HEARING := 4.0
 
 var map: AreaMap
 var stats: CharacterStats
@@ -37,6 +40,15 @@ var on_ground: Array[GroundItem] = []
 var roller := ItemRoller.new(GameData.items, GameData.modifiers, GameData.uniques)
 ## The item the character is walking to, to pick it up.
 var _picking_up: GroundItem
+## The living monsters. They are in `targets` too.
+var monsters: Array[Monster] = []
+var gold_piles: Array[GoldPile] = []
+var defence: Defence
+var target_bar := TargetBar.new()
+var death_screen := DeathScreen.new()
+## The area in use: from areas.json, or freshly made for a random one.
+var _area: Dictionary
+var _is_leaving := false
 
 @onready var floor_layer: Node2D = $Floor
 ## Shadows and things lying flat: above the ground, but under everything that stands.
@@ -47,7 +59,8 @@ var _picking_up: GroundItem
 
 
 func _ready() -> void:
-	var area: Dictionary = GameData.areas[GameData.game.starting_area]
+	var area := GameData.make_area(Characters.current.get("area", GameData.game.starting_area))
+	_area = area
 	map = AreaMap.new(area)
 	for y: int in map.size.y:
 		for x: int in map.size.x:
@@ -67,6 +80,10 @@ func _ready() -> void:
 		if shadow != null:
 			$Shadows.add_child(shadow)
 	var start := Vector2(area.start[0], area.start[1]) + Vector2(0.5, 0.5)
+	for exit: Dictionary in area.get("exits", []):
+		if exit.to == Characters.current.get("came_from"):
+			start = Vector2(exit.arrive[0], exit.arrive[1])
+		_name_exit(exit)
 	var character := Characters.current
 	player.setup(map, start, GameData.classes[character.class], GameData.game)
 	player.struck.connect(_on_player_struck)
@@ -118,6 +135,145 @@ func _ready() -> void:
 	Settings.keys_changed.connect(_show_help)
 	_show_help()
 	pause_menu.hide()
+	defence = Defence.new(stats)
+	for entry: Dictionary in area.get("monsters", []):
+		_add_monster(entry.id, Vector2(entry.at[0], entry.at[1]))
+	$Interface/Hud.add_child(target_bar)
+	death_screen.left.connect(travel.bind(String(GameData.game.starting_area), false))
+	$Interface.add_child(death_screen)
+
+
+func _add_monster(id: String, at: Vector2) -> void:
+	var monster := Monster.new(GameData.monsters[id], at)
+	monster.setup(map, player, monsters)
+	monster.struck.connect(_on_monster_struck)
+	monster.died.connect(_on_monster_died)
+	monster.woke.connect(_on_monster_woke)
+	objects.add_child(monster)
+	monsters.append(monster)
+	targets.append(monster)
+
+
+## Writes where an exit leads.
+func _name_exit(exit: Dictionary) -> void:
+	var label := Label.new()
+	label.text = GameData.areas[exit.to].name
+	label.z_index = 5
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", 20)
+	label.add_theme_constant_override("outline_size", 6)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	var bright := CanvasItemMaterial.new()
+	bright.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	label.material = bright
+	objects.add_child(label)
+	label.reset_size()
+	label.position = AreaMap.to_screen(_box_of(exit).get_center()) - label.size / 2.0
+
+
+static func _box_of(exit: Dictionary) -> Rect2:
+	return Rect2(exit.box[0], exit.box[1], exit.box[2] - exit.box[0], exit.box[3] - exit.box[1])
+
+
+## Goes to another area. A random one is made anew each time, and everything left on the ground is gone.
+func travel(to: String, by_road := true) -> void:
+	if _is_leaving:
+		return
+	_is_leaving = true
+	$Interface/Hud.stop_talking()
+	Characters.current.came_from = Characters.current.get("area", GameData.game.starting_area) if by_road else ""
+	Characters.current.area = to
+	get_tree().change_scene_to_file.call_deferred("res://scenes/area.tscn")
+
+
+## Monsters nearby come along when one of them notices the player.
+func _on_monster_woke(monster: Monster) -> void:
+	for other: Monster in monsters:
+		if other.state == Monster.WAITING and other.grid_position.distance_to(monster.grid_position) < HEARING:
+			other.wake()
+
+
+func _on_monster_struck(monster: Monster) -> void:
+	if player.is_dead():
+		return
+	var result := defence.receive_attack(monster.about.accuracy, Time.get_ticks_msec() / 1000.0)
+	if result == Defence.HIT:
+		hurt_player(monster.roll_damage(), monster.about.damage_kind)
+	else:
+		player.add_child(FloatingText.new(RESULTS[result], -112.0))
+
+
+## `kind` is physical, fire, cold, lightning or magic.
+func hurt_player(damage: float, kind: String) -> void:
+	if player.is_dead():
+		return
+	var lost := defence.damage_taken({ kind: damage })
+	var number := DamageNumber.new(lost, -112.0)
+	if lost > 0:
+		number.add_theme_color_override("font_color", Color("9fc4e0") if kind == "cold" else Color("d8452e"))
+	else:
+		number.text = "0"
+	player.add_child(number)
+	stats.life = maxi(0, stats.life - lost)
+	if stats.life == 0:
+		_die()
+
+
+## The cost is paid at once, so leaving the game doesn't avoid it. See "death" in stats.json.
+func _die() -> void:
+	player.die()
+	flasks.stop()
+	_holding = false
+	_going_to = null
+	_picking_up = null
+	$Interface/Hud.stop_talking()
+	var gold := int(inventory.gold * GameData.stats.death.gold_percent / 100.0)
+	inventory.gold -= gold
+	inventory.changed.emit()
+	death_screen.open(gold, stats.lose_xp(GameData.stats.death.xp_percent))
+
+
+func _on_monster_died(monster: Monster) -> void:
+	monsters.erase(monster)
+	targets.erase(monster)
+	flasks.gain_from_kill("normal")
+	# What lies on the ground is under everyone's feet.
+	monster.reparent.call_deferred(shadows)
+	var about := monster.about
+	var level := stats.level
+	stats.gain_xp(int(about.xp))
+	if stats.level > level:
+		stats.life = stats.max_life()
+		stats.mana = stats.max_mana()
+		player.add_child(FloatingText.new("Level %d" % stats.level, -128.0))
+	# A ghost can die inside a wall, where nobody could get at what it leaves.
+	var at := monster.grid_position
+	if not map.fits(at):
+		at = player.grid_position
+	if randf() * 100.0 < about.gold_chance:
+		var amount := randf_range(about.gold[0], about.gold[1]) * (1.0 + stats.total("gold_find") / 100.0)
+		var pile := GoldPile.new(maxi(1, roundi(amount)), at)
+		objects.add_child(pile)
+		gold_piles.append(pile)
+	if randf() * 100.0 < about.item_chance:
+		drop_item(roller.drop(int(about.level), stats.total("magic_find")), at)
+
+
+func _pick_up_gold() -> void:
+	for pile: GoldPile in gold_piles.duplicate():
+		if pile.grid_position.distance_to(player.grid_position) > GoldPile.PICK_UP_DISTANCE:
+			continue
+		var room := stats.level * int(GameData.trade.gold_per_level) - inventory.gold
+		if room <= 0:
+			continue
+		var taken := mini(room, pile.amount)
+		inventory.gold += taken
+		pile.amount -= taken
+		player.add_child(FloatingText.new("+%d gold" % taken, -112.0))
+		if pile.amount == 0:
+			gold_piles.erase(pile)
+			pile.queue_free()
+		inventory.changed.emit()
 
 
 ## The painted ground, the scenery with its fires, the light and the rain.
@@ -152,6 +308,10 @@ func _add_surroundings(area: Dictionary) -> void:
 		var rain := Rain.new()
 		rain.setup(int(area.rain))
 		add_child(rain)
+	if area.get("mist", 0) > 0:
+		var mist := Mist.new()
+		mist.setup(area.mist)
+		add_child(mist)
 
 
 func _add_npc(data: Dictionary, at: Vector2) -> void:
@@ -168,7 +328,7 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 
 
 func _show_help() -> void:
-	$Interface/Help.text = "Click or hold the left mouse button to walk. Click the training dummy to attack it."
+	$Interface/Help.text = "Click or hold the left mouse button to walk. Click an enemy to attack it."
 	if GameData.game.get("test_keys", false):
 		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon. %s takes half of your life and mana.\n%s drops random items of your level, with Shift of level %d." % [
 				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_hurt"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
@@ -299,6 +459,15 @@ func _process(delta: float) -> void:
 	var pointed_target := target_under(mouse) if in_world and pointed == null and pointed_item == null and pointed_stash == null else null
 	for target: Target in targets:
 		target.highlight(target == pointed_target)
+	var watched := pointed_target as Monster if pointed_target is Monster else player.attacked_monster()
+	target_bar.show_monster(watched)
+	if player.is_dead():
+		return
+	_pick_up_gold()
+	for exit: Dictionary in _area.get("exits", []):
+		if _box_of(exit).has_point(player.grid_position):
+			travel(exit.to)
+			return
 	if _going_to != null:
 		_approach()
 	if _picking_up != null:
@@ -322,7 +491,7 @@ func target_under(point: Vector2) -> Target:
 ## Walks up to what is at a point and attacks it. Returns false, and does nothing, when nothing is there.
 func _attack_at(point: Vector2) -> bool:
 	var target := target_under(point)
-	if target == null:
+	if target == null or player.is_dead():
 		return false
 	_holding = false
 	_going_to = null
@@ -344,9 +513,13 @@ func release_attack() -> void:
 func _on_player_struck(target: Target) -> void:
 	var left := player.left_swing
 	var weapon := inventory.held_weapon(left)
-	var critical := stats.roll_critical(left)
-	var damage := stats.roll_damage(critical, left)
-	stats.gain_on_hit()
+	var critical := false
+	var damage := 0
+	# Without damage it shows as a miss.
+	if not target is Monster or randf() * 100.0 < Defence.chance_to_hit(stats.accuracy(), target.about.evasion):
+		critical = stats.roll_critical(left)
+		damage = stats.roll_damage(critical, left)
+		stats.gain_on_hit()
 	if weapon.has("projectile"):
 		objects.add_child(Projectile.new(weapon, player.grid_position, target, damage, critical))
 	else:
@@ -354,6 +527,8 @@ func _on_player_struck(target: Target) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if player.is_dead():
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if not event.pressed:
 			release_attack()
