@@ -70,6 +70,8 @@ func _ready() -> void:
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
+	if GameData.game.get("test_keys", false):
+		$Interface/Hud.setup_test_weapons(GameData.weapons.types)
 	binds = SkillBinds.new(SkillView.tabs_of(GameData.skills, character.class))
 	binds.restore(Characters.load_binds(character.id))
 	binds.changed.connect(func() -> void: Characters.save_binds(Characters.current.id, binds.to_save()))
@@ -131,7 +133,7 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 func _show_help() -> void:
 	$Interface/Help.text = "Click or hold the left mouse button to walk. Click the training dummy to attack it."
 	if GameData.game.get("test_keys", false):
-		$Interface/Help.text += "\nTest only: %s gives you a level." % Settings.key_name("test_level_up")
+		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon." % [Settings.key_name("test_level_up"), Settings.key_name("test_weapons")]
 
 
 ## Images stand on their tile: the bottom of the image is the tile's front corner.
@@ -215,7 +217,11 @@ func release_attack() -> void:
 
 
 func _on_player_struck(target: Target) -> void:
-	target.take_hit(stats.roll_damage(), player.grid_position)
+	var weapon := inventory.held_weapon()
+	if weapon.has("projectile"):
+		objects.add_child(Projectile.new(weapon, player.grid_position, target, stats.roll_damage()))
+	else:
+		target.take_hit(stats.roll_damage(), player.grid_position)
 
 
 func _unhandled_input(event: InputEvent) -> void:

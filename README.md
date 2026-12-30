@@ -29,10 +29,11 @@ Game content is in the `data` folder, as text files you can open in any text edi
 
 | File | What it holds |
 |------|---------------|
-| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far a swing reaches (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `test_keys` (set to `false` to turn off the L key that gives a level) |
+| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far bare hands reach (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `test_keys` (set to `false` to turn off the L key that gives a level and the G key that shows every weapon) |
 | `data/classes.json` | Classes: name, description, sprite, colour tint, life before vitality (`base_life`, optional), life per vitality, mana per energy, starting attributes, starting equipment and bag, subclasses |
 | `data/stats.json` | XP and stat points per level, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
-| `data/items.json` | Items: name, type, size in the bag, icon, and for weapons their class, damage and attack speed |
+| `data/items.json` | Items that aren't weapons: name, type, size in the bag, icon |
+| `data/weapons.json` | The weapon types and every weapon: damage, attack speed, reach and what it requires. See [docs/weapons.md](docs/weapons.md) |
 | `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
@@ -51,6 +52,8 @@ In a map, each symbol is one tile. A tile type with an `object` blocks the way.
 An item's `type` decides where it can be worn: it must match what a slot in `inventory.json` `accepts`.
 `size` and all bag sizes are width first, then height. `adds` is what a worn item gives, such as
 `{ "armour": 5 }`, using the ids in `stats.json` and the attributes. `requires` is what the character needs to wear it, such as `{ "strength": 20 }`.
+In `weapons.json`, everything a type says goes for all its weapons, and a weapon can say something else for itself, such as another `size`.
+`requires` can also ask for a `level`. `reach` is in tiles. `projectile` is what a weapon shoots: `arrow`, `bolt`, `magic` or `thrown`, the weapon itself.
 Only items of type `charm` go in the charm inventory.
 An item's `price` is what a merchant asks for it. Merchants pay `sell_fraction` of that (0.25 is a quarter), at most
 `highest_sell_price`. An item without a `price` can't be bought or sold. A character carries up to `gold_per_level` gold per level.
@@ -78,6 +81,7 @@ In `data/objects.json`, all boxes are left, top, right, bottom in tiles, measure
 
 - `space` is the ground it covers. It decides whether a character is drawn in front of it or behind it.
 - `solid` are the boxes that block the way. Leave it out for things that can be walked through.
+- `low` things block the way, but shots and long weapons reach over them.
 - `flat` things lie on the ground, under everyone's feet.
 - `fire` gives it a flame and a light: `light` is how many tiles far it shines, `strength` how bright.
 
@@ -100,7 +104,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   The blow has to land 40% of the way through. Placeholder frames are 192 x 176 pixels.
 - **Two hands:** `two_handed_sprite` and `two_handed_attack_sprite` are the same two sheets for a character who
   holds a two-handed weapon. Placeholder frames are 176 x 160 and 272 x 224 pixels.
-- **Weapons:** every weapon in `items.json` has an `icon` for the inventory and two `in_hand` sheets, `walk` and `attack`,
+- **Weapons:** save a weapon's pictures in `assets/weapons` under its id from `weapons.json`, and the game finds them. Until then it
+  shows the Short Sword or the Great Axe instead. There is one for the inventory and two for the hand, `_walk` and `_attack`,
   which are drawn over the character's sheets and have the same frames. All three must show the same weapon, so
   `tools/make_weapon_art.py` makes them from one Blender model.
 - **Main menu background:** `assets/main_menu/background.jpg`. To change it, save another picture over it with the same

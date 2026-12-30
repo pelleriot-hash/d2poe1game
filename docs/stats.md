@@ -31,7 +31,8 @@ These rules are first guesses.
 - A swing takes 1 second divided by attacks per second. The hit lands 40% of the way through.
 - Damage is a whole number from the weapon's range, times the bonus from strength. What is left of a point is a
   chance: 5.5 is 5 half of the time and 6 the other half, so every bit of strength counts.
-- A swing reaches 0.5 tiles from the edge of the target (`attack_reach` in `data/game.json`).
+- Every weapon has its own reach (see [weapons.md](weapons.md)). Bare hands reach 0.5 tiles from the edge of the target
+  (`attack_reach` in `data/game.json`).
 - Walking away breaks off a swing at once. Before the hit it does no damage. After the hit, the next swing still
   waits until this one would have ended.
 - Bare hands, and weapons without damage of their own, do 1-2 (`bare_hands_damage` in `data/stats.json`).

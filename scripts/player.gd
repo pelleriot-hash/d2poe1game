@@ -5,7 +5,7 @@ extends Node2D
 ## up-right, right, down-right) and 13 columns (standing, then 12 moving frames).
 ## Attack sheets have the same rows, and one swing from left to right.
 
-## A swing reached its target.
+## A swing reached its target, or a shot left the hand.
 signal struck(target: Target)
 
 const COLUMNS := 13
@@ -29,8 +29,9 @@ var grid_position: Vector2
 var speed := 3.5
 var even_speed := 0.5
 var attacks_per_second := 1.0
-## How far from the edge of a target a swing still hits, in tiles.
+## How far from the edge of a target an attack still hits, in tiles. Weapons bring their own.
 var reach := 0.5
+var _bare_reach := 0.5
 var _route: PackedVector2Array = []
 var _walked := 0.0
 var _heading := Vector2.ZERO
@@ -48,7 +49,7 @@ var _swing_seconds := 1.0
 ## once, but the next swing has to wait, so breaking off never makes attacks faster.
 var _recovery := 0.0
 var _class: Dictionary
-## The item in the hand, as in items.json, or empty.
+## The data of the item in the hand, or empty.
 var _held: Dictionary = {}
 
 @onready var sprite: Sprite2D = $Sprite
@@ -60,16 +61,18 @@ func setup(area_map: AreaMap, start: Vector2, class_data: Dictionary, game: Dict
 	grid_position = start
 	speed = game.walk_speed
 	even_speed = game.even_speed
-	reach = game.attack_reach
+	_bare_reach = game.attack_reach
+	reach = _bare_reach
 	_class = class_data
 	_show_sheets(false)
 	sprite.modulate = Color.from_string(class_data.tint, Color.WHITE)
 	position = AreaMap.to_screen(grid_position)
 
 
-## Shows a weapon in the hand, from its data in items.json. Empty for bare hands.
+## Shows a weapon in the hand, from its data. Empty for bare hands.
 func hold_weapon(item: Dictionary) -> void:
 	_held = item
+	reach = item.get("reach", _bare_reach)
 	_show_sheets(_swing >= 0.0)
 
 
@@ -124,7 +127,7 @@ func is_swinging() -> bool:
 
 
 func _in_reach() -> bool:
-	return _target.distance_from(grid_position) <= reach
+	return _target.distance_from(grid_position) <= reach and map.can_hit_across(grid_position, _target.grid_position)
 
 
 func _end_swing() -> void:
