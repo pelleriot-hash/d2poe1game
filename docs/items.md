@@ -78,7 +78,7 @@ removed, it disappears from them.
 ## Jewellery and charms
 
 WB asked for rings, amulets, cloaks, shields and charms. The names and numbers are first guesses. Shields and cloaks are in
-[armour.md](armour.md). The others are in `data/items.json`, with placeholder pictures.
+[armour.md](armour.md). The others are in `data/items.json`. All pictures are made by `tools/make_jewellery_art.py`.
 
 - **Rings** (8, two can be worn): each gives one thing of its own, such as life, mana or a resistance.
 - **Amulets** (7): each raises one attribute.
