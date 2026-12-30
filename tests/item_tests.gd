@@ -302,7 +302,7 @@ func check_reading(tests: SceneTree, area: Node) -> void:
 	area.skills.restore({})
 	await tests.press_at(middle.call(0), MOUSE_BUTTON_RIGHT)
 	check.call(not hud.question.visible and bag.grids.bag.size() == 1, "a reset scroll isn't wasted without spent points")
-	area.skills.restore({ "tab_1_skill_1": 2, "resets_used": 3 })
+	area.skills.restore({ "tab_1_skill_1": 2 })
 	await tests.press_at(middle.call(0), MOUSE_BUTTON_RIGHT)
 	check.call(hud.question.visible and area.skills.spent_points() == 2, "a reset scroll asks first")
 	await tests.press_key(KEY_ENTER)
