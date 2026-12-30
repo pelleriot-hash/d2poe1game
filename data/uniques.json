@@ -1,7 +1,6 @@
 {
 	"second_toll": {
 		"name": "The Second Toll",
-		"about": "The bell rings once for the living and once for the dead. It has not yet rung the second time for you.",
 		"item": "garnet_amulet",
 		"icon": "res://assets/jewellery/second_toll.png",
 		"level": 5,

@@ -73,6 +73,8 @@ An item's `type` decides where it can be worn: it must match what a slot in `inv
 `{ "armour": 5 }`, using the ids in `stats.json` and the attributes. `requires` is what the character needs to wear it, such as `{ "strength": 20 }`.
 In `weapons.json`, everything a type says goes for all its weapons, and a weapon can say something else for itself, such as another `size`.
 `requires` can also ask for a `level`. `reach` is in tiles. `projectile` is what a weapon shoots: `arrow`, `bolt`, `magic` or `thrown`, the weapon itself.
+
+Bows and crossbows shoot only while the matching quiver (`"type": "quiver"`, `"ammo": "bow"` or `"crossbow"`) is worn in the shield slot. Its `tip` is added to the weapon's damage, and `drop_share` makes one quiver rarer than the others. The quiver modifiers `extra_projectiles`, `split`, `pierce`, `chain` and `projectile_speed` change how arrows and bolts fly.
 Only items of type `charm` go in the charm inventory.
 An item's `price` is what a merchant asks for it. Merchants pay `sell_fraction` of that (0.25 is a quarter), at most
 `highest_sell_price`. An item without a `price` can't be bought or sold. A character carries up to `gold_per_level` gold per level.

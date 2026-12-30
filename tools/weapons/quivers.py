@@ -149,3 +149,73 @@ def inquisitors_bolt_case(m):
     block(m["silver"], (0, -64, 210), (28, 14, 230), 3); block(m["silver"], (0, -64, 260), (120, 14, 28), 3)
     ball(m["red_gem"], (0, -76, 260), 18)
     bolts(m, "red_rags", "black_steel", 400, 6, 11)
+
+
+# --- the other tips -------------------------------------------------------------------------------
+
+def heads(m, mat, z=330, y=-66, xs=(-34, 6, 46)):
+    """Spare arrowheads tied to the front, to show what the tips are made of."""
+    for k, x in enumerate(xs):
+        plate(m[mat], "M 0 -74 L 19 6 L 6 -2 L 6 40 L -6 40 L -6 -2 L -19 6 Z", None, (x, z - k % 2 * 24), 9, .8, 60, 1, 2, y=y - k)
+    wound([(0, 0, z - 56), (0, 0, z - 30)], 76, m["string"], 9, 3, flat=.62, cross=True)
+
+
+@quiver_()
+def steel_quiver(m):
+    body(m, "black_leather", "steel")
+    sling(m)
+    heads(m, "steel")
+    arrows(m, "wood", "grey_wood", seed=13, nock="steel")
+
+
+@quiver_()
+def meteoric_quiver(m):
+    body(m, "black_leather", "rust")
+    sling(m, "black_leather")
+    heads(m, "dark_steel")
+    for x, z in ((-30, 130), (24, 190), (-8, 455), (40, 420)):
+        ball(m["ember"], (x, -56, z), 13)
+    arrows(m, "dark_wood", "rust", seed=15, nock="ember")
+
+
+@quiver_()
+def dragonbone_quiver(m):
+    body(m, "red_rags", "bone")
+    sling(m, "red_rags")
+    skull(m["bone"], (0, -66, 440), 66, horns=m["bone"], eyes=m["ember"])
+    heads(m, "bone", 250)
+    arrows(m, "bone", "red_rags", seed=17, count=8, nock="gold")
+
+
+@quiver_()
+def bone_bolt_case(m):
+    case(m, "rags", "bone")
+    sling(m, "black_leather", 380)
+    skull(m["bone"], (0, -70, 250), 62)
+    bolts(m, "grey_wood", "bone", seed=13)
+
+
+@quiver_()
+def steel_bolt_case(m):
+    case(m, "black_leather", "steel")
+    sling(m, "leather", 380)
+    heads(m, "steel", 230, -80)
+    bolts(m, "blue_rags", "dark_wood", seed=15, count=6)
+
+
+@quiver_()
+def meteoric_bolt_case(m):
+    case(m, "dark_steel", "rust", 250, 400)
+    sling(m, "black_leather", 400)
+    heads(m, "black_steel", 240, -82)
+    for x, z in ((-70, 120), (58, 150), (-40, 330), (76, 310)):
+        ball(m["ember"], (x, -68, z), 14)
+    bolts(m, "rust", "black_steel", 400, 6, 17)
+
+
+@quiver_()
+def dragonbone_bolt_case(m):
+    case(m, "red_rags", "bone", 250, 400)
+    sling(m, "red_rags", 400)
+    skull(m["bone"], (0, -76, 245), 90, horns=m["bone"], eyes=m["ember"])
+    bolts(m, "red_rags", "bone", 400, 6, 19)

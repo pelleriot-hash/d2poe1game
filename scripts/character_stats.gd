@@ -14,7 +14,8 @@ const BONUSES: Array[String] = ["armour", "dodge", "evasion", "magical_shield", 
 const PLAIN_BONUSES: Array[String] = ["armour", "evasion", "magical_shield"]
 ## What only the modifiers of items give, with their texts in modifiers.json.
 const ITEM_BONUSES: Array[String] = ["life", "mana", "life_on_hit", "life_on_kill", "life_steal", "current_life_damage", "no_healing", "mana_on_hit", "accuracy",
-		"critical_damage", "attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels", "area_of_effect", "death_save", "temper"]
+		"critical_damage", "attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels", "area_of_effect", "death_save", "temper",
+		"extra_projectiles", "split", "pierce", "chain", "projectile_speed"]
 ## Stacks of Temper all run out together, this long after the last physical hit.
 const TEMPER_SECONDS := 3.0
 const TEMPER_MOST := 5

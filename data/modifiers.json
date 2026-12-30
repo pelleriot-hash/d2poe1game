@@ -1,9 +1,9 @@
 {
 	"rarities": {
-		"normal": {"name": "Normal", "color": "#ffffff", "chance": 600, "price": 1},
-		"magic": {"name": "Magic", "color": "#7f86ff", "chance": 290, "price": 2, "modifiers": {"1": 1, "2": 1}, "most_of_a_kind": 1},
-		"rare": {"name": "Rare", "color": "#ffff64", "chance": 95, "price": 4, "modifiers": {"4": 8, "5": 3, "6": 1}, "most_of_a_kind": 3},
-		"unique": {"name": "Unique", "color": "#c7b377", "chance": 15, "price": 8},
+		"normal": {"name": "Normal", "color": "#ffffff", "chance": 880, "price": 1},
+		"magic": {"name": "Magic", "color": "#7f86ff", "chance": 108, "price": 2, "modifiers": {"1": 1, "2": 1}, "most_of_a_kind": 1},
+		"rare": {"name": "Rare", "color": "#ffff64", "chance": 11, "price": 4, "modifiers": {"4": 8, "5": 3, "6": 1}, "most_of_a_kind": 3},
+		"unique": {"name": "Unique", "color": "#c7b377", "chance": 1, "price": 8},
 		"legendary": {"name": "Legendary", "color": "#d24bff", "chance": 0, "price": 20}
 	},
 	"effects": {
@@ -19,6 +19,11 @@
 		"added_fire": "Adds {0} to {1} fire damage",
 		"added_cold": "Adds {0} to {1} cold damage",
 		"added_lightning": "Adds {0} to {1} lightning damage",
+		"extra_projectiles": "+{0} to arrows or bolts in each shot",
+		"split": "Arrows and bolts split into {0} on their first hit",
+		"pierce": "+{0} pierce: arrows and bolts fly on through enemies",
+		"chain": "+{0} chain: arrows and bolts jump to the next enemy",
+		"projectile_speed": "{0}% faster arrows and bolts",
 		"accuracy": "+{0} to attack rating",
 		"critical_damage": "+{0}% to critical hit damage",
 		"attack_speed": "{0}% increased attack speed",
@@ -88,6 +93,110 @@
 		}
 	},
 	"modifiers": {
+		"quiver_extra_projectiles": {
+			"kind": "prefix",
+			"on": ["quiver"],
+			"gives": ["extra_projectiles"],
+			"common": 30,
+			"names": ["Doubled", "Swarming"],
+			"tiers": [
+				{ "level": 50, "weight": 150, "rolls": [[2, 2]] },
+				{ "level": 8, "weight": 1000, "rolls": [[1, 1]] }
+			]
+		},
+		"quiver_physical": {
+			"kind": "prefix",
+			"on": ["quiver"],
+			"gives": ["added_physical"],
+			"common": 100,
+			"names": ["Barbed", "Keen", "Cruel"],
+			"tiers": [
+				{ "level": 40, "weight": 200, "rolls": [[5, 8], [11, 15]] },
+				{ "level": 20, "weight": 500, "rolls": [[3, 5], [7, 10]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2], [3, 4]] }
+			]
+		},
+		"quiver_fire": {
+			"kind": "prefix",
+			"on": ["quiver"],
+			"gives": ["added_fire"],
+			"common": 70,
+			"names": ["Smouldering", "Burning", "Blazing"],
+			"tiers": [
+				{ "level": 40, "weight": 200, "rolls": [[8, 12], [18, 26]] },
+				{ "level": 20, "weight": 500, "rolls": [[4, 7], [10, 15]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 3], [4, 7]] }
+			]
+		},
+		"quiver_cold": {
+			"kind": "prefix",
+			"on": ["quiver"],
+			"gives": ["added_cold"],
+			"common": 70,
+			"names": ["Chilled", "Frosted", "Freezing"],
+			"tiers": [
+				{ "level": 40, "weight": 200, "rolls": [[6, 9], [14, 20]] },
+				{ "level": 20, "weight": 500, "rolls": [[3, 5], [8, 11]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2], [3, 5]] }
+			]
+		},
+		"quiver_lightning": {
+			"kind": "prefix",
+			"on": ["quiver"],
+			"gives": ["added_lightning"],
+			"common": 70,
+			"names": ["Sparking", "Crackling", "Storming"],
+			"tiers": [
+				{ "level": 40, "weight": 200, "rolls": [[1, 4], [28, 40]] },
+				{ "level": 20, "weight": 500, "rolls": [[1, 3], [16, 22]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 1], [6, 10]] }
+			]
+		},
+		"quiver_pierce": {
+			"kind": "suffix",
+			"on": ["quiver"],
+			"gives": ["pierce"],
+			"common": 45,
+			"names": ["of Piercing", "of Skewering", "of Impaling"],
+			"tiers": [
+				{ "level": 45, "weight": 150, "rolls": [[3, 3]] },
+				{ "level": 25, "weight": 450, "rolls": [[2, 2]] },
+				{ "level": 5, "weight": 1000, "rolls": [[1, 1]] }
+			]
+		},
+		"quiver_split": {
+			"kind": "suffix",
+			"on": ["quiver"],
+			"gives": ["split"],
+			"common": 30,
+			"names": ["of Splinters", "of Shattering"],
+			"tiers": [
+				{ "level": 40, "weight": 200, "rolls": [[3, 3]] },
+				{ "level": 12, "weight": 1000, "rolls": [[2, 2]] }
+			]
+		},
+		"quiver_chain": {
+			"kind": "suffix",
+			"on": ["quiver"],
+			"gives": ["chain"],
+			"common": 30,
+			"names": ["of the Hunt", "of the Wild Hunt"],
+			"tiers": [
+				{ "level": 40, "weight": 200, "rolls": [[2, 2]] },
+				{ "level": 12, "weight": 1000, "rolls": [[1, 1]] }
+			]
+		},
+		"quiver_speed": {
+			"kind": "suffix",
+			"on": ["quiver"],
+			"gives": ["projectile_speed"],
+			"common": 60,
+			"names": ["of Flight", "of the Falcon"],
+			"tiers": [
+				{ "level": 25, "weight": 400, "rolls": [[26, 40]] },
+				{ "level": 1, "weight": 1000, "rolls": [[12, 25]] }
+			]
+		},
 		"physical": {
 			"kind": "prefix",
 			"on": ["attack"],
