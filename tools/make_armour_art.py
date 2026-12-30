@@ -202,7 +202,7 @@ def picture(id, zoom=1, threads=1):
     cam.location, cam.rotation_euler = (0, -far, 0), (math.pi / 2, 0, 0)
     cam.data.clip_end = 100
     s.cycles.max_bounces, s.cycles.use_denoising = 4, True
-    lights(s, (0, 0, 0), 1)
+    lights(s, (0, 0, 0), 1, .8)          # a little darker than the weapons, as WB asked for armour
     s.render.resolution_x, s.render.resolution_y = w * LARGER * zoom, round(h * LARGER * zoom / STRETCH)
     s.render.filepath = os.path.join(tempfile.gettempdir(), "armour_%d.png" % os.getpid())
     bpy.ops.render.render(write_still=True)
