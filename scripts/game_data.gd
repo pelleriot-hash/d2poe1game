@@ -366,6 +366,7 @@ static func validate_starting_items(classes_: Dictionary, rules: Dictionary, ite
 static func validate_skills(rules: Dictionary, classes_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
 	_check_whole_numbers(found, "skills.json", rules, ["columns", "rows", "points_per_level", "max_points"], 1)
+	_check_whole_numbers(found, "skills.json", rules, ["free_resets"], 0)
 	if not rules.get("classes") is Dictionary:
 		found.append("skills.json: \"classes\" must be a { } block.")
 	if not rules.get("tabs") is Array or rules.tabs.is_empty() or not rules.tabs.all(func(tab: Variant) -> bool:
@@ -469,6 +470,8 @@ static func validate_npcs(npcs_: Dictionary, areas_: Dictionary) -> PackedString
 			found.append("%s: \"stock\" must be a [ ] list of item ids." % where)
 		if not npc.get("sells_everything", false) is bool:
 			found.append("%s needs \"sells_everything\" to be true or false." % where)
+		if not npc.get("resets_skills", false) is bool:
+			found.append("%s needs \"resets_skills\" to be true or false." % where)
 	for area_id: String in areas_:
 		var area: Variant = areas_[area_id]
 		if not area is Dictionary or not area.has("npcs"):

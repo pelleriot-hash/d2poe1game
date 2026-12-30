@@ -17,7 +17,7 @@ const EMPTY := -1
 const LEVEL := "level"
 const SHIELD := "shield"
 ## What scrolls and books do.
-const USES: Array[String] = ["identify", "town_portal"]
+const USES: Array[String] = ["identify", "town_portal", "reset_skills"]
 const UNIDENTIFIED_COLOR := Color(0.9, 0.3, 0.24)
 const TEXT_COLOR := Color(0.86, 0.83, 0.76)
 const MODIFIED_COLOR := Color(0.56, 0.62, 1.0)
@@ -209,6 +209,7 @@ func put_away() -> bool:
 
 ## Puts a new item in the bag and changes the gold, or returns false if there is no room.
 ## Of scrolls, part can still have gone into books and other stacks. The item is what is left then.
+## What the character can't pay with carried gold comes out of the stash.
 func add(item: Dictionary, gold_change: int) -> bool:
 	var before := count(item)
 	if not _put_in_bag(item):
@@ -216,6 +217,9 @@ func add(item: Dictionary, gold_change: int) -> bool:
 			changed.emit()
 		return false
 	gold += gold_change
+	if gold < 0:
+		stash_gold += gold
+		gold = 0
 	changed.emit()
 	return true
 

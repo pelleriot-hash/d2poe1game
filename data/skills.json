@@ -10,6 +10,7 @@
 	],
 	"points_per_level": 1,
 	"max_points": 20,
+	"free_resets": 3,
 	"row_levels": [1, 6, 12, 18, 24, 30],
 	"classes": {
 		"northborn": [

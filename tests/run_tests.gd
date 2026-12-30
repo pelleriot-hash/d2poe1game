@@ -1061,6 +1061,26 @@ func check_skill_points(data: Node) -> void:
 	check(again.to_save() == tree.to_save() and again.unspent_points() == 68, "skill points are back after saving and loading")
 	again.restore({ "gone": 5, "tab_1_skill_1": "x", "tab_1_skill_2": 99 })
 	check(again.to_save() == { "tab_1_skill_2": 20 }, "a damaged save or removed skill is not a crash")
+	check_skill_resets(data)
+
+
+func check_skill_resets(data: Node) -> void:
+	var tree: RefCounted = make_tree(data, 10)
+	var binds: RefCounted = load("res://scripts/skill_binds.gd").new(tree)
+	check(tree.free_resets_left() == 3 and not tree.reset(true) and tree.free_resets_left() == 3, "a reset isn't wasted when no points are spent")
+	for i: int in 3:
+		tree.learn("tab_1_skill_1")
+		binds.bind("q", "tab_1_skill_1")
+		binds.bind("left", "move")
+		check(tree.reset(true) and tree.unspent_points() == 9 and tree.rank("tab_1_skill_1") == 0, "free reset %d takes all points back" % (i + 1))
+		check(binds.at("q") == "" and binds.at("left") == "move", "and only the skill leaves the bar")
+	tree.learn("tab_1_skill_1")
+	var again: RefCounted = make_tree(data, 10)
+	again.restore(JSON.parse_string(JSON.stringify(tree.to_save())))
+	check(not again.reset(true) and again.rank("tab_1_skill_1") == 1 and again.free_resets_left() == 0, "a fourth free one is refused, also after loading")
+	check(again.reset(false) and again.unspent_points() == 9, "an item still works then")
+	again.restore({ "resets_used": "x" })
+	check(again.free_resets_left() == 3, "a damaged number of resets is not a crash")
 
 
 func check_skill_window(area: Node) -> void:
@@ -1260,6 +1280,14 @@ func check_trade(data: Node) -> void:
 	check(shop.tabs[1].size() == 3 and shop.tabs[0].is_empty(), "goods go on the tab of their type")
 	check(shop.buy(1, 0) == "" and bag.gold == 50 and bag.grids.bag.size() == 1 and shop.tabs[1].size() == 2, "buying moves the item and takes the gold")
 	check(shop.buy(1, 0) != "" and bag.gold == 50 and bag.grids.bag.size() == 1, "too little gold buys nothing")
+	bag.stash_gold = 49
+	check(shop.buy(1, 0) != "" and bag.stash_gold == 49, "nor does too little in the bag and stash together")
+	bag.stash_gold = 80
+	check(shop.paid_from_stash(shop.tabs[1][0].item) == 50 and shop.buy(1, 0) == "" and bag.gold == 0 and bag.stash_gold == 30,
+			"what the character doesn't carry is paid from the stash")
+	check(shop.sell("bag", 1) == "" and bag.gold == 25 and bag.stash_gold == 30, "selling pays into the bag, not the stash")
+	bag.gold = 50
+	bag.stash_gold = 0
 	check(shop.sell("bag", 0) == "" and bag.gold == 75 and bag.grids.bag.is_empty() and shop.tabs[1].size() == 3, "selling pays a quarter, and the item can be bought back")
 	check(shop.sell_price({ "id": "axe" }) == 5000 and shop.sell_price({ "id": "ring" }) == 1, "an item sells for 1 to 5000 gold")
 	bag.held = { "id": "trinket" }
@@ -1394,7 +1422,20 @@ func check_talking(area: Node) -> void:
 	await process_frame
 	await click_npc(area._npcs[2])
 	await wait_for(menu)
-	check(choices(menu) == ["Talk", "Cancel"], "someone without goods can't be traded with")
+	check(choices(menu) == ["Talk", "Reset skills", "Cancel"], "someone without goods can't be traded with")
+	var saved: Dictionary = area.skills.to_save()
+	area.skills.restore({})
+	await choose(menu, "Reset skills")
+	check(hud.npc_text.visible and not hud.question.visible, "without spent points there is nothing to reset")
+	await press_key(KEY_ESCAPE)
+	area.skills.restore({ "tab_1_skill_1": 2 })
+	await choose(menu, "Reset skills")
+	await press_key(KEY_ESCAPE)
+	check(area.skills.rank("tab_1_skill_1") == 2 and menu.visible, "a reset asks first")
+	await choose(menu, "Reset skills")
+	await press_key(KEY_ENTER)
+	check(area.skills.spent_points() == 0 and area.skills.free_resets_left() == 2, "and then takes the points back")
+	area.skills.restore(saved)
 	await choose(menu, "Cancel")
 	check(not menu.visible, "Cancel closes the menu")
 

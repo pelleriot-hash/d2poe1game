@@ -33,6 +33,8 @@ Scrolls stack up to 20. A book holds 20 scrolls of its kind, takes up 1 x 2 spac
 bought go into a book in the bag first, then onto a stack. An empty book stays and can be filled again. Merchant 1 sells all four
 and never runs out. The prices, the 5 scrolls and the chances to drop (`drop_chance`, in percent) are first guesses, in `data/items.json`.
 
+The Skill Reset Scroll takes back all spent skill points, see [classes.md](classes.md). It is rare, and no merchant sells it.
+
 ## How a drop is rolled
 
 First, each scroll and book has its own chance to drop instead of gear. For gear:

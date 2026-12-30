@@ -22,6 +22,7 @@ or hold Ctrl and click one to move it at once. What is in the stash belongs to t
 
 While trading, click goods to buy them, or right-click to buy at once. To sell, drop an item on the merchant's goods,
 use the Sell button, or hold Ctrl and click the item. Esc closes the trade.
+When you don't carry enough gold, the rest is paid from your stash.
 
 Godot normally runs the game inside its own editor, where the display settings can't take effect.
 To give the game its own window, open Godot's **Game** tab, click the last of the three small
@@ -73,7 +74,8 @@ Changed starting items only apply to characters whose inventory was never change
 In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
 skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
 The `tabs` at the top say which tabs hold active skills and which hold passives, for every class. Passives can't be put
-on the skill bar. A class that isn't in the file gets empty tabs. Each level gives `points_per_level` skill points, and a skill takes up to `max_points`.
+on the skill bar. A class that isn't in the file gets empty tabs. `free_resets` is how often a character can take back all skill points
+for free, from anyone with `"resets_skills": true` in `npcs.json`. Each level gives `points_per_level` skill points, and a skill takes up to `max_points`.
 `row_levels` is the character level each row needs, from the top. Every point already in a skill raises that by one.
 An arrow means that the skill above has to be learned first. Learned skills can be put on the skill bar, but don't do anything yet. A skill without an `icon` shows its initials there.
 A class with `"hidden": true` is not offered for new characters, but existing characters keep it.

@@ -58,5 +58,16 @@
 		"size": [1, 2],
 		"price": 250,
 		"icon": "res://assets/placeholder/items/town_portal_book.png"
+	},
+	"skill_reset_scroll": {
+		"name": "Skill Reset Scroll",
+		"about": "Takes back all spent skill points, to spend them again. Placeholder name and picture.",
+		"type": "scroll",
+		"use": "reset_skills",
+		"holds": 20,
+		"drop_chance": 0.2,
+		"size": [1, 1],
+		"price": 2000,
+		"icon": "res://assets/placeholder/items/skill_reset_scroll.png"
 	}
 }
