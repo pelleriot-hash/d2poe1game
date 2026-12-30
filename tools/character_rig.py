@@ -144,14 +144,21 @@ def solve(rest, pose):
             grip = m["handR"][:3, :3] @ HOLD_AXIS
             goal = apply(m["handR"], rest["palmR"]) - grip * np.linalg.norm(V(pose["handR"], float) - V(pose["handL"], float))
         end = goal
-        for _ in range(4):                               # the wrist depends on the forearm, so approach it
+        given = "upper" + s in pose                       # the arm is set bone by bone instead of by where the palm is
+        for _ in range(0 if given else 4):                # the wrist depends on the forearm, so approach it
             mid, reached = bend(root, end, one, two, pole)
             fore = unit(reached - mid)
             if grip is not None:
                 g = unit(grip)
                 fore = unit(unit(fore - (fore @ g) * g) + fore * .25)
             end = goal - fore * three
-        mid, reached = bend(root, end, one, two, pole)
+        if given:
+            mid = root + unit(pose["upper" + s]) * one
+            reached = end = mid + unit(pose["fore" + s]) * two
+            way = unit(reached - root)
+            pole = (mid - root) - ((mid - root) @ way) * way
+        else:
+            mid, reached = bend(root, end, one, two, pole)
         old = np.cross(wrist - shoulder, V([k * .35, 1.0, -.25]))
         new = np.cross(end - root, pole)
         m["uarm" + s] = move(frame(mid - root, new) @ frame(elbow - shoulder, old).T, shoulder, root)

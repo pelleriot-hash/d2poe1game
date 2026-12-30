@@ -14,6 +14,17 @@ SPEED = 3.5                     # tiles a second, "walk_speed" in data/game.json
 # How far the shoulders turn during a swing, in degrees. Below 0 the right one goes back.
 TWIST = [(0, 0), (.24, -30), (.32, -18), (.42, 22), (.54, 36), (.70, 26), (1, 0)]
 FREE_HAND = [(0, (.04, -.24, .54)), (.24, (.22, -.24, .82)), (.42, (-.06, -.32, .66)), (.70, (-.02, -.29, .60)), (1, (.04, -.24, .54))]
+# A one-handed cut: back over the shoulder, then forward and down across the body. When, and which way the
+# upper arm, the forearm and the blade point, each as forward, right, up. The palm lands on nothing here:
+# the arm is set bone by bone, so that elbow and wrist move as a person's do. The hit is at 0.4.
+GUARD = ((.20, .12, -.97), (.31, .07, -.95), (.93, .02, -.38))      # as when standing
+CUT = [(0, *GUARD),
+       (.22, (.15, .65, .75), (-.65, -.20, .73), (-.85, .05, -.45)),
+       (.32, (.35, .50, .79), (-.30, -.25, .92), (-.93, .00, .35)),
+       (.42, (.88, .20, .30), (.95, -.15, .18), (.55, -.12, .82)),
+       (.54, (.65, -.10, -.75), (.60, -.75, -.25), (-.20, -.65, -.73)),
+       (.70, (.45, -.20, -.87), (.45, -.85, -.25), (-.15, -.50, -.85)),
+       (1, *GUARD)]
 STANCE = dict(footR=(-.020, .030, 0), footL=(.022, -.035, 0), yawR=-22, yawL=12)
 
 
@@ -84,6 +95,10 @@ def pose(class_id, name, t):
         p["yawR"], p["yawL"] = -30, 6
         if not two:
             p.update(handL=turned(curve(FREE_HAND, t)), gripL=(.2, -1, .1))
+            keys = [(k[0], np.array(k[1:], float)) for k in CUT]
+            times = [k[0] for k in keys]
+            arm = [[np.interp(t, times, [k[1][i][j] for k in keys]) for j in range(3)] for i in range(3)]
+            p.update(upperR=turned(arm[0]), foreR=turned(arm[1]), gripR=turned(arm[2]))
     return p
 
 
