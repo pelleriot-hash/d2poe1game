@@ -5,6 +5,9 @@ extends Label
 const SECONDS := 0.9
 const RISE := 48.0
 
+## Whether hits show their damage. See "damage_numbers" in game.json.
+static var numbers := false
+
 var _age := 0.0
 var _start: Vector2
 

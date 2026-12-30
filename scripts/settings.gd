@@ -43,6 +43,8 @@ const MOUSE_NAMES := {
 	MOUSE_BUTTON_XBUTTON1: "Mouse 4",
 	MOUSE_BUTTON_XBUTTON2: "Mouse 5",
 }
+## Saves are kept in a folder with the game's name, which used to be this.
+const OLD_NAME := "Untitled ARPG"
 ## Esc always opens the menu, and the Windows key belongs to the computer.
 const RESERVED_KEYS: Array[int] = [KEY_NONE, KEY_ESCAPE, KEY_META, KEY_UNKNOWN]
 
@@ -65,12 +67,36 @@ func _ready() -> void:
 	for action: String in KEY_ACTIONS:
 		_first_keys[action] = code_of(InputMap.action_get_events(action)[0])
 	keys = _first_keys.duplicate()
+	bring_old_saves(OS.get_user_data_dir().get_base_dir().path_join(OLD_NAME), OS.get_user_data_dir())
 	load_file()
 	for bus: String in BUSES:
 		set_volume(bus, volumes[bus])
 	_apply_keys()
 	if mode != Mode.WINDOWED or window_size != DEFAULT_SIZE:
 		apply()
+
+
+## Copies the settings and characters kept under the old name, unless the new folder has its own.
+## The old folder stays as it was.
+static func bring_old_saves(from: String, to: String) -> void:
+	for found: String in ["settings.cfg", "characters"]:
+		var old := from.path_join(found)
+		var new := to.path_join(found)
+		if FileAccess.file_exists(new) or DirAccess.dir_exists_absolute(new):
+			continue
+		if FileAccess.file_exists(old):
+			DirAccess.make_dir_recursive_absolute(to)
+			DirAccess.copy_absolute(old, new)
+		elif DirAccess.dir_exists_absolute(old):
+			_copy_folder(old, new)
+
+
+static func _copy_folder(from: String, to: String) -> void:
+	DirAccess.make_dir_recursive_absolute(to)
+	for name_: String in DirAccess.get_files_at(from):
+		DirAccess.copy_absolute(from.path_join(name_), to.path_join(name_))
+	for name_: String in DirAccess.get_directories_at(from):
+		_copy_folder(from.path_join(name_), to.path_join(name_))
 
 
 func load_file() -> void:

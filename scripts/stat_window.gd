@@ -222,7 +222,7 @@ func _refresh() -> void:
 	_show("Class", _class)
 	_show("Level", str(_stats.level))
 	_show("XP", str(_stats.xp))
-	_show("XP to next level", str(_stats.xp_to_next_level()))
+	_show("XP to next level", "-" if _stats.at_max_level() else str(_stats.xp_to_next_level()))
 	_show("Life", "%d / %d" % [_stats.life, _stats.max_life()])
 	_show("Mana", "%d / %d" % [_stats.mana, _stats.max_mana()])
 	for id: String in CharacterStats.ATTRIBUTES:
