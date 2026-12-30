@@ -306,11 +306,14 @@ func check_stat_effects(data: Node) -> void:
 
 func check_defence(data: Node) -> void:
 	var script: GDScript = load("res://scripts/defence.gd")
-	check(script.chance_to_hit(100, 0) == 100, "without evasion every attack hits")
+	check(script.chance_to_hit(100, 0) == 95, "even without evasion an attack can miss, as in Diablo 2")
+	check(script.chance_to_hit(100, 0, 1, 5) == 42 and script.chance_to_hit(100, 0, 3, 5) == 94, "a lower level hits less often")
+	check(script.chance_to_hit(200, 2000, 10, 10) == 60 and script.chance_to_hit(200, 2000, 15, 10) == 71,
+			"a higher level gets through evasion more often")
 	# 200 x 1.25 / (200 + (2000 / 5) ^ 0.9) = 250 / 419.7 = 0.596
 	check(script.chance_to_hit(200, 2000) == 60, "the chance to hit follows Path of Exile 1's formula")
 	check(script.chance_to_hit(1, 1000000) == 5, "there is always a 5% chance to be hit")
-	check(script.chance_to_hit(0, 0) == 100, "an attacker without accuracy is not a crash")
+	check(script.chance_to_hit(0, 0) == 95, "an attacker without accuracy is not a crash")
 
 	var stats := northborn(data)
 	var count := func(gear: Dictionary, result: int, spell := false) -> int:
@@ -323,7 +326,7 @@ func check_defence(data: Node) -> void:
 			var got: int = defence.receive_spell() if spell else defence.receive_attack(200, i * 0.1)
 			found += int(got == result)
 		return found
-	check(count.call({}, script.HIT) == 1000, "with no defences everything hits")
+	check(absi(count.call({}, script.HIT) - 950) <= 1, "with no defences nearly everything hits")
 	var evaded: int = count.call({ "evasion": 2000 }, script.EVADED)
 	check(absi(evaded - 400) <= 1, "evading is spread evenly instead of random streaks (%d of 1000)" % evaded)
 	check(absi(count.call({ "dodge": 40 }, script.DODGED) - 400) < 50, "dodge is a flat chance")
@@ -347,6 +350,18 @@ func check_defence(data: Node) -> void:
 	for i: int in 50:
 		streaks[defence.receive_attack(200, i * 4.0)] = true
 	check(streaks.size() == 2, "a pause between attacks starts over")
+
+
+	var resting := northborn(data)
+	resting.life = 1
+	resting.mana = 0
+	for i: int in 600:
+		resting.regenerate(1.0 / 60.0)
+	check(absf(resting.life - 1 - resting.max_life() * data.stats.regeneration.life / 10.0) <= 1.0 and absf(resting.mana - resting.max_mana() * data.stats.regeneration.mana / 10.0) <= 1.0,
+			"life and mana slowly come back by themselves")
+	resting.life = resting.max_life()
+	resting.regenerate(100.0)
+	check(resting.life == resting.max_life(), "but never beyond the most")
 
 
 ## Made-up items, so the rules can be checked before the real items exist.
@@ -584,7 +599,7 @@ func check_settings(settings: Node) -> void:
 	check(absf(db_to_linear(AudioServer.get_bus_volume_db(music)) - 0.5) < 0.001, "half volume is half as strong")
 	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Speech")) and not AudioServer.is_bus_mute(music), "volume 0 is silent")
 
-	check(settings.set_key("inventory", KEY_N) == "" and settings.key_name("inventory") == "N", "a free key can be chosen")
+	check(settings.set_key("inventory", KEY_P) == "" and settings.key_name("inventory") == "P", "a free key can be chosen")
 	check(settings.set_key("skill_q", KEY_T) == "skill_window" and settings.key_name("skill_window") == "Q", "a key in use swaps the two actions")
 	check(settings.set_key("skill_w", -MOUSE_BUTTON_XBUTTON1) == "" and settings.key_name("skill_w") == "Mouse 4", "extra mouse buttons can be used")
 	settings.set_key("skill_e", KEY_ESCAPE)
@@ -877,6 +892,10 @@ func check_attack_clicks(area: Node) -> void:
 	await process_frame
 	await process_frame
 	var chest: Vector2 = area.get_canvas_transform() * (target.position + Vector2(0, -50))
+	# The character window is left open by the checks before, and can lie over the dummy.
+	var stat_window: Control = area.get_node("Interface/Hud/StatWindow")
+	var was_open := stat_window.visible
+	stat_window.hide()
 	await mouse(chest, true)
 	check(player._target == target and not area._holding, "pressing on the dummy attacks it instead of walking")
 	await mouse(chest, false)
@@ -890,6 +909,7 @@ func check_attack_clicks(area: Node) -> void:
 	await mouse(Vector2(900, 200), false)
 	check(player._target == null and player.is_walking(), "clicking the ground walks away")
 	player.stop()
+	stat_window.visible = was_open
 
 
 ## Holds the cursor at an offset in tiles. Returns the frames without movement.
@@ -1553,7 +1573,8 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 		for page: Dictionary in shop.pages[tab]:
 			rares.append_array(page.goods)
 	check(shop.rarity == "rare" and rares.size() == data.items.values().filter(func(item: Dictionary) -> bool: return not item.type in ["flask", "charm"]).size() and rares.all(func(entry: Dictionary) -> bool:
-			return data.items[entry.item.id].has("use") or entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item except flasks and charms can be had as a rare")
+			return data.items[entry.item.id].has("use") or (Sockets.is_insert(data.items[entry.item.id]) and not entry.item.has("rarity")) \
+					or entry.item.get("rarity") == "rare" and entry.item.mods.size() <= 6), "every item except flasks and charms can be had as a rare, and Axioms and gems as they are")
 	check(shop.page(1) == 0, "and the page stays the same")
 	var rare: Dictionary = shop.tabs[1][0].item.duplicate(true)
 	await press_at(origin + trade.goods_rect(shop.tabs[1][0]).get_center())

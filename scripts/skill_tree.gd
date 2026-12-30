@@ -81,6 +81,11 @@ func numbers(id: String) -> PackedStringArray:
 	return lines + SkillNumbers.lines(skills[id].strike, level, _stats)
 
 
+## The numbers of a normal attack for its tooltip.
+func attack_numbers() -> PackedStringArray:
+	return SkillNumbers.attack_lines(_stats)
+
+
 ## How many points are in a skill. 0 is not learned.
 func rank(id: String) -> int:
 	return _ranks.get(id, 0)

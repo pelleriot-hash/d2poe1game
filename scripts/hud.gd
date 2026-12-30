@@ -2,6 +2,9 @@ extends Control
 ## What is always on screen while playing: the bottom bar, and the windows when they are open.
 ## The skill bar and the list to choose skills from look after themselves, except for Esc.
 
+## An item was dragged out of every window and let go.
+signal dropped_to_ground
+
 var stats: CharacterStats
 var skills: SkillTree
 
@@ -27,6 +30,8 @@ var waypoint_view := WaypointView.new()
 ## Made in setup_quests.
 var quest_window: PanelContainer
 var quest_log := QuestLog.new()
+## More about the character, beside the stat window.
+var details_window := DetailsWindow.new()
 
 
 func _ready() -> void:
@@ -51,10 +56,32 @@ func _ready() -> void:
 func setup(character_name: String, character_class: String, new_stats: CharacterStats, inventory: Inventory) -> void:
 	stats = new_stats
 	stat_window.setup(character_name, character_class, stats)
+	_setup_details()
 	$InventoryWindow/View.setup(inventory)
 	# Something was on the cursor when the game closed, and there is no room for it.
 	inventory_window.visible = not inventory.put_away()
 	$Bar.setup(stats)
+
+
+func _setup_details() -> void:
+	details_window.name = "DetailsWindow"
+	details_window.add_theme_stylebox_override("panel", preload("res://scenes/stone_panel.tres"))
+	details_window.hide()
+	# Above the other windows, so that all of it can be read.
+	add_child(details_window)
+	move_child(details_window, skill_window.get_index() + 1)
+	details_window.setup(stats)
+	stat_window.details_pressed.connect(func() -> void:
+		details_window.visible = not details_window.visible
+		_place_details())
+	stat_window.visibility_changed.connect(func() -> void:
+		if not stat_window.visible:
+			details_window.hide())
+
+
+func _place_details() -> void:
+	details_window.position = stat_window.position + Vector2(stat_window.size.x + 4.0, 0)
+	details_window.size = Vector2(0, stat_window.size.y)
 
 
 func setup_stash(inventory: Inventory, gold_per_level: int) -> void:
@@ -127,7 +154,7 @@ func _toggle_quest_log() -> void:
 		_hide_test_weapons()
 
 
-## Only for testing: the window with every weapon.
+## Only for testing: the window with every item.
 func setup_test_weapons(types: Dictionary) -> void:
 	test_weapons = TestWeapons.new()
 	test_weapons.add_theme_stylebox_override("panel", inventory_window.get_theme_stylebox("panel"))
@@ -176,6 +203,8 @@ static func _with_article(title: String) -> String:
 
 func _process(_delta: float) -> void:
 	$Bar.show_amounts()
+	if details_window.visible:
+		_place_details()
 	# While someone is being talked to, the keys are for that.
 	skill_bar.set_process_unhandled_input(not (npc_menu.visible or npc_text.visible or question.visible or _beside_inventory() != null or amount_question.visible))
 	var beside := _beside_inventory()
@@ -272,13 +301,29 @@ func _open_shop(shop: Shop, title: String) -> void:
 
 
 ## An item that is dragged onto the merchant's window is sold. Between the inventory and the stash it moves.
+## Let go outside every window, it drops to the ground.
 func _on_dropped_outside(at: Vector2) -> void:
 	if trade_window.visible and trade_window.get_global_rect().has_point(at):
 		trade_view.sell_held()
-	elif stash_window.visible:
+	elif stash_window.visible and (inventory_view.get_global_rect().has_point(at) or stash_view.get_global_rect().has_point(at)):
 		for view: InventoryView in [inventory_view, stash_view]:
 			if view.get_global_rect().has_point(at):
 				view.drop(at)
+	elif not _over_window(self, at):
+		dropped_to_ground.emit()
+
+
+## Whether anything that takes clicks is at a point of the screen.
+func _over_window(parent: Node, at: Vector2) -> bool:
+	for child: Node in parent.get_children():
+		if child is Control:
+			if not child.visible:
+				continue
+			if child.mouse_filter == Control.MOUSE_FILTER_STOP and child.get_global_rect().has_point(at):
+				return true
+		if _over_window(child, at):
+			return true
+	return false
 
 
 ## Handles a key while someone is being talked to. Returns false if it was for something else.

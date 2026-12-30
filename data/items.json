@@ -71,7 +71,6 @@
 	},
 	"iron_ring": {
 		"name": "Iron Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 150,
@@ -81,7 +80,6 @@
 	},
 	"bone_ring": {
 		"name": "Bone Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 200,
@@ -91,7 +89,6 @@
 	},
 	"moonstone_ring": {
 		"name": "Moonstone Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 200,
@@ -101,7 +98,6 @@
 	},
 	"ruby_ring": {
 		"name": "Ruby Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 400,
@@ -112,7 +108,6 @@
 	},
 	"sapphire_ring": {
 		"name": "Sapphire Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 400,
@@ -123,7 +118,6 @@
 	},
 	"topaz_ring": {
 		"name": "Topaz Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 400,
@@ -134,7 +128,6 @@
 	},
 	"amethyst_ring": {
 		"name": "Amethyst Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 700,
@@ -145,7 +138,6 @@
 	},
 	"gold_ring": {
 		"name": "Gold Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 900,
@@ -156,7 +148,6 @@
 	},
 	"amber_amulet": {
 		"name": "Amber Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 400,
@@ -167,7 +158,6 @@
 	},
 	"jade_amulet": {
 		"name": "Jade Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 400,
@@ -178,7 +168,6 @@
 	},
 	"garnet_amulet": {
 		"name": "Garnet Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 400,
@@ -189,7 +178,6 @@
 	},
 	"moon_amulet": {
 		"name": "Moon Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 400,
@@ -200,7 +188,6 @@
 	},
 	"lapis_amulet": {
 		"name": "Lapis Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 400,
@@ -211,7 +198,6 @@
 	},
 	"silver_amulet": {
 		"name": "Silver Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 700,
@@ -222,7 +208,6 @@
 	},
 	"elder_amulet": {
 		"name": "Elder Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 700,
@@ -263,5 +248,133 @@
 		"power": 2.5,
 		"mod_counts": {"2": 1},
 		"icon": "res://assets/jewellery/effigy_charm.png"
+	},
+	"quiver_of_arrows": {
+		"name": "Quiver of Arrows",
+		"about": "Arrows for a bow, that never run out.",
+		"type": "quiver",
+		"type_name": "Arrow quiver",
+		"ammo": "bow",
+		"size": [2, 3],
+		"price": 60,
+		"drop_weight": 0.5,
+		"adds": {"accuracy": 8},
+		"icon": "res://assets/weapons/quiver_of_arrows.png"
+	},
+	"hunters_quiver": {
+		"name": "Hunter's Quiver",
+		"about": "Arrows for a bow, that never run out.",
+		"type": "quiver",
+		"type_name": "Arrow quiver",
+		"ammo": "bow",
+		"size": [2, 3],
+		"price": 250,
+		"drop_weight": 0.5,
+		"adds": {"accuracy": 20},
+		"icon": "res://assets/weapons/hunters_quiver.png",
+		"requires": {"level": 8}
+	},
+	"bone_quiver": {
+		"name": "Bone Quiver",
+		"about": "Arrows for a bow, that never run out.",
+		"type": "quiver",
+		"type_name": "Arrow quiver",
+		"ammo": "bow",
+		"size": [2, 3],
+		"price": 800,
+		"drop_weight": 0.5,
+		"adds": {"accuracy": 40},
+		"icon": "res://assets/weapons/bone_quiver.png",
+		"requires": {"level": 18}
+	},
+	"raven_quiver": {
+		"name": "Raven Quiver",
+		"about": "Arrows for a bow, that never run out.",
+		"type": "quiver",
+		"type_name": "Arrow quiver",
+		"ammo": "bow",
+		"size": [2, 3],
+		"price": 1800,
+		"drop_weight": 0.5,
+		"adds": {"accuracy": 70},
+		"icon": "res://assets/weapons/raven_quiver.png",
+		"requires": {"level": 30}
+	},
+	"reliquary_quiver": {
+		"name": "Reliquary Quiver",
+		"about": "Arrows for a bow, that never run out.",
+		"type": "quiver",
+		"type_name": "Arrow quiver",
+		"ammo": "bow",
+		"size": [2, 3],
+		"price": 3600,
+		"drop_weight": 0.5,
+		"adds": {"accuracy": 110},
+		"icon": "res://assets/weapons/reliquary_quiver.png",
+		"requires": {"level": 45}
+	},
+	"bolt_case": {
+		"name": "Bolt Case",
+		"about": "Bolts for a crossbow, that never run out.",
+		"type": "quiver",
+		"type_name": "Bolt quiver",
+		"ammo": "crossbow",
+		"size": [2, 3],
+		"price": 60,
+		"drop_weight": 0.5,
+		"adds": {"accuracy": 8},
+		"icon": "res://assets/weapons/bolt_case.png"
+	},
+	"soldiers_bolt_case": {
+		"name": "Soldier's Bolt Case",
+		"about": "Bolts for a crossbow, that never run out.",
+		"type": "quiver",
+		"type_name": "Bolt quiver",
+		"ammo": "crossbow",
+		"size": [2, 3],
+		"price": 250,
+		"drop_weight": 0.5,
+		"adds": {"accuracy": 20},
+		"icon": "res://assets/weapons/soldiers_bolt_case.png",
+		"requires": {"level": 8}
+	},
+	"iron_bolt_case": {
+		"name": "Iron Bolt Case",
+		"about": "Bolts for a crossbow, that never run out.",
+		"type": "quiver",
+		"type_name": "Bolt quiver",
+		"ammo": "crossbow",
+		"size": [2, 3],
+		"price": 800,
+		"drop_weight": 0.5,
+		"adds": {"accuracy": 40},
+		"icon": "res://assets/weapons/iron_bolt_case.png",
+		"requires": {"level": 18}
+	},
+	"gargoyle_bolt_case": {
+		"name": "Gargoyle Bolt Case",
+		"about": "Bolts for a crossbow, that never run out.",
+		"type": "quiver",
+		"type_name": "Bolt quiver",
+		"ammo": "crossbow",
+		"size": [2, 3],
+		"price": 1800,
+		"drop_weight": 0.5,
+		"adds": {"accuracy": 70},
+		"icon": "res://assets/weapons/gargoyle_bolt_case.png",
+		"requires": {"level": 30}
+	},
+	"inquisitors_bolt_case": {
+		"name": "Inquisitor's Bolt Case",
+		"about": "Bolts for a crossbow, that never run out.",
+		"type": "quiver",
+		"type_name": "Bolt quiver",
+		"ammo": "crossbow",
+		"size": [2, 3],
+		"price": 3600,
+		"drop_weight": 0.5,
+		"adds": {"accuracy": 110},
+		"icon": "res://assets/weapons/inquisitors_bolt_case.png",
+		"requires": {"level": 45}
 	}
 }

@@ -6,7 +6,7 @@ extends RefCounted
 ## The level, XP or spent points changed.
 signal progressed
 
-const ATTRIBUTES: Array[String] = ["strength", "dexterity", "vitality", "energy", "charisma", "intelligence", "wisdom"]
+const ATTRIBUTES: Array[String] = ["strength", "dexterity", "charisma", "intelligence", "wisdom", "vitality", "energy"]
 const BONUSES: Array[String] = ["armour", "dodge", "evasion", "magical_shield", "block", "spell_block",
 		"fire_resistance", "cold_resistance", "lightning_resistance",
 		"magic_resistance", "gold_find", "magic_find"]
@@ -63,6 +63,8 @@ var _class: Dictionary
 var _rules: Dictionary
 ## The part of an XP bonus that was too small to be a whole point yet.
 var _xp_left_over := 0.0
+## Regenerated life and mana that don't make a whole point yet.
+var _regenerated := Vector2.ZERO
 
 
 func _init(class_data: Dictionary, rules: Dictionary) -> void:
@@ -122,6 +124,25 @@ func max_life() -> int:
 
 func max_mana() -> int:
 	return int(total("energy") * _class.mana_per_energy) + int(worn.get("mana", 0))
+
+
+## How much life comes back by itself each second. See "regeneration" in stats.json, in percent of the most.
+func life_regeneration() -> float:
+	return max_life() * _rules.regeneration.life / 100.0
+
+
+func mana_regeneration() -> float:
+	return max_mana() * _rules.regeneration.mana / 100.0
+
+
+## Call this as time passes, while the character is alive.
+func regenerate(delta: float) -> void:
+	# Nothing is saved up while life or mana is full.
+	_regenerated.x = _regenerated.x + life_regeneration() * delta if life < max_life() else 0.0
+	_regenerated.y = _regenerated.y + mana_regeneration() * delta if mana < max_mana() else 0.0
+	life = mini(life + int(_regenerated.x), max_life())
+	mana = mini(mana + int(_regenerated.y), max_mana())
+	_regenerated -= _regenerated.floor()
 
 
 func is_dual_wielding() -> bool:

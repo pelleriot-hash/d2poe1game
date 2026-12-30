@@ -16,6 +16,8 @@ const EMPTY := -1
 ## What "requires" can ask for besides attributes.
 const LEVEL := "level"
 const SHIELD := "shield"
+## Arrows or bolts, worn in the shield slot. They never run out.
+const QUIVER := "quiver"
 ## What scrolls and books do.
 const USES: Array[String] = ["identify", "town_portal", "reset_skills"]
 const UNIDENTIFIED_COLOR := Color(0.9, 0.3, 0.24)
@@ -103,9 +105,10 @@ func slot_accepts(slot: String, item: Dictionary) -> bool:
 	return fits_slot(rules.slots[slot], data(item))
 
 
-## A one-handed weapon also goes in the shield slot, for a weapon in each hand.
+## The shield slot also takes a quiver, and a one-handed weapon, for a weapon in each hand.
 static func fits_slot(slot_rules: Dictionary, about: Dictionary) -> bool:
 	return slot_rules.accepts == about.type \
+			or (slot_rules.accepts == SHIELD and about.type == QUIVER) \
 			or (slot_rules.accepts == SHIELD and about.type == "weapon" and not about.get("two_handed", false))
 
 
@@ -304,7 +307,10 @@ func try_out(id: String) -> bool:
 func try_out_item(made: Dictionary) -> bool:
 	var item := made.duplicate(true)
 	item.test = true
-	var slot: String = rules.slots.keys().filter(slot_accepts.bind(item))[0]
+	var slots: Array = rules.slots.keys().filter(slot_accepts.bind(item))
+	# A second ring or flask goes beside the first. A weapon takes the place of the one in the right hand.
+	var free: Array = slots.filter(func(id: String) -> bool: return not equipped.has(id))
+	var slot: String = slots[0] if free.is_empty() or data(item).type == "weapon" else free[0]
 	for worn: String in _leaving(slot, item):
 		if not equipped[worn].has("test") and not _put_in_bag(equipped[worn]):
 			return false
@@ -422,6 +428,8 @@ func worn_weapon(left := false) -> Dictionary:
 		found["critical"] = numbers.critical
 	if about.has("damage_from"):
 		found["damage_from"] = about.damage_from
+	if about.has("projectile"):
+		found["projectile"] = about.projectile
 	if about.has("attack_speed"):
 		found["speed"] = rules.attack_speeds[about.attack_speed].multiplier * numbers.speed
 	return found
@@ -441,12 +449,10 @@ func _item_in_hand(left: bool) -> Dictionary:
 	return {}
 
 
-## The light around the weapon in a hand, as two colours, or empty.
-func held_glow(left := false) -> Array[Color]:
+## The effect of the weapon in a hand, or empty.
+func held_effect(left := false) -> Dictionary:
 	var item := _item_in_hand(left)
-	# An empty hand has no item to ask about.
-	var none: Array[Color] = []
-	return none if item.is_empty() else modifiers.glow(item)
+	return {} if item.is_empty() else modifiers.effect_of(item)
 
 
 ## The slot of a worn two-handed weapon, or "".
@@ -481,12 +487,19 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 	var add := func(text: String, better := false) -> void:
 		lines.append({ "text": text, "color": MODIFIED_COLOR if better else TEXT_COLOR })
 	var hidden := modifiers.is_unidentified(item)
-	if not hidden and (item.has("name") or item.has("unique") or modifiers.manifestation(item) != ""):
-		lines.append({ "text": about.name, "color": color(item) })
+	var made := modifiers.manifestation(item)
+	if not hidden and (item.has("name") or item.has("unique") or made != ""):
+		lines.append({ "text": about.name, "color": QUIET_COLOR if made != "" else color(item) })
+	if made != "":
+		# The Axioms that make it, in the order they sit in.
+		lines.append({ "text": "'%s'" % " · ".join(item.inserts.map(modifiers.insert_name)), "color": color(item) })
 	if about.has("weapon_class"):
 		add.call(_kind_of(about))
 	elif about.has("armour_class"):
 		add.call(about.type_name)
+	if about.type == QUIVER:
+		add.call(about.type_name)
+		add.call(about.about)
 	if about.has("flask"):
 		_describe_flask(item, about, add)
 	if about.has("use"):
@@ -521,17 +534,13 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		add.call(about.about)
 	if Sockets.is_insert(about):
 		_describe_insert(about, add)
-	if item.has("sockets"):
-		var inside: Array = item.get("inserts", []).map(modifiers.insert_name)
-		for i: int in int(item.sockets) - inside.size():
-			inside.append("empty")
-		add.call("Sockets: " + ", ".join(inside))
 	var needs := requirements(item)
 	for id: String in needs:
-		add.call("Requires level %d" % needs[id] if id == LEVEL else "Requires %d %s" % [needs[id], id])
+		var text: String = "Requires level %d" % needs[id] if id == LEVEL else "Requires %d %s" % [needs[id], id]
+		lines.append({ "text": text, "color": TEXT_COLOR if _meets(item, id, needs[id]) else UNIDENTIFIED_COLOR })
 	if item.has(AdminShop.ANY_LEVEL) and not about.has("use"):
 		add.call("Test item: can be worn anyway")
-	for line: Dictionary in modifiers.lines(item):
+	for line: Dictionary in _modifier_lines(item):
 		lines.append(line.merged({ "color": MODIFIED_COLOR }))
 	if not hidden and stats != null and stats.death_save_left > 0.0 and modifiers.effects(item).has("death_save"):
 		var left := ceili(stats.death_save_left)
@@ -540,11 +549,36 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		lines.append({ "text": "Unidentified", "color": UNIDENTIFIED_COLOR })
 	elif item.has("unique"):
 		lines.append({ "text": modifiers.uniques[item.unique].get("about", ""), "color": QUIET_COLOR })
-	if modifiers.manifestation(item) != "":
+	if item.has("sockets"):
+		var filled: int = item.get("inserts", []).size()
+		var count := int(item.sockets)
+		lines.append({ "text": "Socketed (%d)" % count if filled == count else "Socketed (%d of %d filled)" % [filled, count], "color": MODIFIED_COLOR })
+	if made != "":
 		lines.append({ "text": "Axiomatic Manifestation", "color": QUIET_COLOR })
 	if item.has("level"):
 		lines.append({ "text": "%s item, level %d" % [modifiers.rarity(item).name, item.level], "color": QUIET_COLOR })
 	return lines
+
+
+## The lines of an item's modifiers. In a normal item with something in its sockets, the same kind
+## of bonus from several of them is one line with the sum.
+func _modifier_lines(item: Dictionary) -> Array[Dictionary]:
+	if item.has("mods") or not item.has("inserts"):
+		return modifiers.lines(item)
+	var found: Array[Dictionary] = []
+	var sums := modifiers.effects(item)
+	for effect: String in sums:
+		found.append({ "text": modifiers.rules.effects[effect].format(sums[effect].map(func(value: float) -> int: return int(value))), "tier": 0 })
+	return found
+
+
+## Whether the character has enough for one of an item's requirements.
+func _meets(item: Dictionary, id: String, needed: int) -> bool:
+	if stats == null or item.has(AdminShop.ANY_LEVEL):
+		return true
+	if id == LEVEL:
+		return stats.level >= needed
+	return stats.attributes[id] + stats.spent[id] + worn_sum().get(id, 0) >= needed
 
 
 ## What a gem or axiom gives in each kind of item.
@@ -667,11 +701,18 @@ func _cleaned(value: Variant) -> Variant:
 func _conflicts(item: Dictionary, slot: String) -> Array[String]:
 	var found: Array[String] = []
 	var about := data(item)
-	if not about.type in ["weapon", SHIELD]:
+	if not about.type in ["weapon", SHIELD, QUIVER]:
 		return found
 	for id: String in equipped:
 		var other := data(equipped[id])
-		if id == slot or not other.type in ["weapon", SHIELD]:
+		if id == slot or not other.type in ["weapon", SHIELD, QUIVER]:
+			continue
+		# A bow or crossbow takes both hands, but leaves room for the quiver of its own ammunition.
+		if about.type == QUIVER or other.type == QUIVER:
+			var quiver: Dictionary = about if about.type == QUIVER else other
+			var beside: Dictionary = other if about.type == QUIVER else about
+			if beside.get("two_handed", false) and beside.get("weapon_type") != quiver.ammo:
+				found.append(id)
 			continue
 		var both_weapons: bool = about.type == "weapon" and other.type == "weapon"
 		if about.get("two_handed", false) or other.get("two_handed", false) \

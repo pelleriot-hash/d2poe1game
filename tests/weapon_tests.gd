@@ -276,12 +276,67 @@ func check_window(tests: SceneTree, area: Node, data: Node) -> void:
 	await tests.mouse(pike, true)
 	await tests.mouse(pike, false)
 	_check(bag.equipped.weapon.id == "pike" and area.player.reach == data.items.pike.reach and not area._holding, "a click takes a weapon in hand, with its reach")
+	# Arrows and bolts stay with the bow or crossbow they are for, although it takes both hands.
+	bag.try_out("short_bow")
+	window.show_page(TestWeapons.OTHER)
+	window.show_type("quiver")
+	_check(window._cards.get_child_count() == 10, "the second page has the five quivers and the five bolt cases")
+	bag.try_out("quiver_of_arrows")
+	_check(bag.equipped.weapon.id == "short_bow" and bag.equipped.shield.id == "quiver_of_arrows", "a quiver goes beside a bow")
+	bag.try_out("light_crossbow")
+	_check(bag.equipped.weapon.id == "light_crossbow" and not bag.equipped.has("shield"), "a crossbow takes no arrows")
+	bag.try_out("bolt_case")
+	_check(bag.equipped.shield.id == "bolt_case", "but it takes bolts")
+	bag.try_out("short_sword")
+	bag.try_out("quiver_of_arrows")
+	_check(bag.equipped.shield.id == "quiver_of_arrows", "a quiver can be worn with a one-handed weapon")
+	for category: String in window._tabs.keys().filter(func(id: String) -> bool: return TestWeapons.CATEGORIES.has(id)):
+		window.show_type(category)
+		await tests.process_frame
+		_check(window._cards.get_child_count() > 0 and tests.root.get_visible_rect().encloses(window.get_global_rect()),
+				"%s fit on the screen: %s" % [category, window.get_global_rect()])
 	tests.press_key(KEY_ESCAPE)
 	await tests.process_frame
 	_check(not window.visible and not tests.paused, "Esc closes the window")
+	await check_dropping(tests, area)
 	hud.stat_window.visible = had_stats
 	bag.restore(JSON.parse_string(JSON.stringify(before)))
 	bag.changed.emit()
+
+
+## Items on the cursor are dropped by a click, or a drag, outside the windows.
+func check_dropping(tests: SceneTree, area: Node) -> void:
+	var hud: Control = area.get_node("Interface/Hud")
+	var view: InventoryView = hud.inventory_view
+	var bag: Inventory = area.inventory
+	hud.stat_window.hide()
+	hud.inventory_window.show()
+	bag.grids.bag.clear()
+	bag.held = {}
+	bag.add({ "id": "short_sword" }, 0)
+	await tests.process_frame
+	await tests.process_frame
+	var sword: Vector2 = view.global_position + view.grid_rect("bag").position + Vector2(10, 10)
+	var ground := Vector2(300, 260)
+	var lying: int = area.on_ground.size()
+	await tests.mouse(sword, true)
+	await tests.mouse(sword, false)
+	await tests.mouse(hud.inventory_window.get_global_rect().position + Vector2(3, 3), true)
+	await tests.mouse(hud.inventory_window.get_global_rect().position + Vector2(3, 3), false)
+	_check(bag.held.get("id") == "short_sword" and area.on_ground.size() == lying, "a click on the window's edge keeps the item on the cursor")
+	await tests.mouse(ground, true)
+	await tests.mouse(ground, false)
+	_check(bag.held.is_empty() and area.on_ground.size() == lying + 1 and area.on_ground.back().item.id == "short_sword",
+			"a click outside the windows drops it on the ground")
+	_check(not area.player.is_walking() and not area._holding, "and that click doesn't move the character")
+	bag.add({ "id": "short_sword" }, 0)
+	await tests.process_frame
+	await tests.mouse(sword, true)
+	await tests.mouse(ground, false)
+	_check(bag.held.is_empty() and area.on_ground.size() == lying + 2, "dragging it out of the window drops it too")
+	while area.on_ground.size() > lying:
+		area._remove_from_ground(area.on_ground.back())
+	hud.inventory_window.hide()
 
 
 func _shots(area: Node) -> Array:

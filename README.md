@@ -10,7 +10,7 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 2. Click **Import**, go to this folder, pick `project.godot`, and confirm.
 3. When the editor opens, press **F5** (or the play button at the top right).
 
-Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. The + and - on its frame zoom the corner map, and the button under them does the same as Tab. C opens the stat window. I opens the inventory. T opens the skills, with your class and your subclass as two tabs at the top. J opens the quest journal. Esc opens the menu, which pauses the game.
+Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. The + and - on its frame zoom the corner map, and the button under them does the same as Tab. C opens the stat window. I opens the inventory. T opens the skills, with your class and your subclass as two tabs at the top. J opens the quest journal. N shows and hides the frames per second. Esc opens the menu, which pauses the game.
 Click an item on the ground to pick it up. To put a gem or Axiom in a socket, click it and then the item. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
@@ -38,7 +38,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 
 | File | What it holds |
 |------|---------------|
-| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far bare hands reach (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `damage_numbers` (whether hits show their damage), `test_keys` (set to `false` to turn off the L key that gives a level the G key that shows every weapon, and the admin vendor) |
+| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far bare hands reach (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `damage_numbers` (whether hits show their damage), `test_keys` (set to `false` to turn off the L key that gives a level the G key that shows every item, and the admin vendor) |
 | `data/classes.json` | Classes: name, description, sprite, colour tint, life before vitality (`base_life`, optional), life per vitality, mana per energy, starting attributes, starting equipment and bag, subclasses |
 | `data/stats.json` | XP and stat points per level, the highest level, what dying costs, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
 | `data/items.json` | Scrolls, books, rings, amulets and charms: name, type, size in the bag, icon |
@@ -165,7 +165,7 @@ and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_travel_art.py` models and renders the waypoint and its cold flames, and makes the town portal.
-`tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
+`tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills. The character window has the grey stone look of the drawing in `tools/art/windows.png` instead, which `tools/make_stone_window_art.py` cuts into `assets/ui/stone`.
 `tools/make_menu_art.py` renders the campfire where characters are created, and the classes standing around it.
 It poses the figures of `tools/characters.py`: `idle` by the fire, `selected` stepping forward, and `hold` in front.
 A new class needs a place in `PLACES` there. Until it has pictures, it is a button on that screen.
