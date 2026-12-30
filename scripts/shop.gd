@@ -47,6 +47,15 @@ func turn_to(_tab: int, _new_page: int) -> void:
 	pass
 
 
+## What can be chosen in a row above the goods: a list of { "text", "color", "on" }. Most merchants have none.
+func choices() -> Array[Dictionary]:
+	return []
+
+
+func choose(_tab: int, _choice: int) -> void:
+	pass
+
+
 ## The number of the goods in a space of a tab, or Inventory.EMPTY.
 func item_at(tab: int, space: Vector2i) -> int:
 	for i: int in tabs[tab].size():

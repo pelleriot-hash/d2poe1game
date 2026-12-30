@@ -110,6 +110,95 @@ func check_data(tests: SceneTree, data: Node) -> void:
 	_check(bag.try_out("dying_star") and bag.grids.bag.size() == 2, "trying the next weapon removes the one tried before")
 
 
+## A weapon in each hand: what goes together, and what it does to the numbers.
+func check_two_weapons(tests: SceneTree, data: Node) -> void:
+	_tests = tests
+	var stats := CharacterStats.new(data.classes.northborn, data.stats)
+	var bag := Inventory.new(data.inventory, data.items)
+	bag.stats = stats
+	stats.level = 99
+	for id: String in stats.spent:
+		stats.spent[id] = 200
+	var wear := func(slot: String, id: String) -> bool:
+		bag.held = { "id": id }
+		var worn := bag.click_slot(slot)
+		return worn and bag.equipped[slot].id == id
+	_check(wear.call("weapon", "short_sword") and wear.call("shield", "club"), "a one-handed weapon goes in the shield slot")
+	_check(bag.equipped.weapon.id == "short_sword" and bag.worn_weapon().class == "sword" and bag.worn_weapon(true).class == "mace", "each hand has its own weapon")
+	_check(not wear.call("shield", "two_handed_axe"), "a two-handed weapon doesn't go in the shield slot")
+	_check(wear.call("weapon", "two_handed_axe") and not bag.equipped.has("shield"), "a two-handed weapon takes both hands")
+	_check(wear.call("shield", "club") and bag.held.id == "two_handed_axe" and not bag.equipped.has("weapon"), "a weapon in the left hand takes the place of a two-handed one")
+	_check(bag.worn_weapon().is_empty() and bag.worn_weapon(true).class == "mace", "one weapon can be worn in the left hand alone")
+	bag.held = {}
+	_check(wear.call("weapon", "yew_wand") and not bag.equipped.has("shield"), "a wand and a club don't go together")
+	_check(wear.call("shield", "bone_wand") and wear.call("weapon", "throwing_knife") and bag.equipped.shield.id == "bone_wand", "two weapons that shoot or are thrown do")
+	var again := Inventory.new(data.inventory, data.items)
+	again.restore(JSON.parse_string(JSON.stringify(bag.to_save())))
+	_check(again.equipped.shield.id == "bone_wand" and again.equipped.weapon.id == "throwing_knife", "both are saved")
+
+	for id: String in stats.spent:
+		stats.spent[id] = 0
+	var fast := { "damage": [10.0, 20.0], "speed": 1.2, "critical": 100 }
+	var slow := { "damage": [40.0, 50.0], "speed": 0.8 }
+	stats.wear({}, fast)
+	var alone := stats.attacks_per_second()
+	_check(is_zero_approx(stats.total("block")), "one weapon can't block")
+	stats.wear({}, {}, fast)
+	_check(is_equal_approx(stats.attacks_per_second(), alone) and stats.damage() == stats.damage(true) and is_zero_approx(stats.total("block")), "a single weapon works the same in the left hand")
+	stats.wear({}, fast, slow)
+	_check(is_equal_approx(stats.attacks_per_second(), alone / 1.2 * 1.1), "two weapons have their average speed, and 10% more")
+	_check(is_equal_approx(stats.total("block"), 15.0 + stats.effect("block")), "two weapons can block")
+	_check(is_equal_approx(stats.damage(true).x, stats.damage().x * 4.0) and is_equal_approx(stats.average_damage().x, stats.damage().x * 2.5), "each hand has its own damage")
+	_check(is_equal_approx(stats.critical_chance(), stats.critical_chance(true) * 2.0), "and its own critical chance")
+	var low := INF
+	for i: int in 200:
+		low = minf(low, stats.roll_damage(false, true))
+	_check(low >= 40.0, "a hit with the left hand does the damage of its weapon")
+	var outcast := CharacterStats.new(data.classes.outcast, data.stats)
+	outcast.wear({}, fast, slow)
+	_check(outcast.dual_wield("attack_speed") == 15 and outcast.dual_wield("damage") == 5, "the Outcast is a little better with two weapons")
+	var odd: Dictionary = data.classes.duplicate(true)
+	odd.outcast.dual_wield.damage = "much"
+	_check(data.validate(data.game, odd, data.areas).size() == 1, "a wrong bonus for two weapons is reported")
+
+
+## Attacks with a weapon in each hand, which take turns.
+func check_turns(tests: SceneTree, area: Node) -> void:
+	_tests = tests
+	var player: Player = area.player
+	var target: Target = area.targets[0]
+	var worn: Dictionary = area.inventory.equipped.duplicate(true)
+	player.set_process(false)
+	area.inventory.equipped["weapon"] = { "id": "short_sword" }
+	area.inventory.equipped["shield"] = { "id": "rapier" }
+	area.inventory.changed.emit()
+	player.stop()
+	player.grid_position = Vector2(4.5, 14.0)
+	_check(is_equal_approx(player.reach, 0.5) and player.weapon.visible and player.left_weapon.visible, "both weapons are seen, and the character goes near enough for both")
+	var hands: Array[bool] = []
+	var fine := [true]
+	var note := func(_target: Target) -> void:
+		hands.append(player.left_swing)
+		var swinging := player.left_weapon if player.left_swing else player.weapon
+		var resting := player.weapon if player.left_swing else player.left_weapon
+		fine[0] = fine[0] and swinging.hframes == Player.ATTACK_COLUMNS and resting.hframes == Player.COLUMNS and player.sprite.flip_h == player.left_swing
+	player.struck.connect(note)
+	player.attack(target)
+	while hands.size() < 4 and player._target != null:
+		player._process(1.0 / 60.0)
+	_check(hands == [false, true, false, true], "the hands take turns, starting with the right one: %s" % [hands])
+	_check(fine[0], "the hand that swings is the one that moves")
+	player.cancel_attack()
+	player.struck.disconnect(note)
+	player.face(Vector2(1, -1))
+	_check(player.sprite.frame_coords.y == 6 and player.weapon.frame_coords.y == 6 and player.left_weapon.frame_coords.y == 2 and not player.sprite.flip_h, "facing right, the left hand shows the mirrored picture of facing left")
+	_clear(area)
+	area.inventory.equipped.clear()
+	area.inventory.equipped.merge(worn)
+	area.inventory.changed.emit()
+	player.set_process(true)
+
+
 ## Attacks the dummy in the test area with one weapon of every type.
 func check_attacks(tests: SceneTree, area: Node, data: Node) -> void:
 	_tests = tests

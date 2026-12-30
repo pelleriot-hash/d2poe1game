@@ -53,7 +53,8 @@ An item with `"adds": { "move_penalty": 10 }` slows its wearer by 10%, before st
 In a map, each symbol is one tile. A tile type with an `object` blocks the way.
 `targets` in an area lists what stands there to be attacked: an `id` from `targets.json` and `at`, a position in tiles.
 `object_size` is how much of the tile it takes up: 1 is the whole tile, 0.5 is half as wide.
-An item's `type` decides where it can be worn: it must match what a slot in `inventory.json` `accepts`.
+An item's `type` decides where it can be worn: it must match what a slot in `inventory.json` `accepts`. One-handed weapons also go in the shield slot.
+`dual_wield` in `stats.json` is what fighting with two weapons gives everyone, in percent. A class can have its own on top.
 `size` and all bag sizes are width first, then height. `adds` is what a worn item gives, such as
 `{ "armour": 5 }`, using the ids in `stats.json` and the attributes. `requires` is what the character needs to wear it, such as `{ "strength": 20 }`.
 In `weapons.json`, everything a type says goes for all its weapons, and a weapon can say something else for itself, such as another `size`.
@@ -62,7 +63,7 @@ Only items of type `charm` go in the charm inventory.
 An item's `price` is what a merchant asks for it. Merchants pay `sell_fraction` of that (0.25 is a quarter), at most
 `highest_sell_price`. An item without a `price` can't be bought or sold. A character carries up to `gold_per_level` gold per level.
 In an area, `npcs` lists who stands where: `{ "id": "merchant_1", "at": [6.5, 10.5] }`, in tiles, where .5 is the middle of a tile.
-A person without `stock` has no Trade button. One with `"sells_everything": true` is a test vendor with every item in the game, for free. Merchants get their starting goods back each time you enter the game.
+A person without `stock` has no Trade button. One with `"sells_everything": true` is a test vendor with every item in the game, for free, in every rarity. Merchants get their starting goods back each time you enter the game.
 Changed starting items only apply to characters whose inventory was never changed.
 In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
 skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
@@ -110,8 +111,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   The blow has to land 40% of the way through. Placeholder frames are 192 x 176 pixels.
 - **Two hands:** `two_handed_sprite` and `two_handed_attack_sprite` are the same two sheets for a character who
   holds a two-handed weapon. Placeholder frames are 176 x 160 and 272 x 224 pixels.
-- **Weapons:** save a weapon's pictures in `assets/weapons` under its id from `weapons.json`, and the game finds them. Until then it
-  shows the Short Sword or the Great Axe instead. There is one for the inventory and two for the hand, `_walk` and `_attack`,
+- **Weapons:** save a weapon's pictures in `assets/weapons` under its id from `weapons.json`, and the game finds them. A missing one is
+  replaced by the Short Sword's or the Great Axe's. There is one for the inventory and two for the hand, `_walk` and `_attack`,
   which are drawn over the character's sheets and have the same frames. All three must show the same weapon, so
   `tools/make_weapon_art.py` makes them from one Blender model.
 - **Armour:** save a piece's inventory picture in `assets/armour` under its id from `armour.json`, and the game finds it.
@@ -121,7 +122,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   eighth, so keep what matters away from the sides, and the middle calm for the menu.
 
 `tools/make_placeholders.py` draws the current grey placeholders.
-`tools/make_weapon_art.py` models the weapons and renders them for the inventory and the hand.
+`tools/make_weapon_art.py` renders the weapons for the inventory and the hand. The models are in `tools/weapons`, one file per type,
+and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_main_menu_art.py` models, renders and paints the main menu background with Blender.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
