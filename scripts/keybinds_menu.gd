@@ -14,7 +14,7 @@ var _waiting := ""
 
 func _ready() -> void:
 	for action: String in Settings.KEY_ACTIONS:
-		if action != "test_level_up" or GameData.game.get("test_keys", false):
+		if not action.begins_with("test_") or GameData.game.get("test_keys", false):
 			_add_row(action)
 	note.text = HINT
 	Settings.keys_changed.connect(_show_keys)

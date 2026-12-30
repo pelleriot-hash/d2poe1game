@@ -1,14 +1,17 @@
 class_name Inventory
 extends RefCounted
 ## What a character carries and wears, and the rules for moving it around.
-## The layout is in data/inventory.json and the items are in data/items.json.
-## An item is a Dictionary with the "id" it has in items.json.
+## The layout is in data/inventory.json, the items are in data/items.json and
+## the weapons in data/weapons.json.
+## An item is a Dictionary with the "id" it has in those files.
 
 signal changed
 
 const GRIDS: Array[String] = ["bag", "charms"]
 const REFUSED := -2
 const EMPTY := -1
+## What "requires" can ask for besides attributes.
+const LEVEL := "level"
 
 ## For each grid, a list of { "item", "at" }, where "at" is its top left space.
 var grids: Dictionary[String, Array] = { "bag": [], "charms": [] }
@@ -76,7 +79,7 @@ func slot_accepts(slot: String, item: Dictionary) -> bool:
 	return rules.slots[slot].accepts == data(item).type
 
 
-## Whether the character has the attributes an item requires. What worn items add
+## Whether the character has the level and attributes an item requires. What worn items add
 ## counts too, except for those about to come off.
 func meets_requirements(item: Dictionary, ignored_slots: Array[String] = []) -> bool:
 	var needs: Dictionary = data(item).get("requires", {})
@@ -84,6 +87,8 @@ func meets_requirements(item: Dictionary, ignored_slots: Array[String] = []) -> 
 		return true
 	var sum := worn_sum(ignored_slots)
 	return needs.keys().all(func(id: String) -> bool:
+		if id == LEVEL:
+			return stats.level >= needs[id]
 		return stats.attributes[id] + stats.spent[id] + sum.get(id, 0) >= needs[id])
 
 
@@ -170,6 +175,20 @@ func add(item: Dictionary, gold_change: int) -> bool:
 	return true
 
 
+## Only for testing: puts a new weapon in the hand, whatever it requires. The one that was tried
+## before it is gone, and anything else that was worn goes to the bag. Returns false if there is no room.
+func try_out(id: String) -> bool:
+	var item := { "id": id, "test": true }
+	var slot: String = rules.slots.keys().filter(slot_accepts.bind(item))[0]
+	for worn: String in _leaving(slot, item):
+		if not equipped[worn].has("test") and not _put_in_bag(equipped[worn]):
+			return false
+		equipped.erase(worn)
+	equipped[slot] = item
+	changed.emit()
+	return true
+
+
 ## Removes an item from a grid and changes the gold.
 func take(grid: String, index: int, gold_change: int) -> void:
 	grids[grid].remove_at(index)
@@ -206,6 +225,8 @@ func worn_weapon() -> Dictionary:
 		found["class"] = about.weapon_class
 		if about.has("damage"):
 			found["damage"] = about.damage
+		if about.has("damage_from"):
+			found["damage_from"] = about.damage_from
 		if about.has("attack_speed"):
 			found["speed"] = rules.attack_speeds[about.attack_speed].multiplier
 	return found
@@ -232,12 +253,14 @@ func describe(item: Dictionary) -> String:
 	var about := data(item)
 	var lines: PackedStringArray = [about.name]
 	if about.has("weapon_class"):
-		lines.append("%s-handed %s" % ["Two" if about.get("two_handed", false) else "One", about.weapon_class])
+		lines.append(_kind_of(about))
 	if about.has("damage"):
 		lines.append("Damage: %d-%d" % about.damage)
 	if about.has("attack_speed"):
 		var speed: Dictionary = rules.attack_speeds[about.attack_speed]
 		lines.append("Attack speed: %s (x%.2f)" % [speed.name, speed.multiplier])
+	if about.has("reach"):
+		lines.append("%s: %s" % ["Range" if about.has("projectile") else "Reach", String.num(about.reach, 2)])
 	var adds: Dictionary = about.get("adds", {})
 	for id: String in adds:
 		if id == CharacterStats.MOVE_PENALTY:
@@ -247,8 +270,17 @@ func describe(item: Dictionary) -> String:
 		lines.append("%s: %d%s" % [id.capitalize(), adds[id], "%" if percent else ""])
 	var needs: Dictionary = about.get("requires", {})
 	for id: String in needs:
-		lines.append("Requires %d %s" % [needs[id], id])
+		lines.append("Requires level %d" % needs[id] if id == LEVEL else "Requires %d %s" % [needs[id], id])
 	return "\n".join(lines)
+
+
+## Such as "Two-handed axe", "Bow, two-handed" or "Sceptre (mace class)".
+static func _kind_of(about: Dictionary) -> String:
+	var hands := "two-handed" if about.get("two_handed", false) else "one-handed"
+	var kind: String = about.get("type_name", "%s %s" % [hands.capitalize(), about.weapon_class])
+	if about.get("two_handed", false) and not "-handed" in kind:
+		kind += ", " + hands
+	return kind if about.weapon_class in kind.to_lower() else "%s (%s class)" % [kind, about.weapon_class]
 
 
 ## What a new character has, from "starting_equipment" and "starting_bag" in classes.json.

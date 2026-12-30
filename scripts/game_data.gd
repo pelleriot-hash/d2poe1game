@@ -11,7 +11,10 @@ var targets: Dictionary = {}
 var stats: Dictionary = {}
 ## The equipment slots, the size of the bag and charm inventory, and the weapon speeds.
 var inventory: Dictionary = {}
+## Everything that can be carried, with the weapons from weapons.json included.
 var items: Dictionary = {}
+## The weapon types, and which kinds of bonuses each can get. The weapons in it are in `items` too.
+var weapons: Dictionary = {}
 ## The skill tabs of each class, and how large a tab is.
 var skills: Dictionary = {}
 ## The people in the areas: name, look, what they say and what they sell.
@@ -31,16 +34,19 @@ func _init() -> void:
 	stats = _load_json("res://data/stats.json")
 	inventory = _load_json("res://data/inventory.json")
 	items = _load_json("res://data/items.json")
+	weapons = _load_json("res://data/weapons.json")
 	skills = _load_json("res://data/skills.json")
 	npcs = _load_json("res://data/npcs.json")
 	trade = _load_json("res://data/trade.json")
 	objects = _load_json("res://data/objects.json")
 	if errors.is_empty():
-		errors = validate_objects(objects, areas)
+		errors = validate_objects(objects, areas) + Weapons.validate(weapons, items)
 	if errors.is_empty():
+		items.merge(Weapons.items_of(weapons))
 		for area: Variant in areas.values():
 			if area is Dictionary and area.has("objects"):
 				area.solids = Scenery.solids_of(area, objects)
+				area.walls = Scenery.solids_of(area, objects, true)
 		errors = validate(game, classes, areas) + validate_stats(stats) + validate_inventory(inventory, items) + validate_targets(targets, areas)
 	if errors.is_empty():
 		errors = validate_starting_items(classes, inventory, items) + validate_skills(skills, classes) \
@@ -132,6 +138,8 @@ static func validate_objects(objects_: Dictionary, areas_: Dictionary) -> Packed
 			continue
 		if not thing.get("solid", []) is Array or not thing.get("solid", []).all(_is_box):
 			found.append("%s: \"solid\" must be a [ ] list of boxes, like [[-0.5, -0.5, 0.5, 0.5]]." % where)
+		if not thing.get("low", false) is bool:
+			found.append("%s: \"low\" must be true or false." % where)
 		if not thing.get("parts", []) is Array:
 			found.append("%s: \"parts\" must be a [ ] list." % where)
 			continue
@@ -245,7 +253,7 @@ static func validate_inventory(rules: Dictionary, items_: Dictionary) -> PackedS
 
 
 static func _check_item(found: PackedStringArray, id: String, item: Variant, rules: Dictionary, types: Array) -> void:
-	var where := "items.json: " + id
+	var where := "%s: %s" % ["weapons.json" if item is Dictionary and item.has("weapon_type") else "items.json", id]
 	if not item is Dictionary:
 		found.append("%s must be a { } block." % where)
 		return
@@ -264,6 +272,12 @@ static func _check_item(found: PackedStringArray, id: String, item: Variant, rul
 		found.append("%s: \"damage\" must be the lowest and highest damage, like [2, 5]." % where)
 	if item.has("attack_speed") and not rules.attack_speeds.has(item.attack_speed):
 		found.append("%s: \"attack_speed\" must be one of: %s." % [where, ", ".join(rules.attack_speeds.keys())])
+	if item.has("reach") and (not item.reach is float or item.reach <= 0):
+		found.append("%s: \"reach\" must be a number of tiles above 0." % where)
+	if item.has("projectile") and (not item.projectile in Projectile.KINDS or not item.get("projectile_speed") is float or item.projectile_speed <= 0):
+		found.append("%s: \"projectile\" must be one of: %s. It needs a \"projectile_speed\" above 0." % [where, ", ".join(Projectile.KINDS)])
+	if item.has("damage_from") and not CharacterStats.EFFECTS.has(item.damage_from):
+		found.append("%s: \"damage_from\" must be an effect, like \"spell_damage\"." % where)
 	if item.has("price"):
 		_check_whole_numbers(found, where, item, ["price"], 1)
 	var needs: Variant = item.get("requires", {})
@@ -271,8 +285,8 @@ static func _check_item(found: PackedStringArray, id: String, item: Variant, rul
 		found.append("%s: \"requires\" must be a { } block." % where)
 	else:
 		for id_: String in needs:
-			if not id_ in CharacterStats.ATTRIBUTES or not needs[id_] is float:
-				found.append("%s: \"requires\" must be attributes with a number, like { \"strength\": 20 }." % where)
+			if not (id_ in CharacterStats.ATTRIBUTES or id_ == Inventory.LEVEL) or not needs[id_] is float:
+				found.append("%s: \"requires\" must be attributes or \"level\" with a number, like { \"strength\": 20 }." % where)
 	var adds: Variant = item.get("adds", {})
 	if not adds is Dictionary:
 		found.append("%s: \"adds\" must be a { } block." % where)

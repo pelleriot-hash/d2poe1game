@@ -26,10 +26,13 @@ static func origins() -> Dictionary:
 	return _origins
 
 
-## The space, in tiles, that the objects of an area really take up.
-static func solids_of(area: Dictionary, catalogue: Dictionary) -> Array[Rect2]:
+## The space, in tiles, that the objects of an area really take up. With `only_high`, without
+## the "low" ones that shots and long weapons reach over.
+static func solids_of(area: Dictionary, catalogue: Dictionary, only_high := false) -> Array[Rect2]:
 	var found: Array[Rect2] = []
 	for placed: Dictionary in area.get("objects", []):
+		if only_high and catalogue[placed.id].get("low", false):
+			continue
 		for box: Array in catalogue[placed.id].get("solid", []):
 			found.append(Rect2(placed.at[0] + box[0], placed.at[1] + box[1], box[2] - box[0], box[3] - box[1]))
 	return found

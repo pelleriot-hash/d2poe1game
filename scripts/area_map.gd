@@ -14,6 +14,8 @@ var size: Vector2i
 ## The space each object takes up, grown by BODY: where a character's middle can't be.
 ## Listed under every tile it touches, so that only what is near has to be checked.
 var _blocked: Dictionary[Vector2i, Array] = {}
+## The same for what stops shots and swings, without BODY.
+var _walls: Dictionary[Vector2i, Array] = {}
 var _paths := AStarGrid2D.new()
 
 
@@ -28,9 +30,13 @@ func _init(area: Dictionary) -> void:
 			var tile: Dictionary = area.tiles[rows[y][x]]
 			if tile.has("object"):
 				var half: float = tile.get("object_size", 1.0) / 2.0
-				block(Rect2(x + 0.5, y + 0.5, 0.0, 0.0).grow(half))
+				var space := Rect2(x + 0.5, y + 0.5, 0.0, 0.0).grow(half)
+				block(space)
+				_list(_walls, space)
 	for space: Rect2 in area.get("solids", []):
 		block(space)
+	for space: Rect2 in area.get("walls", []):
+		_list(_walls, space)
 	# Along the edge of the map there is no room for a whole body.
 	for y: int in _paths.region.size.y:
 		for x: int in _paths.region.size.x:
@@ -41,15 +47,21 @@ func _init(area: Dictionary) -> void:
 ## Makes a space solid, such as where a tent or a person stands.
 func block(space: Rect2) -> void:
 	var rect := space.grow(BODY)
-	var tiles := Rect2i(Vector2i.ZERO, size).intersection(_tiles_of(rect))
-	for y: int in range(tiles.position.y, tiles.end.y):
-		for x: int in range(tiles.position.x, tiles.end.x):
-			_blocked.get_or_add(Vector2i(x, y), []).append(rect)
+	var tiles := _list(_blocked, rect)
 	var steps := Rect2i(tiles.position * STEPS_PER_TILE, tiles.size * STEPS_PER_TILE)
 	for y: int in range(steps.position.y, steps.end.y):
 		for x: int in range(steps.position.x, steps.end.x):
 			if rect.has_point(_step_point(Vector2i(x, y))):
 				_paths.set_point_solid(Vector2i(x, y))
+
+
+## Lists a space under every tile it touches, and returns those tiles.
+func _list(spaces: Dictionary[Vector2i, Array], rect: Rect2) -> Rect2i:
+	var tiles := Rect2i(Vector2i.ZERO, size).intersection(_tiles_of(rect))
+	for y: int in range(tiles.position.y, tiles.end.y):
+		for x: int in range(tiles.position.x, tiles.end.x):
+			spaces.get_or_add(Vector2i(x, y), []).append(rect)
+	return tiles
 
 
 static func _tiles_of(rect: Rect2) -> Rect2i:
@@ -81,8 +93,15 @@ func fits(point: Vector2) -> bool:
 
 
 func can_walk_straight(from: Vector2, to: Vector2) -> bool:
-	if not fits(from) or not fits(to):
-		return false
+	return fits(from) and fits(to) and _is_clear(_blocked, from, to)
+
+
+## Whether an attack from one point can hit something at the other: no wall, tent or tree between them.
+func can_hit_across(from: Vector2, to: Vector2) -> bool:
+	return _is_clear(_walls, from, to)
+
+
+static func _is_clear(spaces: Dictionary[Vector2i, Array], from: Vector2, to: Vector2) -> bool:
 	# Row by row, the tiles that the line passes through.
 	var first := floori(minf(from.y, to.y))
 	var last := floori(maxf(from.y, to.y))
@@ -93,7 +112,7 @@ func can_walk_straight(from: Vector2, to: Vector2) -> bool:
 			a = lerpf(from.x, to.x, clampf((y - from.y) / (to.y - from.y), 0.0, 1.0))
 			b = lerpf(from.x, to.x, clampf((y + 1 - from.y) / (to.y - from.y), 0.0, 1.0))
 		for x: int in range(floori(minf(a, b) - 0.001), floori(maxf(a, b) + 0.001) + 1):
-			for rect: Rect2 in _blocked.get(Vector2i(x, y), []):
+			for rect: Rect2 in spaces.get(Vector2i(x, y), []):
 				# Touching an edge is fine, so walking along a wall is allowed.
 				if _crosses(rect.grow(-0.0001), from, to):
 					return false
