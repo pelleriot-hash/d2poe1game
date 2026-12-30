@@ -39,6 +39,8 @@ var uniques: Dictionary = {}
 var monsters: Dictionary = {}
 ## Hand-made pieces that random areas are built around.
 var places: Dictionary = {}
+## The quests: who gives them, what they ask and what they give. See scripts/quests.gd.
+var quests: Dictionary = {}
 var errors: PackedStringArray = []
 
 
@@ -62,6 +64,7 @@ func _init() -> void:
 	trade = _load_json("res://data/trade.json")
 	objects = _load_json("res://data/objects.json")
 	menu = _load_json("res://data/menu.json")
+	quests = _load_json("res://data/quests.json")
 	if errors.is_empty():
 		errors = validate_objects(objects, areas) + Weapons.validate(weapons, items)
 	if errors.is_empty():
@@ -82,7 +85,8 @@ func _init() -> void:
 				+ validate_trade(trade, inventory) + validate_npcs(npcs, areas)
 	if errors.is_empty():
 		errors = validate_stock(npcs, trade, items) + validate_modifiers(modifiers, uniques, items) \
-				+ validate_monsters(monsters) + validate_wilds(areas, places, monsters, objects)
+				+ validate_monsters(monsters) + validate_wilds(areas, places, monsters, objects) \
+				+ Quests.validate(quests, npcs, areas, monsters)
 
 
 ## An area, ready to be entered. A random one is new with every call.
@@ -211,7 +215,7 @@ static func _is_box(value: Variant) -> bool:
 
 static func validate_stats(stats_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
-	_check_whole_numbers(found, "stats.json", stats_, ["xp_per_level", "points_per_level"], 1)
+	_check_whole_numbers(found, "stats.json", stats_, ["xp_per_level", "points_per_level", "max_level"], 1)
 	_check_whole_numbers(found, "stats.json, \"caps\"", stats_.get("caps"), ["dodge", "block", "spell_block", "damage_reduction"])
 	_check_whole_numbers(found, "stats.json", stats_, ["defence_per_damage"], 1)
 	_check_whole_numbers(found, "stats.json", stats_, ["critical_chance", "critical_damage", "accuracy", "accuracy_per_level"])
@@ -344,7 +348,7 @@ static func _check_item(found: PackedStringArray, id: String, item: Variant, rul
 		found.append("%s: \"adds\" must be a { } block." % where)
 	else:
 		for bonus: String in adds:
-			if not (bonus in CharacterStats.ATTRIBUTES or bonus in CharacterStats.BONUSES or bonus == CharacterStats.MOVE_PENALTY):
+			if not (bonus in CharacterStats.ATTRIBUTES or bonus in CharacterStats.BONUSES or bonus in CharacterStats.ITEM_BONUSES or bonus == CharacterStats.MOVE_PENALTY):
 				found.append("%s: \"adds\" has \"%s\", which is not a known stat." % [where, bonus])
 			elif not adds[bonus] is float or adds[bonus] != floorf(adds[bonus]):
 				found.append("%s: \"%s\" must be a whole number." % [where, bonus])
@@ -481,6 +485,8 @@ static func validate_npcs(npcs_: Dictionary, areas_: Dictionary) -> PackedString
 			found.append("%s: \"talk\" must be a { } block of topics, each with a text." % where)
 		if not npc.get("stock", []) is Array:
 			found.append("%s: \"stock\" must be a [ ] list of item ids." % where)
+		if not npc.get("magic_stock", []) is Array:
+			found.append("%s: \"magic_stock\" must be a [ ] list of item ids." % where)
 		if not npc.get("sells_everything", false) is bool:
 			found.append("%s needs \"sells_everything\" to be true or false." % where)
 		if not npc.get("resets_skills", false) is bool:
@@ -514,7 +520,7 @@ static func validate_npcs(npcs_: Dictionary, areas_: Dictionary) -> PackedString
 static func validate_stock(npcs_: Dictionary, rules: Dictionary, items_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
 	for id: String in npcs_:
-		for item: Variant in npcs_[id].get("stock", []):
+		for item: Variant in npcs_[id].get("stock", []) + npcs_[id].get("magic_stock", []):
 			var where := "npcs.json: %s sells %s" % [id, item]
 			if not items_.has(item):
 				found.append("%s, which is not in items.json." % where)

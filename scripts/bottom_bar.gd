@@ -39,9 +39,11 @@ func show_amounts() -> void:
 	life.show_amount(_stats.life, _stats.max_life())
 	mana.show_amount(_stats.mana, _stats.max_mana())
 	var needed := _stats.xp + _stats.xp_to_next_level()
-	$Xp.max_value = needed
-	$Xp.value = _stats.xp
+	$Xp.max_value = maxi(1, needed)
+	$Xp.value = 1 if _stats.at_max_level() else _stats.xp
 	$Xp.tooltip_text = "Level %d\nXP: %d / %d" % [_stats.level, _stats.xp, needed]
+	if _stats.at_max_level():
+		$Xp.tooltip_text = "Level %d, the highest" % _stats.level
 
 
 func _show_keys() -> void:

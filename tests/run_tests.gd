@@ -22,6 +22,9 @@ func _initialize() -> void:
 	await load("res://tests/wild_tests.gd").new().run(self, data, characters)
 	# The other tests walk around in the plain test area.
 	data.game.starting_area = "test_area"
+	# Many checks count hits by their numbers, so they are switched on here.
+	check(not data.game.damage_numbers, "no damage numbers are shown")
+	data.game.damage_numbers = true
 
 	var broken: Dictionary = data.areas.duplicate(true)
 	broken.test_area.start = [0.0, 0.0]
@@ -121,6 +124,7 @@ func _initialize() -> void:
 	await check_interface(data, characters)
 	await stash_tests.check_window(self, data, characters)
 	await load("res://tests/travel_tests.gd").new().run(self, data, characters)
+	await load("res://tests/quest_tests.gd").new().run(self, data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
 	var point := Vector2(3.2, 7.9)
@@ -532,6 +536,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	check(await click_reaches_ground(area, Vector2(900, 300)), "clicking the ground walks")
 	check(not await click_reaches_ground(area, window.get_global_rect().get_center()), "clicking the stat window does not walk")
 	check(not await click_reaches_ground(area, life.get_global_rect().get_center()), "clicking a globe does not walk")
+	check_map(area)
 	await check_bar(area)
 	check_following(area.player)
 	check_attack_rules(area)
@@ -890,6 +895,36 @@ func hold(player: Node2D, offset: Vector2, seconds: float, fps: int) -> int:
 		if player.grid_position.distance_to(before) < 0.001 or player.sprite.frame_coords.x == 0:
 			still += 1
 	return still
+
+
+## Tab lays the map over the screen and takes it back, and how see-through it is, is remembered.
+func check_map(area: Node) -> void:
+	var map: Control = area.get_node("Interface/Hud/Map")
+	var tab := InputEventAction.new()
+	tab.action = "map_overlay"
+	tab.pressed = true
+	var overlay: bool = map.overlay
+	map._input(tab)
+	check(map.overlay != overlay, "Tab changes between the corner map and the big one")
+	map._input(tab)
+	check(map.overlay == overlay, "and back")
+	map._process(0.0)
+	var here: Vector2 = area.player.grid_position
+	check(map.has_seen(here), "the map shows where the character is")
+	var far := Vector2(area.map.size) - Vector2.ONE if here.x < area.map.size.x / 2.0 else Vector2.ONE
+	if here.distance_to(far) > map.SIGHT + 1.0:
+		check(not map.has_seen(far), "and not what they haven't been near")
+		map.reveal(far)
+		check(map.has_seen(far) and map.has_seen(here), "which is added when they get there, and the rest stays")
+	var settings: Node = root.get_node("Settings")
+	var opacity: float = settings.map_opacity
+	settings.map_opacity = 0.8
+	settings.save_file()
+	settings.map_opacity = 0.2
+	settings.load_file()
+	check(is_equal_approx(settings.map_opacity, 0.8), "the map's opacity is saved")
+	settings.map_opacity = opacity
+	settings.save_file()
 
 
 ## The bar has to hold together and stay clear of every window at every resolution.
@@ -1267,6 +1302,7 @@ func check_trade(data: Node) -> void:
 	check(data.validate_npcs(data.npcs, odd).size() == 3, "people in a wall, on the start or not in the file are reported")
 	odd = data.npcs.duplicate(true)
 	odd.merchant_1.stock = ["nothing", "short_sword"]
+	odd.merchant_2.magic_stock = ["nothing"]
 	var unpriced: Dictionary = data.items.duplicate(true)
 	unpriced.short_sword.erase("price")
 	check(data.validate_stock(odd, data.trade, unpriced).size() == 3, "goods that don't exist or have no price are reported")
@@ -1328,7 +1364,7 @@ func check_talking(area: Node) -> void:
 	check(menu.visible and not area.player.is_walking(), "the menu opens on arrival")
 	check(area.player.grid_position.distance_to(npc.grid_position) <= area.TALK_DISTANCE, "next to them")
 	await process_frame
-	check(choices(menu) == ["Talk", "Trade", "Cancel"], "a merchant can be talked to and traded with")
+	check(choices(menu) == ["The Restless Dead", "Talk", "Trade", "Cancel"], "a merchant offers a quest, and can be talked to and traded with")
 	await choose(menu, "Talk")
 	await choose(menu, "Topic 2")
 	check(hud.npc_text.visible and not menu.visible, "a topic opens its text")
@@ -1365,7 +1401,9 @@ func check_talking(area: Node) -> void:
 	var before: int = bag.grids.bag.size()
 	var worn: Dictionary = bag.equipped.duplicate(true)
 	var goods: int = trade.shop.tabs[1].size()
-	check(bag.gold == 500 and trade.open_tab == 1, "trading starts with 500 gold, on the first tab with goods")
+	check(bag.gold == 500 and trade.open_tab == 0, "trading starts with 500 gold, on the first tab with goods")
+	await press_at(origin + trade.tab_rect(1).get_center())
+	check(trade.open_tab == 1, "Nicklas has weapons on the second tab")
 	var sword: Vector2 = origin + trade.goods_rect(trade.shop.tabs[1][0]).get_center()
 	await press_at(sword)
 	check(hud.question.visible and bag.gold == 500, "clicking goods asks first")
@@ -1422,9 +1460,9 @@ func check_talking(area: Node) -> void:
 	area.player.grid_position = Vector2(11.5, 13.5)
 	await process_frame
 	await process_frame
-	await click_npc(area._npcs[2])
+	await click_npc(area._npcs[1])
 	await wait_for(menu)
-	check(choices(menu) == ["Talk", "Reset skills", "Cancel"], "someone without goods can't be traded with")
+	check(choices(menu) == ["Talk", "Trade", "Reset skills", "Cancel"], "Lucy also resets skills")
 	var saved: Dictionary = area.skills.to_save()
 	area.skills.restore({})
 	await choose(menu, "Reset skills")
@@ -1447,7 +1485,7 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 	var hud: Control = area.get_node("Interface/Hud")
 	var trade: Control = hud.trade_view
 	var bag: RefCounted = area.inventory
-	var npc: Node2D = area._npcs[3]
+	var npc: Node2D = area._npcs[2]
 	area.player.stop()
 	area.player.grid_position = Vector2(9.5, 3.6)
 	await process_frame
@@ -1518,8 +1556,8 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 	for tab: int in shop.tabs.size():
 		for page: Dictionary in shop.pages[tab]:
 			rares.append_array(page.goods)
-	check(shop.rarity == "rare" and rares.size() == data.items.size() - Flasks.items_of(data.flasks).size() and rares.all(func(entry: Dictionary) -> bool:
-			return data.items[entry.item.id].has("use") or entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item except flasks can be had as a rare")
+	check(shop.rarity == "rare" and rares.size() == data.items.values().filter(func(item: Dictionary) -> bool: return not item.type in ["flask", "charm"]).size() and rares.all(func(entry: Dictionary) -> bool:
+			return data.items[entry.item.id].has("use") or entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item except flasks and charms can be had as a rare")
 	check(shop.page(1) == 0, "and the page stays the same")
 	var rare: Dictionary = shop.tabs[1][0].item.duplicate(true)
 	await press_at(origin + trade.goods_rect(shop.tabs[1][0]).get_center())

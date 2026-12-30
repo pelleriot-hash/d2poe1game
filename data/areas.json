@@ -6,7 +6,6 @@
 		"npcs": [
 			{ "id": "merchant_1", "at": [6.5, 10.5] },
 			{ "id": "merchant_2", "at": [2.6, 9.6] },
-			{ "id": "townsperson_1", "at": [12.5, 13.6] },
 			{ "id": "admin_vendor", "at": [9.5, 2.5] }
 		],
 		"tiles": {
@@ -36,7 +35,7 @@
 	},
 	"camp": {
 		"town": true,
-		"name": "Camp",
+		"name": "Saivon",
 		"start": [16.5, 14],
 		"act": 1,
 		"waypoint": [13.6, 13.2],
@@ -47,7 +46,6 @@
 		"npcs": [
 			{ "id": "merchant_1", "at": [31.0, 20.6] },
 			{ "id": "merchant_2", "at": [18.7, 8.9] },
-			{ "id": "townsperson_1", "at": [23.8, 15.4] },
 			{ "id": "admin_vendor", "at": [19.4, 13.4] }
 		],
 		"targets": [{ "id": "training_dummy", "at": [14.5, 17.0] }],

@@ -2,7 +2,7 @@
 Diablo 2 and Path of Exile 1 inspired game in development
 
 Everything you see right now is a placeholder: the title, area, colours and models.
-The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic and the Outcast. What is decided about classes so far is in [docs/classes.md](docs/classes.md), and what the stats do is in [docs/stats.md](docs/stats.md).
+The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic and the Outcast. What is decided about classes so far is in [docs/classes.md](docs/classes.md), and what the stats do is in [docs/stats.md](docs/stats.md). Everything else WB has decided about Metaconceptica is in [docs/design.md](docs/design.md).
 
 ## Run the game
 
@@ -10,12 +10,13 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 2. Click **Import**, go to this folder, pick `project.godot`, and confirm.
 3. When the editor opens, press **F5** (or the play button at the top right).
 
-Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
+Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. C opens the stat window. I opens the inventory. T opens the skills. O opens the quest log. Esc opens the menu, which pauses the game.
 Click an item on the ground to pick it up. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
-Click a person to walk up and talk to them.
+Click a person to walk up and talk to them. Nicklas sells weapons and armour. Lucy sells flasks, scrolls and magic items, and resets skills.
 Click a waypoint to walk to it and travel to another one you have found. B uses a Scroll of Town Portal, or the book, which opens a portal to the camp and back.
+People with a ! above their head have a quest for you, or are waiting for you to report back. Choose the quest in their menu to take it or hand it in.
 Click the training dummy to walk up and hit it once, or hold the button to keep hitting.
 
 Click the stash, the large chest near the fire in the camp, to keep items and gold there. Drag items between it and the inventory,
@@ -35,22 +36,23 @@ Game content is in the `data` folder, as text files you can open in any text edi
 
 | File | What it holds |
 |------|---------------|
-| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far bare hands reach (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `test_keys` (set to `false` to turn off the L key that gives a level the G key that shows every weapon, and the admin vendor) |
+| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far bare hands reach (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `damage_numbers` (whether hits show their damage), `test_keys` (set to `false` to turn off the L key that gives a level the G key that shows every weapon, and the admin vendor) |
 | `data/classes.json` | Classes: name, description, sprite, colour tint, life before vitality (`base_life`, optional), life per vitality, mana per energy, starting attributes, starting equipment and bag, subclasses |
-| `data/stats.json` | XP and stat points per level, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
-| `data/items.json` | Items that aren't weapons: name, type, size in the bag, icon |
+| `data/stats.json` | XP and stat points per level, the highest level, what dying costs, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
+| `data/items.json` | Scrolls, books, rings, amulets and charms: name, type, size in the bag, icon |
 | `data/weapons.json` | The weapon types and every weapon: damage, attack speed, reach and what it requires. See [docs/weapons.md](docs/weapons.md) |
-| `data/armour.json` | Armour: 24 types, each with 5 pieces: name, class, defences and what they require. See [docs/armour.md](docs/armour.md) |
+| `data/armour.json` | Armour, shields and cloaks: 32 types, each with 5 pieces: name, class, defences and what they require. See [docs/armour.md](docs/armour.md) |
 | `data/flasks.json` | Life and mana flasks: what they recover, their charges, and how many charges a kill gives. See [docs/flasks.md](docs/flasks.md) |
 | `data/modifiers.json` | Rarities with their colours and chances, and every random modifier with its tiers. Explained in [docs/items.md](docs/items.md) |
 | `data/uniques.json` | Unique items and their modifiers |
 | `data/inventory.json` | Bag, charm inventory and stash size, the most gold the stash holds (`stash_gold`), equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
+| `data/quests.json` | Quests: who gives each one, what it asks (`goal`: how many `kill`s, in which `area`, and which `monster` if only one kind counts), what the giver says, the `rewards` in XP and gold, and the quests that have to be done first (`after`) |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
 | `data/objects.json` | Things that stand in an area, such as tents: picture, solid space and fire |
 | `data/menu.json` | Where the campfire's pictures belong. Made by `tools/make_menu_art.py`, so don't change it by hand |
 | `data/targets.json` | Things that can be attacked, for now the training dummy: name, image, shadow and how much ground it takes up (`size`, in tiles) |
-| `data/npcs.json` | People: name, look, what they say about each topic, and the items a merchant sells |
+| `data/npcs.json` | People: name, look, what they say about each topic, the items a merchant sells, and `magic_stock`, items sold with magic modifiers |
 | `data/trade.json` | Starting gold, how much gold can be carried, what merchants pay, and the tabs and size of their window |
 
 Going from level N to the next takes N times `xp_per_level` XP.
@@ -162,7 +164,8 @@ A new class needs a place in `PLACES` there. Until it has pictures, it is a butt
 
 `tools/make_trade_art.py` draws the two cursors for buying and selling.
 
-`tools/make_item_art.py` draws the item pictures and the faint shapes in empty equipment slots.
+`tools/make_item_art.py` draws the item pictures and the plain shapes that stand in for missing armour pictures.
+`tools/make_slot_art.py` draws the engraved pictures in the empty equipment slots.
 Item pictures are 64 pixels per inventory space, so a 2 x 8 item is 128 x 512.
 
 `tools/make_flask_art.py` models the flasks and renders their pictures.

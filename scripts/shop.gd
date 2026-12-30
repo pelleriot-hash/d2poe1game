@@ -60,6 +60,11 @@ func choose(_tab: int, _choice: int) -> void:
 	pass
 
 
+## Puts one more thing among the goods, such as an item with modifiers, if there is room.
+func display(item: Dictionary) -> void:
+	_put_on_display(item)
+
+
 ## The number of the goods in a space of a tab, or Inventory.EMPTY.
 func item_at(tab: int, space: Vector2i) -> int:
 	for i: int in tabs[tab].size():

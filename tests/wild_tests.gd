@@ -61,7 +61,14 @@ func check_losing_xp(tests: SceneTree, data: Node) -> void:
 	stats.add_xp(105)
 	tests.check(stats.lose_xp(10) == 5 and stats.level == 2 and stats.xp == 0, "dying never costs a level")
 	stats.add_xp(150)
-	tests.check(stats.lose_xp(10) == 20 and stats.xp == 130, "dying costs 10% of the XP the level takes")
+	tests.check(stats.lose_xp(10) == 20 and stats.xp == 130, "dying costs the given share of the XP the level takes")
+	tests.check(data.stats.death.xp_percent == 5, "which is 5% when a character dies")
+	stats.level = 98
+	stats.xp = 0
+	stats.add_xp(1000000)
+	tests.check(stats.level == 99 and stats.xp == 0 and stats.xp_to_next_level() == 0, "99 is the highest level")
+	stats.restore({ "level": 200.0, "xp": 50.0 })
+	tests.check(stats.level == 99 and stats.xp == 0, "also for a saved character")
 
 
 func enter(tests: SceneTree, characters: Node, where: String, from: String) -> Node:
@@ -170,7 +177,7 @@ func check_dying(tests: SceneTree, area: Node, _data: Node) -> void:
 	area.hurt_player(100000.0, "physical")
 	tests.check(area.player.is_dead() and area.stats.life == 0, "without life the character dies")
 	tests.check(area.inventory.gold == 151, "dying costs half of the carried gold")
-	tests.check(area.stats.level == 3 and area.stats.xp == 70, "and some XP")
+	tests.check(area.stats.level == 3 and area.stats.xp == 85, "and some XP")
 	tests.check(area.inventory.equipped == worn, "but no gear")
 	tests.check(area.death_screen.visible, "and says so")
 	area.hurt_player(5.0, "physical")
