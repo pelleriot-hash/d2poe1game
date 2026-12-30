@@ -3,6 +3,7 @@
 See character_rig.py for the units and the skeleton, and class_models.py for the characters.
 """
 import math
+import os
 import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.spatial import cKDTree
@@ -72,10 +73,11 @@ class Builder:
         self.coarse, self.r = coarse, np.random.default_rng(seed)
         self.parts, self.cloths = [], []
         self.torso_tree = None
+        self.slot = None                                 # the armour that hides what is added from here on, such as "helmet"
 
     # -- plain parts
 
-    def add(self, p, f, mat, bones=None, w=None, paint=None, tone=None, smooth=True, soft=.016, show=None):
+    def add(self, p, f, mat, bones=None, w=None, paint=None, tone=None, smooth=True, soft=.016, show=None, uv=None):
         p = np.asarray(p, float)
         f = np.asarray(f, int)
         if len(p) == 0 or len(f) == 0:
@@ -84,7 +86,7 @@ class Builder:
             f = f[:, [0, 1, 2, 2]]
         if w is None:
             w = weights(p, self.j, bones, soft)
-        self.parts.append(dict(p=p, f=f, mat=mat, w=w, smooth=smooth, show=show, paint=self._paint(paint, len(p)),
+        self.parts.append(dict(p=p, f=f, mat=mat, w=w, smooth=smooth, show=show, slot=self.slot, uv=uv, paint=self._paint(paint, len(p)),
                                tone=np.broadcast_to(np.asarray(1.0 if tone is None else tone, float), (len(p),))))
         return p, f
 
@@ -331,7 +333,7 @@ class Builder:
         rest = np.einsum("ni,ijk,mj->nmk", b, grid, a)
         self.cloths.append(dict(sim=c, a=a, b=b, row=row, part=x - row, f=grid_faces(n, m, wrap), mat=mat,
                                 folds=folds(uu, vv) if folds else np.zeros(vv.shape), rest=self._pick(rest, row, x - row).reshape(-1, 3),
-                                paint=self._paint(paint, n * m), wrap=wrap,
+                                paint=self._paint(paint, n * m), wrap=wrap, slot=self.slot,
                                 tone=np.broadcast_to(np.asarray(1.0 if tone is None else tone, float), (n * m,))))
 
     @staticmethod
@@ -354,21 +356,23 @@ class Builder:
         """Joins the plain parts that share a material."""
         groups = {}
         for q in self.parts:
-            groups.setdefault((q["mat"], q["smooth"], q["show"]), []).append(q)
+            groups.setdefault((q["mat"], q["smooth"], q["show"], q["slot"]), []).append(q)
         self.joined = []
-        for (mat, smooth, show), parts in groups.items():
+        for (mat, smooth, show, slot), parts in groups.items():
             start = np.cumsum([0] + [len(q["p"]) for q in parts])
-            self.joined.append(dict(mat=mat, smooth=smooth, show=show, f=np.concatenate([q["f"] + s for q, s in zip(parts, start)]),
-                                    **{k: np.concatenate([q[k] for q in parts]) for k in ("p", "w", "paint", "tone")}))
+            self.joined.append(dict(mat=mat, smooth=smooth, show=show, slot=slot, f=np.concatenate([q["f"] + s for q, s in zip(parts, start)]),
+                                    **{k: np.concatenate([q[k] for q in parts]) for k in ("p", "w", "paint", "tone")},
+                                    uv=None if parts[0]["uv"] is None else np.concatenate([q["uv"] for q in parts])))
         self.parts = []
         return self
 
-    def posed(self, bones, grids, hands=("closedR", "closedL")):
-        """Every mesh in a pose, with these hands: a list of (points, points at rest, faces, material, paint, tone, smooth)."""
-        out = [(skin(q["p"], q["w"], bones), q["p"], q["f"], q["mat"], q["paint"], q["tone"], q["smooth"]) for q in self.joined
-               if q["show"] is None or q["show"] in hands]
+    def posed(self, bones, grids, hands=("closedR", "closedL"), covered=()):
+        """Every mesh in a pose, with these hands and without the clothes in the covered slots: a list of (points, points at rest, faces, material, paint, tone, smooth)."""
+        out = [(skin(q["p"], q["w"], bones), q["p"], q["f"], q["mat"], q["paint"], q["tone"], q["smooth"]) + (() if q["uv"] is None else (q["uv"],)) for q in self.joined
+               if (q["show"] is None or q["show"] in hands) and q["slot"] not in covered]
         for c, g in zip(self.cloths, grids):
-            out.append((self.drape(c, g), c["rest"], c["f"], c["mat"], c["paint"], c["tone"], True))
+            if c["slot"] not in covered:
+                out.append((self.drape(c, g), c["rest"], c["f"], c["mat"], c["paint"], c["tone"], True))
         return out
 
 
@@ -386,6 +390,8 @@ def material(name):
     key = "figure_" + name
     if key in bpy.data.materials:
         return bpy.data.materials[key]
+    if name in PICTURES:
+        return picture(name, key)
     dark, mid, light, grain, bump, rough, metal = MATERIALS[name]
     m = bpy.data.materials.new(key)
     m.use_nodes = True
@@ -443,11 +449,85 @@ def material(name):
     return m
 
 
+# Materials from photographs, all public domain: skin and eyes from MakeHuman lie on the body's own texture
+# points (uv), leather, cloth and metal from ambientCG are pressed on from three sides.
+ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art_sources", "textures")
+PICTURES = {}
+
+
+def picture(name, key):
+    import bpy
+    q = PICTURES[name]
+    m = bpy.data.materials.new(key)
+    m.use_nodes = True
+    n, link = m.node_tree.nodes, m.node_tree.links.new
+    shader = n["Principled BSDF"]
+    shader.inputs["Roughness"].default_value, shader.inputs["Metallic"].default_value = q.get("rough", .6), q.get("metal", 0)
+    shader.inputs["Specular IOR Level"].default_value = .35
+    rest, paint, tone = (n.new("ShaderNodeAttribute") for _ in range(3))
+    rest.attribute_name, paint.attribute_name, tone.attribute_name = "rest", "paint", "tone"
+    place = None
+    if "size" in q:
+        place = n.new("ShaderNodeVectorMath")
+        place.operation = "SCALE"
+        link(rest.outputs["Vector"], place.inputs[0])
+        place.inputs["Scale"].default_value = 1 / q["size"]
+
+    def image(file, colour=True):
+        t = n.new("ShaderNodeTexImage")
+        t.image = bpy.data.images.load(os.path.join(ART, file), check_existing=True)
+        if not colour:
+            t.image.colorspace_settings.name = "Non-Color"
+        if place:
+            t.projection, t.projection_blend = "BOX", .25
+            link(place.outputs[0], t.inputs["Vector"])
+        return t.outputs["Color"]
+
+    def node(kind, operation, a, b):
+        t = n.new(kind)
+        t.operation = operation
+        for i, x in enumerate((a, b)):
+            if isinstance(x, bpy.types.NodeSocket):
+                link(x, t.inputs[i])
+            else:
+                t.inputs[i].default_value = x
+        return t.outputs[0]
+    base = node("ShaderNodeVectorMath", "MULTIPLY", image(q["colour"]), q.get("tint", (1, 1, 1)))
+    mixed = n.new("ShaderNodeMix")
+    mixed.data_type = "RGBA"
+    link(paint.outputs["Alpha"], mixed.inputs[0])
+    link(base, mixed.inputs[6])
+    link(paint.outputs["Color"], mixed.inputs[7])
+    big = n.new("ShaderNodeTexNoise")                    # dirt
+    big.inputs["Scale"].default_value, big.inputs["Detail"].default_value = 13, 5
+    link(rest.outputs["Vector"], big.inputs["Vector"])
+    wear = n.new("ShaderNodeMapRange")
+    wear.inputs[1].default_value, wear.inputs[2].default_value = .35, .65
+    wear.inputs[3].default_value, wear.inputs[4].default_value = q.get("dirt", (.6, 1.15))
+    link(big.outputs[0], wear.inputs[0])
+    shade = n.new("ShaderNodeVectorMath")
+    shade.operation = "SCALE"
+    link(mixed.outputs[2], shade.inputs[0])
+    link(node("ShaderNodeMath", "MULTIPLY", tone.outputs["Fac"], wear.outputs[0]), shade.inputs["Scale"])
+    link(shade.outputs[0], shader.inputs["Base Color"])
+    if "normal" in q:
+        bent = n.new("ShaderNodeNormalMap")
+        bent.inputs["Strength"].default_value = q.get("bend", 1.0)
+        link(image(q["normal"], False), bent.inputs["Color"])
+        link(bent.outputs[0], shader.inputs["Normal"])
+    if "height" in q:
+        b = n.new("ShaderNodeBump")
+        b.inputs["Strength"].default_value, b.inputs["Distance"].default_value = .8, .004
+        link(image(q["height"], False), b.inputs["Height"])
+        link(b.outputs[0], shader.inputs["Normal"])
+    return m
+
+
 def to_blender(meshes, name="figure"):
     """Adds the meshes from Builder.posed to the open scene and returns the objects."""
     import bpy
     made = []
-    for p, rest, faces, mat, paint, tone, smooth in meshes:
+    for p, rest, faces, mat, paint, tone, smooth, *uv in meshes:
         mesh = bpy.data.meshes.new(name)
         three = faces[:, 2] == faces[:, 3]
         counts = np.where(three, 3, 4)
@@ -462,8 +542,15 @@ def to_blender(meshes, name="figure"):
         for key, kind, field, data in (("rest", "FLOAT_VECTOR", "vector", rest), ("paint", "FLOAT_COLOR", "color", paint), ("tone", "FLOAT", "value", tone)):
             mesh.attributes.new(key, kind, "POINT").data.foreach_set(field, np.asarray(data, np.float32).ravel())
         mesh.update(calc_edges=True)
+        if uv:
+            mesh.uv_layers.new(name="skin").data.foreach_set("uv", uv[0].reshape(-1, 2)[(np.arange(4) < counts[:, None]).reshape(-1)].astype(np.float32).ravel())
         mesh.materials.append(material(mat))
         o = bpy.data.objects.new(name + "_" + mat, mesh)
         bpy.context.scene.collection.objects.link(o)
+        if mat in PICTURES and PICTURES[mat].get("round"):   # one step of smoothing for faces seen close up
+            o.modifiers.new("round", "SUBSURF").render_levels = 1
+            old, o.data = o.data, bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()), preserve_all_data_layers=True, depsgraph=bpy.context.evaluated_depsgraph_get())
+            o.modifiers.clear()
+            bpy.data.meshes.remove(old)
         made.append(o)
     return made

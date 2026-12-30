@@ -1,5 +1,6 @@
 """The five base classes, modelled after WB's concept art. The art shows only subclasses, so these are
 plainer versions built from what the subclasses of a class share. See docs/classes.md.
+b.slot says which piece of armour takes the place of what is added next. What has none always shows.
 
 Each function returns a finished Builder. See character_parts.py for the tools and character_rig.py for the units.
 """
@@ -117,6 +118,7 @@ def leg(b, s, trousers="wool", boots="leather", top=.27, thick=1.0, paint=None):
     hip, knee, ankle, toe = (j[n + s] for n in ("hip", "knee", "ankle", "toe"))
     bones = ["pelvis", "thigh" + s, "shin" + s]
     b.limbs([(hip, knee, .064 * t, .042 * t), (knee, ankle, .042 * t, .030 * t)], trousers, bones, .0055, .02, paint=paint)
+    b.slot = "boots"
     def build(c):
         up = ankle + (knee - ankle) * ((top - ankle[2]) / (knee[2] - ankle[2]))
         calf = ankle + (up - ankle) * .7
@@ -132,6 +134,7 @@ def leg(b, s, trousers="wool", boots="leather", top=.27, thick=1.0, paint=None):
                   ["shin" + s, "foot" + s], tone=lambda p: .55 + .5 * ramp(p[:, 2], .0, .05))
     for z in (.095, .135):
         ring(b, ankle + (knee - ankle) * ((z - ankle[2]) / (knee[2] - ankle[2])) + V([0, .004, 0]), .040 * t, .042 * t, .014, .005, "darkleather", ["shin" + s])
+    b.slot = None
     return out
 
 
@@ -432,6 +435,7 @@ def northborn(coarse=1.0):
         c = over(c, "#4a2e22", .5 * np.exp(-(p[:, 0] / .006) ** 2) * (p[:, 1] < 0))
         return over(c, woad, .7 * lines * (z > .74) * (p[:, 1] < 0))
     torso(b, "skin", 1.10, paint=body_paint)
+    b.slot = "chest"
     # A leather jerkin, open over the chest.
     def jerkin(u, v):
         a = u * 2 * np.pi - np.pi / 2
@@ -443,6 +447,7 @@ def northborn(coarse=1.0):
         return np.cos(a) * w, np.sin(a) * d + .004, z
     b.surface(jerkin, 200, 60, "leather", TORSO, wrap=True, look=lambda u, v: (None, (.75 + .25 * (np.abs(((v * 7) % 1) - .5) > .08)) * (1 + .35 * np.exp(-(v / .05) ** 2))), soft=.03)
     for s in "LR":
+        b.slot = None
         k = SIDES[s]
         el, sh = b.j["elbow" + s], b.j["shoulder" + s]
         def tattoos(p, el=el, sh=sh):
@@ -453,29 +458,36 @@ def northborn(coarse=1.0):
             return over(c, woad, np.clip(m, 0, 1) * .75)
         arm(b, s, "skin", 1.14, 1.0, paint=tattoos)
         hand(b, s, thick=1.1)
+        b.slot = "gloves"
         bracer(b, s, "leather", .22, 1.0, 1.16, 3)
         el, wr = b.j["elbow" + s], b.j["wrist" + s]
         cuff = b.limbs([(el + (wr - el) * .20, el + (wr - el) * .30, .040, .040)], "fur", ["farm" + s], .006)
         b.fur(cuff, 420, .034, ["farm" + s], (0, 0, -1), .55, .0035)
+        b.slot = None
         leg(b, s, "wool", "leather", .245, 1.06)
+        b.slot = "boots"
         kn, an = b.j["knee" + s], b.j["ankle" + s]
         cuff = b.limbs([(an + (kn - an) * .66, an + (kn - an) * .80, .052, .056)], "fur", ["shin" + s], .006)
         b.fur(cuff, 800, .055, ["shin" + s], (0, 0, -1), .45, .0045)
+    b.slot = "chest"
     # Dark wool to the knees, with leather strips over it.
     skirt(b, .655, .33, .068, "cloth", plain("#28262a", dirt=.55), hem=ragged(21, .26, 20), folds=.009, waves=10)
     for i, a in enumerate((-24, 24, 78, -78, 130, -130, 180)):
         strip(b, a, .64, .34 if i < 2 else .38, .060, "leather", seed=i, flare=.076)
     strip(b, 0, .64, .30, .070, "darkleather", seed=9, flare=.08)
+    b.slot = "belt"
     # Fur around the waist, two belts over it.
     waist = b.surface(lambda u, v: (np.cos(u * 2 * np.pi) * (.112 + .012 * v), np.sin(u * 2 * np.pi) * (.088 + .012 * v), .690 - .065 * v), 60, 8, "fur", ["pelvis", "spine"], wrap=True)
     b.fur((waist[0], waist[1][:, ::-1]), 1100, .050, ["pelvis", "spine"], (0, 0, -1), .55, .0045)
     belt(b, .690, .122, .099, .030, .009, "leather", (.004, 0), "silver", .026)
     belt(b, .655, .134, .112, .022, .008, "darkleather", (-.022, -.006), None)
     pouch(b, -62, .632, .125, .105)
+    b.slot = "chest"
     # Straps over the chest, meeting under a brooch.
     b.band([(.135, .0, .905), (.085, -.10, .86), (0, -.12, .80), (-.085, -.09, .72), (-.12, .0, .69)], .026, .008, "leather", TORSO, snap=.010, count=70)
     b.band([(.135, .0, .905), (.09, .10, .84), (0, .12, .78), (-.09, .09, .72), (-.12, .0, .69)], .026, .008, "leather", TORSO, snap=.010, count=70)
     b.band([(-.135, .0, .905), (-.085, -.10, .87), (0, -.12, .815), (.085, -.09, .74), (.12, .0, .71)], .020, .007, "darkleather", TORSO, snap=.009, count=70)
+    b.slot = "shoulders"
     # The mantle of dark fur.
     m = collar(b, .972, .868, "fur", None, wide=1.13, neck=(.070, .066), out=(.205, .118), folds=.006, waves=5, drop=2.6, tone=.5)
     p, f = m[0], m[1]
@@ -487,6 +499,7 @@ def northborn(coarse=1.0):
     b.fur((p, f), 3400, .068, SHOULDERS, way, .55, .0062, outward)
     b.fur((p, f), 1500, .046, SHOULDERS, way, .75, .0042, outward, paint="#8b7d6c")
     b.disc((.078, -.112, .868), (.35, -1, .30), .030, .010, "silver", ["chest"], spokes=6)
+    b.slot = None
     # The head: hair swept back into braids, a long beard, war paint.
     def war_paint(p, c):
         x, y, z = p.T
@@ -500,6 +513,7 @@ def northborn(coarse=1.0):
     beard(b, 620, .105, (0, -.10, -1), wide=.29, paint=blond, radius=.0030)
     b.braid([at(0, -.40, -.50), at(0, -.50, -.75), (0, -.108, .915), (0, -.125, .855), (0, -.128, .800)], .0125, "hair", ["head", "chest"], paint=blond)
     ring(b, (0, -.127, .822), .010, .010, .014, .004, "silver", ["chest"], count=16)
+    b.slot = "helmet"
     roots, ways = scalp(b, int(1700 / coarse ** 1.6), lambda x, y, z: (z > .13 - .35 * (y + .1)) & (y > -.30 + .25 * (np.abs(x) > .2)) & (z > -.16))
     b.strands(b.grow(roots, ways * .12 + [0, .9, .05], .16 * b.r.uniform(.7, 1.1, len(roots)), (0, .18, -1), .34, 11, .12, SKULL + TRUNK), .0030 * coarse ** .6, "hair", ["head", "neck", "chest"], paint=blond, soft=.05)
     for k in (1, -1):
@@ -538,25 +552,33 @@ def nobleman(coarse=1.0):
     for i in range(7):
         b.ball((0, -.0755 - .015 * math.sin(max(0, (i - 1) / 5) * math.pi) - (.012 if i > 2 else 0), .66 + i * .030), .0055, "gold", TORSO, n=7)
     for s in "LR":
+        b.slot = None
         k = SIDES[s]
         arm(b, s, "cloth", 1.08, 0, paint=black)
+        b.slot = "chest"
         sleeve(b, s, -.10, 1.86, .052, .040, "cloth", plain(black, dirt=.1), loose=.006, folds=.0028)
         el, wr = b.j["elbow" + s], b.j["wrist" + s]
+        b.slot = "gloves"
         # A turned-back cuff, and lace under it.
         d = unit(el - wr)
         b.surface(lambda u, v, el=el, wr=wr: tube_at(el + (wr - el) * .70, wr + (el - wr) * .04, .036, .046, u, v), 70, 14, "cloth", ["farm" + s], wrap=True,
                   look=lambda u, v: (over(np.tile(np.r_[linear(black), 1.0], (len(u), 1)), gold, np.clip(np.exp(-((v - .08) / .06) ** 2) + np.exp(-((v - .95) / .06) ** 2) + .5 * (np.sin(u * 60 + 3 * np.sin(v * 7)) > .6), 0, 1)), None))
         b.surface(lambda u, v, el=el, wr=wr: tube_at(wr + (el - wr) * .10, wr - (el - wr) * .13, .030, .044 + .007 * np.sin(u * 2 * np.pi * 11), u, v), 160, 12, "cloth", ["farm" + s, "hand" + s], wrap=True, paint="#8f887a")
+        b.slot = None
         hand(b, s, "darkleather", thick=1.06)
         leg(b, s, "wool", "darkleather", .345, 1.0)
+        b.slot = "boots"
         ring(b, b.j["knee" + s] + V([0, .002, .012]), .053, .054, .030, .007, "darkleather", ["shin" + s, "thigh" + s])
+    b.slot = "chest"
     # The skirts of the coat, open in front.
     def facing(paint, u, v, left):
         return paint
     skirt(b, .665, .345, .085, "cloth", plain(black, trim=gold, trim_width=.034, length=.32, edge=True, dirt=.25), open_=26, folds=.008, waves=7, fine=(300, 110), grow=.006)
+    b.slot = "belt"
     belt(b, .672, .116, .092, .040, .008, "leather", (0, 0), None)
     belt(b, .655, .121, .097, .022, .008, "darkleather", (-.012, -.004), "gold", .020)
     b.surface(lambda u, v: (np.cos(u * 2 * np.pi) * .1135, np.sin(u * 2 * np.pi) * .0895 + .002, .705 - .045 * v + .003 * np.sin(v * 25)), 90, 14, "cloth", ["pelvis", "spine"], wrap=True, paint="#3d1017")
+    b.slot = "chest"
     # A high collar and a cravat.
     b.surface(lambda u, v: collar_at(u, v, .945, .055, .052, .050, 40), 90, 16, "cloth", ["neck", "chest"],
               look=lambda u, v: (over(np.tile(np.r_[linear(black), 1.0], (len(u), 1)), gold, np.exp(-((v - .07) / .05) ** 2) + np.exp(-((np.minimum(u, 1 - u) - .012) / .012) ** 2)), None))
@@ -566,6 +588,7 @@ def nobleman(coarse=1.0):
         b.surface(lambda u, v, z=z, w=w, i=i: ((u - .5) * 2 * w * (.35 + .65 * v), -.070 - .014 * i - .012 * v + .006 * np.sin(u * 2 * np.pi * 4) * v - .012 * (z < .93), z - .036 * v + .004 * np.cos(u * 25) * v),
                   46, 14, "cloth", ["chest", "neck"], paint=linen)
     b.disc((0, -.092, .938), (0, -1, .2), .011, .006, "gold", ["chest", "neck"], spokes=0)
+    b.slot = "shoulders"
     # The cape, wine red, thrown back, with a chain across the chest.
     def lion(paint, u, v, left):
         # A rampant lion from sticks: x to the side, y up.
@@ -586,11 +609,13 @@ def nobleman(coarse=1.0):
     for k in (1, -1):
         b.disc((k * .088, -.095, .893), (k * .4, -1, .35), .021, .008, "gold", ["chest"], spokes=5)
     chain(b, [(.088, -.103, .885), (.045, -.118, .858), (0, -.122, .848), (-.045, -.118, .858), (-.088, -.103, .885)], .0065, "gold", ["chest"], 15)
+    b.slot = None
     # Dark hair to the collar and a trimmed beard.
     face(b, brow=1.0, jaw=1.0, iris="#6b5a3a", stubble=.35, age=.5)
     dark = "#2a1e18"
     brows(b, paint=dark, thick=1.1)
     beard(b, 420, .016, (0, -.2, -1), wide=.26, paint=dark, radius=.0019, top=-.21)
+    b.slot = "helmet"
     roots, ways = scalp(b, int(1900 / coarse ** 1.6), lambda x, y, z: (z > .24 - .52 * (y + .08)) & (y > -.27) & (z > -.18))
     sideways = np.stack([np.sign(roots[:, 0] - .006) * .42, np.full(len(roots), .75), np.full(len(roots), .05)], 1)
     b.strands(b.grow(roots, ways * .18 + sideways, .108 * b.r.uniform(.65, 1.1, len(roots)), (0, .10, -1), .36, 11, .45, SKULL + TRUNK), .0030 * coarse ** .6, "hair", ["head", "neck"], paint=dark, soft=.05)
@@ -641,16 +666,22 @@ def acolyte(coarse=1.0):
     habit, linen, blood = "#4c4438", "#8b8371", "#571713"
     torso(b, "cloth", 1.0, paint=habit, puff=.010)
     for s in "LR":
+        b.slot = None
         arm(b, s, "skin", .98, 0, ("fore",))
+        arm(b, s, "cloth", 1.0, 0, ("upper",), paint=habit)
         hand(b, s)
         el, wr = b.j["elbow" + s], b.j["wrist" + s]
+        b.slot = "gloves"
         # Linen wrapped around the forearms.
         for i in range(8):
             t = .34 + i * .085
             r = .033 - .010 * t
             ring(b, el + (wr - el) * t, r + .0035, r + .0035, .020, .004, "cloth", ["farm" + s], (.006 * (-1) ** i, .004), axis=el - wr, count=26, paint="#6d6353")
+        b.slot = "chest"
         sleeve(b, s, -.10, 1.72, .056, .060, "cloth", plain(habit, dirt=.4), hem=ragged(31, .12, 9), loose=.10, droop=.055, folds=.005)
+        b.slot = None
         leg(b, s, "wool", "leather", .16, .94)
+    b.slot = "chest"
     # The habit to the ankles, and over it a pale scapular with a dark red cross, front and back.
     skirt(b, .665, .075, .100, "cloth", plain(habit, dirt=.65), hem=ragged(32, .10, 30), folds=.011, waves=11, fine=(300, 170), down=16, grow=.008, loose=.34)
     def red_cross(paint, u, v, left):
@@ -669,6 +700,7 @@ def acolyte(coarse=1.0):
             x = (u - .5) * 2 * w
             return x * d, -d * (y + .010 - 6.0 * x ** 2 * .35), z
         b.surface(chest_part, 60, 60, "cloth", TORSO, look=lambda u, v: plain(linen, dirt=0, second=lambda p, u, v, left: over(p, blood, np.clip((np.minimum(u, 1 - u) < .07) * (np.minimum(u, 1 - u) > .03), 0, 1) * .64))(u, v), soft=.03)
+    b.slot = "belt"
     # A rope belt with a hanging end, and a leather one with a round cross buckle.
     belt(b, .672, .130, .110, .034, .009, "leather", (0, 0), "silver", .026, spokes=2)
     for off in (0, .007):
@@ -678,6 +710,7 @@ def acolyte(coarse=1.0):
     for k, z in ((-.045, .44), (-.060, .49)):
         b.band_round(resample([(k, -.118, .645), (k - .004, -.150, .60), (k - .006, -.165, .54), (k - .008, -.180, z)], 24), .0045, "cloth", ["pelvis", "thighR"], paint="#6b5c40")
         b.ball((k - .008, -.180, z - .004), (.008, .008, .014), "cloth", ["pelvis", "thighR"], paint="#6b5c40", n=8)
+    b.slot = "shoulders"
     # The cowl lies on the shoulders, the hood hangs down the back.
     collar(b, .985, .800, "cloth", lambda u, v: plain("#574e40", dirt=.35)(u, v, v - 1), wide=1.0, neck=(.064, .062), out=(.198, .128), folds=.007, waves=9, hem=ragged(36, .24, 22), rise=.004, fine=(300, 90))
     for i, (r, z, t) in enumerate(((.070, .972, .021), (.084, .955, .022), (.066, .992, .014))):
@@ -685,6 +718,7 @@ def acolyte(coarse=1.0):
         b.band_round(np.stack([np.cos(a) * r * 1.12, np.sin(a) * r + .010, z + .010 * np.sin(a) + .003 * np.sin(5 * a + i)], 1), t * (1 + .15 * np.sin(7 * a + 2 * i)), "cloth", ["chest", "neck"], closed=True, sides=12, paint="#574e40")
     b.surface(lambda u, v: ((u - .5) * 2 * .085 * np.sin(np.clip(1.15 - v, 0, 1) * np.pi / 2) ** .7 , .092 + .050 * np.sin(v * np.pi) * (1 - (2 * u - 1) ** 2) + .012 * (1 - v), .975 - .21 * v), 60, 50, "cloth", ["chest"],
               look=lambda u, v: plain("#574e40", dirt=.3)(u, v))
+    b.slot = "chest"
     # Prayer beads with a cross.
     a = np.linspace(-1.75, 1.75, 21)
     x = np.sin(a) * .100
@@ -693,6 +727,7 @@ def acolyte(coarse=1.0):
     for i in range(21):
         b.ball((x[i], y[i] - .008 * (np.cos(a[i]) > 0), z[i]), .0098, "wood", ["chest"], n=9)
     cross(b, (0, -.146, .800), .024, .0044, "silver", ["chest"])
+    b.slot = None
     # Shaven head, grey beard, thin lines of old scars.
     def scars(p, c):
         x, y, z = p.T
@@ -741,6 +776,7 @@ def _mystic(b, coarse):
     n = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]])
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
     b.torso_tree = (cKDTree(mid), mid, n)
+    b.slot = "chest"
     # The corset, laced in front.
     def corset(u, v):
         a = u * 2 * np.pi - np.pi / 2
@@ -755,19 +791,25 @@ def _mystic(b, coarse):
         for k in (1, -1):
             b.band_round(V([(k * .015, y, h), (0, y - .003, h - .010), (-k * .015, y, h - .020)]), .0022, "gold", TORSO, tone=.7)
     for s in "LR":
+        b.slot = None
         upper = b.j["elbow" + s][2] + .02
         arm(b, s, "skin", .80, 0, paint=lambda p, upper=upper: colour(violet, ramp(p[:, 2], upper, upper + .01)))
         hand(b, s, thick=.80)
         wr, el = b.j["wrist" + s], b.j["elbow" + s]
+        b.slot = "gloves"
         for t in (.90, .97):
             ring(b, wr + (el - wr) * (1 - t), .021, .021, .009, .004, "gold", ["farm" + s], axis=el - wr, count=26)
+        b.slot = "chest"
         sleeve(b, s, -.12, 1.74, .046, .074, "cloth", plain(violet, trim=gold, trim_width=.030, length=.30, dirt=.3), loose=.22, droop=.135, folds=.005, fine=(150, 130), across=18, hem=lambda u: .86 + .14 * (.5 + .5 * np.sin(u * 2 * np.pi)))
+        b.slot = None
         leg(b, s, "wool", "darkleather", .20, .80)
+    b.slot = "chest"
     # A long dark gown, and over it open violet skirts with a gold trim.
     skirt(b, z(.655), z(.045), .125, "cloth", plain(dark, dirt=.5, trim=gold, trim_width=.022, length=.58), folds=.012, waves=12, fine=(320, 180), down=16, waist=(.098, .078), loose=.36, hem=ragged(51, .05, 30))
     skirt(b, z(.660), z(.075), .150, "cloth", plain(violet, trim=gold, trim_width=.040, length=.56, edge=True, dirt=.45), open_=74, folds=.012, waves=9, fine=(320, 180), down=16, waist=(.102, .082), grow=.010, loose=.38, hem=ragged(52, .14, 22))
     strip(b, 0, z(.65), z(.20), .058, "cloth", seed=8, flare=.128, waist=(.106, .088), grow=.02, fine=(40, 120), hem=lambda u: 1 - .16 * np.abs(2 * u - 1),
           look=plain("#2a1430", dirt=.4, second=lambda p, u, v, left: over(p, gold, np.clip((np.minimum(u, 1 - u) < .11) * (np.minimum(u, 1 - u) > .05) + (left > -.05) * (left < -.02) + (np.abs(np.abs(u - .5) - .16 * np.abs(np.sin(v * 24))) < .035), 0, 1) * .85)))
+    b.slot = "belt"
     belt(b, z(.672), .100, .080, .030, .008, "leather", (0, 0), "gold", .021, spokes=4)
     belt(b, z(.640), .115, .094, .018, .007, "darkleather", (.018, -.004), None)
     pouch(b, 58, z(.625), .110, .090, (.022, .014, .026))
@@ -776,11 +818,14 @@ def _mystic(b, coarse):
         chain(b, [(x, y, z(.635)), (x * 1.06, y * 1.06, z(.635) - drop)], .0045, "gold", ["pelvis"], 7)
         b.disc((x * 1.07, y * 1.07, z(.635) - drop - .012), (x, y, .1), .012, .004, "gold", ["pelvis"], spokes=4)
     b.ball((-.090, -.086, z(.60)), (.010, .010, .015), "gem", ["pelvis"], n=10)
+    b.slot = "shoulders"
     # The mantle with its sun brooch.
     collar(b, z(.965), z(.80), "cloth", lambda u, v: plain(violet, trim=gold, trim_width=.032, length=.17, dirt=.2)(u, v, v - 1), wide=.84, neck=(.060, .058), out=(.205, .128), folds=.005, waves=9, hem=lambda u: .60 + .40 * ramp(FRONT(u), .03, .28) - .62 * ramp(FRONT(u), .80, .92), fine=(300, 80), rise=0)
     sun(b, (0, -.099, z(.880)), .026, ["chest"])
     cape(b, z(.955), z(.10), 200, "cloth", plain(violet, trim=gold, trim_width=.045, length=.80, edge=True, dirt=.45, second=sun_on_the_back(gold)), wide=.86, flare=.10, folds=.012, waves=7, hem=ragged(53, .13, 20), grow=.02)
+    b.slot = "helmet"
     hood(b, "cloth", lambda u, v: (over(np.tile(np.r_[linear(violet), 1.0], (len(u), 1)), gold, np.clip(np.exp(-((v - .02) / .012) ** 2) + np.exp(-((v - .15) / .010) ** 2) + .55 * (v < .14) * (v > .03) * (np.sin(u * 170 + 2 * np.sin(v * 60)) > .35), 0, 1) * .9), 1 - .25 * v), peak=.16, opening=(.40, .57), deep=.0, size=1.03)
+    b.slot = None
     # Her face: dark eyes with paint running down under them.
     def kohl(p, c):
         x, y, zz = p.T
@@ -792,6 +837,7 @@ def _mystic(b, coarse):
     face(b, female=True, brow=.62, jaw=.84, iris="#8a6fc0", paint=kohl, lips="#4f1f28", age=0)
     raven = "#1c1416"
     brows(b, paint=raven, thick=.8)
+    b.slot = "helmet"
     roots, ways = scalp(b, int(1500 / coarse ** 1.6), lambda x, y, zz: (zz > .10 - .5 * (y + .10)) & (y > -.36) & (y < .05) & (zz > -.2) & (np.abs(x) > .004))
     side = np.sign(roots[:, 0])[:, None]
     clear = [(V(p_) - [0, 0, .048], V(q_) - [0, 0, .048], r) for p_, q_, r in SKULL + CLEAR_FACE] + [((-.05, .0, z(.885)), (.05, .0, z(.885)), .084), ((-.03, -.03, z(.83)), (.03, -.03, z(.83)), .098)]
@@ -827,25 +873,35 @@ def outcast(coarse=1.0):
     coal, wine, dust = "#1d1b1e", "#451319", "#2b2828"
     torso(b, "darkleather", .98, puff=.006, tone=lambda p: .8 + .35 * (np.abs(((p[:, 2] * 30) % 1) - .5) < .42))
     for s in "LR":
+        b.slot = None
         k = SIDES[s]
         arm(b, s, "cloth", 1.02, 0, paint=dust)
+        b.slot = "chest"
         sleeve(b, s, -.10, 1.45, .050, .044, "cloth", plain(dust, dirt=.2), loose=.010, folds=.0045, hem=ragged(61, .10, 9))
+        b.slot = None
         hand(b, s, "skin", thick=1.0)
+        b.slot = "gloves"
         bracer(b, s, "darkleather", .18, 1.02, 1.18, 4, "leather")
+        b.slot = "shoulders"
         # Three plates of leather over each shoulder.
         sh, el = b.j["shoulder" + s], b.j["elbow" + s]
         for i in range(3):
             plate(b, sh, el, s, i)
+        b.slot = None
         leg(b, s, "wool", "darkleather", .325, 1.0)
+        b.slot = "boots"
         kn = b.j["knee" + s]
         b.ball(kn + V([0, -.030, .008]), (.038, .024, .044), "leather", ["shin" + s, "thigh" + s], n=12)
         for z in (.20, .26):
             ring(b, b.j["ankle" + s] + (kn - b.j["ankle" + s]) * ((z - .07) / .255) + V([0, .006, 0]), .049, .051, .014, .005, "leather", ["shin" + s])
+        b.slot = "chest"
         th = b.j["hip" + s] + (kn - b.j["hip" + s]) * .55
         ring(b, th, .060, .062, .018, .006, "leather", ["thigh" + s])
+    b.slot = "chest"
     # A torn coat, open in front, with wine red cloth under it.
     skirt(b, .655, .345, .060, "cloth", plain(wine, dirt=.6), hem=ragged(62, .30, 18), folds=.009, waves=9, open_=60, grow=-.002)
     skirt(b, .665, .285, .080, "cloth", plain(coal, dirt=.4), open_=78, hem=ragged(63, .26, 24), folds=.009, waves=8, grow=.010, fine=(300, 120))
+    b.slot = "belt"
     # Belts, buckles, pouches and knives.
     belt(b, .690, .118, .094, .034, .009, "leather", (.004, 0), "iron", .021, spokes=0)
     belt(b, .655, .128, .104, .026, .008, "darkleather", (-.024, -.004), None)
@@ -855,10 +911,12 @@ def outcast(coarse=1.0):
     pouch(b, 140, .635, .128, .104, (.030, .018, .034))
     for i in range(3):
         knife(b, -34 - 17 * i, .668 - .006 * i)
+    b.slot = "chest"
     b.band([(.120, .0, .905), (.075, -.10, .86), (0, -.12, .79), (-.085, -.09, .71), (-.115, .0, .68)], .026, .008, "leather", TORSO, snap=.010, count=70)
     b.band([(.120, .0, .905), (.080, .10, .84), (0, .12, .78), (-.09, .09, .71), (-.115, .0, .68)], .026, .008, "leather", TORSO, snap=.010, count=70)
     b.band([(-.120, .0, .905), (-.075, -.10, .86), (0, -.12, .80), (.085, -.09, .72), (.115, .0, .69)], .022, .008, "leather", TORSO, snap=.012, count=70)
     b.disc((.052, -.116, .838), (.3, -1, .1), .016, .006, "iron", ["chest"])
+    b.slot = "shoulders"
     # A short torn cloak, the wine red scarf and the hood.
     cape(b, .955, .36, 168, "cloth", plain(coal, dirt=.4), wide=.99, flare=.07, folds=.012, waves=6, hem=ragged(64, .34, 15), grow=.012)
     collar(b, .985, .835, "cloth", lambda u, v: plain(coal, dirt=.2)(u, v, v - 1), wide=.98, neck=(.066, .064), out=(.182, .118), folds=.006, waves=8, hem=lambda u: ragged(65, .30, 20)(u) * (1 - .6 * ramp(FRONT(u), .62, .78)), fine=(280, 70))
@@ -868,7 +926,9 @@ def outcast(coarse=1.0):
     def tail(u, v):
         return .030 + (u - .5) * (.050 + .02 * v), -.118 - .022 * np.sin(v * 1.8) - .010 * np.cos(u * 9), .930 - .23 * v
     b.cloth(tail, 4, 9, (30, 80), "cloth", ["chest", "spine"], lambda v: .13 * v, trunk_in_the_way(b, .016, False) + legs_in_the_way(b, .02, False), look=plain(wine, dirt=.4), hem=ragged(66, .22, 5), folds=lambda u, v: .003 * np.sin(u * 16))
+    b.slot = "helmet"
     hood(b, "cloth", lambda u, v: (np.tile(np.r_[linear("#211f22"), 1.0], (len(u), 1)), 1.15 - .3 * v - .3 * (np.abs(v - .10) < .012)), peak=.20, opening=(.37, .56), size=1.05, deep=.05)
+    b.slot = None
     def shadow(p, c):
         x, y, z = p.T
         c = over(c, "#17110f", .55 * (y < -.12) * np.exp(-(((np.abs(x) - .145) / .10) ** 2 + ((z - .01) / .055) ** 2)))
@@ -877,6 +937,7 @@ def outcast(coarse=1.0):
     dark = "#1b1412"
     brows(b, paint=dark, thick=1.2)
     beard(b, 420, .010, (0, -.2, -1), wide=.26, paint=dark, radius=.0015, top=-.21)
+    b.slot = "helmet"
     roots, ways = scalp(b, int(600 / coarse ** 1.6), lambda x, y, z: (z > .10 - .5 * (y + .10)) & (y > -.33) & (y < .1) & (z > -.1))
     side = np.sign(roots[:, 0])[:, None]
     b.strands(under_hood(b.grow(roots, ways * .3 + np.concatenate([side * .8, np.full((len(roots), 1), -.15), np.zeros((len(roots), 1))], 1), .075 * b.r.uniform(.6, 1.1, len(roots)), (0, -.12, -1), .32, 10, .35, SKULL + CLEAR_FACE), .37), .0026 * coarse ** .6, "hair", ["head"], paint=dark)

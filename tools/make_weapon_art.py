@@ -44,6 +44,22 @@ def lamp(kind, towards, energy, size, colour):
     o.rotation_euler = V(towards).to_track_quat("Z", "Y").to_euler()
 
 
+SLIM = .6                        # how thick hafts and grips are against how they were first modelled
+
+
+def slim(part):
+    """Thins what is round and close around the long axis: hafts, grips, their wrapping and rings. Blades,
+    heads and guards are wider or flat, and stay as they are."""
+    m = part.matrix_world
+    p = np.array([m @ v.co for v in part.data.vertices])
+    low, high = p.min(0), p.max(0)
+    size, middle = high - low, (high + low) / 2
+    if np.abs(p[:, :2]).max() > .04 or np.abs(middle[:2]).max() > .006 or size[1] < .7 * size[0]:
+        return
+    cap = high[2] < .07                           # a pommel keeps more of its weight
+    part.data.transform(m.inverted() @ Matrix.Diagonal((.8 if cap else SLIM,) * 2 + (1, 1)) @ m)
+
+
 def model(name):
     """Adds a weapon to the current scene, as one mesh with the grip at the origin.
 
@@ -60,6 +76,9 @@ def model(name):
         o.select_set(True)
     bpy.context.view_layer.objects.active = parts[-1]
     bpy.ops.object.convert(target="MESH")
+    bpy.context.view_layer.update()
+    for o in bpy.context.selected_objects:
+        slim(o)
     bpy.ops.object.join()
     weapon = bpy.context.object
     bpy.ops.object.transform_apply()
