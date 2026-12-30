@@ -61,6 +61,9 @@
 	"candle_stand": { "low": true, "image": "res://assets/camp/candle_stand.png", "space": [-0.22, -0.22, 0.22, 0.22], "solid": [[-0.2, -0.2, 0.2, 0.2]], "fire": { "height": 1.35, "light": 3.0, "color": "#f2b070", "strength": 0.26 } },
 	"book_pile": { "low": true, "image": "res://assets/camp/book_pile.png", "space": [-0.35, -0.25, 0.62, 0.32], "solid": [[-0.33, -0.2, 0.45, 0.3]] },
 	"herb_frame": { "image": "res://assets/camp/herb_frame.png", "space": [-0.7, -0.2, 0.7, 0.2], "solid": [[-0.66, -0.2, 0.66, 0.2]] },
+	"cottage": { "image": "res://assets/camp/cottage.png", "space": [-1.85, -2.5, 1.85, 0.2], "solid": [[-1.75, -2.42, 1.75, 0.05]], "fire": { "height": 0.9, "light": 3.6, "color": "#f2a860", "strength": 0.3 } },
+	"notice_board": { "image": "res://assets/camp/notice_board.png", "space": [-0.7, -0.2, 0.7, 0.2], "solid": [[-0.66, -0.16, 0.66, 0.16]] },
+	"bench": { "low": true, "image": "res://assets/camp/bench.png", "space": [-0.68, -0.18, 0.68, 0.18], "solid": [[-0.65, -0.17, 0.65, 0.17]] },
 	"hammer_banner": { "image": "res://assets/camp/hammer_banner.png", "space": [-0.25, -0.2, 0.25, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]] },
 	"mystic_tent": {
 		"parts": [
