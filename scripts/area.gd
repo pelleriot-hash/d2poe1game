@@ -80,7 +80,7 @@ func _ready() -> void:
 	flasks = Flasks.new(GameData.flasks, inventory, stats, area.get("town", false))
 	flasks.changed.connect(_wear)
 	inventory.changed.connect(_on_inventory_changed)
-	stats.wear(inventory.worn_sum(), inventory.worn_weapon())
+	stats.wear(inventory.worn_sum(), inventory.worn_weapon(), inventory.worn_weapon(true))
 	stats.restore(Characters.load_progress(character.id))
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
@@ -145,7 +145,7 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 	npc.setup(data, at)
 	npc.face(player.grid_position)
 	if data.get("sells_everything", false):
-		npc.shop = AdminShop.new(GameData.trade, GameData.items, inventory, stats)
+		npc.shop = AdminShop.new(GameData.trade, GameData.items, inventory, stats, roller)
 	elif data.has("stock"):
 		npc.shop = Shop.new(GameData.trade, data.stock, inventory, stats)
 	map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
@@ -295,9 +295,10 @@ func release_attack() -> void:
 
 
 func _on_player_struck(target: Target) -> void:
-	var weapon := inventory.held_weapon()
-	var critical := stats.roll_critical()
-	var damage := stats.roll_damage(critical)
+	var left := player.left_swing
+	var weapon := inventory.held_weapon(left)
+	var critical := stats.roll_critical(left)
+	var damage := stats.roll_damage(critical, left)
 	stats.gain_on_hit()
 	if weapon.has("projectile"):
 		objects.add_child(Projectile.new(weapon, player.grid_position, target, damage, critical))
@@ -359,7 +360,7 @@ func _wear() -> void:
 	var more := flasks.adds()
 	for id: String in more:
 		sum[id] = sum.get(id, 0) + more[id]
-	stats.wear(sum, inventory.worn_weapon())
+	stats.wear(sum, inventory.worn_weapon(), inventory.worn_weapon(true))
 	_on_stats_changed()
 
 
@@ -377,7 +378,7 @@ func _on_progressed() -> void:
 func _on_stats_changed() -> void:
 	player.speed = GameData.game.walk_speed * stats.move_multiplier()
 	player.attacks_per_second = stats.attacks_per_second()
-	player.hold_weapon(inventory.held_weapon())
+	player.hold_weapon(inventory.held_weapon(), inventory.held_weapon(true))
 
 
 func _notification(what: int) -> void:

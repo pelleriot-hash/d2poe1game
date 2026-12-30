@@ -12,6 +12,7 @@ const REFUSED := -2
 const EMPTY := -1
 ## What "requires" can ask for besides attributes.
 const LEVEL := "level"
+const SHIELD := "shield"
 const TEXT_COLOR := Color(0.86, 0.83, 0.76)
 const MODIFIED_COLOR := Color(0.56, 0.62, 1.0)
 const QUIET_COLOR := Color(0.55, 0.52, 0.47)
@@ -85,7 +86,13 @@ func placing(item: Dictionary, grid: String, at: Vector2i) -> int:
 
 
 func slot_accepts(slot: String, item: Dictionary) -> bool:
-	return rules.slots[slot].accepts == data(item).type
+	return fits_slot(rules.slots[slot], data(item))
+
+
+## A one-handed weapon also goes in the shield slot, for a weapon in each hand.
+static func fits_slot(slot_rules: Dictionary, about: Dictionary) -> bool:
+	return slot_rules.accepts == about.type \
+			or (slot_rules.accepts == SHIELD and about.type == "weapon" and not about.get("two_handed", false))
 
 
 ## What wearing an item takes, such as { "level": 12, "strength": 20 }. Good modifiers can raise the level.
@@ -116,7 +123,7 @@ func can_wear(slot: String, item: Dictionary) -> bool:
 
 ## The worn items that come off when this one goes in a slot, the one in that slot first.
 func _leaving(slot: String, item: Dictionary) -> Array[String]:
-	var leaving := _conflicts(item)
+	var leaving := _conflicts(item, slot)
 	if equipped.has(slot) and not slot in leaving:
 		leaving.push_front(slot)
 	return leaving
@@ -174,7 +181,7 @@ func click_slot(slot: String) -> bool:
 func put_away() -> bool:
 	if held.is_empty():
 		return true
-	if _held_from.has("slot") and not equipped.has(_held_from.slot) and _conflicts(held).is_empty():
+	if _held_from.has("slot") and not equipped.has(_held_from.slot) and _conflicts(held, _held_from.slot).is_empty():
 		equipped[_held_from.slot] = held
 	elif _held_from.has("grid") and placing(held, _held_from.grid, _held_from.at) == EMPTY:
 		grids[_held_from.grid].append({ "item": held, "at": _held_from.at })
@@ -234,33 +241,39 @@ func worn_sum(ignored_slots: Array[String] = []) -> Dictionary:
 	return sum
 
 
-## The class, damage and speed of the worn weapon with its modifiers, as CharacterStats.wear takes them. Empty without one.
-func worn_weapon() -> Dictionary:
-	var found := {}
-	for item: Dictionary in equipped.values():
-		var about := data(item)
-		if about.type != "weapon":
-			continue
-		found["class"] = about.weapon_class
-		var numbers := modifiers.weapon(item, about)
-		if about.has("damage"):
-			found["damage"] = numbers.damage
-		if not numbers.elements.is_empty():
-			found["elements"] = numbers.elements
-		if numbers.critical > 0:
-			found["critical"] = numbers.critical
-		if about.has("damage_from"):
-			found["damage_from"] = about.damage_from
-		if about.has("attack_speed"):
-			found["speed"] = rules.attack_speeds[about.attack_speed].multiplier * numbers.speed
+## The class, damage and speed of the worn weapon with its modifiers, as CharacterStats.wear takes them.
+## With `left`, of the one in the left hand. Empty without one.
+func worn_weapon(left := false) -> Dictionary:
+	var item := _item_in_hand(left)
+	if item.is_empty():
+		return {}
+	var about := data(item)
+	var numbers := modifiers.weapon(item, about)
+	var found := { "class": about.weapon_class }
+	if about.has("damage"):
+		found["damage"] = numbers.damage
+	if not numbers.elements.is_empty():
+		found["elements"] = numbers.elements
+	if numbers.critical > 0:
+		found["critical"] = numbers.critical
+	if about.has("damage_from"):
+		found["damage_from"] = about.damage_from
+	if about.has("attack_speed"):
+		found["speed"] = rules.attack_speeds[about.attack_speed].multiplier * numbers.speed
 	return found
 
 
-## The data of the worn weapon, for showing it in the hand. Empty without one.
-func held_weapon() -> Dictionary:
-	for item: Dictionary in equipped.values():
-		if data(item).type == "weapon":
-			return data(item)
+## The data of the worn weapon, for showing it in the hand. With `left`, of the one in the left hand. Empty without one.
+func held_weapon(left := false) -> Dictionary:
+	var item := _item_in_hand(left)
+	return {} if item.is_empty() else data(item)
+
+
+## The left hand's weapon is in the shield slot.
+func _item_in_hand(left: bool) -> Dictionary:
+	for slot: String in equipped:
+		if data(equipped[slot]).type == "weapon" and (rules.slots[slot].accepts == SHIELD) == left:
+			return equipped[slot]
 	return {}
 
 
@@ -398,7 +411,7 @@ func restore(saved: Dictionary) -> void:
 			var item: Variant = worn[slot]
 			if not _is_item(item):
 				continue
-			if _items.has(item.id) and rules.slots.has(slot) and slot_accepts(slot, item) and _conflicts(item).is_empty():
+			if _items.has(item.id) and rules.slots.has(slot) and slot_accepts(slot, item) and _conflicts(item, slot).is_empty():
 				equipped[slot] = item
 			else:
 				homeless.append(item)
@@ -427,15 +440,21 @@ func _cleaned(value: Variant) -> Variant:
 	return good
 
 
-## The worn items that can't stay when this one is worn: a two-handed weapon
-## leaves no hand for a shield.
-func _conflicts(item: Dictionary) -> Array[String]:
+## The worn items that can't stay when this one goes in a slot: a two-handed weapon leaves no
+## hand for anything else, and a weapon to strike with doesn't go with one that shoots or is thrown.
+func _conflicts(item: Dictionary, slot: String) -> Array[String]:
 	var found: Array[String] = []
-	for slot: String in equipped:
-		var other := data(equipped[slot])
-		if (data(item).get("two_handed", false) and other.type == "shield") \
-				or (data(item).type == "shield" and other.get("two_handed", false)):
-			found.append(slot)
+	var about := data(item)
+	if not about.type in ["weapon", SHIELD]:
+		return found
+	for id: String in equipped:
+		var other := data(equipped[id])
+		if id == slot or not other.type in ["weapon", SHIELD]:
+			continue
+		var both_weapons: bool = about.type == "weapon" and other.type == "weapon"
+		if about.get("two_handed", false) or other.get("two_handed", false) \
+				or (both_weapons and about.has("projectile") != other.has("projectile")):
+			found.append(id)
 	return found
 
 

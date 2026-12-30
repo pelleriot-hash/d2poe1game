@@ -37,6 +37,24 @@ func _initialize() -> void:
 	var no_classes: PackedStringArray = data.validate(data.game, { "x": {} }, data.areas)
 	check(no_classes.size() == 11, "an empty class is reported, not a crash")
 
+	var bodies := []
+	for id: String in data.starting_classes(data.classes):
+		var about: Dictionary = data.classes[id]
+		check(not about.sprite in bodies and not about.sprite.contains("placeholder"), "%s has a body of its own" % id)
+		bodies.append(about.sprite)
+		for item: String in data.items:
+			if data.items[item].type != "weapon":
+				continue
+			var body: String = "two_handed_" if data.items[item].get("two_handed", false) else ""
+			var folder: String = about.sprite.get_base_dir()
+			var fits := true
+			for sheets: Array in [["sprite", "walk"], ["attack_sprite", "attack"]]:
+				var own: String = folder.path_join(data.items[item].in_hand[sheets[1]].get_file())
+				if not ResourceLoader.exists(own):
+					fits = fits and not item in ["short_sword", "two_handed_axe"]
+					continue
+				fits = fits and load(own).get_size() == load(about[body + sheets[0]]).get_size()
+			check(fits, "%s and %s in the hand have the same frames" % [id, item])
 	check(data.starting_classes(data.classes) == ["northborn", "nobleman", "acolyte", "mystic", "outcast"], "Northborn, Nobleman, Acolyte, Mystic and Outcast are offered for a new character")
 	check(data.classes.nobleman.subclasses.keys() == ["aristocrat", "duelist"], "Nobleman has his two subclasses")
 	check(data.classes.acolyte.subclasses.keys() == ["ascetic", "crusader", "priest"], "Acolyte has its three subclasses")
@@ -88,6 +106,7 @@ func _initialize() -> void:
 	check_inventory(data)
 	var weapon_tests: RefCounted = load("res://tests/weapon_tests.gd").new()
 	weapon_tests.check_data(self, data)
+	weapon_tests.check_two_weapons(self, data)
 	load("res://tests/armour_tests.gd").new().check_data(self, data)
 	check_trade(data)
 	check_skills(data)
@@ -515,6 +534,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	await check_attack_clicks(area)
 	var weapon_tests: RefCounted = load("res://tests/weapon_tests.gd").new()
 	await weapon_tests.check_attacks(self, area, data)
+	weapon_tests.check_turns(self, area)
 	await weapon_tests.check_window(self, area, data)
 	data.stats.critical_chance = critical
 	await item_tests.check_in_area(self, area)
@@ -1424,6 +1444,37 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 	var taken: Vector2 = hud.inventory_view.global_position + hud.inventory_view._spaces_rect("bag", bag.grids.bag[-1].at, got).get_center()
 	await press_at(taken, MOUSE_BUTTON_LEFT, true)
 	check(bag.gold == gold and bag.grids.bag.size() == before, "giving it back makes room")
+	await press_at(origin + trade.choice_rect(2).get_center())
+	var rares: Array = []
+	for tab: int in shop.tabs.size():
+		for page: Dictionary in shop.pages[tab]:
+			rares.append_array(page.goods)
+	check(shop.rarity == "rare" and rares.size() == data.items.size() and rares.all(func(entry: Dictionary) -> bool:
+			return entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item can be had as a rare")
+	check(shop.page(1) == 0, "and the page stays the same")
+	var rare: Dictionary = shop.tabs[1][0].item.duplicate(true)
+	await press_at(origin + trade.goods_rect(shop.tabs[1][0]).get_center())
+	got = bag.grids.bag[-1].item.duplicate(true)
+	got.erase("any_level")
+	check(got == rare and bag.meets_requirements(bag.grids.bag[-1].item), "the rare taken is the one that was shown, and it can be worn")
+	check(shop.tabs[1][0].item.id == rare.id and shop.tabs[1][0].item != rare, "the next one has other modifiers")
+	bag.take("bag", bag.grids.bag.size() - 1, 0)
+	var rolls: String = str(shop.tabs[1])
+	await press_at(origin + trade.choice_rect(4).get_center())
+	check(str(shop.tabs[1]) != rolls and shop.rarity == "rare", "Reroll changes the modifiers")
+	await press_at(origin + trade.choice_rect(3).get_center())
+	var uniques: Array = []
+	for tab: int in shop.tabs.size():
+		for page: Dictionary in shop.pages[tab]:
+			for entry: Dictionary in page.goods:
+				uniques.append(entry.item.unique)
+	uniques.sort()
+	var all_uniques: Array = data.uniques.keys()
+	all_uniques.sort()
+	check(uniques == all_uniques, "every unique is there")
+	var began := Time.get_ticks_msec()
+	await press_at(origin + trade.choice_rect(0).get_center())
+	check(shop.rarity == "normal" and Time.get_ticks_msec() - began < 300, "going back to normal is quick (%d ms)" % (Time.get_ticks_msec() - began))
 	await press_key(KEY_ESCAPE)
 	hud.inventory_view.shop = area._npcs[0].shop
 	trade.open("x", area._npcs[0].shop)
