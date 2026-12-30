@@ -1,14 +1,20 @@
 {
-	"restless_dead": {
-		"name": "The Restless Dead",
+	"defiled_cellar": {
+		"name": "The Defiled Cellar",
 		"act": 1,
-		"giver": "merchant_1",
-		"goal": { "kill": 10, "area": "grave_fields", "text": "Slay the dead in the Grave Fields" },
-		"rewards": { "xp": 100, "gold": 150 },
+		"giver": "merchant_2",
+		"goal": {
+			"clear": "cathedral_cellar",
+			"text": "Slay everything in the Cathedral Cellar"
+		},
+		"rewards": {
+			"skill_points": 1,
+			"resets": 1
+		},
 		"texts": {
-			"offer": "The dead won't stay down in the Grave Fields, over the bridge. I can't get my charcoal through while they walk. Put ten of them back in the ground, and I'll make it worth your while.",
-			"progress": "Still walking out there, are they? Ten of them, and not one fewer. The Grave Fields are over the bridge.",
-			"reward": "Ten fewer to worry about. Here, you've earned this."
+			"offer": "Beyond the bridge, at the far end of the Grave Fields, a cathedral is falling to ruin. Something stirs in the cellar under it. Go down there, and leave nothing walking.",
+			"progress": "I can still feel them moving under the cathedral. Every last one of them has to fall.",
+			"reward": "It is quiet down there now. Take this: a skill point for you, and when you wish to start over, come to me and I will unmake your choices, once."
 		}
 	}
 }

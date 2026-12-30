@@ -123,6 +123,7 @@ func _ready() -> void:
 	waypoints.changed.connect(func() -> void: Characters.save_waypoints(Characters.current.id, waypoints.to_save()))
 	skills = SkillTree.new(GameData.skills, character.class, stats)
 	skills.restore(Characters.load_skills(character.id))
+	skills.bonus_points = quests.reward_total("skill_points")
 	skills.changed.connect(func() -> void: Characters.save_skills(Characters.current.id, skills.to_save()))
 	binds = SkillBinds.new(skills)
 	binds.restore(Characters.load_binds(character.id))
@@ -158,7 +159,7 @@ func _add_monster(id: String, at: Vector2, entry: Dictionary = {}) -> void:
 	monster.woke.connect(_on_monster_woke)
 	if entry.has("rank"):
 		var named: Dictionary = GameData.monster_ranks.uniques.get(entry.get("unique", ""), {})
-		monster.promote(entry.rank, named.get("powers", entry.get("powers", [])), GameData.monster_ranks, named.get("name", ""))
+		monster.promote(entry.rank, named.get("powers", entry.get("powers", [])), GameData.monster_ranks, named.get("name", entry.get("name", "")))
 	objects.add_child(monster)
 	monsters.append(monster)
 	targets.append(monster)
@@ -172,28 +173,16 @@ func _level_up() -> void:
 
 
 func _on_quest_progressed(id: String) -> void:
-	var text: String = "%s: %d / %d" % [quests.data[id].name, quests.count(id), quests.goal(id)]
+	var text: String = "%s: %d left" % [quests.data[id].name, quests.remaining(id)]
 	if quests.state(id) == Quests.READY:
 		text = "Return to %s" % GameData.npcs[quests.data[id].giver].name
 	Sounds.play("quest")
 	player.add_child(FloatingText.new(text, -148.0))
 
 
-## Charisma and wisdom can make rewards larger. Gold that doesn't fit is left at the character's feet.
-func _on_quest_completed(id: String) -> void:
-	var rewards: Dictionary = quests.data[id].rewards
-	var gold := stats.quest_reward(int(rewards.get("gold", 0)))
-	var taken := mini(gold, maxi(0, stats.level * int(GameData.trade.gold_per_level) - inventory.gold))
-	inventory.gold += taken
-	if gold > taken:
-		var pile := GoldPile.new(gold - taken, player.grid_position)
-		objects.add_child(pile)
-		gold_piles.append(pile)
-	inventory.changed.emit()
-	var level := stats.level
-	stats.add_xp(stats.quest_reward(int(rewards.get("xp", 0))))
-	if stats.level > level:
-		_level_up()
+func _on_quest_completed(_id: String) -> void:
+	skills.bonus_points = quests.reward_total("skill_points")
+	skills.changed.emit()
 
 
 func _mark_givers() -> void:
@@ -283,7 +272,7 @@ func _on_monster_died(monster: Monster) -> void:
 	targets.erase(monster)
 	flasks.gain_from_kill(monster.rank)
 	stats.gain_on_kill()
-	quests.killed(monster.kind, area_id)
+	quests.count_left(area_id, monsters.size())
 	# What lies on the ground is under everyone's feet.
 	monster.reparent.call_deferred(shadows)
 	var about := monster.about
@@ -409,6 +398,9 @@ func _enter(id: String, arrive_at := Vector2.INF) -> void:
 		stats.life = stats.max_life()
 		stats.mana = stats.max_mana()
 	_show_portal_end()
+	quests.count_left(area_id, monsters.size())
+	# A place that was visited before may hold people whose ! is out of date.
+	_mark_givers()
 
 
 ## Empty layers and lists, for an area that is about to be built.
@@ -535,10 +527,10 @@ func _add_npc(npc_id: String, at: Vector2) -> void:
 
 
 func _show_help() -> void:
-	$Interface/Help.text = "Click or hold the left mouse button to walk. Click an enemy to attack it. %s: big map. %s: quests." % [Settings.key_name("map_overlay"), Settings.key_name("quest_log")]
+	$Interface/Help.text = "Click or hold the left mouse button to walk. Click an enemy to attack it. %s: big map. %s: quests." % [Settings.key_name("map_overlay"), Settings.key_name("quest_journal")]
 	if GameData.game.get("test_keys", false):
 		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon. %s takes half of your life and mana.\n%s drops random items of your level, with Shift of level %d." % [
-				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_hurt"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
+				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_half_life"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
 
 
 ## Images stand on their tile: the bottom of the image is the tile's front corner.
@@ -895,7 +887,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		for item: Dictionary in [{ "id": "short_sword", "sockets": 2 }, { "id": "peasant_tunic", "sockets": 2 }, { "id": "vitae_axiom" },
 				{ "id": "mortis_axiom" }, { "id": "ordo_axiom" }, { "id": "vinculum_axiom" }, { "id": "rough_ruby" }]:
 			drop_item(item, player.grid_position)
-	elif event.is_action_pressed("test_hurt") and GameData.game.get("test_keys", false):
+	elif event.is_action_pressed("test_half_life") and GameData.game.get("test_keys", false):
 		stats.life = maxi(1, stats.life / 2)
 		stats.mana /= 2
 	elif event.is_action_pressed("ui_cancel"):
