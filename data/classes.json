@@ -133,6 +133,41 @@
 			}
 		}
 	},
+	"outcast": {
+		"name": "Outcast",
+		"description": "Placeholder description.",
+		"sprite": "res://assets/placeholder/character.png",
+		"attack_sprite": "res://assets/placeholder/character_attack.png",
+		"weapon_sprites": {
+			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
+		},
+		"tint": "#b8705c",
+		"life_per_vitality": 3,
+		"mana_per_energy": 3,
+		"attributes": {
+			"strength": 10,
+			"dexterity": 10,
+			"vitality": 10,
+			"energy": 10,
+			"charisma": 10,
+			"intelligence": 10,
+			"wisdom": 10
+		},
+		"subclasses": {
+			"assassin": {
+				"name": "Assassin",
+				"description": "A lethal close-combat specialist relying on speed, evasion and deadly precision."
+			},
+			"gambler": {
+				"name": "Gambler",
+				"description": "Manipulates probability and fate through sinister tarot cards and ominous dice."
+			},
+			"saboteur": {
+				"name": "Saboteur",
+				"description": "Controls the battlefield through carefully placed devices, mechanical contraptions and destructive explosives."
+			}
+		}
+	},
 	"class_1": {
 		"name": "Class 1",
 		"hidden": true,
