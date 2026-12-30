@@ -131,7 +131,14 @@ func _get_tooltip(at: Vector2) -> String:
 	var slot := _slot_under(at)
 	if slot == "" or choosing != "":
 		return ""
-	return "%s: %s\nClick to change" % [slot_name(slot), binds.describe(slot)]
+	var lines: PackedStringArray = ["%s: %s" % [slot_name(slot), binds.describe(slot)]]
+	var what := binds.at(slot)
+	if what == SkillBinds.ATTACK:
+		lines.append_array(binds.tree.attack_numbers())
+	elif binds.skills.has(what):
+		lines.append_array(binds.tree.numbers(what))
+	lines.append("Click to change")
+	return "\n".join(lines)
 
 
 func _draw() -> void:

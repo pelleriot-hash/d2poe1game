@@ -106,7 +106,7 @@ func tooltip(at: Vector2) -> String:
 		return ""
 	if not binds.skills.has(what):
 		match what:
-			SkillBinds.ATTACK: return "Attack with your weapon"
+			SkillBinds.ATTACK: return "\n".join(["Attack with your weapon"] + Array(binds.tree.attack_numbers()))
 			SkillBinds.MOVE: return "Only walk, never attack or use a skill"
 		return "Leave this empty"
 	return "\n".join([SkillView.describe(binds.skills[what])] + Array(binds.tree.numbers(what)))

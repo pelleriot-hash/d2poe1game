@@ -3,6 +3,9 @@ extends PanelContainer
 ## Everything about the character, in carved boxes. Each stat has a line in one of the lists
 ## below, and what it shows is filled in by _refresh.
 
+## The button at the top right asks to open or close the window with the details.
+signal details_pressed
+
 const BOX := preload("res://scenes/stat_box.tres")
 const MOUNT := preload("res://assets/ui/stat_mount.png")
 const TITLE_COLOR := Color(0.8, 0.7, 0.5)
@@ -36,6 +39,8 @@ var _titles: Dictionary[String, Label] = {}
 var _boxes: Dictionary[String, Panel] = {}
 ## The + button of each attribute.
 var _buttons: Dictionary[String, Button] = {}
+## Opens the details, see DetailsWindow.
+var details_button: Button
 
 @onready var board: Control = $Board
 
@@ -43,7 +48,12 @@ var _buttons: Dictionary[String, Button] = {}
 func _ready() -> void:
 	board.custom_minimum_size = BOARD
 	_add_wide("Name", Rect2(0, 0, 268, 30))
-	_add_wide("Class", Rect2(272, 0, 184, 30))
+	_add_wide("Class", Rect2(272, 0, 156, 30))
+	details_button = _make_small_button(">", "More details")
+	details_button.pressed.connect(details_pressed.emit)
+	board.add_child(details_button)
+	details_button.position = Vector2(432, 0)
+	details_button.size = Vector2(24, 30)
 	_add_tall("Level", Rect2(0, 33, 92, 44))
 	_add_tall("XP", Rect2(96, 33, 172, 44))
 	_add_tall("XP to next level", Rect2(272, 33, 184, 44))
@@ -52,16 +62,15 @@ func _ready() -> void:
 		_add_attribute(id, top)
 		top += MOUNT_STEP
 	top = COLUMNS_TOP
-	for group: Array in [["Damage", "Attacks / second", "Spell damage"],
+	for group: Array in [["Damage", "Attacks / second", "Attack rating"],
 			["Armour", "Magical shield", "Evasion", "Dodge", "Block", "Spell block"], ["Life", "Mana"]]:
 		for title: String in group:
 			_add_box(title, Rect2(RIGHT, top, WIDTH, BOX_HEIGHT), 82.0)
 			top += BOX_STEP
 		top += 6.0
 	_add_box("Points to spend", Rect2(LEFT, BOTTOM_TOP, WIDTH, BOX_HEIGHT), 54.0)
-	_add_box("Attack rating", Rect2(LEFT, BOTTOM_TOP + BOX_STEP, WIDTH, BOX_HEIGHT), 54.0)
-	_add_box("Gold find", Rect2(LEFT, BOTTOM_TOP + 2.0 * BOX_STEP, WIDTH, BOX_HEIGHT), 54.0)
-	_add_box("Magic find", Rect2(LEFT, BOTTOM_TOP + 3.0 * BOX_STEP, WIDTH, BOX_HEIGHT), 54.0)
+	_add_box("Gold find", Rect2(LEFT, BOTTOM_TOP + BOX_STEP, WIDTH, BOX_HEIGHT), 54.0)
+	_add_box("Magic find", Rect2(LEFT, BOTTOM_TOP + 2.0 * BOX_STEP, WIDTH, BOX_HEIGHT), 54.0)
 	top = BOTTOM_TOP
 	for title: String in ["Fire resistance", "Cold resistance", "Lightning resistance", "Magic resistance"]:
 		_add_box(title, Rect2(RIGHT, top, WIDTH, BOX_HEIGHT), 46.0)
@@ -150,8 +159,16 @@ func _add_label(parent: Control, place: Rect2, font_size: int, color: Color) -> 
 
 
 func _make_button(attribute: String) -> Button:
+	var button := _make_small_button("+", "")
+	button.pressed.connect(func() -> void: _stats.spend(attribute))
+	_buttons[attribute] = button
+	return button
+
+
+func _make_small_button(text: String, tooltip: String) -> Button:
 	var button := Button.new()
-	button.text = "+"
+	button.text = text
+	button.tooltip_text = tooltip
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 13)
 	button.add_theme_color_override("font_color", POINTS_COLOR)
@@ -162,8 +179,6 @@ func _make_button(attribute: String) -> Button:
 		look.set_border_width_all(1)
 		look.set_content_margin_all(0)
 		button.add_theme_stylebox_override(state, look)
-	button.pressed.connect(func() -> void: _stats.spend(attribute))
-	_buttons[attribute] = button
 	return button
 
 
@@ -244,8 +259,9 @@ func _refresh() -> void:
 	_show("Damage", "-" if damage == Vector2.ZERO else "%s-%s" % [_short(damage.x), _short(damage.y)])
 	_boxes["Damage"].tooltip_text = _describe_damage()
 	_show("Attack rating", str(_stats.accuracy()))
+	_boxes["Attack rating"].tooltip_text = "Attack rating\n%d%% chance to hit an enemy of your level (%d)" \
+			% [Defence.chance_to_hit_equal(_stats), _stats.level]
 	_show("Attacks / second", "%.2f" % _stats.attacks_per_second())
-	_show("Spell damage", "+%s%%" % _short(_stats.effect("spell_damage")))
 	for id: String in CharacterStats.BONUSES:
 		var unit := "" if id in CharacterStats.PLAIN_BONUSES else "%"
 		_show(_title(id), _short(_stats.total(id)) + unit)

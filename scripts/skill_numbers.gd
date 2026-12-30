@@ -57,11 +57,118 @@ static func _short(number: float) -> String:
 ## The numbers at one level, for a tooltip.
 static func lines(about: Dictionary, level: int, stats: CharacterStats) -> PackedStringArray:
 	var now := strike(about, level, stats)
-	return [
+	return PackedStringArray([
 		"+%d%% attack rating" % now.attack_rating,
 		"%d%% of %s damage becomes %s" % [now.convert.percent, now.convert.from, now.convert.to],
 		"Pulses every %.2f s for %s s after a hit" % [now.every, _short(now.seconds)],
 		"A pulse does %d%% weapon damage" % now.damage,
 		"Radius: %.1f tiles" % now.radius,
 		"%d%% chance to chill: %s%% slower for %s s" % [now.chill.chance, _short(now.chill.slow), _short(now.chill.seconds)],
-	]
+	]) + PackedStringArray(_strike_damage(now, stats))
+
+
+## The damage of one hit by type, as { type: [lowest, highest] }, before any critical hit.
+static func damage_ranges(stats: CharacterStats, left := false) -> Dictionary:
+	var elements: Dictionary = stats.in_hand(left).get("elements", {})
+	var physical := stats.damage(left)
+	var found := {}
+	for element: String in elements:
+		var part := Vector2(elements[element][0], elements[element][1])
+		physical -= part
+		found[element] = part
+	found["physical"] = physical
+	return found
+
+
+## One hit, the hands taking turns: { "types": { type: Vector2 }, "critical": chance in percent,
+## "average": the damage of a hit, critical hits counted in }. `convert` as in `converted`.
+static func _hit(stats: CharacterStats, convert: Dictionary = {}) -> Dictionary:
+	var types := {}
+	var average := 0.0
+	var critical := 0.0
+	for left: bool in [false, true]:
+		var ranges := damage_ranges(stats, left)
+		if not convert.is_empty():
+			# Vector2 holds the lowest and the highest, and both are converted alike.
+			var low := {}
+			var high := {}
+			for type: String in ranges:
+				low[type] = ranges[type].x
+				high[type] = ranges[type].y
+			low = converted(low, convert)
+			high = converted(high, convert)
+			ranges = {}
+			for type: String in low:
+				ranges[type] = Vector2(low[type], high[type])
+		var chance := stats.critical_chance(left)
+		var times := 1.0 + chance / 100.0 * (stats.critical_multiplier() - 1.0)
+		for type: String in ranges:
+			types[type] = types.get(type, Vector2.ZERO) + ranges[type] / 2.0
+			average += (ranges[type].x + ranges[type].y) / 4.0 * times
+		critical += chance / 2.0
+	return { "types": types, "critical": critical, "average": average }
+
+
+## "1-3 physical, 2-5 cold", the biggest first, leaving out what does nothing.
+static func _by_type(types: Dictionary, times := 1.0) -> String:
+	var found: PackedStringArray = []
+	var order := types.keys()
+	order.sort_custom(func(a: String, b: String) -> bool: return types[a].y > types[b].y)
+	for type: String in order:
+		if types[type].y > 0.0:
+			found.append("%s-%s %s" % [_short(types[type].x * times), _short(types[type].y * times), type])
+	return "  " + ", ".join(found)
+
+
+## "Critical hits: 5% chance, 150% damage".
+static func _critical_line(stats: CharacterStats, chance: float) -> String:
+	return "Critical hits: %s%% chance, %s%% damage" % [_short(chance), _short(stats.critical_multiplier() * 100.0)]
+
+
+static func _total(types: Dictionary) -> Vector2:
+	var sum := Vector2.ZERO
+	for type: String in types:
+		sum += types[type]
+	return sum
+
+
+## Damage per second of attacks with a hit of this average, against an enemy of the character's level.
+static func _per_second(stats: CharacterStats, average: float, raised := 0) -> float:
+	return average * stats.attacks_per_second() * Defence.chance_to_hit_equal(stats, raised) / 100.0
+
+
+## The numbers of a normal attack, for its tooltip.
+static func attack_lines(stats: CharacterStats) -> PackedStringArray:
+	var hit := _hit(stats)
+	var total := _total(hit.types)
+	var lines: PackedStringArray = ["DPS: %s" % _short(_per_second(stats, hit.average)),
+			"Damage per hit: %s-%s" % [_short(total.x), _short(total.y)]]
+	lines.append(_by_type(hit.types))
+	lines.append("Attacks per second: %.2f" % stats.attacks_per_second())
+	lines.append(_critical_line(stats, hit.critical))
+	lines.append("Attack rating: %d" % stats.accuracy())
+	lines.append("Chance to hit: %d%% (enemy of your level)" % Defence.chance_to_hit_equal(stats))
+	return lines
+
+
+## The damage of a strike and its pulses with the weapons in hand, and what that makes per second.
+static func _strike_damage(now: Dictionary, stats: CharacterStats) -> Array:
+	if stats.in_hand(false).has("projectile") or stats.in_hand(true).has("projectile"):
+		return ["", "Needs a melee weapon"]
+	var hit := _hit(stats, now.convert)
+	var strike := _total(hit.types)
+	var part: float = now.damage / 100.0
+	# Every pulse does at least 1.
+	var pulse_average := maxf(1.0, hit.average * part)
+	var strike_dps := _per_second(stats, hit.average, now.attack_rating)
+	# The pulses go on as long as the attacks do, and can't miss.
+	var pulse_dps: float = pulse_average / now.every
+	var lines := ["", "DPS per enemy: %s (strike %s, pulses %s)" % [_short(strike_dps + pulse_dps), _short(strike_dps), _short(pulse_dps)],
+			"Strike damage: %s-%s" % [_short(strike.x), _short(strike.y)]]
+	lines.append(_by_type(hit.types))
+	lines.append("Pulse damage: %s-%s" % [_short(maxf(1.0, strike.x * part)), _short(maxf(1.0, strike.y * part))])
+	lines.append(_by_type(hit.types, part))
+	lines.append("Attacks per second: %.2f" % stats.attacks_per_second())
+	lines.append(_critical_line(stats, hit.critical))
+	lines.append("Chance to hit: %d%% (enemy of your level)" % Defence.chance_to_hit_equal(stats, now.attack_rating))
+	return lines
