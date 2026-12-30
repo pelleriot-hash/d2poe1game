@@ -36,7 +36,13 @@ func _init() -> void:
 
 
 func open(gold: int, xp: int) -> void:
-	_text.text = "You lost %d gold and %d XP." % [gold, xp]
+	var lost: PackedStringArray = []
+	if gold > 0:
+		lost.append("%d gold" % gold)
+	if xp > 0:
+		lost.append("%d XP" % xp)
+	_text.text = "You lost %s." % " and ".join(lost)
+	_text.visible = not lost.is_empty()
 	modulate.a = 0.0
 	show()
 	create_tween().tween_property(self, "modulate:a", 1.0, FADE_SECONDS)

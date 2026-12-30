@@ -26,8 +26,9 @@ const FLINCH_FROM := 0.25
 const FLINCH_SECONDS := 0.25
 const FLASH_SECONDS := 0.12
 const CLICK_AREA := Rect2(-28, -100, 56, 110)
-## Monsters keep this far apart, in tiles.
-const ELBOW_ROOM := 0.55
+## Monsters keep this far apart, and this far from the player, in tiles.
+const ELBOW_ROOM := 0.75
+const PLAYER_ROOM := 0.5
 
 var about: Dictionary
 var map: AreaMap
@@ -156,8 +157,10 @@ func _process(delta: float) -> void:
 			_wait(delta)
 		HUNTING:
 			_hunt(delta)
+			_keep_apart(delta)
 		ATTACKING:
 			_go_on_attacking(delta)
+			_keep_apart(delta)
 	if state == ATTACKING:
 		_show_sheet("attack")
 		_sprite.frame_coords.x = mini(int(_attack * _sprite.hframes), _sprite.hframes - 1)
@@ -209,7 +212,6 @@ func _hunt(delta: float) -> void:
 		_since_route = 0.0
 		_route = map.route(grid_position, prey.grid_position)
 	_follow_route(delta, 1.0)
-	_keep_apart(delta)
 
 
 func _in_reach(more: float) -> bool:
@@ -255,6 +257,9 @@ func _keep_apart(delta: float) -> void:
 		var far := off.length()
 		if far < ELBOW_ROOM:
 			push += (off / far if far > 0.01 else Vector2.from_angle(randf() * TAU)) * (1.0 - far / ELBOW_ROOM)
+	var from_prey := grid_position - prey.grid_position
+	if from_prey.length() < PLAYER_ROOM and not prey.is_dead():
+		push += (from_prey.normalized() if from_prey.length() > 0.01 else Vector2.from_angle(randf() * TAU)) * (1.0 - from_prey.length() / PLAYER_ROOM) * 2.0
 	if push == Vector2.ZERO:
 		return
 	var goal: Vector2 = grid_position + push.limit_length() * about.speed * 1.2 * delta

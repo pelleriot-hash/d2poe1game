@@ -5,6 +5,8 @@ extends Node2D
 const CLICK_SECONDS := 0.12
 ## How near someone the character has to be to talk, in tiles.
 const TALK_DISTANCE := 1.0
+## How near the edge of a stash the character has to be to open it, in tiles.
+const STASH_DISTANCE := 0.5
 ## How near an item on the ground has to be to pick it up, in tiles.
 const PICK_UP_DISTANCE := 0.7
 ## When more items than this lie on the ground, the oldest ones disappear.
@@ -20,6 +22,7 @@ var map: AreaMap
 var stats: CharacterStats
 var inventory: Inventory
 var targets: Array[Target] = []
+var skills: SkillTree
 var binds: SkillBinds
 ## Other players would not wait, so a multiplayer game has to turn this off.
 var menu_pauses := true
@@ -27,8 +30,11 @@ var _holding := false
 var _held_for := 0.0
 var _npcs: Array[Npc] = []
 var _scenery: Array[Scenery] = []
-## The person the character is walking to, to talk.
-var _going_to: Npc
+var _stashes: Array[StashChest] = []
+## The person or the stash the character is walking to.
+var _going_to: Node2D
+## The stash that was opened last.
+var _opened: StashChest
 var on_ground: Array[GroundItem] = []
 var roller := ItemRoller.new(GameData.items, GameData.modifiers, GameData.uniques)
 ## The item the character is walking to, to pick it up.
@@ -52,9 +58,7 @@ var _is_leaving := false
 
 
 func _ready() -> void:
-	var area: Dictionary = GameData.areas[Characters.current.get("area", GameData.game.starting_area)]
-	if area.has("random"):
-		area = Wilds.make(area, GameData.places, GameData.objects)
+	var area := GameData.make_area(Characters.current.get("area", GameData.game.starting_area))
 	_area = area
 	map = AreaMap.new(area)
 	for y: int in map.size.y:
@@ -95,17 +99,22 @@ func _ready() -> void:
 	else:
 		inventory.restore(saved)
 	inventory.changed.connect(_on_inventory_changed)
-	stats.wear(inventory.worn_sum(), inventory.worn_weapon())
+	stats.wear(inventory.worn_sum(), inventory.worn_weapon(), inventory.worn_weapon(true))
 	stats.restore(Characters.load_progress(character.id))
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
+	$Interface/Hud.setup_stash(inventory, int(GameData.trade.gold_per_level))
+	$Interface/Hud.stash_window.visibility_changed.connect(_on_stash_window_changed)
 	if GameData.game.get("test_keys", false):
 		$Interface/Hud.setup_test_weapons(GameData.weapons.types)
-	binds = SkillBinds.new(SkillView.tabs_of(GameData.skills, character.class))
+	skills = SkillTree.new(GameData.skills, character.class, stats)
+	skills.restore(Characters.load_skills(character.id))
+	skills.learned.connect(func() -> void: Characters.save_skills(Characters.current.id, skills.to_save()))
+	binds = SkillBinds.new(skills)
 	binds.restore(Characters.load_binds(character.id))
 	binds.changed.connect(func() -> void: Characters.save_binds(Characters.current.id, binds.to_save()))
-	$Interface/Hud.setup_skills(GameData.skills, character.class, binds)
+	$Interface/Hud.setup_skills(skills, binds)
 	$Interface/Hud.skill_bar.used.connect(_on_slot_used)
 	$Interface/Hud.skill_bar.released.connect(_on_slot_released)
 	# These two windows reach down to where the help text is.
@@ -166,6 +175,7 @@ func travel(to: String, by_road := true) -> void:
 	if _is_leaving:
 		return
 	_is_leaving = true
+	$Interface/Hud.stop_talking()
 	Characters.current.came_from = Characters.current.get("area", GameData.game.starting_area) if by_road else ""
 	Characters.current.area = to
 	get_tree().change_scene_to_file.call_deferred("res://scenes/area.tscn")
@@ -192,9 +202,7 @@ func _on_monster_struck(monster: Monster) -> void:
 func hurt_player(damage: float, kind: String) -> void:
 	if player.is_dead():
 		return
-	if defence.has_method("reduce"):
-		damage = defence.call("reduce", damage, kind)
-	var lost := roundi(damage)
+	var lost := defence.damage_taken({ kind: damage })
 	var number := DamageNumber.new(lost, -112.0)
 	if lost > 0:
 		number.add_theme_color_override("font_color", Color("9fc4e0") if kind == "cold" else Color("d8452e"))
@@ -272,7 +280,13 @@ func _add_surroundings(area: Dictionary) -> void:
 		var at := Vector2(placed.at[0], placed.at[1])
 		var scenery := Scenery.new()
 		scenery.setup(thing, at, floor_layer, shadows)
-		objects.add_child(scenery)
+		if thing.get("stash", false):
+			var chest := StashChest.new()
+			chest.setup(thing, at, scenery)
+			objects.add_child(chest)
+			_stashes.append(chest)
+		else:
+			objects.add_child(scenery)
 		_scenery.append(scenery)
 		if thing.has("fire"):
 			var fire := Fire.new()
@@ -298,7 +312,7 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 	npc.setup(data, at)
 	npc.face(player.grid_position)
 	if data.get("sells_everything", false):
-		npc.shop = AdminShop.new(GameData.trade, GameData.items, inventory, stats)
+		npc.shop = AdminShop.new(GameData.trade, GameData.items, inventory, stats, roller)
 	elif data.has("stock"):
 		npc.shop = Shop.new(GameData.trade, data.stock, inventory, stats)
 	map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
@@ -331,9 +345,26 @@ func npc_under(point: Vector2) -> Npc:
 	return found
 
 
-## Starts talking once the character is near enough.
+## The stash under the cursor, or null.
+func stash_under(point: Vector2) -> StashChest:
+	for chest: StashChest in _stashes:
+		if chest.is_under(point):
+			return chest
+	return null
+
+
+## Starts talking, or opens the stash, once the character is near enough.
 func _approach() -> void:
-	if player.grid_position.distance_to(_going_to.grid_position) <= TALK_DISTANCE:
+	if _going_to is StashChest:
+		if _going_to.distance_from(player.grid_position) <= STASH_DISTANCE:
+			player.stop()
+			player.face(_going_to.grid_position - player.grid_position)
+			_opened = _going_to
+			$Interface/Hud.open_stash()
+			_going_to = null
+		elif not player.is_walking():
+			_going_to = null
+	elif player.grid_position.distance_to(_going_to.grid_position) <= TALK_DISTANCE:
 		player.stop()
 		player.face(_going_to.grid_position - player.grid_position)
 		_going_to.face(player.grid_position)
@@ -401,7 +432,10 @@ func _process(delta: float) -> void:
 	var pointed_item := ground_item_under(mouse) if in_world and pointed == null else null
 	for dropped: GroundItem in on_ground:
 		dropped.highlight(dropped == pointed_item)
-	var pointed_target := target_under(mouse) if in_world and pointed == null and pointed_item == null else null
+	var pointed_stash := stash_under(mouse) if in_world and pointed == null and pointed_item == null else null
+	for chest: StashChest in _stashes:
+		chest.highlight(chest == pointed_stash)
+	var pointed_target := target_under(mouse) if in_world and pointed == null and pointed_item == null and pointed_stash == null else null
 	for target: Target in targets:
 		target.highlight(target == pointed_target)
 	var watched := pointed_target as Monster if pointed_target is Monster else player.attacked_monster()
@@ -456,13 +490,14 @@ func release_attack() -> void:
 
 
 func _on_player_struck(target: Target) -> void:
-	var weapon := inventory.held_weapon()
+	var left := player.left_swing
+	var weapon := inventory.held_weapon(left)
 	var critical := false
 	var damage := 0
 	# Without damage it shows as a miss.
 	if not target is Monster or randf() * 100.0 < Defence.chance_to_hit(stats.accuracy(), target.about.evasion):
-		critical = stats.roll_critical()
-		damage = stats.roll_damage(critical)
+		critical = stats.roll_critical(left)
+		damage = stats.roll_damage(critical, left)
 		stats.gain_on_hit()
 	if weapon.has("projectile"):
 		objects.add_child(Projectile.new(weapon, player.grid_position, target, damage, critical))
@@ -481,10 +516,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			$Interface/Hud.stop_talking()
 			var point: Vector2 = make_input_local(event).position
 			_going_to = npc_under(point)
+			if _going_to == null and ground_item_under(point) == null:
+				_going_to = stash_under(point)
 			if _going_to != null:
 				_holding = false
+				_picking_up = null
 				player.cancel_attack()
-				player.walk_to(_going_to.grid_position)
+				player.walk_to(_going_to.spot_beside(map, player.grid_position) if _going_to is StashChest else _going_to.grid_position)
 				return
 			_picking_up = ground_item_under(point)
 			if _picking_up != null:
@@ -517,8 +555,13 @@ func _on_slot_released(_slot: String, what: String) -> void:
 		release_attack()
 
 
+func _on_stash_window_changed() -> void:
+	if _opened != null:
+		_opened.set_open($Interface/Hud.stash_window.visible)
+
+
 func _on_inventory_changed() -> void:
-	stats.wear(inventory.worn_sum(), inventory.worn_weapon())
+	stats.wear(inventory.worn_sum(), inventory.worn_weapon(), inventory.worn_weapon(true))
 	_on_stats_changed()
 	Characters.save_inventory(Characters.current.id, inventory.to_save())
 
@@ -531,7 +574,7 @@ func _on_progressed() -> void:
 func _on_stats_changed() -> void:
 	player.speed = GameData.game.walk_speed * stats.move_multiplier()
 	player.attacks_per_second = stats.attacks_per_second()
-	player.hold_weapon(inventory.held_weapon())
+	player.hold_weapon(inventory.held_weapon(), inventory.held_weapon(true))
 
 
 func _notification(what: int) -> void:

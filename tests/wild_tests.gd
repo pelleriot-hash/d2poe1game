@@ -27,6 +27,7 @@ func check_areas(tests: SceneTree, data: Node) -> void:
 	var slowest := 0.0
 	var looks := {}
 	var good := true
+	var waypoints_good := true
 	var fewest := INF
 	var most := 0
 	for i: int in 6:
@@ -40,9 +41,13 @@ func check_areas(tests: SceneTree, data: Node) -> void:
 		var arrive := Vector2(made.exits[0].arrive[0], made.exits[0].arrive[1])
 		var back := Vector2(made.exits[0].box[0] + 0.3, arrive.y)
 		good = good and map.fits(arrive) and Wilds._reaches(map, arrive, back)
+		var waypoint := Vector2(made.waypoint[0], made.waypoint[1])
+		for corner: Vector2 in [Vector2.ZERO, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			waypoints_good = waypoints_good and Wilds._reaches(map, arrive, waypoint + corner * 1.2)
 		for y: int in made.map.size():
 			good = good and not (map.fits(Vector2(0.5, y + 0.5)) and Wilds._reaches(map, arrive, Vector2(0.5, y + 0.5)))
 	tests.check(good, "the way back can be reached in every wild area, and nobody can leave the map")
+	tests.check(waypoints_good, "every wild area has a clear spot for a waypoint")
 	tests.check(looks.size() == 6, "every wild area is different")
 	tests.check(fewest >= 25, "there are enough monsters (%d to %d)" % [fewest, most])
 	tests.check(slowest < 6000.0, "a wild area is made quickly (at most %.0f ms)" % slowest)

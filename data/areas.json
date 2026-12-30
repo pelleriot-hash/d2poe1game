@@ -185,7 +185,7 @@
 			{ "id": "trough", "at": [31, 12.6] },
 			{ "id": "sacks", "at": [36, 13.6] },
 			{ "id": "well", "at": [28.4, 13.8] },
-			{ "id": "chest", "at": [25.4, 11.6] },
+			{ "id": "stash", "at": [24.4, 11.5] },
 			{ "id": "wagon", "at": [33.6, 20.1] },
 			{ "id": "stall", "at": [30.9, 18.7] },
 			{ "id": "crates", "at": [33, 17.8] },
@@ -561,9 +561,10 @@
 	},
 	"grave_fields": {
 		"name": "The Grave Fields",
-		"darkness": "#73767f",
+		"darkness": "#7c7f8b",
 		"rain": 0,
-		"mist": 0.5,
+		"mist": 0.4,
+		"waypoint": true,
 		"tiles": {
 			".": { "ground": "grass" },
 			",": { "ground": "dirt" },

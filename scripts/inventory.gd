@@ -1,29 +1,33 @@
 class_name Inventory
 extends RefCounted
 ## What a character carries and wears, and the rules for moving it around.
-## The layout is in data/inventory.json, the items are in data/items.json and
-## the weapons in data/weapons.json.
+## The layout is in data/inventory.json, the items are in data/items.json, the
+## weapons in data/weapons.json and the armour in data/armour.json.
 ## An item is a Dictionary with the "id" it has in those files.
 
 signal changed
 
-const GRIDS: Array[String] = ["bag", "charms"]
+## The stash is not carried: it stands in town, and what is in it stays there when the character dies.
+const GRIDS: Array[String] = ["bag", "charms", "stash"]
 const REFUSED := -2
 const EMPTY := -1
 ## What "requires" can ask for besides attributes.
 const LEVEL := "level"
+const SHIELD := "shield"
 const TEXT_COLOR := Color(0.86, 0.83, 0.76)
 const MODIFIED_COLOR := Color(0.56, 0.62, 1.0)
 const QUIET_COLOR := Color(0.55, 0.52, 0.47)
 const ELEMENT_COLORS := { "fire": Color(0.95, 0.5, 0.34), "cold": Color(0.55, 0.75, 1.0), "lightning": Color(0.96, 0.88, 0.42) }
 
 ## For each grid, a list of { "item", "at" }, where "at" is its top left space.
-var grids: Dictionary[String, Array] = { "bag": [], "charms": [] }
+var grids: Dictionary[String, Array] = { "bag": [], "charms": [], "stash": [] }
 ## Worn items by slot id.
 var equipped: Dictionary[String, Dictionary] = {}
 ## The item on the cursor, or empty.
 var held: Dictionary = {}
+## The gold the character carries.
 var gold := 0
+var stash_gold := 0
 ## Saved items that have no place now, for example because the data files changed. Tried again on every load.
 var lost: Array = []
 var rules: Dictionary
@@ -83,7 +87,13 @@ func placing(item: Dictionary, grid: String, at: Vector2i) -> int:
 
 
 func slot_accepts(slot: String, item: Dictionary) -> bool:
-	return rules.slots[slot].accepts == data(item).type
+	return fits_slot(rules.slots[slot], data(item))
+
+
+## A one-handed weapon also goes in the shield slot, for a weapon in each hand.
+static func fits_slot(slot_rules: Dictionary, about: Dictionary) -> bool:
+	return slot_rules.accepts == about.type \
+			or (slot_rules.accepts == SHIELD and about.type == "weapon" and not about.get("two_handed", false))
 
 
 ## What wearing an item takes, such as { "level": 12, "strength": 20 }. Good modifiers can raise the level.
@@ -114,7 +124,7 @@ func can_wear(slot: String, item: Dictionary) -> bool:
 
 ## The worn items that come off when this one goes in a slot, the one in that slot first.
 func _leaving(slot: String, item: Dictionary) -> Array[String]:
-	var leaving := _conflicts(item)
+	var leaving := _conflicts(item, slot)
 	if equipped.has(slot) and not slot in leaving:
 		leaving.push_front(slot)
 	return leaving
@@ -171,7 +181,7 @@ func click_slot(slot: String) -> bool:
 func put_away() -> bool:
 	if held.is_empty():
 		return true
-	if _held_from.has("slot") and not equipped.has(_held_from.slot) and _conflicts(held).is_empty():
+	if _held_from.has("slot") and not equipped.has(_held_from.slot) and _conflicts(held, _held_from.slot).is_empty():
 		equipped[_held_from.slot] = held
 	elif _held_from.has("grid") and placing(held, _held_from.grid, _held_from.at) == EMPTY:
 		grids[_held_from.grid].append({ "item": held, "at": _held_from.at })
@@ -189,6 +199,33 @@ func add(item: Dictionary, gold_change: int) -> bool:
 	gold += gold_change
 	changed.emit()
 	return true
+
+
+## Moves an item to the first free place in another grid. Returns false if there is no room.
+func move(from: String, index: int, to: String) -> bool:
+	if not _put_in(to, grids[from][index].item):
+		return false
+	grids[from].remove_at(index)
+	changed.emit()
+	return true
+
+
+## How much gold can go in the stash now.
+func most_to_stash() -> int:
+	return clampi(int(rules.stash_gold) - stash_gold, 0, gold)
+
+
+## How much gold can come out of the stash now, for a character who can carry `most_carried`.
+func most_from_stash(most_carried: int) -> int:
+	return clampi(most_carried - gold, 0, stash_gold)
+
+
+## Puts gold in the stash, or takes it out when the amount is below 0.
+func stash_away(amount: int) -> void:
+	amount = clampi(amount, -stash_gold, gold)
+	gold -= amount
+	stash_gold += amount
+	changed.emit()
 
 
 ## Only for testing: puts a new weapon in the hand, whatever it requires. The one that was tried
@@ -231,33 +268,39 @@ func worn_sum(ignored_slots: Array[String] = []) -> Dictionary:
 	return sum
 
 
-## The class, damage and speed of the worn weapon with its modifiers, as CharacterStats.wear takes them. Empty without one.
-func worn_weapon() -> Dictionary:
-	var found := {}
-	for item: Dictionary in equipped.values():
-		var about := data(item)
-		if about.type != "weapon":
-			continue
-		found["class"] = about.weapon_class
-		var numbers := modifiers.weapon(item, about)
-		if about.has("damage"):
-			found["damage"] = numbers.damage
-		if not numbers.elements.is_empty():
-			found["elements"] = numbers.elements
-		if numbers.critical > 0:
-			found["critical"] = numbers.critical
-		if about.has("damage_from"):
-			found["damage_from"] = about.damage_from
-		if about.has("attack_speed"):
-			found["speed"] = rules.attack_speeds[about.attack_speed].multiplier * numbers.speed
+## The class, damage and speed of the worn weapon with its modifiers, as CharacterStats.wear takes them.
+## With `left`, of the one in the left hand. Empty without one.
+func worn_weapon(left := false) -> Dictionary:
+	var item := _item_in_hand(left)
+	if item.is_empty():
+		return {}
+	var about := data(item)
+	var numbers := modifiers.weapon(item, about)
+	var found := { "class": about.weapon_class }
+	if about.has("damage"):
+		found["damage"] = numbers.damage
+	if not numbers.elements.is_empty():
+		found["elements"] = numbers.elements
+	if numbers.critical > 0:
+		found["critical"] = numbers.critical
+	if about.has("damage_from"):
+		found["damage_from"] = about.damage_from
+	if about.has("attack_speed"):
+		found["speed"] = rules.attack_speeds[about.attack_speed].multiplier * numbers.speed
 	return found
 
 
-## The data of the worn weapon, for showing it in the hand. Empty without one.
-func held_weapon() -> Dictionary:
-	for item: Dictionary in equipped.values():
-		if data(item).type == "weapon":
-			return data(item)
+## The data of the worn weapon, for showing it in the hand. With `left`, of the one in the left hand. Empty without one.
+func held_weapon(left := false) -> Dictionary:
+	var item := _item_in_hand(left)
+	return {} if item.is_empty() else data(item)
+
+
+## The left hand's weapon is in the shield slot.
+func _item_in_hand(left: bool) -> Dictionary:
+	for slot: String in equipped:
+		if data(equipped[slot]).type == "weapon" and (rules.slots[slot].accepts == SHIELD) == left:
+			return equipped[slot]
 	return {}
 
 
@@ -295,6 +338,8 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		lines.append({ "text": about.name, "color": color(item) })
 	if about.has("weapon_class"):
 		add.call(_kind_of(about))
+	elif about.has("armour_class"):
+		add.call(about.type_name)
 	var weapon := modifiers.weapon(item, about)
 	if about.has("damage"):
 		add.call("Damage: %d-%d" % weapon.damage, weapon.damage[0] != int(about.damage[0]) or weapon.damage[1] != int(about.damage[1]))
@@ -348,7 +393,7 @@ func start_with(class_data: Dictionary) -> void:
 
 
 func to_save() -> Dictionary:
-	var saved := { "equipped": equipped, "held": held, "lost": lost, "gold": gold }
+	var saved := { "equipped": equipped, "held": held, "lost": lost, "gold": gold, "stash_gold": stash_gold }
 	for grid: String in GRIDS:
 		saved[grid] = grids[grid].map(func(entry: Dictionary) -> Dictionary:
 			return { "item": entry.item, "at": [entry.at.x, entry.at.y] })
@@ -360,6 +405,8 @@ func restore(saved: Dictionary) -> void:
 	# Characters from before there was gold keep what the inventory was given.
 	if saved.get("gold") is float:
 		gold = maxi(0, int(saved.gold))
+	if saved.get("stash_gold") is float:
+		stash_gold = maxi(0, int(saved.stash_gold))
 	saved = _cleaned(saved)
 	var homeless: Array = []
 	for grid: String in GRIDS:
@@ -371,6 +418,8 @@ func restore(saved: Dictionary) -> void:
 			var known := _items.has(entry.item.id) and at.size() == 2 and at[0] is float and at[1] is float
 			if known and placing(entry.item, grid, Vector2i(at[0], at[1])) == EMPTY:
 				grids[grid].append({ "item": entry.item, "at": Vector2i(at[0], at[1]) })
+			elif grid == "stash" and _items.has(entry.item.id) and _put_in(grid, entry.item):
+				pass
 			else:
 				homeless.append(entry.item)
 	equipped.clear()
@@ -380,7 +429,7 @@ func restore(saved: Dictionary) -> void:
 			var item: Variant = worn[slot]
 			if not _is_item(item):
 				continue
-			if _items.has(item.id) and rules.slots.has(slot) and slot_accepts(slot, item) and _conflicts(item).is_empty():
+			if _items.has(item.id) and rules.slots.has(slot) and slot_accepts(slot, item) and _conflicts(item, slot).is_empty():
 				equipped[slot] = item
 			else:
 				homeless.append(item)
@@ -409,15 +458,21 @@ func _cleaned(value: Variant) -> Variant:
 	return good
 
 
-## The worn items that can't stay when this one is worn: a two-handed weapon
-## leaves no hand for a shield.
-func _conflicts(item: Dictionary) -> Array[String]:
+## The worn items that can't stay when this one goes in a slot: a two-handed weapon leaves no
+## hand for anything else, and a weapon to strike with doesn't go with one that shoots or is thrown.
+func _conflicts(item: Dictionary, slot: String) -> Array[String]:
 	var found: Array[String] = []
-	for slot: String in equipped:
-		var other := data(equipped[slot])
-		if (data(item).get("two_handed", false) and other.type == "shield") \
-				or (data(item).type == "shield" and other.get("two_handed", false)):
-			found.append(slot)
+	var about := data(item)
+	if not about.type in ["weapon", SHIELD]:
+		return found
+	for id: String in equipped:
+		var other := data(equipped[id])
+		if id == slot or not other.type in ["weapon", SHIELD]:
+			continue
+		var both_weapons: bool = about.type == "weapon" and other.type == "weapon"
+		if about.get("two_handed", false) or other.get("two_handed", false) \
+				or (both_weapons and about.has("projectile") != other.has("projectile")):
+			found.append(id)
 	return found
 
 
@@ -427,10 +482,14 @@ func _hold_swapped(next: Dictionary) -> void:
 
 
 func _put_in_bag(item: Dictionary) -> bool:
-	for x: int in size("bag").x:
-		for y: int in size("bag").y:
-			if placing(item, "bag", Vector2i(x, y)) == EMPTY:
-				grids.bag.append({ "item": item, "at": Vector2i(x, y) })
+	return _put_in("bag", item)
+
+
+func _put_in(grid: String, item: Dictionary) -> bool:
+	for x: int in size(grid).x:
+		for y: int in size(grid).y:
+			if placing(item, grid, Vector2i(x, y)) == EMPTY:
+				grids[grid].append({ "item": item, "at": Vector2i(x, y) })
 				return true
 	return false
 

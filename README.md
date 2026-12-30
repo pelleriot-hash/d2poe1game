@@ -17,6 +17,9 @@ Click a slot on the skill bar at the bottom right to choose what that mouse butt
 Click a person to walk up and talk to them.
 Click the training dummy to walk up and hit it once, or hold the button to keep hitting.
 
+Click the stash, the large chest near the fire in the camp, to keep items and gold there. Drag items between it and the inventory,
+or hold Ctrl and click one to move it at once. What is in the stash belongs to that character and is the same in every town.
+
 While trading, click goods to buy them, or right-click to buy at once. To sell, drop an item on the merchant's goods,
 use the Sell button, or hold Ctrl and click the item. Esc closes the trade.
 
@@ -35,9 +38,10 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/stats.json` | XP and stat points per level, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
 | `data/items.json` | Items that aren't weapons: name, type, size in the bag, icon |
 | `data/weapons.json` | The weapon types and every weapon: damage, attack speed, reach and what it requires. See [docs/weapons.md](docs/weapons.md) |
+| `data/armour.json` | Armour: 24 types, each with 5 pieces: name, class, defences and what they require. See [docs/armour.md](docs/armour.md) |
 | `data/modifiers.json` | Rarities with their colours and chances, and every random modifier with its tiers. Explained in [docs/items.md](docs/items.md) |
 | `data/uniques.json` | Unique items and their modifiers |
-| `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
+| `data/inventory.json` | Bag, charm inventory and stash size, the most gold the stash holds (`stash_gold`), equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
 | `data/objects.json` | Things that stand in an area, such as tents: picture, solid space and fire |
@@ -52,7 +56,8 @@ An item with `"adds": { "move_penalty": 10 }` slows its wearer by 10%, before st
 In a map, each symbol is one tile. A tile type with an `object` blocks the way.
 `targets` in an area lists what stands there to be attacked: an `id` from `targets.json` and `at`, a position in tiles.
 `object_size` is how much of the tile it takes up: 1 is the whole tile, 0.5 is half as wide.
-An item's `type` decides where it can be worn: it must match what a slot in `inventory.json` `accepts`.
+An item's `type` decides where it can be worn: it must match what a slot in `inventory.json` `accepts`. One-handed weapons also go in the shield slot.
+`dual_wield` in `stats.json` is what fighting with two weapons gives everyone, in percent. A class can have its own on top.
 `size` and all bag sizes are width first, then height. `adds` is what a worn item gives, such as
 `{ "armour": 5 }`, using the ids in `stats.json` and the attributes. `requires` is what the character needs to wear it, such as `{ "strength": 20 }`.
 In `weapons.json`, everything a type says goes for all its weapons, and a weapon can say something else for itself, such as another `size`.
@@ -61,12 +66,14 @@ Only items of type `charm` go in the charm inventory.
 An item's `price` is what a merchant asks for it. Merchants pay `sell_fraction` of that (0.25 is a quarter), at most
 `highest_sell_price`. An item without a `price` can't be bought or sold. A character carries up to `gold_per_level` gold per level.
 In an area, `npcs` lists who stands where: `{ "id": "merchant_1", "at": [6.5, 10.5] }`, in tiles, where .5 is the middle of a tile.
-A person without `stock` has no Trade button. One with `"sells_everything": true` is a test vendor with every item in the game, for free. Merchants get their starting goods back each time you enter the game.
+A person without `stock` has no Trade button. One with `"sells_everything": true` is a test vendor with every item in the game, for free, in every rarity. Merchants get their starting goods back each time you enter the game.
 Changed starting items only apply to characters whose inventory was never changed.
 In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
 skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
-A class that isn't in the file gets empty tabs. The arrows and rows are only a drawing so far: skills can't be learned or used yet.
-Every skill can be put on the skill bar for now. A skill without an `icon` shows its initials there.
+The `tabs` at the top say which tabs hold active skills and which hold passives, for every class. Passives can't be put
+on the skill bar. A class that isn't in the file gets empty tabs. Each level gives `points_per_level` skill points, and a skill takes up to `max_points`.
+`row_levels` is the character level each row needs, from the top. Every point already in a skill raises that by one.
+An arrow means that the skill above has to be learned first. Learned skills can be put on the skill bar, but don't do anything yet. A skill without an `icon` shows its initials there.
 A class with `"hidden": true` is not offered for new characters, but existing characters keep it.
 Keep the ids (such as `northborn` or `short_sword`) once characters use them; change `name` instead.
 If a file has a mistake, the main menu says which file and where.
@@ -85,6 +92,7 @@ In `data/objects.json`, all boxes are left, top, right, bottom in tiles, measure
 - `space` is the ground it covers. It decides whether a character is drawn in front of it or behind it.
 - `solid` are the boxes that block the way. Leave it out for things that can be walked through.
 - `low` things block the way, but shots and long weapons reach over them.
+- `stash` things open the stash when clicked, and need an `open_image`. Put a `stash` in every town: they all hold the same things.
 - `flat` things lie on the ground, under everyone's feet.
 - `fire` gives it a flame and a light: `light` is how many tiles far it shines, `strength` how bright.
 
@@ -107,16 +115,27 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   The blow has to land 40% of the way through. Placeholder frames are 192 x 176 pixels.
 - **Two hands:** `two_handed_sprite` and `two_handed_attack_sprite` are the same two sheets for a character who
   holds a two-handed weapon. Placeholder frames are 176 x 160 and 272 x 224 pixels.
-- **Weapons:** save a weapon's pictures in `assets/weapons` under its id from `weapons.json`, and the game finds them. Until then it
-  shows the Short Sword or the Great Axe instead. There is one for the inventory and two for the hand, `_walk` and `_attack`,
+- **Weapons:** save a weapon's pictures in `assets/weapons` under its id from `weapons.json`, and the game finds them. A missing one is
+  replaced by the Short Sword's or the Great Axe's. There is one for the inventory and two for the hand, `_walk` and `_attack`,
   which are drawn over the character's sheets and have the same frames. All three must show the same weapon, so
   `tools/make_weapon_art.py` makes them from one Blender model.
+- **Armour:** save a piece's inventory picture in `assets/armour` under its id from `armour.json`, and the game finds it.
+  Until then it shows the faint shape of the slot.
 - **Main menu background:** `assets/main_menu/background.jpg`. To change it, save another picture over it with the same
   name. Any size works, but 3440 x 1440 is best. It fills the screen: a 16:9 screen cuts off the left and right
   eighth, so keep what matters away from the sides, and the middle calm for the menu.
 
-`tools/make_placeholders.py` draws the current grey placeholders.
-`tools/make_weapon_art.py` models the weapons and renders them for the inventory and the hand.
+- **Per class:** each class has its own sheets in `assets/characters`. The bodies hide different parts of a weapon, so the class's
+  own picture of it lies there too, with the same file name as in `assets/weapons`.
+
+`tools/make_characters.py` renders the five classes and the weapons in their hands. Give it names to make only those, such as
+`python make_characters.py mystic one_handed`. `class_models.py` has the models, `character_parts.py` the materials, cloth and hair,
+`character_rig.py` the skeleton, `game_poses.py` the movements in the game and `characters.py` the poses for the character screen.
+Beside each body sheet is a `_depth` picture, and `hands.json` says where the hands are in every frame.
+
+`tools/make_placeholders.py` draws the grey figure that people in the camp still have, and has the keyframes of the swings.
+`tools/make_weapon_art.py` renders the weapons for the inventory and the hand. The models are in `tools/weapons`, one file per type,
+and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_main_menu_art.py` models, renders and paints the main menu background with Blender.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.

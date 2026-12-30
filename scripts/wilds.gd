@@ -75,6 +75,10 @@ static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chos
 		for point: Vector2 in way:
 			if ground.grow(0.5).has_point(point):
 				return {}
+	var waypoint := _waypoint(way, taken)
+	if waypoint == Vector2.INF:
+		return {}
+	made.waypoint = [waypoint.x, waypoint.y]
 	var clearings: Array[Vector3] = []
 	for i: int in 7:
 		var from := way[random.randi_range(way.size() / 8, way.size() - 1)]
@@ -106,7 +110,9 @@ static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chos
 
 	made.map = _paint(area, places, order, taken, size, from_road, noise)
 	made.solids = _closed(open, size)
-	_plant(made, rules, objects, random, open, from_road, taken, gate, size)
+	var bare := taken.duplicate()
+	bare.append(Rect2(waypoint, Vector2.ZERO).grow(1.2))
+	_plant(made, rules, objects, random, open, from_road, bare, gate, size)
 	made.solids.append_array(Scenery.solids_of(made, objects))
 	made.walls = Scenery.solids_of(made, objects, true)
 	var map := AreaMap.new(made)
@@ -127,6 +133,17 @@ static func _reaches(map: AreaMap, from: Vector2, to: Vector2) -> bool:
 		return false
 	var way := map.route(from, to)
 	return not way.is_empty() and way[-1].is_equal_approx(to)
+
+
+## A spot on the road about halfway, away from the places. Nothing grows on the 3 by 3 tiles around it.
+static func _waypoint(way: PackedVector2Array, taken: Array[Rect2]) -> Vector2:
+	var half := way.size() / 2
+	for off: int in half / 2:
+		for i: int in [half + off, half - off]:
+			var tile := way[i].floor() + Vector2(0.5, 0.5)
+			if taken.all(func(ground: Rect2) -> bool: return not ground.grow(3.0).has_point(tile)):
+				return tile
+	return Vector2.INF
 
 
 ## The stream with its bridge, as at the camp.

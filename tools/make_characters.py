@@ -1,0 +1,223 @@
+"""Renders the characters for the game, in assets/characters/<class>, and the weapons in their hands.
+
+Needs Python with bpy (Blender), numpy, scipy, scikit-image and Pillow.
+Run: python make_characters.py [class ...] [one_handed | two_handed] [body | weapons]
+Without names it makes everything, which takes a while. It uses all processor cores.
+
+Each class gets four sheets: walk, attack, two_handed_walk and two_handed_attack. Each weapon in
+make_weapon_art.py gets a walk and an attack sheet per class, because the bodies differ and hide
+different parts of it. Beside each body sheet is a _depth sheet, see depth(), and hands.json says where the
+palms are in every frame: x and y in pixels from its top left, and the depth in tiles. See "Characters" in README.md for the layout.
+"""
+import json, math, os, sys, tempfile
+from multiprocessing import get_context
+import numpy as np
+from PIL import Image
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "characters")
+UNIT = 64 * math.sqrt(2)         # pixels per tile
+FEET = 24                        # they are this far above the bottom of a frame
+SIZES = {"one_handed": ((160, 160), (208, 192)), "two_handed": ((192, 176), (272, 224))}
+COARSE = 2.0                     # the models have less detail than in the menu
+LARGER, SAMPLES = 2, 14
+MIDDLE = .3                      # how much nearer the camera a point 0.6 above the feet is than the feet
+BRIGHT = 1.45                    # they stand out a little from the ground
+
+
+def frames(style):
+    """Every column of the walking and the attack sheet: sheet, column, pose, time."""
+    end = "" if style == "one_handed" else "_two_handed"
+    walk = [(0, 0, "stand" + end, 0.0)] + [(0, i + 1, "run" + end, i / 12) for i in range(12)]
+    return walk + [(1, i, "attack" + end, (i + .5) / 10) for i in range(10)]
+
+
+def column(job):
+    """One pose from eight sides, as one picture for the body and one for each weapon."""
+    class_id, style, sheet, col, name, t, body, weapons = job
+    import bpy
+    from mathutils import Matrix, Vector
+    import characters, game_poses
+    from make_camp_art import scene
+    s = scene()
+    s.render.threads_mode, s.render.threads = "FIXED", 1
+    s.cycles.samples = SAMPLES
+    w, h = SIZES[style][sheet]
+    meshes, bones = characters.meshes(class_id, name, t, COARSE)
+    objects = characters.to_blender(meshes)
+    c = math.cos(math.radians(30)) / math.sqrt(2)
+    back, side = Vector((c, -c, .5)), Vector((1, 1, 0)).normalized()
+    up = back.cross(side)
+    # The eight stand side by side. Each has its own distance from the camera, so no shadow reaches another.
+    places = []
+    for row in range(8):
+        turn = Matrix.Rotation(math.radians(45 - 45 * row), 4, "Z")
+        spot = side * ((row - 3.5) * w / UNIT) + up * ((FEET - h / 2) / UNIT) + back * (row * 7 - 25)
+        places.append(Matrix.Translation(spot) @ turn)
+    bodies = []
+    for o in objects:
+        for m in places:
+            copy = bpy.data.objects.new("body", o.data)
+            s.collection.objects.link(copy)
+            copy.matrix_world = m
+            bodies.append(copy)
+        bpy.data.objects.remove(o)
+    cam = s.camera
+    cam.matrix_world = Matrix((side, up, back)).transposed().to_4x4()
+    cam.location = back * 100
+    cam.data.ortho_scale, cam.data.clip_end = w * 8 / UNIT, 500
+    s.render.resolution_x, s.render.resolution_y = w * 8 * LARGER, h * LARGER
+
+    def shoot():
+        path = os.path.join(tempfile.gettempdir(), "character_%d.png" % os.getpid())
+        s.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+        a = np.asarray(Image.open(path).convert("RGBA"), float) / 255
+        a[..., :3] *= a[..., 3:]
+        a = a.reshape(h, LARGER, w * 8, LARGER, 4).mean((1, 3))
+        a[..., :3] /= np.maximum(a[..., 3:], 1e-4)
+        return a
+    out = {}
+    if body:
+        out["body"] = shoot()
+        out["depth"] = depth(s, w, h, back)
+        flat_up, flat_side = np.array(up), np.array(side)
+        for hand in "RL":
+            palm = Vector(characters.grip(class_id, bones, COARSE, hand))
+            spots = [np.array(Matrix.Rotation(math.radians(45 - 45 * row), 4, "Z") @ palm) for row in range(8)]
+            out["hand" + hand] = [[round(w / 2 + float(p @ flat_side) * UNIT, 1), round(h - FEET - float(p @ flat_up) * UNIT, 1),
+                                   round(float(p @ np.array(back)) - MIDDLE, 3)] for p in spots]
+    if weapons:
+        import make_weapon_art as armoury
+        for o in bodies:
+            o.is_holdout = True
+            o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
+        grip, along, flat, _ = game_poses.held(name, t)
+        palm = characters.grip(class_id, bones, COARSE)
+        z = Vector(along).normalized()
+        n = Vector(flat)
+        n = (n - n.dot(z) * z).normalized()
+        hand = Matrix.Translation(Vector(palm)) @ Matrix((n.cross(z), n, z)).transposed().to_4x4()
+        for item in weapons:
+            weapon, _ = armoury.model(item)
+            copies = [weapon] + [bpy.data.objects.new(item, weapon.data) for _ in range(7)]
+            for o, m in zip(copies, places):
+                if o is not weapon:
+                    s.collection.objects.link(o)
+                o.matrix_world = m @ hand
+            out[item] = shoot()
+            for o in copies:
+                bpy.data.objects.remove(o)
+    return job, out
+
+
+def depth(s, w, h, back):
+    """How near the body is to the camera in each pixel: 0 is no body, else 128 + 127 for every tile
+    it is nearer than the point 0.6 above the feet. Not averaged: the nearest place in a pixel counts."""
+    import bpy
+    m = bpy.data.materials.new("depth")
+    m.use_nodes = True
+    n, link = m.node_tree.nodes, m.node_tree.links.new
+    place, body, off, dot, value, glow = (n.new("ShaderNode" + k) for k in ("NewGeometry", "ObjectInfo", "VectorMath", "VectorMath", "Math", "Emission"))
+    off.operation, dot.operation, value.operation = "SUBTRACT", "DOT_PRODUCT", "MULTIPLY_ADD"
+    link(place.outputs["Position"], off.inputs[0])
+    link(body.outputs["Location"], off.inputs[1])
+    link(off.outputs[0], dot.inputs[0])
+    dot.inputs[1].default_value = back
+    link(dot.outputs["Value"], value.inputs[0])
+    value.inputs[1].default_value, value.inputs[2].default_value = 127 / 255, (128 - 127 * MIDDLE) / 255
+    link(value.outputs[0], glow.inputs["Color"])
+    link(glow.outputs[0], next(x for x in n if x.type == "OUTPUT_MATERIAL").inputs["Surface"])
+    r, view = s.render, s.view_layers[0]
+    old = s.cycles.samples, s.cycles.filter_width, r.image_settings.color_depth
+    s.cycles.samples, s.cycles.filter_width, r.image_settings.color_depth = 1, .01, "16"
+    s.view_settings.view_transform = "Raw"
+    view.material_override = m
+    path = os.path.join(tempfile.gettempdir(), "depth_%d.png" % os.getpid())
+    r.filepath = path
+    bpy.ops.render.render(write_still=True)
+    from skimage.io import imread
+    a = imread(path)
+    a = a.astype(float) / np.iinfo(a.dtype).max
+    view.material_override = None
+    s.view_settings.view_transform = "Standard"
+    s.cycles.samples, s.cycles.filter_width, r.image_settings.color_depth = old
+    v = np.where(a[..., 3] > .5, np.clip(np.round(a[..., 0] * 255), 1, 255), 0)
+    return v.reshape(h, LARGER, w * 8, LARGER).max((1, 3)).astype(np.uint8)
+
+
+def shadow(w, h):
+    """A soft shadow under the feet."""
+    y, x = np.mgrid[0:h, 0:w] + .5
+    x, y = (x - w / 2 + 5) / 33, (y - (h - FEET)) / 15
+    return np.clip(1.25 - 1.25 * (x * x + y * y), 0, 1) ** .8 * .42
+
+
+def finish(a, w, h, body):
+    from make_camp_art import grim, old_school
+    if not body:                                         # the same tone as in make_weapon_art.py
+        from PIL import ImageFilter
+        im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(.8, 70, 0))
+        a = np.asarray(im, float)
+        a[..., :3] = np.round(grim(a[..., :3] / 255 * 1.35) * 255 / 5) * 5
+        a[..., 3] = np.where(a[..., 3] > 100, 255, 0)
+        a[a[..., 3] == 0] = 0
+        return np.clip(a, 0, 255).astype(np.uint8)
+    a = a.copy()
+    a[..., :3] = np.clip(a[..., :3] * BRIGHT, 0, 1)
+    a = old_school(a).astype(float)
+    top = np.clip((a[..., 3:] - 60) / 130, 0, 1)
+    under = np.tile(shadow(w, h), (1, 8))[..., None]
+    alpha = top + under * (1 - top)
+    rgb = a[..., :3] * top / np.maximum(alpha, 1e-4)
+    return np.clip(np.concatenate([rgb, alpha * 255], -1), 0, 255).astype(np.uint8)
+
+
+def main(names):
+    from class_models import CLASSES
+    armoury = {"great_axe": "two_handed", "short_sword": "one_handed"}
+    ids = [c for c in CLASSES if c in names] or list(CLASSES)
+    styles = [s for s in SIZES if s in names] or list(SIZES)
+    body, held = "weapons" not in names, "body" not in names
+    jobs = [(c, style, sheet, col, name, t, body, [i for i, k in armoury.items() if k == style and held])
+            for c in ids for style in styles for sheet, col, name, t in frames(style)]
+    sheets, depths, hands = {}, {}, {}
+    # The cloth of a run or a swing is simulated once per process, so neighbours go to the same one.
+    with get_context("spawn").Pool(os.cpu_count()) as pool:
+        for job, out in pool.imap_unordered(column, jobs, chunksize=6):
+            c, style, sheet, col = job[:4]
+            w, h = SIZES[style][sheet]
+            for what, a in out.items():
+                action = ("walk", "attack")[sheet]
+                full = ("two_handed_" if style == "two_handed" else "") + action
+                if what.startswith("hand"):
+                    rows = hands.setdefault(c, {}).setdefault(full, {}).setdefault({"R": "right", "L": "left"}[what[-1]], [[None] * (13, 10)[sheet] for _ in range(8)])
+                    for row in range(8):
+                        rows[row][col] = a[row]
+                    continue
+                if what == "depth":
+                    d = depths.setdefault(c + "/" + full + "_depth", np.zeros((h * 8, w * (13, 10)[sheet]), np.uint8))
+                    for row in range(8):
+                        d[row * h:(row + 1) * h, col * w:(col + 1) * w] = a[:, row * w:(row + 1) * w]
+                    continue
+                name = (("two_handed_" if style == "two_handed" else "") if what == "body" else what + "_") + action
+                key = c + "/" + name
+                if key not in sheets:
+                    sheets[key] = np.zeros((h * 8, w * (13, 10)[sheet], 4), np.uint8)
+                a = finish(a, w, h, what == "body")
+                for row in range(8):
+                    sheets[key][row * h:(row + 1) * h, col * w:(col + 1) * w] = a[:, row * w:(row + 1) * w]
+            print(c, style, action, col, flush=True)
+    for key, a in [*sheets.items(), *depths.items()]:
+        path = os.path.join(OUT, key + ".png")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        Image.fromarray(a).save(path, optimize=True)
+    for c, new in hands.items():
+        path = os.path.join(OUT, c, "hands.json")
+        every = json.load(open(path)) if os.path.exists(path) else {}
+        every.update(new)
+        with open(path, "w") as f:
+            json.dump(every, f, separators=(",", ":"), sort_keys=True)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
