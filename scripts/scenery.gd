@@ -15,6 +15,8 @@ const WATCHED: Array[Vector2] = [Vector2(0, -20), Vector2(0, -50), Vector2(0, -7
 const ORIGINS := "res://assets/camp/origins.json"
 
 static var _origins: Dictionary = {}
+## A forest has hundreds of the same few trees, which can share these.
+static var _images: Dictionary[Texture2D, Image] = {}
 
 var _pieces: Array[Dictionary] = []
 
@@ -86,7 +88,13 @@ func _stand(texture: Texture2D, id: String, spot: Vector2, space: Rect2, sort: S
 		left = right
 	# Low things never hide enough of a character to matter.
 	if origin.y > 90:
-		_pieces.append({ "node": piece, "image": texture.get_image(), "corner": spot - origin, "spot": spot, "space": space, "sort": sort })
+		_pieces.append({ "node": piece, "image": _image_of(texture), "corner": spot - origin, "spot": spot, "space": space, "sort": sort })
+
+
+static func _image_of(texture: Texture2D) -> Image:
+	if not _images.has(texture):
+		_images[texture] = texture.get_image()
+	return _images[texture]
 
 
 ## How far down the screen a thing meets the ground, `x` pixels to the right of where it is placed.
