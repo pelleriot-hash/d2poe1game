@@ -436,9 +436,18 @@ func drop_item(item: Dictionary, near: Vector2) -> void:
 
 
 ## A scroll or book that does something in the world was right-clicked.
-func _on_use_asked(use: String, _item: Dictionary) -> void:
-	if use == "town_portal":
-		player.add_child(FloatingText.new("Portals don't work yet", -112.0))
+func _on_use_asked(use: String, item: Dictionary) -> void:
+	if use == "town_portal" and open_portal():
+		inventory.use_up(item)
+
+
+## The key for it uses a scroll, or else the book.
+func _use_portal_scroll() -> void:
+	var item := inventory.find_usable("town_portal")
+	if item.is_empty():
+		player.add_child(FloatingText.new("No scroll of town portal", -112.0))
+	else:
+		_on_use_asked("town_portal", item)
 
 
 func _remove_from_ground(dropped: GroundItem) -> void:
