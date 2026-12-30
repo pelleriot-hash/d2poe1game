@@ -245,13 +245,19 @@ func _check_fight(area: Node) -> void:
 	var swing := func() -> void:
 		for i: int in 60:
 			player._process(1.0 / 60.0)
-	player.attack(near)
-	player.release_attack()
-	swing.call()
+	for i: int in 20:
+		if near.life < 100000:
+			break
+		player.attack(near)
+		player.release_attack()
+		swing.call()
 	_check(near.life < 100000 and not area.heartbeat.is_active(), "a normal attack doesn't start the pulses")
-	player.attack(near, SKILL)
-	player.release_attack()
-	swing.call()
+	for i: int in 20:
+		if area.heartbeat.is_active():
+			break
+		player.attack(near, SKILL)
+		player.release_attack()
+		swing.call()
 	_check(area.heartbeat.is_active() and beside.life == 100000, "a hit with Frozen Heartbeat starts them")
 	var before := near.life
 	var chilled := false

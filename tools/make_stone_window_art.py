@@ -50,6 +50,33 @@ def frame(art):
     save(np.array(part, float) * (1 - inside) + ground * inside, None, "window")
 
 
+def panel(art, scale=0.5):
+    """A plain frame of the same stone for windows of another shape: WB's corner rosette and
+    a stretch of the top rail, turned for each side. The middle of each repeats."""
+    def piece(box):
+        part = art.crop(box)
+        return part.resize((round(part.width * scale), round(part.height * scale)), Image.LANCZOS)
+    corner = piece((27, 10, 105, 88))
+    rail = piece((150, 10, 310, 66))
+    c, long, thick = corner.width, rail.width, rail.height
+    n = c * 2 + long
+    out = Image.fromarray(np.clip(floor(n, n), 0, 255).astype("uint8"))
+    left = rail.transpose(Image.ROTATE_90)
+    out.paste(rail, (c, 0))
+    out.paste(rail.transpose(Image.FLIP_TOP_BOTTOM), (c, n - thick))
+    out.paste(left, (0, c))
+    out.paste(left.transpose(Image.FLIP_LEFT_RIGHT), (n - thick, c))
+    flips = [((0, 0), []), ((n - c, 0), [Image.FLIP_LEFT_RIGHT]), ((0, n - c), [Image.FLIP_TOP_BOTTOM]),
+            ((n - c, n - c), [Image.FLIP_LEFT_RIGHT, Image.FLIP_TOP_BOTTOM])]
+    for at, turns in flips:
+        turned = corner
+        for turn in turns:
+            turned = turned.transpose(turn)
+        out.paste(turned, at)
+    out.save(os.path.join(OUT, "panel.png"), optimize=True)
+    return c
+
+
 def box(n=48):
     """The box behind every number: a thin worn edge of grey metal around a black floor."""
     y, x = np.mgrid[:n, :n] + 0.5
@@ -85,5 +112,6 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     art = Image.open(os.path.join(HERE, "art", "windows.png")).convert("RGB")
     frame(art)
+    print("panel corner", panel(art))
     box()
     mount(art)
