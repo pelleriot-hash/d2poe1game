@@ -119,3 +119,33 @@ These numbers are placeholders, not decisions. The Mystic starts with no items, 
 - Which elements the Sorceress uses (the picture shows fire and lightning)
 - How the undead work: whether they follow and fight, and how many there can be
 - What curses, souls and life manipulation do
+
+## Outcast
+
+The fifth starting class.
+
+| Subclass | Theme | What it is |
+|----------|-------|------------|
+| **Assassin** | Dual daggers / Precision / Critical strikes | A lethal close-combat specialist relying on speed, evasion and deadly precision. |
+| **Gambler** | Tarot / Occult dice / Causality | Manipulates probability and fate through sinister tarot cards and ominous dice. |
+| **Saboteur** | Traps / Mines / Explosives | Controls the battlefield through carefully placed devices, mechanical contraptions and destructive explosives. |
+
+WB's screenshot describes the three subclasses, but not the Outcast itself.
+
+The pictures in it show the Assassin as a masked, hooded figure in dark leather and a tattered cloak with a blade in
+each hand, the Gambler as a hooded woman in dark robes and gold amulets over a glowing ring of tarot cards, and the
+Saboteur as a hooded figure in rough, dark clothes, crouching to place a device beside glowing orange runes.
+
+Until WB decides, every attribute is 10, and each point of vitality gives 3 life and each point of energy 3 mana.
+These numbers are placeholders, not decisions. The Outcast starts with no items, and the five skill tabs are empty.
+
+### Still open
+
+- The Outcast's own description, look and lore, including what they were cast out from
+- Starting attributes, and life and mana per point
+- Starting equipment
+- The names of the five skill tabs, and the skills in them
+- How fighting with two daggers works, as there is one weapon slot and one shield slot
+- What tarot cards and dice do, and how much is left to chance
+- How traps and mines work: how many there can be, and what sets them off
+- How the Assassin and the Duelist differ, as both have critical strikes, precision and evasion

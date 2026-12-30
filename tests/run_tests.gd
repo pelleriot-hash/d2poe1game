@@ -35,10 +35,11 @@ func _initialize() -> void:
 	var no_classes: PackedStringArray = data.validate(data.game, { "x": {} }, data.areas)
 	check(no_classes.size() == 8, "an empty class is reported, not a crash")
 
-	check(data.starting_classes(data.classes) == ["northborn", "nobleman", "acolyte", "mystic"], "Northborn, Nobleman, Acolyte and Mystic are offered for a new character")
+	check(data.starting_classes(data.classes) == ["northborn", "nobleman", "acolyte", "mystic", "outcast"], "Northborn, Nobleman, Acolyte, Mystic and Outcast are offered for a new character")
 	check(data.classes.nobleman.subclasses.keys() == ["aristocrat", "duelist"], "Nobleman has his two subclasses")
 	check(data.classes.acolyte.subclasses.keys() == ["ascetic", "crusader", "priest"], "Acolyte has its three subclasses")
 	check(data.classes.mystic.subclasses.keys() == ["sorceress", "necromancer"], "Mystic has its two subclasses")
+	check(data.classes.outcast.subclasses.keys() == ["assassin", "gambler", "saboteur"], "Outcast has its three subclasses")
 	check(data.classes.northborn.subclasses.size() == 3, "Northborn has its three subclasses")
 	var odd: Dictionary = data.classes.duplicate(true)
 	odd.northborn.subclasses.viking.erase("name")
