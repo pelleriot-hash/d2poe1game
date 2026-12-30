@@ -112,8 +112,8 @@ func _show_sheets(attacking: bool) -> void:
 	_show_frame(0)
 
 
-static func _show_weapon(layer: Sprite2D, item: Dictionary, attacking: bool) -> void:
-	_show_sheet(layer, item.get("in_hand", {}).get("attack" if attacking else "walk", ""), attacking)
+func _show_weapon(layer: Sprite2D, item: Dictionary, attacking: bool) -> void:
+	_show_sheet(layer, _weapon_sheet(item.get("in_hand", {}).get("attack" if attacking else "walk", "")), attacking)
 
 
 ## Shows one column of the sheets. All of them are drawn for the right hand. The character looks the
@@ -132,6 +132,13 @@ func _show_frame(column: int) -> void:
 		# The arms swing in turns: half a cycle later the left one is where the right one was.
 		left_column = 1 + (column - 1 + (COLUMNS - 1) / 2) % (COLUMNS - 1)
 	left_weapon.frame_coords = Vector2i(left_column, mirrored)
+
+
+## The bodies of the classes hide different parts of a weapon, so a class can have its own
+## picture of it: a file with the same name, next to the pictures of the body.
+func _weapon_sheet(path: String) -> String:
+	var own: String = _class.sprite.get_base_dir().path_join(path.get_file())
+	return own if path != "" and ResourceLoader.exists(own) else path
 
 
 static func _show_sheet(layer: Sprite2D, path: String, attacking: bool) -> void:

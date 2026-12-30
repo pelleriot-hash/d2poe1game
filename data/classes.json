@@ -1,12 +1,12 @@
 {
 	"northborn": {
 		"name": "Northborn",
-		"description": "Placeholder description.",
-		"sprite": "res://assets/placeholder/character.png",
-		"attack_sprite": "res://assets/placeholder/character_attack.png",
-		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
-		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
-		"tint": "#c4ccd4",
+		"description": "Children of the North. Forged by frost, hardship and an unyielding will.",
+		"sprite": "res://assets/characters/northborn/walk.png",
+		"attack_sprite": "res://assets/characters/northborn/attack.png",
+		"two_handed_sprite": "res://assets/characters/northborn/two_handed_walk.png",
+		"two_handed_attack_sprite": "res://assets/characters/northborn/two_handed_attack.png",
+		"tint": "#ffffff",
 		"life_per_vitality": 5,
 		"mana_per_energy": 3,
 		"attributes": {
@@ -23,26 +23,26 @@
 		"subclasses": {
 			"jokul_warden": {
 				"name": "Jökul Warden",
-				"description": "A special, lore-relevant class with some different mechanics."
+				"description": "Guardian of the frozen wilds."
 			},
 			"viking": {
 				"name": "Viking",
-				"description": "A ferocious warrior focusing on melee and ranged combat."
+				"description": "Raider, warrior and conqueror."
 			},
 			"runebound": {
 				"name": "Runebound",
-				"description": "A rune-oriented seer and mage, based on Nordic lore and related to Odin and rune magic."
+				"description": "Bearer of ancient runes and primal power."
 			}
 		}
 	},
 	"nobleman": {
 		"name": "Nobleman",
-		"description": "Placeholder description.",
-		"sprite": "res://assets/placeholder/character.png",
-		"attack_sprite": "res://assets/placeholder/character_attack.png",
-		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
-		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
-		"tint": "#b48cc0",
+		"description": "Patricians of blood, duty and ambition. Discipline, influence and the right to command.",
+		"sprite": "res://assets/characters/nobleman/walk.png",
+		"attack_sprite": "res://assets/characters/nobleman/attack.png",
+		"two_handed_sprite": "res://assets/characters/nobleman/two_handed_walk.png",
+		"two_handed_attack_sprite": "res://assets/characters/nobleman/two_handed_attack.png",
+		"tint": "#ffffff",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
 		"attributes": {
@@ -57,22 +57,22 @@
 		"subclasses": {
 			"aristocrat": {
 				"name": "Aristocrat",
-				"description": "Authority and influence: leadership, wealth and resources, retainers and servants, political influence, prestige and command."
+				"description": "Statesman, patron and master of influence."
 			},
 			"duelist": {
 				"name": "Duelist",
-				"description": "Precision and finesse: rapier and swordsmanship, critical strikes, parrying and counterattacks, evasion and agility, one-on-one combat mastery."
+				"description": "A blademaster of honour, precision and reputation."
 			}
 		}
 	},
 	"acolyte": {
 		"name": "Acolyte",
-		"description": "Placeholder description.",
-		"sprite": "res://assets/placeholder/character.png",
-		"attack_sprite": "res://assets/placeholder/character_attack.png",
-		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
-		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
-		"tint": "#e0c878",
+		"description": "Servants of the Sacred. Through discipline, devotion and faith they overcome the flesh, purge the unclean and channel a higher power.",
+		"sprite": "res://assets/characters/acolyte/walk.png",
+		"attack_sprite": "res://assets/characters/acolyte/attack.png",
+		"two_handed_sprite": "res://assets/characters/acolyte/two_handed_walk.png",
+		"two_handed_attack_sprite": "res://assets/characters/acolyte/two_handed_attack.png",
+		"tint": "#ffffff",
 		"life_per_vitality": 4,
 		"mana_per_energy": 3,
 		"attributes": {
@@ -87,26 +87,26 @@
 		"subclasses": {
 			"ascetic": {
 				"name": "Ascetic",
-				"description": "Discipline and self-mastery."
+				"description": "Discipline of the body. Dominion over the self."
 			},
 			"crusader": {
 				"name": "Crusader",
-				"description": "Warfare and protection."
+				"description": "The sword of faith. Shield of the righteous."
 			},
 			"priest": {
 				"name": "Priest",
-				"description": "Miracles and divine magic."
+				"description": "Channel of the divine. Healing, wrath and protection."
 			}
 		}
 	},
 	"mystic": {
 		"name": "Mystic",
-		"description": "Placeholder description.",
-		"sprite": "res://assets/placeholder/character.png",
-		"attack_sprite": "res://assets/placeholder/character_attack.png",
-		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
-		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
-		"tint": "#6fb8a8",
+		"description": "Seekers of forbidden knowledge, who shape reality through will, spirit and the dead.",
+		"sprite": "res://assets/characters/mystic/walk.png",
+		"attack_sprite": "res://assets/characters/mystic/attack.png",
+		"two_handed_sprite": "res://assets/characters/mystic/two_handed_walk.png",
+		"two_handed_attack_sprite": "res://assets/characters/mystic/two_handed_attack.png",
+		"tint": "#ffffff",
 		"base_life": 26,
 		"life_per_vitality": 2,
 		"mana_per_energy": 6,
@@ -122,22 +122,22 @@
 		"subclasses": {
 			"sorceress": {
 				"name": "Sorceress",
-				"description": "Innate magic, elemental manipulation and raw magical power."
+				"description": "Master of the arcane elements and raw magical power."
 			},
 			"necromancer": {
 				"name": "Necromancer",
-				"description": "Death, souls, undead, curses and life manipulation."
+				"description": "Commander of death, spirits and the restless dead."
 			}
 		}
 	},
 	"outcast": {
 		"name": "Outcast",
-		"description": "Placeholder description.",
-		"sprite": "res://assets/placeholder/character.png",
-		"attack_sprite": "res://assets/placeholder/character_attack.png",
-		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
-		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
-		"tint": "#b8705c",
+		"description": "Those cast from the order of men. Survivors, opportunists and masters of the unconventional.",
+		"sprite": "res://assets/characters/outcast/walk.png",
+		"attack_sprite": "res://assets/characters/outcast/attack.png",
+		"two_handed_sprite": "res://assets/characters/outcast/two_handed_walk.png",
+		"two_handed_attack_sprite": "res://assets/characters/outcast/two_handed_attack.png",
+		"tint": "#ffffff",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
 		"dual_wield": { "attack_speed": 5, "damage": 5, "block": 0 },
@@ -153,15 +153,15 @@
 		"subclasses": {
 			"assassin": {
 				"name": "Assassin",
-				"description": "A lethal close-combat specialist relying on speed, evasion and deadly precision."
+				"description": "Dual-wield specialist. Speed, precision and lethal strikes."
 			},
 			"gambler": {
 				"name": "Gambler",
-				"description": "Manipulates probability and fate through sinister tarot cards and ominous dice."
+				"description": "Manipulator of fate. Tarot, ominous dice and causality."
 			},
 			"saboteur": {
 				"name": "Saboteur",
-				"description": "Controls the battlefield through carefully placed devices, mechanical contraptions and destructive explosives."
+				"description": "Master of traps, mines and explosives. Controls the battlefield through preparation and destruction."
 			}
 		}
 	},
