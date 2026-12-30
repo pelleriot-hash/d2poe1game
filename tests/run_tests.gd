@@ -35,6 +35,20 @@ func _initialize() -> void:
 	var no_classes: PackedStringArray = data.validate(data.game, { "x": {} }, data.areas)
 	check(no_classes.size() == 11, "an empty class is reported, not a crash")
 
+	var seen := []
+	for id: String in data.starting_classes(data.classes):
+		var about: Dictionary = data.classes[id]
+		check(not about.sprite in seen and not about.sprite.contains("placeholder"), "%s has a body of its own" % id)
+		seen.append(about.sprite)
+		for item: String in data.items:
+			if data.items[item].type != "weapon":
+				continue
+			var body: String = "two_handed_" if data.items[item].get("two_handed", false) else ""
+			var held: Dictionary = about.get("in_hand", {}).get(item, data.items[item].in_hand)
+			check(load(about[body + "sprite"]).get_size() == load(held.walk).get_size() and load(about[body + "attack_sprite"]).get_size() == load(held.attack).get_size(), "%s and %s in the hand have the same frames" % [id, item])
+	var wrong_hand: Dictionary = data.classes.duplicate(true)
+	wrong_hand.mystic.in_hand.short_sword.erase("walk")
+	check(data.validate(data.game, wrong_hand, data.areas).size() == 1, "a missing picture of a weapon in a class's hand is reported")
 	check(data.starting_classes(data.classes) == ["northborn", "nobleman", "acolyte", "mystic", "outcast"], "Northborn, Nobleman, Acolyte, Mystic and Outcast are offered for a new character")
 	check(data.classes.nobleman.subclasses.keys() == ["aristocrat", "duelist"], "Nobleman has his two subclasses")
 	check(data.classes.acolyte.subclasses.keys() == ["ascetic", "crusader", "priest"], "Acolyte has its three subclasses")

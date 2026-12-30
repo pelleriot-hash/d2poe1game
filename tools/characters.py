@@ -153,7 +153,7 @@ def meshes(class_id, name, t, coarse=1.0):
     grids = [g + (h - g) * (x - i) for g, h in zip(frames[i], frames[j])]
     bones = solve(b.j, pose_at(class_id, name, t))
     proud = name == "hold" or name == "selected" and t > .35
-    return b.posed(bones, grids, OPEN.get(class_id, CLOSED) if proud else CLOSED), bones
+    return b.posed(bones, grids, OPEN.get(class_id, CLOSED) if proud and coarse == 1 else CLOSED), bones
 
 
 HOLDS = {"northborn": "great_axe"}         # what they have in the right hand by the fire

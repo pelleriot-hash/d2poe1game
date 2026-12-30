@@ -100,6 +100,13 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 				found.append("classes.json: %s has no \"%s\"." % [id, key])
 		for sheet: String in ["sprite", "attack_sprite", "two_handed_sprite", "two_handed_attack_sprite"]:
 			_check_image(found, "classes.json: " + id, entry.get(sheet))
+		var in_hand: Variant = entry.get("in_hand", {})
+		if in_hand is Dictionary:
+			for item: String in in_hand:
+				for sheet: String in ["walk", "attack"]:
+					_check_image(found, "classes.json: %s, \"in_hand\", %s" % [id, item], in_hand[item].get(sheet) if in_hand[item] is Dictionary else null)
+		else:
+			found.append("classes.json: %s: \"in_hand\" must be a { } block." % id)
 		if not entry.get("hidden", false) is bool:
 			found.append("classes.json: %s needs \"hidden\" to be true or false." % id)
 		_check_whole_numbers(found, "classes.json: %s, \"attributes\"" % id, entry.get("attributes"), CharacterStats.ATTRIBUTES)

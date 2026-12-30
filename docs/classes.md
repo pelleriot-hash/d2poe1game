@@ -3,7 +3,14 @@
 What WB has decided so far. Anything under "Still open" is WB's to define, so don't fill it in.
 
 A character starts as a base class and chooses a subclass later in the game.
-The names and short descriptions the game uses are in `data/classes.json`.
+The names and short descriptions the game uses are in `data/classes.json`. The descriptions are the taglines from WB's concept art.
+
+**Gender:** each class has one gender, and it never changes, whatever subclass is chosen.
+The Mystic is a woman, also as a Necromancer. The Northborn, Nobleman, Acolyte and Outcast are men.
+WB's sheet for the Mystic shows the Necromancer as a man, which is a mistake.
+
+**Looks:** WB's concept art (30 December 2026) shows the subclasses only, and is the guide for them. The base classes in the game are
+plainer versions made from what the subclasses share. Their models are in `tools/class_models.py`.
 
 ## Northborn
 
@@ -15,6 +22,10 @@ The first starting class.
 | **Viking** | A ferocious warrior focusing on melee and ranged combat: swords, axes, maces, mauls, spears, shields and so on. |
 | **Runebound** | A rune-oriented seer and mage, based on Nordic lore and related to Odin, rune magic and so on. |
 
+Look: big and bare-armed, with long ash-blond hair, braids and a braided beard, blue war paint and tattoos, a mantle of dark fur with a
+silver brooch, crossed leather straps, bracers, wide belts and a torn wool skirt with leather strips. The Jökul Warden adds a wolf pelt, a cloak
+and an antler staff, the Viking a bearded axe and a round shield, and the Runebound a hooded cloak and glowing blue runes.
+
 Starting attributes: 20 strength, 18 dexterity, 20 vitality, 10 energy, 12 charisma, 12 intelligence, 15 wisdom.
 Each point of vitality gives 5 life and each point of energy gives 3 mana.
 
@@ -22,7 +33,7 @@ Each class has five skill tabs, opened with T. For now they hold numbered placeh
 
 ### Still open
 
-- The Northborn's own description, look and lore
+- The Northborn's own lore
 - What is different about the Jökul Warden's mechanics, and its part in the lore
 - When and how a character chooses a subclass
 - Weapon classes
@@ -42,13 +53,17 @@ The second starting class.
 | **Duelist** | Precision / Finesse | Rapier and swordsmanship. Critical strikes. Parrying and counterattacks. Evasion and agility. One-on-one combat mastery. |
 
 WB will define the abilities later.
+Look: a black coat embroidered in gold, a white cravat and lace cuffs, black gloves and high boots, and a wine red cape with a golden lion
+and a fur collar. Dark hair and a trimmed beard. The Aristocrat adds a full fur cloak, a chain of office and a goblet, and the Duelist
+an engraved shoulder plate, a cape over one shoulder and a rapier.
+
 Starting attributes: 15 strength, 22 dexterity, 14 vitality, 12 energy, 20 charisma, 15 intelligence, 16 wisdom.
 Each point of vitality gives 3 life and each point of energy gives 3 mana.
 The Nobleman starts with no items, and the five skill tabs are empty.
 
 ### Still open
 
-- The Nobleman's own description, look and lore
+- The Nobleman's own lore
 - Starting equipment
 - The names of the five skill tabs, and the skills in them
 - How retainers and servants work: whether they fight, and how many there can be
@@ -71,9 +86,14 @@ Summed up as: divine devotion, sacred traditions, spiritual power.
 
 WB's notes also mention unarmed combat and bodily enhancement, probably for the Ascetic.
 
-The pictures in the screenshot show the Ascetic as a shaven-headed monk praying in plain, dark robes,
+An older screenshot shows the Ascetic as a shaven-headed monk praying in plain, dark robes,
 the Crusader in ornate silver and gold plate with a glowing sword and a sun shield, and the Priest in
 white and gold vestments, surrounded by golden light.
+
+Look: a shaven, scarred head and a grey beard, a coarse habit with a cowl, a pale cloth with a dark red cross over it, prayer beads with a
+cross, a wide belt with a round cross buckle, and linen around the forearms. The Ascetic wears rags and wooden beads and has tattoos, the Crusader
+plate and mail under a white surcoat with a red cross, with a flanged mace and a shield, and the Priest a dark hooded robe with gold
+embroidery, with a book and a tall cross staff.
 
 Starting attributes: 15 strength, 15 dexterity, 15 vitality, 15 energy, 15 charisma, 15 intelligence, 15 wisdom.
 Each point of vitality gives 4 life and each point of energy gives 3 mana.
@@ -81,7 +101,7 @@ The Acolyte starts with no items, and the five skill tabs are empty.
 
 ### Still open
 
-- The Acolyte's own description, look and lore, including which god or faith it follows
+- The Acolyte's own lore, including which god or faith it follows
 - Starting equipment
 - The names of the five skill tabs, and the skills in them
 - What unarmed combat and bodily enhancement do, and which subclass has them
@@ -100,9 +120,13 @@ Summed up as: arcane forces, supernatural knowledge, mystical power.
 
 WB has left a third subclass undecided, and there may not be one.
 
-The pictures in WB's screenshot show the Sorceress as a red-haired woman in a hooded, tattered black gown, with fire
+An older screenshot shows the Sorceress as a red-haired woman in a hooded, tattered black gown, with fire
 in one hand and lightning in the other, and the Necromancer as a dark-haired woman in black robes with a bone shoulder
 piece, a skull-topped staff and green magic, surrounded by skeletons.
+
+Look: a woman with long black hair, dark paint running down from her eyes, a violet hooded mantle and cape with gold embroidery and a sun,
+a laced corset, and a long dark gown with a belt of charms. The Sorceress has a staff with a violet crystal and violet magic. The Necromancer
+wears torn dark rags with a horned skull and bones, with a skull staff and green magic, and is still a woman.
 
 Starting attributes: 12 strength, 14 dexterity, 12 vitality, 25 energy, 15 charisma, 25 intelligence, 25 wisdom.
 The Mystic starts with 50 life: 26 of its own, and 2 for each point of vitality. Each point of energy gives 6 mana.
@@ -111,7 +135,7 @@ The Mystic starts with no items, and the five skill tabs are empty.
 ### Still open
 
 - Whether there is a third subclass, and what it is
-- The Mystic's own description, look and lore
+- The Mystic's own lore
 - Starting equipment
 - The names of the five skill tabs, and the skills in them
 - Which elements the Sorceress uses (the picture shows fire and lightning)
@@ -130,9 +154,13 @@ The fifth starting class.
 
 WB's screenshot describes the three subclasses, but not the Outcast itself.
 
-The pictures in it show the Assassin as a masked, hooded figure in dark leather and a tattered cloak with a blade in
+The older pictures in it show the Assassin as a masked, hooded figure in dark leather and a tattered cloak with a blade in
 each hand, the Gambler as a hooded woman in dark robes and gold amulets over a glowing ring of tarot cards, and the
 Saboteur as a hooded figure in rough, dark clothes, crouching to place a device beside glowing orange runes.
+
+Look: a dark hood, a torn wine red scarf, layered leather on the shoulders, crossed straps and belts with pouches and knives, bracers, and a
+ragged coat and cloak. The Assassin has two curved daggers, the Gambler no hood, a long embroidered coat, tarot cards and dice, and
+the Saboteur a mask, a backpack, bombs and traps.
 
 Starting attributes: 15 strength, 30 dexterity, 15 vitality, 10 energy, 15 charisma, 16 intelligence, 12 wisdom.
 Each point of vitality gives 3 life and each point of energy gives 3 mana.
@@ -140,7 +168,7 @@ The Outcast starts with no items, and the five skill tabs are empty.
 
 ### Still open
 
-- The Outcast's own description, look and lore, including what they were cast out from
+- The Outcast's own lore, including what they were cast out from
 - Starting equipment
 - The names of the five skill tabs, and the skills in them
 - How fighting with two daggers works, as there is one weapon slot and one shield slot

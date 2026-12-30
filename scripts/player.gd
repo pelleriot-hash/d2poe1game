@@ -78,7 +78,10 @@ func _show_sheets(attacking: bool) -> void:
 	if _held.get("two_handed", false):
 		body = "two_handed_" + body
 	_show_sheet(sprite, _class[body], attacking)
-	_show_sheet(weapon, _held.get("in_hand", {}).get("attack" if attacking else "walk", ""), attacking)
+	# The bodies of the classes differ, so a class can have its own pictures of a weapon.
+	var pictures: Dictionary = _held.get("in_hand", {})
+	pictures = _class.get("in_hand", {}).get(GameData.items.find_key(_held), pictures)
+	_show_sheet(weapon, pictures.get("attack" if attacking else "walk", ""), attacking)
 	weapon.frame_coords = sprite.frame_coords
 
 
