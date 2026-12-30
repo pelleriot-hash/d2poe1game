@@ -54,6 +54,15 @@ func setup_stash(inventory: Inventory, gold_per_level: int) -> void:
 	stash_view.gold_per_level = gold_per_level
 
 
+## The map lies under everything else here, so open windows cover it.
+func setup_map(area: Node) -> void:
+	var map := Minimap.new()
+	map.name = "Map"
+	add_child(map)
+	move_child(map, 0)
+	map.setup(area)
+
+
 ## Only for testing: the window with every weapon.
 func setup_test_weapons(types: Dictionary) -> void:
 	test_weapons = TestWeapons.new()

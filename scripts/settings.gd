@@ -31,6 +31,7 @@ const KEY_ACTIONS := {
 	"stat_window": "Stat window",
 	"inventory": "Inventory",
 	"skill_window": "Skill window",
+	"map_overlay": "Map over screen",
 	"test_level_up": "Gain a level (test)",
 	"test_weapons": "Every weapon (test)",
 	"test_drop_items": "Drop random items (test)",
@@ -50,6 +51,8 @@ var mode := Mode.WINDOWED
 var window_size := DEFAULT_SIZE
 ## From 0, silent, to 1, the sound's own volume.
 var volumes := {}
+## How solid the map is when it lies over the screen, from 0.1 to 1.
+var map_opacity := 0.5
 ## The key code of each action, or a mouse button as a negative number. 0 is no key.
 var keys := {}
 var _first_keys := {}
@@ -83,6 +86,9 @@ func load_file() -> void:
 		var saved_volume: Variant = config.get_value("audio", bus, 1.0)
 		if saved_volume is float or saved_volume is int:
 			volumes[bus] = clampf(saved_volume, 0.0, 1.0)
+	var saved_opacity: Variant = config.get_value("display", "map_opacity", 0.5)
+	if saved_opacity is float or saved_opacity is int:
+		map_opacity = clampf(saved_opacity, 0.1, 1.0)
 	_load_keys(config)
 
 
@@ -102,6 +108,7 @@ func save_file() -> void:
 	var config := ConfigFile.new()
 	config.set_value("display", "mode", mode)
 	config.set_value("display", "window_size", window_size)
+	config.set_value("display", "map_opacity", map_opacity)
 	for bus: String in BUSES:
 		config.set_value("audio", bus, volumes[bus])
 	for action: String in KEY_ACTIONS:
