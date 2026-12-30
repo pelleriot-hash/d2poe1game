@@ -2,7 +2,7 @@
 Diablo 2 and Path of Exile 1 inspired game in development
 
 Everything you see right now is a placeholder: the title, area, colours and models.
-The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic and the Outcast. What is decided about classes so far is in [docs/classes.md](docs/classes.md), and what the stats do is in [docs/stats.md](docs/stats.md).
+The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic and the Outcast. What is decided about classes so far is in [docs/classes.md](docs/classes.md), and what the stats do is in [docs/stats.md](docs/stats.md). Everything else WB has decided about Metaconceptica is in [docs/design.md](docs/design.md).
 
 ## Run the game
 
@@ -14,7 +14,7 @@ Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. Tab 
 Click an item on the ground to pick it up. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
-Click a person to walk up and talk to them.
+Click a person to walk up and talk to them. Nicklas sells weapons and armour. Lucy sells flasks, scrolls and magic items, and resets skills.
 Click a waypoint to walk to it and travel to another one you have found. B uses a Scroll of Town Portal, or the book, which opens a portal to the camp and back.
 Click the training dummy to walk up and hit it once, or hold the button to keep hitting.
 
@@ -35,9 +35,9 @@ Game content is in the `data` folder, as text files you can open in any text edi
 
 | File | What it holds |
 |------|---------------|
-| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far bare hands reach (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `test_keys` (set to `false` to turn off the L key that gives a level the G key that shows every weapon, and the admin vendor) |
+| `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far bare hands reach (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `damage_numbers` (whether hits show their damage), `test_keys` (set to `false` to turn off the L key that gives a level the G key that shows every weapon, and the admin vendor) |
 | `data/classes.json` | Classes: name, description, sprite, colour tint, life before vitality (`base_life`, optional), life per vitality, mana per energy, starting attributes, starting equipment and bag, subclasses |
-| `data/stats.json` | XP and stat points per level, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
+| `data/stats.json` | XP and stat points per level, the highest level, what dying costs, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
 | `data/items.json` | Items that aren't weapons: name, type, size in the bag, icon |
 | `data/weapons.json` | The weapon types and every weapon: damage, attack speed, reach and what it requires. See [docs/weapons.md](docs/weapons.md) |
 | `data/armour.json` | Armour: 24 types, each with 5 pieces: name, class, defences and what they require. See [docs/armour.md](docs/armour.md) |
@@ -50,7 +50,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/objects.json` | Things that stand in an area, such as tents: picture, solid space and fire |
 | `data/menu.json` | Where the campfire's pictures belong. Made by `tools/make_menu_art.py`, so don't change it by hand |
 | `data/targets.json` | Things that can be attacked, for now the training dummy: name, image, shadow and how much ground it takes up (`size`, in tiles) |
-| `data/npcs.json` | People: name, look, what they say about each topic, and the items a merchant sells |
+| `data/npcs.json` | People: name, look, what they say about each topic, the items a merchant sells, and `magic_stock`, items sold with magic modifiers |
 | `data/trade.json` | Starting gold, how much gold can be carried, what merchants pay, and the tabs and size of their window |
 
 Going from level N to the next takes N times `xp_per_level` XP.
