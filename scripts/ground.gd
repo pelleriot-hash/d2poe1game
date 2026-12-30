@@ -6,7 +6,7 @@ extends Node2D
 const KINDS: Array[String] = ["grass", "dirt", "mud", "cobble"]
 const PIXELS_PER_TILE := 8
 const BEYOND := Vector2(1400, 800)
-const CHUNK := Vector2(1024, 512)
+const CHUNK := Vector2(512, 256)
 
 
 func setup(area: Dictionary) -> void:
