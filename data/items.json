@@ -78,7 +78,7 @@
 		"price": 150,
 		"drop_weight": 4,
 		"adds": {"armour": 12},
-		"icon": "res://assets/placeholder/items/ring.png"
+		"icon": "res://assets/jewellery/iron_ring.png"
 	},
 	"bone_ring": {
 		"name": "Bone Ring",
@@ -88,7 +88,7 @@
 		"price": 200,
 		"drop_weight": 4,
 		"adds": {"life": 15},
-		"icon": "res://assets/placeholder/items/ring.png"
+		"icon": "res://assets/jewellery/bone_ring.png"
 	},
 	"moonstone_ring": {
 		"name": "Moonstone Ring",
@@ -98,7 +98,7 @@
 		"price": 200,
 		"drop_weight": 4,
 		"adds": {"mana": 15},
-		"icon": "res://assets/placeholder/items/ring.png"
+		"icon": "res://assets/jewellery/moonstone_ring.png"
 	},
 	"ruby_ring": {
 		"name": "Ruby Ring",
@@ -109,7 +109,7 @@
 		"drop_weight": 4,
 		"adds": {"fire_resistance": 12},
 		"requires": {"level": 8},
-		"icon": "res://assets/placeholder/items/ring.png"
+		"icon": "res://assets/jewellery/ruby_ring.png"
 	},
 	"sapphire_ring": {
 		"name": "Sapphire Ring",
@@ -120,7 +120,7 @@
 		"drop_weight": 4,
 		"adds": {"cold_resistance": 12},
 		"requires": {"level": 8},
-		"icon": "res://assets/placeholder/items/ring.png"
+		"icon": "res://assets/jewellery/sapphire_ring.png"
 	},
 	"topaz_ring": {
 		"name": "Topaz Ring",
@@ -131,7 +131,7 @@
 		"drop_weight": 4,
 		"adds": {"lightning_resistance": 12},
 		"requires": {"level": 8},
-		"icon": "res://assets/placeholder/items/ring.png"
+		"icon": "res://assets/jewellery/topaz_ring.png"
 	},
 	"amethyst_ring": {
 		"name": "Amethyst Ring",
@@ -142,7 +142,7 @@
 		"drop_weight": 4,
 		"adds": {"magic_resistance": 8},
 		"requires": {"level": 16},
-		"icon": "res://assets/placeholder/items/ring.png"
+		"icon": "res://assets/jewellery/amethyst_ring.png"
 	},
 	"gold_ring": {
 		"name": "Gold Ring",
@@ -153,7 +153,7 @@
 		"drop_weight": 4,
 		"adds": {"gold_find": 10},
 		"requires": {"level": 20},
-		"icon": "res://assets/placeholder/items/ring.png"
+		"icon": "res://assets/jewellery/gold_ring.png"
 	},
 	"amber_amulet": {
 		"name": "Amber Amulet",
@@ -164,7 +164,7 @@
 		"drop_weight": 2,
 		"adds": {"strength": 8},
 		"requires": {"level": 5},
-		"icon": "res://assets/placeholder/items/amulet.png"
+		"icon": "res://assets/jewellery/amber_amulet.png"
 	},
 	"jade_amulet": {
 		"name": "Jade Amulet",
@@ -175,7 +175,7 @@
 		"drop_weight": 2,
 		"adds": {"dexterity": 8},
 		"requires": {"level": 5},
-		"icon": "res://assets/placeholder/items/amulet.png"
+		"icon": "res://assets/jewellery/jade_amulet.png"
 	},
 	"garnet_amulet": {
 		"name": "Garnet Amulet",
@@ -186,7 +186,7 @@
 		"drop_weight": 2,
 		"adds": {"vitality": 8},
 		"requires": {"level": 5},
-		"icon": "res://assets/placeholder/items/amulet.png"
+		"icon": "res://assets/jewellery/garnet_amulet.png"
 	},
 	"moon_amulet": {
 		"name": "Moon Amulet",
@@ -197,7 +197,7 @@
 		"drop_weight": 2,
 		"adds": {"energy": 8},
 		"requires": {"level": 5},
-		"icon": "res://assets/placeholder/items/amulet.png"
+		"icon": "res://assets/jewellery/moon_amulet.png"
 	},
 	"lapis_amulet": {
 		"name": "Lapis Amulet",
@@ -208,7 +208,7 @@
 		"drop_weight": 2,
 		"adds": {"intelligence": 8},
 		"requires": {"level": 5},
-		"icon": "res://assets/placeholder/items/amulet.png"
+		"icon": "res://assets/jewellery/lapis_amulet.png"
 	},
 	"silver_amulet": {
 		"name": "Silver Amulet",
@@ -219,7 +219,7 @@
 		"drop_weight": 2,
 		"adds": {"charisma": 8},
 		"requires": {"level": 12},
-		"icon": "res://assets/placeholder/items/amulet.png"
+		"icon": "res://assets/jewellery/silver_amulet.png"
 	},
 	"elder_amulet": {
 		"name": "Elder Amulet",
@@ -230,7 +230,7 @@
 		"drop_weight": 2,
 		"adds": {"wisdom": 8},
 		"requires": {"level": 12},
-		"icon": "res://assets/placeholder/items/amulet.png"
+		"icon": "res://assets/jewellery/elder_amulet.png"
 	},
 	"knucklebone_charm": {
 		"name": "Knucklebone Charm",
@@ -241,7 +241,7 @@
 		"drop_weight": 2,
 		"power": 1.0,
 		"mod_counts": {"1": 1},
-		"icon": "res://assets/placeholder/items/knucklebone_charm.png"
+		"icon": "res://assets/jewellery/knucklebone_charm.png"
 	},
 	"antler_charm": {
 		"name": "Antler Charm",
@@ -252,7 +252,7 @@
 		"drop_weight": 2,
 		"power": 1.75,
 		"mod_counts": {"1": 1, "2": 1},
-		"icon": "res://assets/placeholder/items/antler_charm.png"
+		"icon": "res://assets/jewellery/antler_charm.png"
 	},
 	"effigy_charm": {
 		"name": "Effigy Charm",
@@ -263,6 +263,6 @@
 		"drop_weight": 2,
 		"power": 2.5,
 		"mod_counts": {"2": 1},
-		"icon": "res://assets/placeholder/items/effigy_charm.png"
+		"icon": "res://assets/jewellery/effigy_charm.png"
 	}
 }

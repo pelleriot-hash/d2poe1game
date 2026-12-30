@@ -62,13 +62,13 @@ numbers are first guesses. Everything is in `data/armour.json`, one line per pie
 
 ## Shields and cloaks
 
-Both come in the same four kinds and 5 grades, so every piece has a class. All numbers and names are first guesses, and
-their pictures are placeholders.
+Both come in the same four kinds and 5 grades, so every piece has a class. All numbers and names are first guesses. The
+pictures are made by `tools/make_jewellery_art.py`.
 
 - **Shields** give the defence of their kind and a chance to block, from 14% to 32%. Heavy ones block the most and slow by 2%.
 - **Cloaks** go on the back and give about a third of a chest armour's defence. Heavy ones slow by 1%.
 
 ## Still open
 
-- The pictures of shields and cloaks, and how they look on the character
+- How shields and cloaks look on the character
 - Which armour merchants sell and enemies drop
