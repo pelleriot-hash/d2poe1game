@@ -1,0 +1,20 @@
+{
+	"defiled_cellar": {
+		"name": "The Defiled Cellar",
+		"act": 1,
+		"giver": "merchant_2",
+		"goal": {
+			"clear": "cathedral_cellar",
+			"text": "Slay everything in the Cathedral Cellar"
+		},
+		"rewards": {
+			"skill_points": 1,
+			"resets": 1
+		},
+		"texts": {
+			"offer": "Beyond the bridge, at the far end of the Grave Fields, a cathedral is falling to ruin. Something stirs in the cellar under it. Go down there, and leave nothing walking.",
+			"progress": "I can still feel them moving under the cathedral. Every last one of them has to fall.",
+			"reward": "It is quiet down there now. Take this: a skill point for you, and when you wish to start over, come to me and I will unmake your choices, once."
+		}
+	}
+}

@@ -31,12 +31,13 @@ const KEY_ACTIONS := {
 	"stat_window": "Stat window",
 	"inventory": "Inventory",
 	"skill_window": "Skill window",
+	"quest_journal": "Quest journal",
 	"town_portal": "Town portal",
 	"map_overlay": "Map over screen",
 	"test_level_up": "Gain a level (test)",
 	"test_weapons": "Every weapon (test)",
 	"test_drop_items": "Drop random items (test)",
-	"test_hurt": "Lose half life and mana (test)",
+	"test_half_life": "Lose half life and mana (test)",
 }
 const MOUSE_NAMES := {
 	MOUSE_BUTTON_MIDDLE: "Middle mouse",

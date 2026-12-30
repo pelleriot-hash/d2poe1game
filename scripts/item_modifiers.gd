@@ -30,11 +30,26 @@ const LEVEL_NEEDED := 0.8
 
 var rules: Dictionary
 var uniques: Dictionary
+## data/sockets.json, and the gems and axioms from it as items.
+var sockets: Dictionary
+var _inserts: Dictionary
 
 
-func _init(new_rules: Dictionary = {}, new_uniques: Dictionary = {}) -> void:
+func _init(new_rules: Dictionary = {}, new_uniques: Dictionary = {}, new_sockets: Dictionary = {}) -> void:
 	rules = new_rules
 	uniques = new_uniques
+	sockets = new_sockets
+	_inserts = {} if sockets.is_empty() else Sockets.items_of(sockets)
+
+
+## The id of the manifestation in an item, or "".
+func manifestation(item: Dictionary) -> String:
+	return Sockets.manifestation_of(sockets, item)
+
+
+## The name of the gem or axiom with this id.
+func insert_name(id: String) -> String:
+	return _inserts[id].name if _inserts.has(id) else id
 
 
 ## The two numbers in a text like "Adds {0} to {1} fire damage" are 2, and so on.
@@ -47,6 +62,8 @@ func rarity(item: Dictionary) -> Dictionary:
 
 
 func color(item: Dictionary) -> Color:
+	if manifestation(item) != "":
+		return Color(sockets.manifestation_color)
 	return Color(rarity(item).get("color", "#ffffff"))
 
 
@@ -67,6 +84,13 @@ func modifiers(item: Dictionary) -> Array[Dictionary]:
 	for i: int in mods.size():
 		var gives: Array = uniques[item.unique].modifiers[i].gives if item.has("unique") else rules.modifiers[mods[i].id].gives
 		found.append({ "gives": gives, "values": mods[i].values, "tier": int(mods[i].get("tier", 0)) })
+	for id: String in item.get("inserts", []):
+		if _inserts.has(id):
+			var bonus: Dictionary = _inserts[id].bonuses[Sockets.place_of(item.get("socket_type", ""))]
+			found.append({ "gives": bonus.gives, "values": bonus["values"], "tier": 0 })
+	var completed := manifestation(item)
+	if completed != "":
+		found.append({ "gives": sockets.manifestations[completed].gives, "values": sockets.manifestations[completed]["values"], "tier": 0 })
 	return found
 
 
@@ -166,6 +190,9 @@ func level_needed(item: Dictionary) -> int:
 	for mod: Dictionary in item.get("mods", []):
 		var tiers: Array = rules.modifiers[mod.id].tiers
 		highest = maxi(highest, int(tiers[clampi(int(mod.tier), 1, tiers.size()) - 1].level * LEVEL_NEEDED))
+	for id: String in item.get("inserts", []):
+		if _inserts.has(id):
+			highest = maxi(highest, _inserts[id].level)
 	return highest
 
 
@@ -177,6 +204,8 @@ func title(item: Dictionary, base_name: String) -> String:
 		return uniques[item.unique].name
 	if item.has("name"):
 		return item.name
+	if manifestation(item) != "":
+		return sockets.manifestations[manifestation(item)].name
 	var before := ""
 	var after := ""
 	for mod: Dictionary in item.get("mods", []):
@@ -207,6 +236,8 @@ func lines(item: Dictionary) -> Array[Dictionary]:
 
 ## A saved item without anything that no longer exists, so that changing the data files never breaks a character.
 func clean(item: Dictionary) -> Dictionary:
+	if item.has("sockets") or item.has("inserts"):
+		item = _clean_sockets(item)
 	if not item.has("rarity"):
 		return item
 	var good := item.duplicate(true)
@@ -228,6 +259,22 @@ func clean(item: Dictionary) -> Dictionary:
 				and _fits(rules.modifiers[mod.id], mod.get("values")))
 	if not good.get("name", "") is String:
 		good.erase("name")
+	return good
+
+
+func _clean_sockets(item: Dictionary) -> Dictionary:
+	var good := item.duplicate(true)
+	if not (good.get("sockets") is float or good.get("sockets") is int) or good.sockets < 1:
+		good.erase("sockets")
+		good.erase("inserts")
+		good.erase("socket_type")
+		return good
+	good.sockets = int(good.sockets)
+	if good.has("inserts"):
+		var inserts: Array = good.inserts if good.inserts is Array else []
+		good.inserts = inserts.filter(func(id: Variant) -> bool: return id is String and _inserts.has(id)).slice(0, good.sockets)
+	if not good.get("socket_type", "") is String:
+		good.erase("socket_type")
 	return good
 
 

@@ -171,7 +171,7 @@ def skullsplitter(m):
           grooves=[("M 60 0 L 120 0", 4, 10), ("M 60 20 L 104 20", 3, 8), ("M 60 -20 L 104 -20", 3, 8)])
     eye(m["iron"], at, 130, 33)
     block(m["iron"], (-46, 0, at), (52, 46, 60), 8)
-    skull(m["dark_steel"], (-96, 0, at + 8), 50)
+    skull(m["dark_steel"], (-96, 0, at + 8), 50, 1)
     spike(m["iron"], 1185, 60, 20)
 
 

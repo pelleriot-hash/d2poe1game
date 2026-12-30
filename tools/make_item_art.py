@@ -149,6 +149,24 @@ SLOTS = {
 }
 
 
+GEMS = {"ruby": (150, 36, 30), "sapphire": (40, 76, 160), "topaz": (172, 140, 30), "emerald": (32, 128, 58),
+        "amethyst": (112, 52, 150), "onyx": (62, 60, 72)}
+
+
+def gems():
+    for name, color in GEMS.items():
+        for quality, size, gloss in (("rough", 0.66, 0.1), ("cut", 0.82, 0.35), ("radiant", 1.0, 0.6)):
+            p = Picture(64, 64)
+            at = lambda points: [(32 + (x - 32) * size, 32 + (y - 32) * size) for x, y in points]
+            outer = [(20, 8), (44, 8), (58, 24), (32, 58), (6, 24)]
+            if quality == "rough":
+                outer = [(18, 12), (40, 6), (56, 22), (50, 46), (30, 56), (10, 40)]
+            p.part(p.mask(("polygon", at(outer))), color, 6 if quality == "rough" else 12, gloss, 0.14 if quality == "rough" else 0.02)
+            if quality != "rough":
+                p.part(p.mask(("polygon", at([(22, 15), (42, 15), (48, 24), (32, 34), (16, 24)]))), tuple(c * 1.3 for c in color), 4, gloss)
+            p.save(quality + "_" + name + ".png")
+
+
 def slots():
     for name, (w, h, layers) in SLOTS.items():
         im = Image.new("L", (w * 4, h * 4))
@@ -167,3 +185,4 @@ if __name__ == "__main__":
     tunic()
     slots()
     scrolls_and_books()
+    gems()

@@ -1,0 +1,50 @@
+{
+	"places": {
+		"menu": {"music": "menu"},
+		"campfire": {"music": "menu", "ambience": "fire"},
+		"camp": {"music": "camp", "ambience": "fire"},
+		"wild": {"music": "wild", "ambience": "wind"}
+	},
+	"loops": {
+		"menu": {"file": "music_menu", "volume": -4},
+		"camp": {"file": "music_camp", "volume": -4},
+		"wild": {"file": "music_wild", "volume": -4},
+		"fire": {"file": "ambience_fire", "volume": 0},
+		"wind": {"file": "ambience_wind", "volume": 0}
+	},
+	"effects": {
+		"click": {"files": ["click"], "volume": -12},
+		"swing": {"files": ["swing_1", "swing_2", "swing_3"], "volume": -12, "pitch": 0.1},
+		"hit": {"files": ["hit_1", "hit_2", "hit_3", "hit_4"], "volume": -5, "pitch": 0.08},
+		"hit_wood": {"files": ["wood_1", "wood_2"], "volume": -7, "pitch": 0.08},
+		"hurt": {"files": ["hurt_1", "hurt_2"], "volume": -8, "pitch": 0.06},
+		"death": {"files": ["death"], "volume": -4},
+		"corpse_wake": {"files": ["corpse_wake"], "volume": -10, "pitch": 0.1},
+		"corpse_hurt": {"files": ["corpse_hurt"], "volume": -12, "pitch": 0.1},
+		"corpse_die": {"files": ["corpse_die"], "volume": -7, "pitch": 0.1},
+		"bones": {"files": ["bones_1", "bones_2", "bones_3"], "volume": -8, "pitch": 0.15},
+		"bones_die": {"files": ["bones_die"], "volume": -6, "pitch": 0.1},
+		"ghost_wake": {"files": ["ghost_wake"], "volume": -11, "pitch": 0.08},
+		"ghost_hurt": {"files": ["ghost_hurt"], "volume": -12, "pitch": 0.08},
+		"ghost_die": {"files": ["ghost_die"], "volume": -8, "pitch": 0.08},
+		"monster_die": {"files": ["monster_die"], "volume": -8, "pitch": 0.1},
+		"drop": {"files": ["drop_1", "drop_2"], "volume": -8, "pitch": 0.08},
+		"drop_gem": {"files": ["drop_gem"], "volume": -5},
+		"drop_rare": {"files": ["drop_rare"], "volume": -2},
+		"gold_drop": {"files": ["gold_drop"], "volume": -8, "pitch": 0.08},
+		"gold": {"files": ["gold_1", "gold_2"], "volume": -9, "pitch": 0.05},
+		"pickup": {"files": ["pickup"], "volume": -6, "pitch": 0.08},
+		"potion": {"files": ["potion_1", "potion_2"], "volume": -5, "pitch": 0.05},
+		"portal_open": {"files": ["portal"], "volume": -8},
+		"portal": {"files": ["portal"], "volume": -6, "pitch": 0.05},
+		"waypoint": {"files": ["waypoint"], "volume": -7},
+		"level_up": {"files": ["level_up"], "volume": -4},
+		"quest": {"files": ["quest"], "volume": -6}
+	},
+	"monsters": {
+		"shambling_corpse": {"wake": "corpse_wake", "hurt": "corpse_hurt", "die": "corpse_die"},
+		"skeleton": {"wake": "bones", "hurt": "bones", "die": "bones_die"},
+		"ghost": {"wake": "ghost_wake", "hurt": "ghost_hurt", "die": "ghost_die"},
+		"other": {"die": "monster_die"}
+	}
+}

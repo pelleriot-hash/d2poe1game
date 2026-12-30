@@ -10,12 +10,13 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 2. Click **Import**, go to this folder, pick `project.godot`, and confirm.
 3. When the editor opens, press **F5** (or the play button at the top right).
 
-Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
-Click an item on the ground to pick it up. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
+Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. C opens the stat window. I opens the inventory. T opens the skills. J opens the quest journal. Esc opens the menu, which pauses the game.
+Click an item on the ground to pick it up. To put a gem or Axiom in a socket, click it and then the item. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
 Click a person to walk up and talk to them. Nicklas sells weapons and armour. Lucy sells flasks, scrolls and magic items, and resets skills.
 Click a waypoint to walk to it and travel to another one you have found. B uses a Scroll of Town Portal, or the book, which opens a portal to the camp and back.
+People with a ! above their head have a quest for you, or are waiting for you to report back. Choose the quest in their menu to take it or hand it in.
 Click the training dummy to walk up and hit it once, or hold the button to keep hitting.
 
 Click the stash, the large chest near the fire in the camp, to keep items and gold there. Drag items between it and the inventory,
@@ -24,6 +25,7 @@ or hold Ctrl and click one to move it at once. What is in the stash belongs to t
 While trading, click goods to buy them, or right-click to buy at once. To sell, drop an item on the merchant's goods,
 use the Sell button, or hold Ctrl and click the item. Esc closes the trade.
 When you don't carry enough gold, the rest is paid from your stash.
+Lucy also lets you gamble, as in Diablo 2: you see only what kind of thing you buy. It turns out magic, sometimes rare and seldom unique.
 
 Godot normally runs the game inside its own editor, where the display settings can't take effect.
 To give the game its own window, open Godot's **Game** tab, click the last of the three small
@@ -38,14 +40,18 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far bare hands reach (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `damage_numbers` (whether hits show their damage), `test_keys` (set to `false` to turn off the L key that gives a level the G key that shows every weapon, and the admin vendor) |
 | `data/classes.json` | Classes: name, description, sprite, colour tint, life before vitality (`base_life`, optional), life per vitality, mana per energy, starting attributes, starting equipment and bag, subclasses |
 | `data/stats.json` | XP and stat points per level, the highest level, what dying costs, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
-| `data/items.json` | Items that aren't weapons: name, type, size in the bag, icon |
+| `data/items.json` | Scrolls, books, rings, amulets and charms: name, type, size in the bag, icon |
 | `data/weapons.json` | The weapon types and every weapon: damage, attack speed, reach and what it requires. See [docs/weapons.md](docs/weapons.md) |
-| `data/armour.json` | Armour: 24 types, each with 5 pieces: name, class, defences and what they require. See [docs/armour.md](docs/armour.md) |
+| `data/armour.json` | Armour, shields and cloaks: 32 types, each with 5 pieces: name, class, defences and what they require. See [docs/armour.md](docs/armour.md) |
 | `data/flasks.json` | Life and mana flasks: what they recover, their charges, and how many charges a kill gives. See [docs/flasks.md](docs/flasks.md) |
 | `data/modifiers.json` | Rarities with their colours and chances, and every random modifier with its tiers. Explained in [docs/items.md](docs/items.md) |
 | `data/uniques.json` | Unique items and their modifiers |
+| `data/sockets.json` | Sockets, gems, Axioms and Axiomatic Manifestations. See [docs/sockets.md](docs/sockets.md) |
+| `data/sounds.json` | Which sounds and music play when, and how loud. Where they come from is in [docs/sounds.md](docs/sounds.md) |
 | `data/inventory.json` | Bag, charm inventory and stash size, the most gold the stash holds (`stash_gold`), equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
+| `data/monster_ranks.json` | Magic, rare and unique monsters: how often they come, how much stronger they are, what more they drop, their powers, and the named uniques |
+| `data/quests.json` | Quests: who gives each one, what it asks (`goal`: the area to `clear` of monsters), what the giver says, the `rewards` (`xp`, `gold`, `skill_points` and `resets`, a reset of all skill and stat points), and the quests that have to be done first (`after`) |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
 | `data/objects.json` | Things that stand in an area, such as tents: picture, solid space and fire |
 | `data/menu.json` | Where the campfire's pictures belong. Made by `tools/make_menu_art.py`, so don't change it by hand |
@@ -70,7 +76,7 @@ Only items of type `charm` go in the charm inventory.
 An item's `price` is what a merchant asks for it. Merchants pay `sell_fraction` of that (0.25 is a quarter), at most
 `highest_sell_price`. An item without a `price` can't be bought or sold. A character carries up to `gold_per_level` gold per level.
 In an area, `npcs` lists who stands where: `{ "id": "merchant_1", "at": [6.5, 10.5] }`, in tiles, where .5 is the middle of a tile.
-A person without `stock` has no Trade button. One with `"sells_everything": true` is a test vendor with every item in the game, for free, in every rarity. Merchants get their starting goods back each time you enter the game.
+A person without `stock` has no Trade button. One with `"gambles": true` has a Gamble button, with odds and prices under `gamble` in `trade.json`. One with `"sells_everything": true` is a test vendor with every item in the game, for free, in every rarity. Merchants get their starting goods back each time you enter the game.
 Changed starting items only apply to characters whose inventory was never changed.
 In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
 skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
@@ -148,7 +154,7 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 Beside each body sheet is a `_depth` picture, and `hands.json` says where the hands are in every frame.
 
 `tools/make_placeholders.py` draws the grey figure that people in the camp still have, and has the keyframes of the swings.
-`tools/make_weapon_art.py` renders the weapons for the inventory and the hand. The models are in `tools/weapons`, one file per type,
+`tools/make_weapon_art.py` renders the weapons for the inventory and the hand. The models are in `tools/weapons`, grouped in files of like types,
 and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_main_menu_art.py` models, renders and paints the main menu background with Blender.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
@@ -162,7 +168,8 @@ A new class needs a place in `PLACES` there. Until it has pictures, it is a butt
 
 `tools/make_trade_art.py` draws the two cursors for buying and selling.
 
-`tools/make_item_art.py` draws the item pictures and the faint shapes in empty equipment slots.
+`tools/make_item_art.py` draws the item pictures and the plain shapes that stand in for missing armour pictures.
+`tools/make_slot_art.py` draws the engraved pictures in the empty equipment slots.
 Item pictures are 64 pixels per inventory space, so a 2 x 8 item is 128 x 512.
 
 `tools/make_flask_art.py` models the flasks and renders their pictures.

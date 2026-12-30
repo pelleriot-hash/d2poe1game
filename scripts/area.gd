@@ -27,6 +27,7 @@ var stats: CharacterStats
 var inventory: Inventory
 var targets: Array[Target] = []
 var skills: SkillTree
+var quests := Quests.new(GameData.quests)
 var flasks: Flasks
 var binds: SkillBinds
 ## Other players would not wait, so a multiplayer game has to turn this off.
@@ -53,7 +54,7 @@ var _going_to: Node2D
 ## The stash that was opened last.
 var _opened: StashChest
 var on_ground: Array[GroundItem] = []
-var roller := ItemRoller.new(GameData.items, GameData.modifiers, GameData.uniques)
+var roller := ItemRoller.new(GameData.items, GameData.modifiers, GameData.uniques, GameData.sockets)
 ## The item the character is walking to, to pick it up.
 var _picking_up: GroundItem
 ## The living monsters. They are in `targets` too.
@@ -73,17 +74,19 @@ var _weather: Node2D
 @onready var objects: Node2D = $Objects
 @onready var player: Player = $Objects/Player
 @onready var pause_menu: Control = $Interface/PauseMenu
+var _gold_heard := 0
 
 
 func _ready() -> void:
 	DamageNumber.numbers = GameData.game.get("damage_numbers", false)
 	waypoints.restore(Characters.load_waypoints(Characters.current.id))
 	var character := Characters.current
+	quests.restore(Characters.load_quests(character.id))
 	player.struck.connect(_on_player_struck)
 	player.get_node("Camera").zoom = Vector2.ONE * GameData.game.camera_zoom
 	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
 	stats = CharacterStats.new(GameData.classes[character.class], GameData.stats)
-	inventory = Inventory.new(GameData.inventory, GameData.items, ItemModifiers.new(GameData.modifiers, GameData.uniques))
+	inventory = Inventory.new(GameData.inventory, GameData.items, ItemModifiers.new(GameData.modifiers, GameData.uniques, GameData.sockets))
 	inventory.gold = int(GameData.trade.starting_gold)
 	inventory.stats = stats
 	var saved := Characters.load_inventory(character.id)
@@ -93,6 +96,7 @@ func _ready() -> void:
 		inventory.restore(saved)
 	flasks = Flasks.new(GameData.flasks, inventory, stats, false)
 	flasks.changed.connect(_wear)
+	_gold_heard = inventory.gold
 	inventory.changed.connect(_on_inventory_changed)
 	defence = Defence.new(stats)
 	_enter(GameData.game.starting_area)
@@ -109,10 +113,17 @@ func _ready() -> void:
 	if GameData.game.get("test_keys", false):
 		$Interface/Hud.setup_test_weapons(GameData.weapons.types)
 	$Interface/Hud.setup_waypoints(waypoints)
+	$Interface/Hud.setup_quests(quests)
+	quests.changed.connect(func() -> void:
+		Characters.save_quests(Characters.current.id, quests.to_save())
+		_mark_givers())
+	quests.progressed.connect(_on_quest_progressed)
+	quests.completed.connect(_on_quest_completed)
 	$Interface/Hud.waypoint_view.chosen.connect(_on_waypoint_chosen)
 	waypoints.changed.connect(func() -> void: Characters.save_waypoints(Characters.current.id, waypoints.to_save()))
 	skills = SkillTree.new(GameData.skills, character.class, stats)
 	skills.restore(Characters.load_skills(character.id))
+	skills.bonus_points = quests.reward_total("skill_points")
 	skills.changed.connect(func() -> void: Characters.save_skills(Characters.current.id, skills.to_save()))
 	binds = SkillBinds.new(skills)
 	binds.restore(Characters.load_binds(character.id))
@@ -139,15 +150,44 @@ func _ready() -> void:
 	menu_box.move_child(opacity, $Interface/PauseMenu/Center/Box/Leave.get_index())
 
 
-func _add_monster(id: String, at: Vector2) -> void:
+func _add_monster(id: String, at: Vector2, entry: Dictionary = {}) -> void:
 	var monster := Monster.new(GameData.monsters[id], at)
+	monster.kind = id
 	monster.setup(map, player, monsters)
 	monster.struck.connect(_on_monster_struck)
 	monster.died.connect(_on_monster_died)
 	monster.woke.connect(_on_monster_woke)
+	if entry.has("rank"):
+		var named: Dictionary = GameData.monster_ranks.uniques.get(entry.get("unique", ""), {})
+		monster.promote(entry.rank, named.get("powers", entry.get("powers", [])), GameData.monster_ranks, named.get("name", entry.get("name", "")))
 	objects.add_child(monster)
 	monsters.append(monster)
 	targets.append(monster)
+
+
+func _level_up() -> void:
+	stats.life = stats.max_life()
+	stats.mana = stats.max_mana()
+	Sounds.play("level_up")
+	player.add_child(FloatingText.new("Level %d" % stats.level, -128.0))
+
+
+func _on_quest_progressed(id: String) -> void:
+	var text: String = "%s: %d left" % [quests.data[id].name, quests.remaining(id)]
+	if quests.state(id) == Quests.READY:
+		text = "Return to %s" % GameData.npcs[quests.data[id].giver].name
+	Sounds.play("quest")
+	player.add_child(FloatingText.new(text, -148.0))
+
+
+func _on_quest_completed(_id: String) -> void:
+	skills.bonus_points = quests.reward_total("skill_points")
+	skills.changed.emit()
+
+
+func _mark_givers() -> void:
+	for npc: Npc in _npcs:
+		npc.mark(quests.wants_player(npc.id))
 
 
 ## Writes where an exit leads.
@@ -183,7 +223,12 @@ func _on_monster_struck(monster: Monster) -> void:
 		return
 	var result := defence.receive_attack(monster.about.accuracy, Time.get_ticks_msec() / 1000.0)
 	if result == Defence.HIT:
-		hurt_player(monster.roll_damage(), monster.about.damage_kind)
+		var before := stats.life
+		var damage := monster.roll_damage()
+		hurt_player(damage, monster.about.damage_kind)
+		for element: String in monster.extra_damage:
+			hurt_player(damage * 0.5, element)
+		monster.heal(roundi((before - stats.life) * monster.leech))
 	else:
 		player.add_child(FloatingText.new(RESULTS[result], -112.0))
 
@@ -201,6 +246,8 @@ func hurt_player(damage: float, kind: String) -> void:
 			number.text = "0"
 		player.add_child(number)
 	stats.life = maxi(0, stats.life - lost)
+	if lost > 0 and stats.life > 0:
+		Sounds.play("hurt")
 	if stats.life == 0:
 		_die()
 
@@ -208,6 +255,7 @@ func hurt_player(damage: float, kind: String) -> void:
 ## The cost is paid at once, so leaving the game doesn't avoid it. See "death" in stats.json.
 func _die() -> void:
 	player.die()
+	Sounds.play("death")
 	flasks.stop()
 	_holding = false
 	_going_to = null
@@ -222,27 +270,35 @@ func _die() -> void:
 func _on_monster_died(monster: Monster) -> void:
 	monsters.erase(monster)
 	targets.erase(monster)
-	flasks.gain_from_kill("normal")
+	flasks.gain_from_kill(monster.rank)
+	stats.gain_on_kill()
+	quests.count_left(area_id, monsters.size())
 	# What lies on the ground is under everyone's feet.
 	monster.reparent.call_deferred(shadows)
 	var about := monster.about
 	var level := stats.level
-	stats.gain_xp(int(about.xp))
+	var bonus := monster.bonus
+	stats.gain_xp(roundi(about.xp * bonus.get("xp", 1.0)))
 	if stats.level > level:
-		stats.life = stats.max_life()
-		stats.mana = stats.max_mana()
-		player.add_child(FloatingText.new("Level %d" % stats.level, -128.0))
+		_level_up()
 	# A ghost can die inside a wall, where nobody could get at what it leaves.
 	var at := monster.grid_position
 	if not map.fits(at):
 		at = player.grid_position
-	if randf() * 100.0 < about.gold_chance:
-		var amount := randf_range(about.gold[0], about.gold[1]) * (1.0 + stats.total("gold_find") / 100.0)
+	if not bonus.is_empty() or randf() * 100.0 < about.gold_chance:
+		var amount: float = randf_range(about.gold[0], about.gold[1]) * bonus.get("gold", 1.0) * (1.0 + stats.total("gold_find") / 100.0)
 		var pile := GoldPile.new(maxi(1, roundi(amount)), at)
 		objects.add_child(pile)
 		gold_piles.append(pile)
-	if randf() * 100.0 < about.item_chance:
-		drop_item(roller.drop(int(about.level), stats.total("magic_find")), at)
+		Sounds.play("gold_drop")
+	var magic_find: float = stats.total("magic_find") + bonus.get("magic_find", 0.0)
+	for i: int in int(bonus.get("items", 0)):
+		if i == 0:
+			drop_item(roller.drop_at_least(int(about.level), magic_find, bonus.first_item), at)
+		else:
+			drop_item(roller.drop(int(about.level), magic_find), at)
+	if randf() * 100.0 < about.item_chance * bonus.get("item_chance", 1.0):
+		drop_item(roller.drop(int(about.level), magic_find), at)
 
 
 func _pick_up_gold() -> void:
@@ -334,6 +390,7 @@ func _enter(id: String, arrive_at := Vector2.INF) -> void:
 	player.get_node("Light").visible = _area.has("darkness")
 	player.get_node("Camera").reset_smoothing()
 	$Interface/AreaName.text = _area.name
+	Sounds.place("camp" if _area.get("town", false) else "wild")
 	flasks.in_town = _area.get("town", false)
 	# A town is safe: whoever gets there is whole again, with full flasks.
 	if flasks.in_town:
@@ -341,6 +398,9 @@ func _enter(id: String, arrive_at := Vector2.INF) -> void:
 		stats.life = stats.max_life()
 		stats.mana = stats.max_mana()
 	_show_portal_end()
+	quests.count_left(area_id, monsters.size())
+	# A place that was visited before may hold people whose ! is out of date.
+	_mark_givers()
 
 
 ## Empty layers and lists, for an area that is about to be built.
@@ -391,9 +451,9 @@ func _build(area: Dictionary) -> void:
 	for npc: Dictionary in area.get("npcs", []):
 		if GameData.npcs[npc.id].get("sells_everything", false) and not GameData.game.get("test_keys", false):
 			continue
-		_add_npc(GameData.npcs[npc.id], Vector2(npc.at[0], npc.at[1]))
+		_add_npc(npc.id, Vector2(npc.at[0], npc.at[1]))
 	for entry: Dictionary in area.get("monsters", []):
-		_add_monster(entry.id, Vector2(entry.at[0], entry.at[1]))
+		_add_monster(entry.id, Vector2(entry.at[0], entry.at[1]), entry)
 	for exit: Dictionary in area.get("exits", []):
 		_name_exit(exit)
 
@@ -445,8 +505,10 @@ func _add_waypoint(at: Vector2) -> void:
 		_waypoint.light_up()
 
 
-func _add_npc(data: Dictionary, at: Vector2) -> void:
+func _add_npc(npc_id: String, at: Vector2) -> void:
+	var data: Dictionary = GameData.npcs[npc_id]
 	var npc := Npc.new()
+	npc.id = npc_id
 	npc.setup(data, at)
 	npc.face(player.grid_position)
 	if data.get("sells_everything", false):
@@ -456,16 +518,19 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 		# New modifiers every time the game is entered, to suit the character's level.
 		for id: String in data.get("magic_stock", []):
 			npc.shop.display(roller.roll(id, stats.level, "magic"))
+	if data.get("gambles", false):
+		npc.gamble_shop = GambleShop.new(GameData.trade, GameData.items, inventory, stats, roller)
 	map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
 	objects.add_child(npc)
+	npc.mark(quests.wants_player(npc_id))
 	_npcs.append(npc)
 
 
 func _show_help() -> void:
-	$Interface/Help.text = "Click or hold the left mouse button to walk. Click an enemy to attack it. %s: big map." % Settings.key_name("map_overlay")
+	$Interface/Help.text = "Click or hold the left mouse button to walk. Click an enemy to attack it. %s: big map. %s: quests." % [Settings.key_name("map_overlay"), Settings.key_name("quest_journal")]
 	if GameData.game.get("test_keys", false):
 		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon. %s takes half of your life and mana.\n%s drops random items of your level, with Shift of level %d." % [
-				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_hurt"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
+				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_half_life"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
 
 
 ## Images stand on their tile: the bottom of the image is the tile's front corner.
@@ -505,6 +570,7 @@ func _use(spot: TravelSpot) -> void:
 	if spot is Waypoint:
 		if waypoints.find(area_id):
 			spot.light_up(true)
+			Sounds.play("waypoint")
 		$Interface/Hud.open_waypoints(area_id)
 	elif spot is TownPortal:
 		_go_through_portal()
@@ -513,6 +579,7 @@ func _use(spot: TravelSpot) -> void:
 func _on_waypoint_chosen(to: String) -> void:
 	if to == area_id or not waypoints.is_found(to):
 		return
+	Sounds.play("portal")
 	travel(to)
 	if _waypoint != null:
 		player.arrive(_waypoint.grid_position)
@@ -536,6 +603,7 @@ func open_portal() -> bool:
 	_portal = { "from": area_id, "at": TownPortal.spot_near(map, player.grid_position), "town": _nearest_town() }
 	_show_portal_end()
 	_portal_end.open_slowly()
+	Sounds.play("portal_open")
 	return true
 
 
@@ -557,6 +625,7 @@ func _portal_in_town() -> Vector2:
 
 ## To town and back. Whoever comes back closes the portal behind them.
 func _go_through_portal() -> void:
+	Sounds.play("portal")
 	if area_id == _portal.from:
 		travel(_portal.town)
 		player.arrive(_portal_end.grid_position)
@@ -620,6 +689,10 @@ func drop_item(item: Dictionary, near: Vector2) -> void:
 	var dropped := GroundItem.new(item, at, inventory.title(item), inventory.color(item), load(inventory.data(item).icon))
 	objects.add_child(dropped)
 	on_ground.append(dropped)
+	if inventory.data(item).type in ["gem", "axiom"]:
+		Sounds.play("drop_gem")
+	else:
+		Sounds.play("drop_rare" if item.get("rarity") in ["rare", "unique"] else "drop")
 	if on_ground.size() > MOST_ON_GROUND:
 		_remove_from_ground(on_ground[0])
 	GroundItem.spread_names(on_ground)
@@ -671,6 +744,7 @@ func _reach_for_item() -> void:
 		player.stop()
 		if inventory.add(_picking_up.item, 0):
 			_remove_from_ground(_picking_up)
+			Sounds.play("pickup")
 		else:
 			player.add_child(FloatingText.new("No room in the bag", -112.0))
 		_picking_up = null
@@ -756,6 +830,7 @@ func _on_player_struck(target: Target) -> void:
 	var weapon := inventory.held_weapon(left)
 	var critical := false
 	var damage := 0
+	Sounds.play("swing")
 	# Without damage it shows as a miss.
 	if not target is Monster or randf() * 100.0 < Defence.chance_to_hit(stats.accuracy(), target.about.evasion):
 		critical = stats.roll_critical(left)
@@ -808,7 +883,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		for i: int in TEST_DROPS:
 			drop_item(roller.drop(level, stats.total("magic_find")), player.grid_position)
 		drop_item({ "id": "identification_scroll", "count": TEST_DROPS }, player.grid_position)
-	elif event.is_action_pressed("test_hurt") and GameData.game.get("test_keys", false):
+		# What it takes to try the manifestations, and a gem.
+		for item: Dictionary in [{ "id": "short_sword", "sockets": 2 }, { "id": "peasant_tunic", "sockets": 2 }, { "id": "vitae_axiom" },
+				{ "id": "mortis_axiom" }, { "id": "ordo_axiom" }, { "id": "vinculum_axiom" }, { "id": "rough_ruby" }]:
+			drop_item(item, player.grid_position)
+	elif event.is_action_pressed("test_half_life") and GameData.game.get("test_keys", false):
 		stats.life = maxi(1, stats.life / 2)
 		stats.mana /= 2
 	elif event.is_action_pressed("ui_cancel"):
@@ -841,13 +920,18 @@ func _wear() -> void:
 
 
 func _on_inventory_changed() -> void:
+	# Coins are heard whenever the gold carried changes, whether picked up, paid or earned.
+	if inventory.gold != _gold_heard and not player.is_dead():
+		Sounds.play("gold")
+	_gold_heard = inventory.gold
 	flasks.check_worn()
 	_wear()
 	Characters.save_inventory(Characters.current.id, inventory.to_save())
 
 
 func _on_progressed() -> void:
-	_on_stats_changed()
+	# A new level can put a charm to work.
+	_wear()
 	Characters.save_progress(Characters.current.id, stats.to_save())
 
 

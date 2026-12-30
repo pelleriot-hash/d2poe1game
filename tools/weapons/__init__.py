@@ -1,4 +1,4 @@
-"""Every weapon in the game, one file per type. A weapon is a function that builds it from tools/weapon_parts.py.
+"""Every weapon in the game, grouped in a few files of like types. A weapon is a function that builds it from tools/weapon_parts.py.
 
 Its name is the weapon's id in the game. `weapon` says how it is held and how big its picture is.
 """

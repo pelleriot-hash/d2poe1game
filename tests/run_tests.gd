@@ -2,11 +2,13 @@ extends SceneTree
 ## Run with: godot --headless --path . -s res://tests/run_tests.gd
 
 var failed := 0
-var item_tests: RefCounted = load("res://tests/item_tests.gd").new()
+## Loaded once the game runs: the scripts it pulls in name the autoloads, such as Sounds.
+var item_tests: RefCounted
 
 
 func _initialize() -> void:
 	await process_frame
+	item_tests = load("res://tests/item_tests.gd").new()
 	var data: Node = root.get_node("GameData")
 	var characters: Node = root.get_node("Characters")
 
@@ -17,6 +19,9 @@ func _initialize() -> void:
 
 	check(data.errors.is_empty(), "shipped data has no problems: %s" % data.errors)
 	item_tests.run(self, data)
+	load("res://tests/socket_tests.gd").new().run(self, data)
+	load("res://tests/sound_tests.gd").new().run(self)
+	load("res://tests/gamble_tests.gd").new().run(self, data)
 	await load("res://tests/camp_tests.gd").new().run(self, data, characters)
 	await load("res://tests/menu_tests.gd").new().run(self, data, characters)
 	await load("res://tests/wild_tests.gd").new().run(self, data, characters)
@@ -124,6 +129,7 @@ func _initialize() -> void:
 	await check_interface(data, characters)
 	await stash_tests.check_window(self, data, characters)
 	await load("res://tests/travel_tests.gd").new().run(self, data, characters)
+	await load("res://tests/quest_tests.gd").new().run(self, data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
 	var point := Vector2(3.2, 7.9)
@@ -1461,7 +1467,7 @@ func check_talking(area: Node) -> void:
 	await process_frame
 	await click_npc(area._npcs[1])
 	await wait_for(menu)
-	check(choices(menu) == ["Talk", "Trade", "Reset skills", "Cancel"], "Lucy also resets skills")
+	check(choices(menu) == ["The Defiled Cellar", "Talk", "Trade", "Gamble", "Reset skills", "Cancel"], "Lucy has a quest, and also gambles and resets skills")
 	var saved: Dictionary = area.skills.to_save()
 	area.skills.restore({})
 	await choose(menu, "Reset skills")
@@ -1555,8 +1561,8 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 	for tab: int in shop.tabs.size():
 		for page: Dictionary in shop.pages[tab]:
 			rares.append_array(page.goods)
-	check(shop.rarity == "rare" and rares.size() == data.items.size() - Flasks.items_of(data.flasks).size() and rares.all(func(entry: Dictionary) -> bool:
-			return data.items[entry.item.id].has("use") or entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item except flasks can be had as a rare")
+	check(shop.rarity == "rare" and rares.size() == data.items.values().filter(func(item: Dictionary) -> bool: return not item.type in ["flask", "charm"]).size() and rares.all(func(entry: Dictionary) -> bool:
+			return data.items[entry.item.id].has("use") or entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item except flasks and charms can be had as a rare")
 	check(shop.page(1) == 0, "and the page stays the same")
 	var rare: Dictionary = shop.tabs[1][0].item.duplicate(true)
 	await press_at(origin + trade.goods_rect(shop.tabs[1][0]).get_center())

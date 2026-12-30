@@ -1,0 +1,165 @@
+{
+	"most": {"one_handed": 3, "two_handed": 4, "chest": 3, "helmet": 2, "shield": 3},
+	"chance": {"normal": 25, "magic": 10, "rare": 5},
+	"most_with_modifiers": 1,
+	"gem_drop_chance": 5,
+	"axiom_drop_chance": 3,
+	"gem_qualities": [
+		{"id": "rough", "name": "Rough", "level": 1, "common": 100, "price": 100},
+		{"id": "cut", "name": "Cut", "level": 12, "common": 30, "price": 600},
+		{"id": "radiant", "name": "Radiant", "level": 30, "common": 8, "price": 2400}
+	],
+	"gems": {
+		"ruby": {
+			"name": "Ruby",
+			"color": "#d0433a",
+			"weapon": {"gives": ["added_fire"], "values": [[2, 4], [6, 10], [14, 22]]},
+			"armour": {"gives": ["life"], "values": [[10], [22], [40]]},
+			"shield": {"gives": ["fire_resistance"], "values": [[10], [18], [28]]}
+		},
+		"sapphire": {
+			"name": "Sapphire",
+			"color": "#4a7fe0",
+			"weapon": {"gives": ["added_cold"], "values": [[1, 3], [4, 8], [10, 16]]},
+			"armour": {"gives": ["mana"], "values": [[10], [22], [40]]},
+			"shield": {"gives": ["cold_resistance"], "values": [[10], [18], [28]]}
+		},
+		"topaz": {
+			"name": "Topaz",
+			"color": "#e8c840",
+			"weapon": {"gives": ["added_lightning"], "values": [[1, 6], [2, 16], [3, 36]]},
+			"armour": {"gives": ["magic_find"], "values": [[6], [10], [16]]},
+			"shield": {"gives": ["lightning_resistance"], "values": [[10], [18], [28]]}
+		},
+		"emerald": {
+			"name": "Emerald",
+			"color": "#3fae5a",
+			"weapon": {"gives": ["accuracy"], "values": [[20], [50], [100]]},
+			"armour": {"gives": ["dexterity"], "values": [[3], [6], [10]]},
+			"shield": {"gives": ["evasion"], "values": [[10], [25], [50]]}
+		},
+		"amethyst": {
+			"name": "Amethyst",
+			"color": "#a060d0",
+			"weapon": {"gives": ["strength"], "values": [[3], [6], [10]]},
+			"armour": {"gives": ["energy"], "values": [[3], [6], [10]]},
+			"shield": {"gives": ["magic_resistance"], "values": [[3], [6], [10]]}
+		},
+		"onyx": {
+			"name": "Onyx",
+			"color": "#8c8c96",
+			"weapon": {"gives": ["life_on_hit"], "values": [[1], [3], [6]]},
+			"armour": {"gives": ["vitality"], "values": [[3], [6], [10]]},
+			"shield": {"gives": ["armour"], "values": [[12], [30], [60]]}
+		}
+	},
+	"axioms": {
+		"vitae": {
+			"name": "Vitae",
+			"concept": "Life",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["vitality"], "values": [5]},
+			"armour": {"gives": ["life"], "values": [15]}
+		},
+		"mortis": {
+			"name": "Mortis",
+			"concept": "Death",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["local_physical"], "values": [20]},
+			"armour": {"gives": ["critical_damage"], "values": [10]}
+		},
+		"ordo": {
+			"name": "Ordo",
+			"concept": "Order",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["accuracy"], "values": [40]},
+			"armour": {"gives": ["armour"], "values": [20]}
+		},
+		"chaos": {
+			"name": "Chaos",
+			"concept": "Chaos",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["added_lightning"], "values": [1, 20]},
+			"armour": {"gives": ["magic_find"], "values": [10]}
+		},
+		"motus": {
+			"name": "Motus",
+			"concept": "Motion",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["local_attack_speed"], "values": [8]},
+			"armour": {"gives": ["move_speed"], "values": [5]}
+		},
+		"stasis": {
+			"name": "Stasis",
+			"concept": "Stillness",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["added_cold"], "values": [3, 7]},
+			"armour": {"gives": ["cold_resistance"], "values": [12]}
+		},
+		"umbra": {
+			"name": "Umbra",
+			"concept": "Shadow",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["local_critical_chance"], "values": [15]},
+			"armour": {"gives": ["dodge"], "values": [3]}
+		},
+		"ignis": {
+			"name": "Ignis",
+			"concept": "Flame",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["added_fire"], "values": [3, 8]},
+			"armour": {"gives": ["fire_resistance"], "values": [12]}
+		},
+		"sanguis": {
+			"name": "Sanguis",
+			"concept": "Blood",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["life_on_hit"], "values": [3]},
+			"armour": {"gives": ["life_on_kill"], "values": [4]}
+		},
+		"ruina": {
+			"name": "Ruina",
+			"concept": "Ruin",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["added_physical"], "values": [2, 4]},
+			"armour": {"gives": ["magic_resistance"], "values": [5]}
+		},
+		"spiritus": {
+			"name": "Spiritus",
+			"concept": "Spirit",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["mana_on_hit"], "values": [3]},
+			"armour": {"gives": ["mana"], "values": [20]}
+		},
+		"vinculum": {
+			"name": "Vinculum",
+			"concept": "Binding",
+			"level": 1,
+			"common": 100,
+			"weapon": {"gives": ["strength"], "values": [5]},
+			"armour": {"gives": ["block"], "values": [4]}
+		}
+	},
+	"manifestation_color": "#59d3c2",
+	"manifestations": {
+		"revenance": {
+			"name": "Revenance",
+			"axioms": ["vitae", "mortis"],
+			"on": ["weapon"],
+			"gives": ["life_on_kill", "vitality", "local_physical"],
+			"values": [10, 8, 25]
+		},
+		"bastion": {"name": "Bastion", "axioms": ["ordo", "vinculum"], "on": ["chest"], "gives": ["life", "armour", "block"], "values": [30, 35, 5]}
+	}
+}

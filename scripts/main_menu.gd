@@ -2,6 +2,7 @@ extends Control
 
 
 func _ready() -> void:
+	Sounds.place("menu")
 	$Center/Box/Title.text = str(GameData.game.get("title", "Untitled"))
 	$Center/Box/Play.disabled = not GameData.errors.is_empty()
 	$Center/Box/Problems.text = "\n".join(GameData.errors)

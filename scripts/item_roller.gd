@@ -8,12 +8,14 @@ var random := RandomNumberGenerator.new()
 var _items: Dictionary
 var _rules: Dictionary
 var _uniques: Dictionary
+var _sockets: Dictionary
 
 
-func _init(items: Dictionary, rules: Dictionary, uniques: Dictionary) -> void:
+func _init(items: Dictionary, rules: Dictionary, uniques: Dictionary, sockets: Dictionary = {}) -> void:
 	_items = items
 	_rules = rules
 	_uniques = uniques
+	_sockets = sockets
 
 
 ## A random item from something of this level. Magic find is in percent.
@@ -22,14 +24,32 @@ func drop(level: int, magic_find := 0.0) -> Dictionary:
 	for id: String in _items:
 		if random.randf() * 100.0 < _items[id].get("drop_chance", 0.0):
 			return { "id": id }
+	for type: String in Sockets.TYPES:
+		if random.randf() * 100.0 < _sockets.get(type + "_drop_chance", 0.0):
+			var insert := _pick_insert(type, level)
+			if insert != "":
+				return { "id": insert }
 	var item := _drop_gear(level, magic_find)
 	if item.has("rarity"):
 		item.unidentified = true
 	return item
 
 
-func _drop_gear(level: int, magic_find: float) -> Dictionary:
+## A piece of gear of at least this rarity, for the stronger monsters.
+func drop_at_least(level: int, magic_find: float, lowest: String) -> Dictionary:
+	var order := ["normal", "magic", "rare", "unique"]
 	var rarity := roll_rarity(magic_find)
+	if order.find(rarity) < order.find(lowest):
+		rarity = lowest
+	var item := _drop_gear(level, magic_find, rarity)
+	if item.has("rarity"):
+		item.unidentified = true
+	return item
+
+
+func _drop_gear(level: int, magic_find: float, rarity := "") -> Dictionary:
+	if rarity == "":
+		rarity = roll_rarity(magic_find)
 	if rarity == "unique":
 		var chances := {}
 		for id: String in _uniques:
@@ -39,7 +59,31 @@ func _drop_gear(level: int, magic_find: float) -> Dictionary:
 			return roll_unique(pick(chances), level)
 		# Nothing unique exists for this level yet.
 		rarity = "rare"
-	return roll(_pick_base(level), level, rarity)
+	var id := _pick_base(level)
+	# A charm is nothing without its modifiers.
+	if _items[id].type == "charm":
+		rarity = "magic"
+	var item := roll(id, level, rarity)
+	if not _sockets.is_empty() and random.randf() * 100.0 < _sockets.chance.get(item.get("rarity", ItemModifiers.NORMAL), 0.0):
+		add_sockets(item)
+	return item
+
+
+## Gives an item from 1 to as many sockets as it can have. One with modifiers has fewer. Others get none.
+func add_sockets(item: Dictionary) -> void:
+	var most := Sockets.most(_sockets, _items[item.id])
+	if item.has("rarity"):
+		most = mini(most, int(_sockets.get("most_with_modifiers", 0)))
+	if most > 0:
+		item.sockets = random.randi_range(1, most)
+
+
+func _pick_insert(type: String, level: int) -> String:
+	var chances := {}
+	for id: String in _items:
+		if _items[id].type == type and _items[id].level <= level:
+			chances[id] = _items[id].common
+	return "" if chances.is_empty() else pick(chances)
 
 
 ## Magic find makes everything better than normal more likely.
@@ -50,15 +94,16 @@ func roll_rarity(magic_find := 0.0) -> String:
 	return pick(chances)
 
 
-## An item with random modifiers. Normal ones have none, nor do things such as scrolls. Flasks are never rare, as in Path of Exile.
+## An item with random modifiers. Normal ones have none, nor do things such as scrolls. Flasks are never rare, as in Path of Exile,
+## and neither are charms.
 func roll(id: String, level: int, rarity: String) -> Dictionary:
-	if rarity == "rare" and _items[id].type == "flask":
+	if rarity == "rare" and _items[id].type in ["flask", "charm"]:
 		rarity = "magic"
 	if rarity == ItemModifiers.NORMAL or _items[id].has("use"):
 		return { "id": id }
 	var about: Dictionary = _rules.rarities[rarity]
 	var item := { "id": id, "rarity": rarity, "level": level, "mods": [] }
-	var left := int(pick(about.modifiers))
+	var left := int(pick(_items[id].get("mod_counts", about.modifiers)))
 	var room := { "prefix": int(about.most_of_a_kind), "suffix": int(about.most_of_a_kind) }
 	var possible := possible_modifiers(id, level)
 	while left > 0:
@@ -72,7 +117,11 @@ func roll(id: String, level: int, rarity: String) -> Dictionary:
 		possible.erase(chosen)
 		room[_rules.modifiers[chosen].kind] -= 1
 		left -= 1
-		item.mods.append(_roll_modifier(chosen, level))
+		var mod := _roll_modifier(chosen, level)
+		# A bigger charm has bigger numbers.
+		var power: float = _items[id].get("power", 1.0)
+		mod.values = mod.values.map(func(value: int) -> int: return roundi(value * power))
+		item.mods.append(mod)
 	# The ones in the name come first, as in Path of Exile.
 	var prefixes: Array = item.mods.filter(func(mod: Dictionary) -> bool: return _rules.modifiers[mod.id].kind == "prefix")
 	item.mods = prefixes + item.mods.filter(func(mod: Dictionary) -> bool: return not mod in prefixes)
@@ -87,6 +136,11 @@ func roll_unique(unique: String, level: int) -> Dictionary:
 		"id": about.item, "rarity": "unique", "level": level, "unique": unique,
 		"mods": about.modifiers.map(func(mod: Dictionary) -> Dictionary: return { "values": _roll_values(mod.rolls) }),
 	}
+
+
+## The level from which a unique item can be had.
+func level_of(unique: String) -> int:
+	return int(_uniques[unique].level)
 
 
 ## The ids of the unique versions of an item.
@@ -130,13 +184,17 @@ static func kinds_of(about: Dictionary) -> Array[String]:
 	return kinds
 
 
-## Each kind of item is equally likely, however many different ones there are.
+## Each kind of item is equally likely, however many different ones there are, except for those
+## with a "drop_weight", which says how many times as likely they are.
 func _pick_base(level: int) -> String:
 	var types := {}
 	for id: String in _items:
-		if not _items[id].has("use") and _items[id].get("requires", {}).get("level", 1) <= level:
+		if not _items[id].has("use") and not Sockets.is_insert(_items[id]) and _items[id].get("requires", {}).get("level", 1) <= level:
 			types.get_or_add(_items[id].get("type_name", _items[id].type), []).append(id)
-	var chosen: Array = types.values()[random.randi() % types.size()]
+	var weights := {}
+	for type: String in types:
+		weights[type] = _items[types[type][0]].get("drop_weight", 1.0)
+	var chosen: Array = types[pick(weights)]
 	return chosen[random.randi() % chosen.size()]
 
 

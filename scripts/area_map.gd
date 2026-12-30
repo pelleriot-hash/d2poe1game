@@ -28,6 +28,10 @@ func _init(area: Dictionary) -> void:
 	for y: int in size.y:
 		for x: int in size.x:
 			var tile: Dictionary = area.tiles[rows[y][x]]
+			# Solid rock, such as around a cellar.
+			if tile.get("closed", false):
+				block(Rect2(x, y, 1, 1))
+				_list(_walls, Rect2(x, y, 1, 1))
 			if tile.has("object"):
 				var half: float = tile.get("object_size", 1.0) / 2.0
 				var space := Rect2(x + 0.5, y + 0.5, 0.0, 0.0).grow(half)

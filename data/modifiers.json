@@ -28,6 +28,7 @@
 		"mana": "+{0} to mana",
 		"life_on_hit": "+{0} life for each hit",
 		"mana_on_hit": "+{0} mana for each hit",
+		"life_on_kill": "+{0} life for each kill",
 		"move_speed": "{0}% increased movement speed",
 		"armour": "+{0} to armour",
 		"evasion": "+{0} to evasion",
@@ -1074,6 +1075,214 @@
 				{ "level": 50, "weight": 436, "rolls": [[15, 19]] },
 				{ "level": 30, "weight": 660, "rolls": [[10, 14]] },
 				{ "level": 12, "weight": 1000, "rolls": [[6, 9]] }
+			]
+		},
+		"charm_life": {
+			"kind": "prefix",
+			"on": ["charm"],
+			"gives": ["life"],
+			"common": 100,
+			"names": ["Hale", "Sturdy", "Vigorous"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[11, 14]] },
+				{ "level": 35, "weight": 436, "rolls": [[8, 10]] },
+				{ "level": 18, "weight": 660, "rolls": [[5, 7]] },
+				{ "level": 1, "weight": 1000, "rolls": [[2, 4]] }
+			]
+		},
+		"charm_mana": {
+			"kind": "prefix",
+			"on": ["charm"],
+			"gives": ["mana"],
+			"common": 100,
+			"names": ["Murmuring", "Whispering", "Chanting"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[11, 14]] },
+				{ "level": 35, "weight": 436, "rolls": [[8, 10]] },
+				{ "level": 18, "weight": 660, "rolls": [[5, 7]] },
+				{ "level": 1, "weight": 1000, "rolls": [[2, 4]] }
+			]
+		},
+		"charm_armour": {
+			"kind": "prefix",
+			"on": ["charm"],
+			"gives": ["armour"],
+			"common": 70,
+			"names": ["Sturdy", "Plated", "Fortified"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[26, 35]] },
+				{ "level": 35, "weight": 436, "rolls": [[17, 25]] },
+				{ "level": 18, "weight": 660, "rolls": [[9, 16]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 8]] }
+			]
+		},
+		"charm_evasion": {
+			"kind": "prefix",
+			"on": ["charm"],
+			"gives": ["evasion"],
+			"common": 70,
+			"names": ["Nimble", "Fleet", "Phantom"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[26, 35]] },
+				{ "level": 35, "weight": 436, "rolls": [[17, 25]] },
+				{ "level": 18, "weight": 660, "rolls": [[9, 16]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 8]] }
+			]
+		},
+		"charm_accuracy": {
+			"kind": "prefix",
+			"on": ["charm"],
+			"gives": ["accuracy"],
+			"common": 70,
+			"names": ["Keen", "Sharp", "Unerring"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[41, 60]] },
+				{ "level": 35, "weight": 436, "rolls": [[26, 40]] },
+				{ "level": 18, "weight": 660, "rolls": [[14, 25]] },
+				{ "level": 1, "weight": 1000, "rolls": [[5, 13]] }
+			]
+		},
+		"charm_fire_resistance": {
+			"kind": "suffix",
+			"on": ["charm"],
+			"gives": ["fire_resistance"],
+			"common": 100,
+			"names": ["of Embers", "of the Hearth", "of the Furnace"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[9, 11]] },
+				{ "level": 35, "weight": 436, "rolls": [[7, 8]] },
+				{ "level": 18, "weight": 660, "rolls": [[5, 6]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 4]] }
+			]
+		},
+		"charm_cold_resistance": {
+			"kind": "suffix",
+			"on": ["charm"],
+			"gives": ["cold_resistance"],
+			"common": 100,
+			"names": ["of Frost", "of the Floe", "of the Glacier"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[9, 11]] },
+				{ "level": 35, "weight": 436, "rolls": [[7, 8]] },
+				{ "level": 18, "weight": 660, "rolls": [[5, 6]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 4]] }
+			]
+		},
+		"charm_lightning_resistance": {
+			"kind": "suffix",
+			"on": ["charm"],
+			"gives": ["lightning_resistance"],
+			"common": 100,
+			"names": ["of Sparks", "of the Squall", "of the Tempest"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[9, 11]] },
+				{ "level": 35, "weight": 436, "rolls": [[7, 8]] },
+				{ "level": 18, "weight": 660, "rolls": [[5, 6]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 4]] }
+			]
+		},
+		"charm_magic_resistance": {
+			"kind": "suffix",
+			"on": ["charm"],
+			"gives": ["magic_resistance"],
+			"common": 50,
+			"names": ["of the Sigil", "of the Seal", "of Negation"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[5, 6]] },
+				{ "level": 35, "weight": 436, "rolls": [[4, 4]] },
+				{ "level": 18, "weight": 660, "rolls": [[3, 3]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"charm_strength": {
+			"kind": "suffix",
+			"on": ["charm"],
+			"gives": ["strength"],
+			"common": 60,
+			"names": ["of the Ox", "of the Bear", "of the Giant"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[6, 7]] },
+				{ "level": 35, "weight": 436, "rolls": [[4, 5]] },
+				{ "level": 18, "weight": 660, "rolls": [[3, 3]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"charm_dexterity": {
+			"kind": "suffix",
+			"on": ["charm"],
+			"gives": ["dexterity"],
+			"common": 60,
+			"names": ["of the Cat", "of the Fox", "of the Falcon"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[6, 7]] },
+				{ "level": 35, "weight": 436, "rolls": [[4, 5]] },
+				{ "level": 18, "weight": 660, "rolls": [[3, 3]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"charm_vitality": {
+			"kind": "suffix",
+			"on": ["charm"],
+			"gives": ["vitality"],
+			"common": 60,
+			"names": ["of the Boar", "of the Whale", "of the Mammoth"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[6, 7]] },
+				{ "level": 35, "weight": 436, "rolls": [[4, 5]] },
+				{ "level": 18, "weight": 660, "rolls": [[3, 3]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"charm_energy": {
+			"kind": "suffix",
+			"on": ["charm"],
+			"gives": ["energy"],
+			"common": 60,
+			"names": ["of the Spring", "of the Well", "of the Fount"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[6, 7]] },
+				{ "level": 35, "weight": 436, "rolls": [[4, 5]] },
+				{ "level": 18, "weight": 660, "rolls": [[3, 3]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"charm_intelligence": {
+			"kind": "suffix",
+			"on": ["charm"],
+			"gives": ["intelligence"],
+			"common": 60,
+			"names": ["of the Student", "of the Scholar", "of the Sage"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[6, 7]] },
+				{ "level": 35, "weight": 436, "rolls": [[4, 5]] },
+				{ "level": 18, "weight": 660, "rolls": [[3, 3]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"charm_gold_find": {
+			"kind": "suffix",
+			"on": ["charm"],
+			"gives": ["gold_find"],
+			"common": 60,
+			"names": ["of Coin", "of Greed", "of the Hoard"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[13, 18]] },
+				{ "level": 35, "weight": 436, "rolls": [[9, 12]] },
+				{ "level": 18, "weight": 660, "rolls": [[6, 8]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 5]] }
+			]
+		},
+		"charm_magic_find": {
+			"kind": "suffix",
+			"on": ["charm"],
+			"gives": ["magic_find"],
+			"common": 50,
+			"names": ["of Luck", "of Fortune", "of Destiny"],
+			"tiers": [
+				{ "level": 60, "weight": 190, "rolls": [[9, 12]] },
+				{ "level": 35, "weight": 436, "rolls": [[7, 8]] },
+				{ "level": 18, "weight": 660, "rolls": [[4, 6]] },
+				{ "level": 1, "weight": 1000, "rolls": [[2, 3]] }
 			]
 		}
 	}
