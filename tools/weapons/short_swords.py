@@ -146,7 +146,7 @@ def twinfang(m):
 @sword()
 def sacrificial_blade(m):
     """A wavy edge, and a groove for the blood."""
-    skull(m["bronze"], (0, 0, 22), 24, jaw=False); wound([(0, 0, 48), (0, 0, 134)], 12, m["red_rags"], 11, 3)
+    skull(m["bronze"], (0, 0, 22), 24, 1, jaw=False); wound([(0, 0, 48), (0, 0, 134)], 12, m["red_rags"], 11, 3)
     plate(m["bronze"], "M 0 -14 L 20 -16 Q 54 -14 62 14 Q 66 34 48 38 Q 54 20 38 12 L 0 14 Z", None, (0, 150), 14, .7, 100, 1, 5, mirror="x")
     t = np.linspace(0, 1, 60)
     side = lambda s: [(s * 27 * (1 - t_ ** 4) + 11 * math.sin(t_ * 17) * (1 - t_ * .5), t_ * 440) for t_ in t]

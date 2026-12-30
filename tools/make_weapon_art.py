@@ -64,6 +64,8 @@ def model(name):
     weapon = bpy.context.object
     bpy.ops.object.transform_apply()
     weapon.data.transform(Matrix.Translation((0, 0, -about["grip"] / 1000)))
+    if about.get("front") == -1:                      # one-sided details were modelled on -y; the picture looks from +y
+        weapon.data.transform(Matrix.Scale(-1, 4, (0, 1, 0))); weapon.data.flip_normals()
     weapon.name = name
     return weapon, about
 
