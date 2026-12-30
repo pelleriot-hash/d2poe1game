@@ -832,7 +832,7 @@ func hold(player: Node2D, offset: Vector2, seconds: float, fps: int) -> int:
 func check_bar(area: Node) -> void:
 	var hud: Control = area.get_node("Interface/Hud")
 	var bar: Control = hud.get_node("Bar")
-	check(bar._has_point(Vector2(115, 60)) and bar._has_point(Vector2(640, 200)), "the statues and the bar catch clicks")
+	check(bar._has_point(Vector2(100, 80)) and bar._has_point(Vector2(1180, 80)) and bar._has_point(Vector2(640, 200)), "the statues and the bar catch clicks")
 	check(not bar._has_point(Vector2(640, 40)) and not bar._has_point(Vector2(3, 3)), "the space above the bar does not")
 	check(area.get_node("Interface/Help").get_global_rect().end.y <= bar.get_global_rect().end.y - bar.HEIGHT, "the help text ends above the bar")
 	check(not await click_reaches_ground(area, bar.global_position + Vector2(640, 170)), "clicking the bar does not walk")

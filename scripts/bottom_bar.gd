@@ -7,6 +7,8 @@ extends Control
 ## What each button does.
 const ACTIONS := { "Character": "stat_window", "Inventory": "inventory", "Skills": "skill_window", "Menu": "ui_cancel" }
 const HEIGHT := 84.0
+## The images are this much larger than they are drawn, to stay sharp on big screens.
+const LARGER := 2.0
 const XP_COLOR := Color(0.72, 0.5, 0.16)
 
 @export var side: Texture2D
@@ -64,14 +66,14 @@ func _has_point(point: Vector2) -> bool:
 	for globe: Globe in [life, mana]:
 		if point.distance_to(globe.position + globe.size / 2.0) <= globe.size.x / 2.0:
 			return true
-	return Rect2(Vector2.ZERO, _solid.get_size()).has_point(point) and _solid.get_bitv(Vector2i(point))
+	return Rect2(Vector2.ZERO, size).has_point(point) and _solid.get_bitv(Vector2i(point * LARGER))
 
 
 func _draw() -> void:
 	var edge := global_position.x
-	var piece := side.get_size()
+	var piece := side.get_size() / LARGER
 	var x := 0.0
 	while x < edge:
-		draw_texture(side, Vector2(-x - piece.x, size.y - piece.y))
-		draw_texture(side, Vector2(size.x + x, size.y - piece.y))
+		draw_texture_rect(side, Rect2(Vector2(-x - piece.x, size.y - piece.y), piece), false)
+		draw_texture_rect(side, Rect2(Vector2(size.x + x, size.y - piece.y), piece), false)
 		x += piece.x
