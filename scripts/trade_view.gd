@@ -307,6 +307,7 @@ func _draw_goods(mouse: Vector2) -> void:
 		var path: String = shop.inventory.data(entry.item).icon
 		var picture: Texture2D = _pictures.get_or_add(path, load(path))
 		draw_texture_rect(picture, InventoryView.fitted(picture, goods_rect(entry)), false)
+		InventoryView.draw_count(self, shop.inventory, entry.item, goods_rect(entry))
 	if not shop.inventory.held.is_empty() and rect.has_point(mouse):
 		var color := InventoryView.YES_COLOR if shop.selling_problem(shop.inventory.held) == "" else InventoryView.NO_COLOR
 		draw_rect(rect, Color(color, 0.14))
