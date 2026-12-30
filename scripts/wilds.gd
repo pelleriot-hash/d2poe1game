@@ -27,6 +27,41 @@ static func make(area: Dictionary, places: Dictionary, objects: Dictionary, chos
 	return {}
 
 
+## One map out of a hand-made town and the wild area beyond its bridge, so that there is nothing to load
+## between them. The town stands to the right of the wild, which gets the stream and the bridge of its own.
+static func join(town: Dictionary, town_id: String, wild: Dictionary, wild_id: String, places: Dictionary, objects: Dictionary,
+		chosen := randi(), ranks: Dictionary = {}) -> Dictionary:
+	# The town's bridge is where its road out leaves.
+	var bridge := Vector2.ZERO
+	for placed: Dictionary in town.objects:
+		if placed.id == "bridge_deck":
+			bridge = Vector2(placed.at[0], placed.at[1])
+	for i: int in TRIES:
+		var made := _try(wild, places, objects, chosen + i, town, bridge)
+		if made.is_empty():
+			continue
+		if not ranks.is_empty():
+			_rank(made, ranks, chosen)
+		var zones: Dictionary = made.zones
+		zones[town_id] = zones.town
+		zones[wild_id] = zones.wild
+		zones.erase("town")
+		zones.erase("wild")
+		for id: String in zones:
+			var about: Dictionary = town if id == town_id else wild
+			zones[id].name = about.name
+			zones[id].subtitle = about.get("subtitle", "")
+			zones[id].town = about.get("town", false)
+		made.merge(zones[town_id], true)
+		return made
+	push_error("The town %s could not be joined to its wild area." % town.name)
+	return {}
+
+
+static func _shifted(at: Array, by: Vector2) -> Array:
+	return [at[0] + by.x, at[1] + by.y]
+
+
 ## Makes some packs magic or gives them a rare leader, and one monster of the last place unique.
 ## There is always at least one of each.
 static func _rank(made: Dictionary, ranks: Dictionary, chosen: int) -> void:
@@ -68,17 +103,27 @@ static func _powers(ranks: Dictionary, rank: String, random: RandomNumberGenerat
 	return found
 
 
-static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chosen: int) -> Dictionary:
+static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chosen: int, town: Dictionary = {}, bridge := Vector2.ZERO) -> Dictionary:
 	var rules: Dictionary = area.random
 	var random := RandomNumberGenerator.new()
 	random.seed = chosen
 	var size := Vector2i(int(rules.size[0]), int(rules.size[1]))
 	var gate := Vector2(size.x - 5.0, random.randi_range(24, size.y - 12))
 	var arrive := gate - Vector2(4.4, 0)
+	# With a town joined on, the map is big enough for both, and the town's bridge takes the place of the gate.
+	var by := gate - bridge
+	var town_ground := Rect2()
+	var full := size
+	if not town.is_empty():
+		var town_size := Vector2(town.map[0].length(), town.map.size())
+		if by.y < 0:
+			return {}
+		town_ground = Rect2(Vector2(gate.x, by.y), Vector2(by.x + town_size.x - gate.x, town_size.y))
+		full = Vector2i(ceili(town_ground.end.x), maxi(size.y, ceili(town_ground.end.y)))
 	var made := area.duplicate(true)
 	made.erase("random")
 	made.seed = chosen
-	made.objects = _bridge(gate, size.y)
+	made.objects = _bridge(gate, full.y)
 	made.monsters = []
 	made.start = [arrive.x - 0.5, arrive.y - 0.5]
 	made.exits = [{ "to": rules.back_to, "box": [gate.x - 1.2, gate.y - 1.6, gate.x + 3.0, gate.y + 1.6], "arrive": [arrive.x, arrive.y] }]
@@ -155,11 +200,19 @@ static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chos
 			if (is_open or away < 2.5) and x >= 2 and y >= 2 and y < size.y - 2 and x < gate.x + 3.0:
 				open[tile] = true
 
-	made.map = _paint(area, places, order, taken, size, from_road, noise)
-	made.solids = _closed(open, size)
+	made.map = _paint(area, places, order, taken, full, from_road, noise)
+	var walkable := open.duplicate()
 	var bare := taken.duplicate()
 	bare.append(Rect2(waypoint, Vector2.ZERO).grow(1.2))
-	_plant(made, rules, objects, random, open, from_road, bare, gate, size)
+	if not town.is_empty():
+		for y: int in range(int(town_ground.position.y), int(town_ground.end.y)):
+			for x: int in range(int(town_ground.position.x), int(town_ground.end.x)):
+				walkable[Vector2i(x, y)] = true
+		bare.append(town_ground)
+	made.solids = _closed(walkable, full)
+	_plant(made, rules, objects, random, walkable, from_road, bare, gate, full)
+	if not town.is_empty():
+		_add_town(made, town, by, town_ground, waypoint)
 	made.solids.append_array(Scenery.solids_of(made, objects))
 	made.walls = Scenery.solids_of(made, objects, true)
 	var map := AreaMap.new(made)
@@ -178,7 +231,53 @@ static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chos
 	for monster: Dictionary in made.monsters:
 		if not _reaches(map, arrive, Vector2(monster.at[0], monster.at[1])):
 			return {}
+	if not town.is_empty():
+		var start: Array = made.zones.town.start
+		if not _reaches(map, arrive, Vector2(start[0] + 0.5, start[1] + 0.5)):
+			return {}
 	return made
+
+
+## Puts the town into the wild map, `by` this far from where it was drawn.
+static func _add_town(made: Dictionary, town: Dictionary, by: Vector2, ground: Rect2, waypoint: Vector2) -> void:
+	# The town's ground may name kinds that the wild doesn't have.
+	var symbols := {}
+	made.tiles = made.tiles.duplicate()
+	for symbol: String in town.tiles:
+		var kind: String = town.tiles[symbol].get("ground", "grass")
+		var found := ""
+		for other: String in made.tiles:
+			if made.tiles[other].get("ground") == kind:
+				found = other
+		if found == "":
+			found = symbol
+			made.tiles[found] = town.tiles[symbol]
+		symbols[symbol] = found
+	for y: int in town.map.size():
+		var row: String = made.map[int(by.y) + y]
+		for x: int in town.map[y].length():
+			# West of the stream is the wild's.
+			var at := int(by.x) + x
+			if at >= ground.position.x:
+				row[at] = symbols[town.map[y][x]]
+		made.map[int(by.y) + y] = row
+	for placed: Dictionary in town.objects:
+		var at := Vector2(placed.at[0], placed.at[1]) + by
+		if at.x < ground.position.x + 0.5 or placed.id.begins_with("stream") or placed.id.begins_with("bridge"):
+			continue
+		made.objects.append({ "id": placed.id, "at": [at.x, at.y] })
+	for list: String in ["npcs", "targets"]:
+		made[list] = town.get(list, []).map(func(entry: Dictionary) -> Dictionary:
+			return { "id": entry.id, "at": _shifted(entry.at, by) })
+	for key: String in ["darkness", "rain", "act"]:
+		if town.has(key):
+			made[key] = town[key]
+	made.exits = made.exits.slice(1)
+	var home := { "box": [ground.position.x, ground.position.y, ground.end.x, ground.end.y], "start": _shifted(town.start, by) }
+	for key: String in ["waypoint", "portal"]:
+		if town.has(key):
+			home[key] = _shifted(town[key], by)
+	made.zones = { "town": home, "wild": { "start": made.start, "waypoint": [waypoint.x, waypoint.y] } }
 
 
 static func _reaches(map: AreaMap, from: Vector2, to: Vector2) -> bool:
@@ -233,7 +332,7 @@ static func _paint(area: Dictionary, places: Dictionary, order: Array, taken: Ar
 		var row := ""
 		for x: int in size.x:
 			var middle := Vector2(x + 0.5, y + 0.5)
-			var is_dirt: bool = from_road[Vector2i(x, y)] < ROAD + noise.get_noise_2d(x * 3.0, y * 3.0) * 0.7
+			var is_dirt: bool = from_road.get(Vector2i(x, y), INF) < ROAD + noise.get_noise_2d(x * 3.0, y * 3.0) * 0.7
 			for i: int in taken.size():
 				for box: Array in places[order[i]].get("dirt", []):
 					is_dirt = is_dirt or Rect2(box[0], box[1], box[2] - box[0], box[3] - box[1]).has_point(middle - taken[i].position)
@@ -282,7 +381,7 @@ static func _plant(made: Dictionary, rules: Dictionary, objects: Dictionary, ran
 				if in_place or random.randf() > 0.21:
 					continue
 				var id := _pick(rules.scatter, random)
-				if from_road[tile] > 1.9 or not objects[id].has("solid"):
+				if from_road.get(tile, INF) > 1.9 or not objects[id].has("solid"):
 					made.objects.append({ "id": id, "at": [at.x, at.y] })
 				continue
 			# Thick at the edge, thinner where hardly anything can be seen.

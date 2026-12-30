@@ -48,6 +48,8 @@ var _tint := Color.WHITE
 var kind := ""
 var map: AreaMap
 var prey: Player
+## Where no monster goes and nobody is noticed: the town, in tiles. Empty where there is none.
+var haven := Rect2()
 ## Every living monster in the area, to keep apart from.
 var others: Array[Monster] = []
 var max_life: int
@@ -238,11 +240,16 @@ func rest() -> void:
 
 ## Starts hunting, wherever the player is.
 func wake() -> void:
-	if state == WAITING and not prey.is_dead():
+	if state == WAITING and not _out_of_reach():
 		state = HUNTING
 		_route.clear()
 		Sounds.monster(kind, "wake")
 		woke.emit(self)
+
+
+## Whether the player is dead or safe in town.
+func _out_of_reach() -> bool:
+	return prey.is_dead() or haven.has_point(prey.grid_position)
 
 
 func _die(from: Vector2) -> void:
@@ -290,7 +297,7 @@ func _process(delta: float) -> void:
 
 
 func _wait(delta: float) -> void:
-	if not prey.is_dead() and grid_position.distance_to(prey.grid_position) < about.sight \
+	if not _out_of_reach() and grid_position.distance_to(prey.grid_position) < about.sight \
 			and (_passes_walls() or map.can_hit_across(grid_position, prey.grid_position)):
 		wake()
 		return
@@ -306,7 +313,7 @@ func _wait(delta: float) -> void:
 
 func _hunt(delta: float) -> void:
 	var away := grid_position.distance_to(prey.grid_position)
-	if prey.is_dead() or away > about.sight * GIVE_UP:
+	if _out_of_reach() or away > about.sight * GIVE_UP:
 		state = WAITING
 		_home = grid_position
 		_route.clear()
@@ -336,7 +343,7 @@ func _in_reach(more: float) -> bool:
 func _go_on_attacking(delta: float) -> void:
 	var before := _attack
 	_attack += delta * about.attacks_per_second * pace()
-	if before < HIT_AT and _attack >= HIT_AT and not prey.is_dead() and _in_reach(LEEWAY):
+	if before < HIT_AT and _attack >= HIT_AT and not _out_of_reach() and _in_reach(LEEWAY):
 		struck.emit(self)
 	if _attack >= 1.0:
 		state = HUNTING
@@ -351,6 +358,9 @@ func _follow_route(delta: float, haste: float) -> void:
 		return
 	var step := _route[0] - grid_position
 	var way: float = about.speed * haste * pace() * Player.pace_factor(step, prey.even_speed) * delta
+	if haven.has_point(grid_position + step.limit_length(way)):
+		_route.clear()
+		return
 	_face(step)
 	_is_moving = true
 	_walked += minf(way, step.length())
@@ -377,7 +387,7 @@ func _keep_apart(delta: float) -> void:
 	if push == Vector2.ZERO:
 		return
 	var goal: Vector2 = grid_position + push.limit_length() * about.speed * pace() * 1.2 * delta
-	if _passes_walls() or map.fits(goal):
+	if not haven.has_point(goal) and (_passes_walls() or map.fits(goal)):
 		grid_position = goal
 
 

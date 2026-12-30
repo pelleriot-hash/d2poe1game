@@ -99,9 +99,20 @@ func _init() -> void:
 				+ Quests.validate(quests, npcs, areas)
 
 
-## An area, ready to be entered. A random one is new with every call.
+## The area that `id` is built as a part of: the one that "joins" it, or else itself.
+func host_of(id: String) -> String:
+	for other: String in areas:
+		if areas[other].get("joins", "") == id:
+			return other
+	return id
+
+
+## An area, ready to be entered. A random one is new with every call. One that "joins" a random area
+## becomes one map with it, and "zones" says what is where.
 func make_area(id: String) -> Dictionary:
-	var area: Dictionary = areas[id]
+	var area: Dictionary = areas[host_of(id)]
+	if area.has("joins"):
+		return Wilds.join(area, host_of(id), areas[area.joins], area.joins, places, objects, randi(), monster_ranks)
 	return Wilds.make(area, places, objects, randi(), monster_ranks) if area.has("random") else area
 
 
