@@ -72,8 +72,20 @@ two hands. `spell_armour` is armour that can roll `spell`. `rolls` has the lowes
 two of them for "Adds {0} to {1}". Put the tiers in order, the best first.
 
 A unique item names the normal item it is made from (`item`), its `level`, how `common` it is among uniques, and its `modifiers`.
-"Test Blade" is only there to try them out. Items that characters already have keep their numbers when tiers change. If a modifier is
+"Test Blade" is only there to try them out. `icon` gives one a picture of its own, and `boss_only` keeps it out of
+ordinary drops and gambling. Items that characters already have keep their numbers when tiers change. If a modifier is
 removed, it disappears from them.
+
+## The Second Toll
+
+The first real unique item, an amulet. WB picked it. The numbers are first guesses.
+
+- A killing blow leaves you at 1 life instead, once every 180 to 240 seconds (rolled; the tooltip shows the time left).
+  Nothing can hurt you for 1 second after, so the rest of the same blow doesn't finish you.
+- +25 to 40 life, +8 to 12% to fire, cold and lightning resistance, and the 8 vitality of the Garnet Amulet it is made from.
+- It asks for level 5, and drops unidentified.
+- Only The Bone Sexton in the Cathedral Cellar drops it, with a 10% chance (`drops` in `data/areas.json`). Magic find
+  doesn't change that. It is never found elsewhere or gambled for. The admin vendor shows it.
 
 ## Jewellery and charms
 
@@ -88,7 +100,7 @@ WB asked for rings, amulets, cloaks, shields and charms. The names and numbers a
 
 ## Still open
 
-- The real unique items, and what makes legendary ones special
+- The other unique items, and what makes legendary ones special
 - Trinkets don't exist yet
 
 ## In the code

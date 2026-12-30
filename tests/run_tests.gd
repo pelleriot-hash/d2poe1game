@@ -556,6 +556,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	await weapon_tests.check_window(self, area, data)
 	data.stats.critical_chance = critical
 	await item_tests.check_in_area(self, area)
+	item_tests.check_second_toll(self, area)
 	await load("res://tests/flask_tests.gd").new().check_in_area(self, area)
 	await press_key(KEY_ESCAPE)
 	check(not window.visible and not paused, "Esc closes the stat window first")
