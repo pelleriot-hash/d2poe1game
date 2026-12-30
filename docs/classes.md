@@ -105,7 +105,7 @@ in one hand and lightning in the other, and the Necromancer as a dark-haired wom
 piece, a skull-topped staff and green magic, surrounded by skeletons.
 
 Starting attributes: 12 strength, 14 dexterity, 12 vitality, 25 energy, 15 charisma, 25 intelligence, 25 wisdom.
-Each point of vitality gives 2 life and each point of energy gives 6 mana.
+The Mystic starts with 50 life: 26 of its own, and 2 for each point of vitality. Each point of energy gives 6 mana.
 The Mystic starts with no items, and the five skill tabs are empty.
 
 ### Still open

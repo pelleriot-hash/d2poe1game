@@ -109,6 +109,8 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 			found.append("classes.json: %s needs \"hidden\" to be true or false." % id)
 		_check_whole_numbers(found, "classes.json: %s, \"attributes\"" % id, entry.get("attributes"), CharacterStats.ATTRIBUTES)
 		_check_whole_numbers(found, "classes.json: %s" % id, entry, ["life_per_vitality", "mana_per_energy"], 1)
+		if entry.has("base_life"):
+			_check_whole_numbers(found, "classes.json: %s" % id, entry, ["base_life"])
 		_check_subclasses(found, "classes.json: " + id, entry.get("subclasses", {}))
 	for id: String in areas_:
 		if areas_[id] is Dictionary:

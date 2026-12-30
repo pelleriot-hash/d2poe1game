@@ -111,6 +111,7 @@
 			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
 		},
 		"tint": "#6fb8a8",
+		"base_life": 26,
 		"life_per_vitality": 2,
 		"mana_per_energy": 6,
 		"attributes": {

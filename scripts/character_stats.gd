@@ -98,7 +98,7 @@ func wear(sum: Dictionary, new_weapon: Dictionary = {}) -> void:
 
 
 func max_life() -> int:
-	return int(total("vitality") * _class.life_per_vitality)
+	return int(_class.get("base_life", 0) + total("vitality") * _class.life_per_vitality)
 
 
 func max_mana() -> int:

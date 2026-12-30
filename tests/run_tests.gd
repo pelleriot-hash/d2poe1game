@@ -73,6 +73,13 @@ func _initialize() -> void:
 	stats.life = stats.max_life()
 	stats.wear({})
 	check(stats.life == stats.max_life(), "life drops to the new maximum when an item comes off")
+	var mystic: RefCounted = load("res://scripts/character_stats.gd").new(data.classes.mystic, data.stats)
+	check(mystic.life == 50 and mystic.max_life() == 50, "Mystic starts with 50 life")
+	mystic.attributes.vitality += 1
+	check(mystic.max_life() == 52, "Mystic still gets 2 life per vitality")
+	odd = data.classes.duplicate(true)
+	odd.mystic.base_life = "many"
+	check(data.validate(data.game, odd, data.areas).size() == 1, "a wrong base life is reported")
 	check_levels(data)
 	check_stat_effects(data)
 	check_defence(data)
