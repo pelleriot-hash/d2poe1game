@@ -108,6 +108,7 @@ func _initialize() -> void:
 	weapon_tests.check_data(self, data)
 	weapon_tests.check_two_weapons(self, data)
 	load("res://tests/armour_tests.gd").new().check_data(self, data)
+	load("res://tests/flask_tests.gd").new().check_data(self, data)
 	check_trade(data)
 	var stash_tests: RefCounted = load("res://tests/stash_tests.gd").new()
 	stash_tests.check_rules(self, data)
@@ -541,6 +542,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	await weapon_tests.check_window(self, area, data)
 	data.stats.critical_chance = critical
 	await item_tests.check_in_area(self, area)
+	await load("res://tests/flask_tests.gd").new().check_in_area(self, area)
 	await press_key(KEY_ESCAPE)
 	check(not window.visible and not paused, "Esc closes the stat window first")
 	await press_key(KEY_C)
@@ -1505,8 +1507,8 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 	for tab: int in shop.tabs.size():
 		for page: Dictionary in shop.pages[tab]:
 			rares.append_array(page.goods)
-	check(shop.rarity == "rare" and rares.size() == data.items.size() and rares.all(func(entry: Dictionary) -> bool:
-			return data.items[entry.item.id].has("use") or entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item can be had as a rare")
+	check(shop.rarity == "rare" and rares.size() == data.items.size() - Flasks.items_of(data.flasks).size() and rares.all(func(entry: Dictionary) -> bool:
+			return data.items[entry.item.id].has("use") or entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item except flasks can be had as a rare")
 	check(shop.page(1) == 0, "and the page stays the same")
 	var rare: Dictionary = shop.tabs[1][0].item.duplicate(true)
 	await press_at(origin + trade.goods_rect(shop.tabs[1][0]).get_center())

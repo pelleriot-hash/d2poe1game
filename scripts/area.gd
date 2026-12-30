@@ -20,6 +20,7 @@ var stats: CharacterStats
 var inventory: Inventory
 var targets: Array[Target] = []
 var skills: SkillTree
+var flasks: Flasks
 var binds: SkillBinds
 ## Other players would not wait, so a multiplayer game has to turn this off.
 var menu_pauses := true
@@ -81,6 +82,8 @@ func _ready() -> void:
 		inventory.start_with(GameData.classes[character.class])
 	else:
 		inventory.restore(saved)
+	flasks = Flasks.new(GameData.flasks, inventory, stats, area.get("town", false))
+	flasks.changed.connect(_wear)
 	inventory.changed.connect(_on_inventory_changed)
 	stats.wear(inventory.worn_sum(), inventory.worn_weapon(), inventory.worn_weapon(true))
 	stats.restore(Characters.load_progress(character.id))
@@ -88,6 +91,7 @@ func _ready() -> void:
 	_on_stats_changed()
 	$Interface/Hud/InventoryWindow/View.use_asked.connect(_on_use_asked)
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
+	$Interface/Hud/Bar/FlaskBar.setup(flasks, inventory)
 	$Interface/Hud.setup_stash(inventory, int(GameData.trade.gold_per_level))
 	$Interface/Hud.stash_window.visibility_changed.connect(_on_stash_window_changed)
 	if GameData.game.get("test_keys", false):
@@ -166,8 +170,8 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 func _show_help() -> void:
 	$Interface/Help.text = "Click or hold the left mouse button to walk. Click the training dummy to attack it."
 	if GameData.game.get("test_keys", false):
-		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon.\n%s drops random items of your level, with Shift of level %d." % [
-				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
+		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon. %s takes half of your life and mana.\n%s drops random items of your level, with Shift of level %d." % [
+				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_hurt"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
 
 
 ## Images stand on their tile: the bottom of the image is the tile's front corner.
@@ -278,6 +282,7 @@ func _reach_for_item() -> void:
 
 
 func _process(delta: float) -> void:
+	flasks.advance(delta)
 	for scenery: Scenery in _scenery:
 		scenery.uncover(player.position, delta)
 	var mouse := get_global_mouse_position()
@@ -383,6 +388,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		for i: int in TEST_DROPS:
 			drop_item(roller.drop(level, stats.total("magic_find")), player.grid_position)
 		drop_item({ "id": "identification_scroll", "count": TEST_DROPS }, player.grid_position)
+	elif event.is_action_pressed("test_hurt") and GameData.game.get("test_keys", false):
+		stats.life = maxi(1, stats.life / 2)
+		stats.mana /= 2
 	elif event.is_action_pressed("ui_cancel"):
 		_set_menu_open(not pause_menu.visible)
 
@@ -402,9 +410,19 @@ func _on_stash_window_changed() -> void:
 		_opened.set_open($Interface/Hud.stash_window.visible)
 
 
-func _on_inventory_changed() -> void:
-	stats.wear(inventory.worn_sum(), inventory.worn_weapon(), inventory.worn_weapon(true))
+## Counts everything that is worn, and what the working flasks add.
+func _wear() -> void:
+	var sum := inventory.worn_sum()
+	var more := flasks.adds()
+	for id: String in more:
+		sum[id] = sum.get(id, 0) + more[id]
+	stats.wear(sum, inventory.worn_weapon(), inventory.worn_weapon(true))
 	_on_stats_changed()
+
+
+func _on_inventory_changed() -> void:
+	flasks.check_worn()
+	_wear()
 	Characters.save_inventory(Characters.current.id, inventory.to_save())
 
 
