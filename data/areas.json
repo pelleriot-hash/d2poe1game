@@ -35,6 +35,7 @@
 	},
 	"camp": {
 		"town": true,
+		"joins": "grave_fields",
 		"name": "Saivon",
 		"subtitle": "Encampment",
 		"start": [16.5, 14],

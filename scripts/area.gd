@@ -17,7 +17,7 @@ const TEST_TOP_LEVEL := 80
 ## The variables that belong to one area. travel() puts them away, and takes out those of the other area.
 ## Whatever is added here has to start empty in _forget_place().
 const PLACE: Array[String] = ["floor_layer", "shadows", "objects", "_weather", "map", "targets", "on_ground",
-		"_npcs", "_scenery", "_stashes", "_waypoint", "_portal_end", "_area", "monsters", "gold_piles"]
+		"_npcs", "_scenery", "_stashes", "_waypoints", "_portal_ends", "_area", "monsters", "gold_piles"]
 const RESULTS: Dictionary[int, String] = { Defence.EVADED: "Evaded", Defence.DODGED: "Dodged", Defence.BLOCKED: "Blocked" }
 ## How near a monster has to be to hear another one wake up, in tiles.
 const HEARING := 4.0
@@ -44,10 +44,19 @@ var area_id := ""
 ## everything in it is as it was left when the character comes back.
 var _places: Dictionary[String, Dictionary] = {}
 var waypoints := Waypoints.new(GameData.areas)
-## The waypoint of this area, or null.
-var _waypoint: Waypoint
-## The end of the town portal in this area, or null.
-var _portal_end: TownPortal
+## The waypoints of what is built, by the id of the area each is in.
+var _waypoints: Dictionary = {}
+## The ends of the town portal in what is built, by the id of the area each is in.
+var _portal_ends: Dictionary = {}
+## The waypoint and the portal's end where the character is, or null.
+var _waypoint: Waypoint:
+	get:
+		return _waypoints.get(area_id)
+var _portal_end: TownPortal:
+	get:
+		return _portal_ends.get(area_id)
+## The id that what is built is kept under. It holds one area, or a town and the wild around it.
+var _place_id := ""
 ## The open town portal: "from", the area it was opened in, "at", where, and "town". Empty without one.
 var _portal: Dictionary = {}
 var _stashes: Array[StashChest] = []
@@ -161,6 +170,9 @@ func _add_monster(id: String, at: Vector2, entry: Dictionary = {}) -> void:
 	monster.kind = id
 	monster.scale_to(int(_area.get("monster_level", 1)), GameData.monster_ranks)
 	monster.setup(map, player, monsters)
+	for zone: Dictionary in _area.get("zones", {}).values():
+		if zone.town:
+			monster.haven = Rect2(zone.box[0], zone.box[1], zone.box[2] - zone.box[0], zone.box[3] - zone.box[1])
 	monster.struck.connect(_on_monster_struck)
 	monster.died.connect(_on_monster_died)
 	monster.woke.connect(_on_monster_woke)
@@ -371,9 +383,12 @@ func travel(to: String, arrive_at := Vector2.INF) -> void:
 	_opened = null
 	player.cancel_attack()
 	player.stop()
-	if to != area_id:
+	if GameData.host_of(to) != _place_id:
 		player.get_parent().remove_child(player)
 		_leave()
+	elif to != area_id:
+		for monster: Monster in monsters:
+			monster.rest()
 	_enter(to, arrive_at)
 
 
@@ -408,31 +423,58 @@ func _leave() -> void:
 		place[part] = get(part)
 	for layer: Node in [floor_layer, shadows, objects, _weather]:
 		remove_child(layer)
-	_places[area_id] = place
+	_places[_place_id] = place
 
 
 ## Shows an area, which is built when the character gets there for the first time.
 func _enter(id: String, arrive_at := Vector2.INF) -> void:
-	if id != area_id:
+	var host: String = GameData.host_of(id)
+	if host != _place_id:
+		_place_id = host
 		area_id = id
-		if _places.has(id):
+		if _places.has(host):
 			for part: String in PLACE:
-				set(part, _places[id][part])
+				set(part, _places[host][part])
 			for layer: Node in [floor_layer, shadows, objects, _weather]:
 				add_child(layer)
-			_places.erase(id)
+			_places.erase(host)
 		else:
 			_forget_place()
-			_area = GameData.make_area(id)
+			# A copy, because the name and so on change as the character walks around in it.
+			_area = GameData.make_area(host).duplicate()
+			_set_zone(id)
 			_build(_area)
 		if player.get_parent() == null:
 			objects.add_child(player)
+	_set_zone(id)
 	if arrive_at == Vector2.INF:
 		arrive_at = Vector2(_area.start[0], _area.start[1]) + Vector2(0.5, 0.5)
 	player.map = map
 	player.arrive(arrive_at)
 	player.get_node("Light").visible = _area.has("darkness")
 	player.get_node("Camera").reset_smoothing()
+	_fade_weather(INF)
+	_arrive_in_zone()
+
+
+## How far a town that is joined to the wild stands from where areas.json draws it.
+func town_offset() -> Vector2:
+	for id: String in _area.get("zones", {}):
+		if _area.zones[id].town:
+			var drawn: Array = GameData.areas[id].start
+			return Vector2(_area.zones[id].start[0] - drawn[0], _area.zones[id].start[1] - drawn[1])
+	return Vector2.ZERO
+
+
+## Where the character is in a map that holds more than one area.
+func _set_zone(id: String) -> void:
+	area_id = id
+	if _area.has("zones"):
+		_area.merge(_area.zones[id], true)
+
+
+## What happens on getting into an area, whether by walking or all at once.
+func _arrive_in_zone() -> void:
 	$Interface/AreaName.text = _area.name
 	Sounds.place("camp" if _area.get("town", false) else "wild")
 	flasks.in_town = _area.get("town", false)
@@ -445,6 +487,36 @@ func _enter(id: String, arrive_at := Vector2.INF) -> void:
 	quests.count_left(area_id, monsters.size())
 	# A place that was visited before may hold people whose ! is out of date.
 	_mark_givers()
+
+
+## Notices when the character walks from the town into the wild or back.
+func _follow_zone() -> void:
+	for id: String in _area.get("zones", {}):
+		var zone: Dictionary = _area.zones[id]
+		if zone.town:
+			var inside := Rect2(zone.box[0], zone.box[1], zone.box[2] - zone.box[0], zone.box[3] - zone.box[1]).has_point(player.grid_position)
+			var goal := id if inside else _other_zone(id)
+			if goal != area_id:
+				_set_zone(goal)
+				_arrive_in_zone()
+
+
+func _other_zone(than: String) -> String:
+	for id: String in _area.zones:
+		if id != than:
+			return id
+	return than
+
+
+## Mist lies over the wild only, and it doesn't rain on it. `step` is how much of the change happens now.
+func _fade_weather(step: float) -> void:
+	if not _area.has("zones"):
+		return
+	for thing: Node in _weather.get_children():
+		if thing is Mist or thing is Rain:
+			var wanted: bool = _area.get("town", false) == (thing is Rain)
+			thing.modulate.a = move_toward(thing.modulate.a, 1.0 if wanted else 0.0, step)
+			thing.visible = thing.modulate.a > 0.0
 
 
 ## Empty layers and lists, for an area that is about to be built.
@@ -465,8 +537,8 @@ func _forget_place() -> void:
 	_npcs = []
 	_scenery = []
 	_stashes = []
-	_waypoint = null
-	_portal_end = null
+	_waypoints = {}
+	_portal_ends = {}
 	monsters = []
 	gold_piles = []
 
@@ -482,8 +554,10 @@ func _build(area: Dictionary) -> void:
 			if tile.has("object"):
 				_place(objects, tile.object, middle)
 	_add_surroundings(area)
-	if area.has("waypoint"):
-		_add_waypoint(Vector2(area.waypoint[0], area.waypoint[1]))
+	var zones: Dictionary = area.get("zones", { area_id: area })
+	for id: String in zones:
+		if zones[id].has("waypoint"):
+			_add_waypoint(id, Vector2(zones[id].waypoint[0], zones[id].waypoint[1]))
 	for entry: Dictionary in area.get("targets", []):
 		var target := Target.new(GameData.targets[entry.id], Vector2(entry.at[0], entry.at[1]))
 		map.block(target.footprint())
@@ -533,20 +607,22 @@ func _add_surroundings(area: Dictionary) -> void:
 		var rain := Rain.new()
 		rain.setup(int(area.rain))
 		_weather.add_child(rain)
+	# The wild's mist and the town's rain both belong to a joined map.
 	if area.get("mist", 0) > 0:
 		var mist := Mist.new()
 		mist.setup(area.mist)
 		_weather.add_child(mist)
 
 
-func _add_waypoint(at: Vector2) -> void:
-	_waypoint = Waypoint.new()
-	_waypoint.setup(at, GameData.objects, floor_layer, shadows)
+func _add_waypoint(id: String, at: Vector2) -> void:
+	var waypoint := Waypoint.new()
+	waypoint.setup(at, GameData.objects, floor_layer, shadows)
 	for space: Rect2 in Waypoint.solids(at, GameData.objects):
 		map.block(space)
-	objects.add_child(_waypoint)
-	if waypoints.is_found(area_id):
-		_waypoint.light_up()
+	objects.add_child(waypoint)
+	_waypoints[id] = waypoint
+	if waypoints.is_found(id):
+		waypoint.light_up()
 
 
 func _add_npc(npc_id: String, at: Vector2) -> void:
@@ -607,9 +683,10 @@ func stash_under(point: Vector2) -> StashChest:
 
 ## The waypoint or portal under the cursor, or null.
 func travel_spot_under(point: Vector2) -> TravelSpot:
-	if _portal_end != null and _portal_end.is_under(point):
-		return _portal_end
-	return _waypoint if _waypoint != null and _waypoint.is_under(point) else null
+	for spot: TravelSpot in _portal_ends.values() + _waypoints.values():
+		if spot.is_under(point):
+			return spot
+	return null
 
 
 func _use(spot: TravelSpot) -> void:
@@ -653,18 +730,27 @@ func open_portal() -> bool:
 	return true
 
 
-## Puts the portal's end in this area, if it has one here that isn't there yet.
+## Puts the portal's ends into what is built, where they aren't yet.
 func _show_portal_end() -> void:
-	if _portal_end != null or _portal.is_empty() or not area_id in [_portal.from, _portal.town]:
+	if _portal.is_empty():
 		return
-	var here: bool = area_id == _portal.from
-	_portal_end = TownPortal.new()
-	_portal_end.setup(_portal.at if here else _portal_in_town(), GameData.areas[_portal.town if here else _portal.from].name)
-	objects.add_child(_portal_end)
+	for id: String in [_portal.from, _portal.town]:
+		if _portal_ends.has(id) or GameData.host_of(id) != _place_id:
+			continue
+		var here: bool = id == _portal.from
+		var end := TownPortal.new()
+		end.setup(_portal.at if here else _portal_in_town(), GameData.areas[_portal.town if here else _portal.from].name)
+		objects.add_child(end)
+		_portal_ends[id] = end
 
 
 func _portal_in_town() -> Vector2:
 	var town: Dictionary = GameData.areas[_portal.town]
+	if GameData.host_of(_portal.town) == _place_id and _area.has("zones"):
+		town = _area.zones[_portal.town]
+	elif _places.has(GameData.host_of(_portal.town)):
+		var built: Dictionary = _places[GameData.host_of(_portal.town)]._area
+		town = built.zones[_portal.town] if built.has("zones") else town
 	var at: Array = town.get("portal", town.start)
 	return Vector2(at[0], at[1])
 
@@ -685,13 +771,13 @@ func _go_through_portal() -> void:
 ## Closes both ends.
 func _close_portal() -> void:
 	_portal = {}
-	if _portal_end != null:
-		_portal_end.queue_free()
-		_portal_end = null
+	for end: TownPortal in _portal_ends.values():
+		end.queue_free()
+	_portal_ends.clear()
 	for place: Dictionary in _places.values():
-		if place._portal_end != null:
-			place._portal_end.free()
-			place._portal_end = null
+		for end: TownPortal in place._portal_ends.values():
+			end.free()
+		place._portal_ends.clear()
 
 
 ## Starts talking, or opens the stash, once the character is near enough.
@@ -827,7 +913,7 @@ func _process(delta: float) -> void:
 	for target: Target in targets:
 		target.highlight(target == pointed_target)
 	var pointed_spot := travel_spot_under(mouse) if in_world and pointed == null and pointed_item == null and pointed_stash == null and pointed_target == null else null
-	for spot: TravelSpot in [_waypoint, _portal_end]:
+	for spot: TravelSpot in _portal_ends.values() + _waypoints.values():
 		if spot != null:
 			spot.highlight(spot == pointed_spot)
 	var watched := pointed_target as Monster if pointed_target is Monster else player.attacked_monster()
@@ -841,6 +927,8 @@ func _process(delta: float) -> void:
 	stats.advance_death_save(delta)
 	if resting and stats.death_save_left == 0.0:
 		Characters.save_progress(Characters.current.id, stats.to_save())
+	_follow_zone()
+	_fade_weather(delta)
 	_pick_up_gold()
 	for exit: Dictionary in _area.get("exits", []):
 		if _box_of(exit).has_point(player.grid_position):

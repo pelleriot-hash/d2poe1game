@@ -117,19 +117,26 @@ func check_travel(tests: SceneTree, data: Node, characters: Node) -> void:
 	var began := Time.get_ticks_msec()
 	var area := await enter(tests, characters, "grave_fields", "camp")
 	print("      entering the wild takes %d ms" % (Time.get_ticks_msec() - began))
-	var exit: Dictionary = area._area.exits[0]
-	tests.check(area.player.grid_position.distance_to(Vector2(exit.arrive[0], exit.arrive[1])) < 0.01, "the character arrives at the bridge")
+	var arrive := Vector2(area._area.zones.grave_fields.start[0], area._area.zones.grave_fields.start[1]) + Vector2(0.5, 0.5)
+	tests.check(area.area_id == "grave_fields" and area.player.grid_position.distance_to(arrive) < 0.01, "the character arrives in the wild")
 	tests.check(area.monsters.all(func(m: Monster) -> bool: return m.state == Monster.WAITING), "no monster has noticed the character yet")
 	await check_fight(tests, area)
-	area.player.arrive(Vector2(exit.arrive[0], exit.arrive[1]))
 	var wild: AreaMap = area.map
-	var left: int = area.monsters.size()
-	area._take_road("camp")
-	await tests.process_frame
-	tests.check(area.player.grid_position.x < 7.0 and area.monsters.is_empty(), "the road back leads to the camp's bridge")
-	area._take_road("grave_fields")
-	await tests.process_frame
-	tests.check(area.map == wild and area.monsters.size() == left, "the wild area is as it was left")
+	var home := Vector2(area._area.zones.camp.start[0], area._area.zones.camp.start[1]) + Vector2(0.5, 0.5)
+	var way: PackedVector2Array = area.map.route(arrive, home)
+	tests.check(not way.is_empty() and way[-1].is_equal_approx(home), "the camp can be walked to from the wild, on one map")
+	area.player.arrive(home)
+	area._follow_zone()
+	tests.check(area.area_id == "camp" and area.map == wild and area.flasks.in_town, "walking over the bridge is arriving in camp")
+	var near: Monster = area.monsters[0]
+	near.grid_position = arrive
+	area.player.arrive(Vector2(area._area.zones.camp.box[0] + 0.5, arrive.y))
+	area._follow_zone()
+	go_on(area, 3.0)
+	tests.check(area.area_id == "camp" and area.monsters.all(func(m: Monster) -> bool: return not area._area.zones.camp.town or not near.haven.has_point(m.grid_position)) and near.state == Monster.WAITING, "no monster notices or follows anyone into camp")
+	area.player.arrive(arrive)
+	area._follow_zone()
+	tests.check(area.area_id == "grave_fields", "and walking out is being in the wild again")
 	await check_dying(tests, area, data)
 	area._on_return_from_death()
 	await tests.process_frame
