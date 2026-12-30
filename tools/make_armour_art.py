@@ -9,7 +9,7 @@ draft is quicker and a little less fine.
 import json, math, os, sys, tempfile
 from multiprocessing import get_context
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get("ARMOUR_OUT") or os.path.join(HERE, "..", "assets", "armour")
@@ -132,39 +132,6 @@ def surface(name):
     return m
 
 
-def studio(s, focus):
-    """Light for one small thing: a big soft lamp at the upper left, a cold one behind at the right, and a room to mirror."""
-    import bpy
-    from mathutils import Vector
-    for o in [o for o in s.objects if o.type == "LIGHT"]:
-        bpy.data.objects.remove(o)
-    def lamp(way, energy, size, colour, far=2.2):
-        d = bpy.data.lights.new("lamp", "AREA")
-        d.energy, d.size, d.color = energy, size, colour
-        o = bpy.data.objects.new("lamp", d)
-        s.collection.objects.link(o)
-        o.location = Vector(focus) + Vector(way).normalized() * far
-        o.rotation_euler = Vector(way).to_track_quat("Z", "Y").to_euler()
-    lamp((-.75, -.85, .95), 74, 1.0, (1, .94, .86))
-    lamp((1, -.25, .35), 30, .8, (.62, .74, 1))
-    lamp((.2, -1, -.35), 7, 1.6, (.8, .85, 1))
-    n, link = s.world.node_tree.nodes, s.world.node_tree.links.new
-    back = n["Background"]
-    where, split, ramp_ = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeSeparateXYZ"), n.new("ShaderNodeValToRGB")
-    link(where.outputs["Generated"], split.inputs[0])
-    size = n.new("ShaderNodeMapRange")
-    size.inputs[1].default_value = -1
-    link(split.outputs[2], size.inputs[0])
-    link(size.outputs[0], ramp_.inputs[0])
-    e = ramp_.color_ramp.elements
-    e[0].position, e[0].color = .30, (.006, .006, .006, 1)
-    e[1].position, e[1].color = .95, (.42, .48, .58, 1)
-    e.new(.52).color = (.03, .03, .033, 1)
-    e.new(.62).color = (.34, .35, .37, 1)
-    link(ramp_.outputs[0], back.inputs[0])
-    back.inputs[1].default_value = .9
-
-
 def slots():
     """The slot and size in the bag of every piece."""
     types = json.load(open(os.path.join(HERE, "..", "data", "armour.json")))["types"]
@@ -196,7 +163,8 @@ def picture(id, zoom=1, threads=1):
     from mathutils import Vector
     from armour import PIECES
     from character_parts import Builder, to_blender
-    from make_camp_art import grim, scene
+    from item_look import finish, lights
+    from make_camp_art import scene
     slot, size = slots()[id]
     s = scene()
     s.render.threads_mode, s.render.threads = "FIXED", threads
@@ -228,16 +196,12 @@ def picture(id, zoom=1, threads=1):
     cam.location = Vector(middle + back * 20)
     cam.data.ortho_scale, cam.data.clip_end = max(w, h) / unit, 100
     s.cycles.max_bounces, s.cycles.use_denoising = 4, True
-    studio(s, middle)
+    lights(s, middle, 1)
     s.render.resolution_x, s.render.resolution_y = w * LARGER * zoom, h * LARGER * zoom
     s.render.filepath = os.path.join(tempfile.gettempdir(), "armour_%d.png" % os.getpid())
     bpy.ops.render.render(write_still=True)
-    # Soft edges and all colours, like the pictures of the weapons.
-    im = Image.open(s.render.filepath).convert("RGBa").resize((w * zoom, h * zoom), Image.LANCZOS).convert("RGBA")
-    a = np.array(im.filter(ImageFilter.UnsharpMask(.7, 60, 0))).astype(float)
-    a[..., :3] = grim(np.clip(a[..., :3] / 255 * 1.3, 0, 1)) * 255
     os.makedirs(OUT, exist_ok=True)
-    Image.fromarray(np.clip(a, 0, 255).astype("uint8")).save(os.path.join(OUT, id + ("_large" if zoom > 1 else "") + ".png"), optimize=True)
+    finish(Image.open(s.render.filepath), w * zoom, h * zoom).save(os.path.join(OUT, id + ("_large" if zoom > 1 else "") + ".png"), optimize=True)
     return id
 
 
