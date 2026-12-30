@@ -15,7 +15,7 @@ const STEP := Vector2(40, 36)
 ## Extra space between the mouse buttons and the keys.
 const MOUSE_GAP := 6.0
 const LIT_SECONDS := 0.15
-const KEY_COLOR := Color(0.95, 0.88, 0.72)
+const KEY_COLOR := Color(0.87, 0.87, 0.85)
 const KEY_FONT_SIZE := 12
 
 var binds: SkillBinds
@@ -155,7 +155,7 @@ func _draw() -> void:
 		else:
 			SkillIcon.draw(self, rect, binds.skills.get(what, {}), lit)
 		if _lit.has(slot):
-			draw_rect(rect.grow(-4.0), Color(1.0, 0.85, 0.5, 0.35))
+			draw_rect(rect.grow(-4.0), Color(0.8, 0.85, 1.0, 0.35))
 		if SkillBinds.MOUSE_SLOTS.has(slot):
 			_draw_mouse(rect.end - Vector2(12, 15), slot == "left")
 		else:
@@ -177,7 +177,7 @@ static func draw_key(on: Control, rect: Rect2, key: String) -> void:
 ## A small mouse with one button marked.
 func _draw_mouse(at: Vector2, left: bool) -> void:
 	var body := StyleBoxFlat.new()
-	body.bg_color = Color(0.2, 0.18, 0.15)
+	body.bg_color = Color(0.17, 0.17, 0.18)
 	body.border_color = KEY_COLOR
 	body.set_border_width_all(1)
 	body.set_corner_radius_all(5)
@@ -187,3 +187,7 @@ func _draw_mouse(at: Vector2, left: bool) -> void:
 	button.corner_radius_top_left = 5 if left else 0
 	button.corner_radius_top_right = 0 if left else 5
 	draw_style_box(button, Rect2(at + Vector2(0 if left else 6, 0), Vector2(6, 7)))
+
+
+func _make_custom_tooltip(for_text: String) -> Object:
+	return SkillTooltip.new(for_text)

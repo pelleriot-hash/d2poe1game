@@ -56,9 +56,9 @@ func _show_keys() -> void:
 func point_out(button: String, on: bool) -> void:
 	if on:
 		for state: String in ["font_color", "font_hover_color"]:
-			$Buttons.get_node(button).add_theme_color_override(state, Color(1.0, 0.72, 0.25))
+			$Buttons.get_node(button).add_theme_color_override(state, Color(0.75, 0.85, 1.0))
 	else:
-		$Buttons.get_node(button).add_theme_color_override("font_color", Color(0.78, 0.72, 0.6))
+		$Buttons.get_node(button).add_theme_color_override("font_color", Color(0.78, 0.77, 0.74))
 		$Buttons.get_node(button).remove_theme_color_override("font_hover_color")
 
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ckp3pql4jjxgr"
-path="res://.godot/imported/stat_mount.png-44060fdbb0026e88a1294c43cd8318ea.ctex"
+uid="uid://dwwjm3cekt0w2"
+path="res://.godot/imported/thin_panel.png-596358ead22d81b7725f6fa131775c1e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/stat_mount.png"
-dest_files=["res://.godot/imported/stat_mount.png-44060fdbb0026e88a1294c43cd8318ea.ctex"]
+source_file="res://assets/ui/stone/thin_panel.png"
+dest_files=["res://.godot/imported/thin_panel.png-596358ead22d81b7725f6fa131775c1e.ctex"]
 
 [params]
 

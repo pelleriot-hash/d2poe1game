@@ -5,9 +5,9 @@ extends Control
 const SLOT := Vector2(34, 48)
 const STEP := 41.5
 const LIT_SECONDS := 0.15
-const SPACE_COLOR := Color(0.03, 0.028, 0.026, 0.9)
-const EDGE_COLOR := Color(0.42, 0.37, 0.29)
-const LIT_COLOR := Color(0.95, 0.78, 0.42)
+const SPACE_COLOR := Color(0.027, 0.028, 0.032, 0.9)
+const EDGE_COLOR := Color(0.42, 0.42, 0.43)
+const LIT_COLOR := Color(0.75, 0.8, 0.9)
 const EMPTY_TINT := Color(0.26, 0.26, 0.28)
 ## For a flask with too few charges for a drink.
 const TOO_LOW_TINT := Color(0.62, 0.62, 0.62)
@@ -133,7 +133,7 @@ func _draw_slot(slot: String, rect: Rect2) -> void:
 		draw_texture_rect_region(picture, Rect2(place.position + Vector2(0, place.size.y * (1.0 - part)), Vector2(place.size.x, place.size.y * part)),
 				Rect2(0, whole.y * (1.0 - part), whole.x, whole.y * part), tint)
 	if _lit.has(slot):
-		draw_rect(rect, Color(1.0, 0.85, 0.5, 0.3))
+		draw_rect(rect, Color(0.8, 0.85, 1.0, 0.3))
 	var bright: bool = _hovered == slot or (not item.is_empty() and flasks.is_working(item))
 	draw_rect(rect.grow(1.0), Color.BLACK, false, 1.0)
 	draw_rect(rect, LIT_COLOR if bright else EDGE_COLOR, false, 1.0)
