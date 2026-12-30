@@ -104,8 +104,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   The blow has to land 40% of the way through. Placeholder frames are 192 x 176 pixels.
 - **Two hands:** `two_handed_sprite` and `two_handed_attack_sprite` are the same two sheets for a character who
   holds a two-handed weapon. Placeholder frames are 176 x 160 and 272 x 224 pixels.
-- **Weapons:** save a weapon's pictures in `assets/weapons` under its id from `weapons.json`, and the game finds them. Until then it
-  shows the Short Sword or the Great Axe instead. There is one for the inventory and two for the hand, `_walk` and `_attack`,
+- **Weapons:** save a weapon's pictures in `assets/weapons` under its id from `weapons.json`, and the game finds them. A missing one is
+  replaced by the Short Sword's or the Great Axe's. There is one for the inventory and two for the hand, `_walk` and `_attack`,
   which are drawn over the character's sheets and have the same frames. All three must show the same weapon, so
   `tools/make_weapon_art.py` makes them from one Blender model.
 - **Main menu background:** `assets/main_menu/background.jpg`. To change it, save another picture over it with the same
@@ -113,7 +113,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   eighth, so keep what matters away from the sides, and the middle calm for the menu.
 
 `tools/make_placeholders.py` draws the current grey placeholders.
-`tools/make_weapon_art.py` models the weapons and renders them for the inventory and the hand.
+`tools/make_weapon_art.py` renders the weapons for the inventory and the hand. The models are in `tools/weapons`, one file per type,
+and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_main_menu_art.py` models, renders and paints the main menu background with Blender.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
