@@ -5,6 +5,8 @@ extends Node2D
 const CLICK_SECONDS := 0.12
 ## How near someone the character has to be to talk, in tiles.
 const TALK_DISTANCE := 1.0
+## How near the edge of a stash the character has to be to open it, in tiles.
+const STASH_DISTANCE := 0.5
 ## How near an item on the ground has to be to pick it up, in tiles.
 const PICK_UP_DISTANCE := 0.7
 ## When more items than this lie on the ground, the oldest ones disappear.
@@ -25,8 +27,11 @@ var _holding := false
 var _held_for := 0.0
 var _npcs: Array[Npc] = []
 var _scenery: Array[Scenery] = []
-## The person the character is walking to, to talk.
-var _going_to: Npc
+var _stashes: Array[StashChest] = []
+## The person or the stash the character is walking to.
+var _going_to: Node2D
+## The stash that was opened last.
+var _opened: StashChest
 var on_ground: Array[GroundItem] = []
 var roller := ItemRoller.new(GameData.items, GameData.modifiers, GameData.uniques)
 ## The item the character is walking to, to pick it up.
@@ -81,7 +86,10 @@ func _ready() -> void:
 	stats.restore(Characters.load_progress(character.id))
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
+	$Interface/Hud/InventoryWindow/View.use_asked.connect(_on_use_asked)
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
+	$Interface/Hud.setup_stash(inventory, int(GameData.trade.gold_per_level))
+	$Interface/Hud.stash_window.visibility_changed.connect(_on_stash_window_changed)
 	if GameData.game.get("test_keys", false):
 		$Interface/Hud.setup_test_weapons(GameData.weapons.types)
 	skills = SkillTree.new(GameData.skills, character.class, stats)
@@ -119,7 +127,13 @@ func _add_surroundings(area: Dictionary) -> void:
 		var at := Vector2(placed.at[0], placed.at[1])
 		var scenery := Scenery.new()
 		scenery.setup(thing, at, floor_layer, shadows)
-		objects.add_child(scenery)
+		if thing.get("stash", false):
+			var chest := StashChest.new()
+			chest.setup(thing, at, scenery)
+			objects.add_child(chest)
+			_stashes.append(chest)
+		else:
+			objects.add_child(scenery)
 		_scenery.append(scenery)
 		if thing.has("fire"):
 			var fire := Fire.new()
@@ -174,9 +188,26 @@ func npc_under(point: Vector2) -> Npc:
 	return found
 
 
-## Starts talking once the character is near enough.
+## The stash under the cursor, or null.
+func stash_under(point: Vector2) -> StashChest:
+	for chest: StashChest in _stashes:
+		if chest.is_under(point):
+			return chest
+	return null
+
+
+## Starts talking, or opens the stash, once the character is near enough.
 func _approach() -> void:
-	if player.grid_position.distance_to(_going_to.grid_position) <= TALK_DISTANCE:
+	if _going_to is StashChest:
+		if _going_to.distance_from(player.grid_position) <= STASH_DISTANCE:
+			player.stop()
+			player.face(_going_to.grid_position - player.grid_position)
+			_opened = _going_to
+			$Interface/Hud.open_stash()
+			_going_to = null
+		elif not player.is_walking():
+			_going_to = null
+	elif player.grid_position.distance_to(_going_to.grid_position) <= TALK_DISTANCE:
 		player.stop()
 		player.face(_going_to.grid_position - player.grid_position)
 		_going_to.face(player.grid_position)
@@ -201,6 +232,12 @@ func drop_item(item: Dictionary, near: Vector2) -> void:
 	if on_ground.size() > MOST_ON_GROUND:
 		_remove_from_ground(on_ground[0])
 	GroundItem.spread_names(on_ground)
+
+
+## A scroll or book that does something in the world was right-clicked.
+func _on_use_asked(use: String, _item: Dictionary) -> void:
+	if use == "town_portal":
+		player.add_child(FloatingText.new("Portals don't work yet", -112.0))
 
 
 func _remove_from_ground(dropped: GroundItem) -> void:
@@ -244,7 +281,10 @@ func _process(delta: float) -> void:
 	var pointed_item := ground_item_under(mouse) if in_world and pointed == null else null
 	for dropped: GroundItem in on_ground:
 		dropped.highlight(dropped == pointed_item)
-	var pointed_target := target_under(mouse) if in_world and pointed == null and pointed_item == null else null
+	var pointed_stash := stash_under(mouse) if in_world and pointed == null and pointed_item == null else null
+	for chest: StashChest in _stashes:
+		chest.highlight(chest == pointed_stash)
+	var pointed_target := target_under(mouse) if in_world and pointed == null and pointed_item == null and pointed_stash == null else null
 	for target: Target in targets:
 		target.highlight(target == pointed_target)
 	if _going_to != null:
@@ -310,10 +350,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			$Interface/Hud.stop_talking()
 			var point: Vector2 = make_input_local(event).position
 			_going_to = npc_under(point)
+			if _going_to == null and ground_item_under(point) == null:
+				_going_to = stash_under(point)
 			if _going_to != null:
 				_holding = false
+				_picking_up = null
 				player.cancel_attack()
-				player.walk_to(_going_to.grid_position)
+				player.walk_to(_going_to.spot_beside(map, player.grid_position) if _going_to is StashChest else _going_to.grid_position)
 				return
 			_picking_up = ground_item_under(point)
 			if _picking_up != null:
@@ -332,6 +375,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var level := TEST_TOP_LEVEL if event is InputEventWithModifiers and event.shift_pressed else stats.level
 		for i: int in TEST_DROPS:
 			drop_item(roller.drop(level, stats.total("magic_find")), player.grid_position)
+		drop_item({ "id": "identification_scroll", "count": TEST_DROPS }, player.grid_position)
 	elif event.is_action_pressed("ui_cancel"):
 		_set_menu_open(not pause_menu.visible)
 
@@ -344,6 +388,11 @@ func _on_slot_used(_slot: String, what: String) -> void:
 func _on_slot_released(_slot: String, what: String) -> void:
 	if what == SkillBinds.ATTACK:
 		release_attack()
+
+
+func _on_stash_window_changed() -> void:
+	if _opened != null:
+		_opened.set_open($Interface/Hud.stash_window.visible)
 
 
 func _on_inventory_changed() -> void:

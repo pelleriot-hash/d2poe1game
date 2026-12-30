@@ -11,11 +11,14 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 3. When the editor opens, press **F5** (or the play button at the top right).
 
 Click or hold the left mouse button to walk. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
-Click an item on the ground to pick it up. To try out drops, H drops six random items of your level, and Shift with H six of level 80.
+Click an item on the ground to pick it up. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
 Click a person to walk up and talk to them.
 Click the training dummy to walk up and hit it once, or hold the button to keep hitting.
+
+Click the stash, the large chest near the fire in the camp, to keep items and gold there. Drag items between it and the inventory,
+or hold Ctrl and click one to move it at once. What is in the stash belongs to that character and is the same in every town.
 
 While trading, click goods to buy them, or right-click to buy at once. To sell, drop an item on the merchant's goods,
 use the Sell button, or hold Ctrl and click the item. Esc closes the trade.
@@ -38,7 +41,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/armour.json` | Armour: 24 types, each with 5 pieces: name, class, defences and what they require. See [docs/armour.md](docs/armour.md) |
 | `data/modifiers.json` | Rarities with their colours and chances, and every random modifier with its tiers. Explained in [docs/items.md](docs/items.md) |
 | `data/uniques.json` | Unique items and their modifiers |
-| `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
+| `data/inventory.json` | Bag, charm inventory and stash size, the most gold the stash holds (`stash_gold`), equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
 | `data/objects.json` | Things that stand in an area, such as tents: picture, solid space and fire |
@@ -89,6 +92,7 @@ In `data/objects.json`, all boxes are left, top, right, bottom in tiles, measure
 - `space` is the ground it covers. It decides whether a character is drawn in front of it or behind it.
 - `solid` are the boxes that block the way. Leave it out for things that can be walked through.
 - `low` things block the way, but shots and long weapons reach over them.
+- `stash` things open the stash when clicked, and need an `open_image`. Put a `stash` in every town: they all hold the same things.
 - `flat` things lie on the ground, under everyone's feet.
 - `fire` gives it a flame and a light: `light` is how many tiles far it shines, `strength` how bright.
 

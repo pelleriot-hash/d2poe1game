@@ -2,6 +2,9 @@ extends Node
 ## Loads everything in the data folder. Game content lives there, not in code.
 ## Mistakes in those files are collected in `errors` and shown on the main menu.
 
+## The types of items that aren't worn.
+const OTHER_TYPES: Array[String] = ["charm", "scroll", "book"]
+
 var game: Dictionary = {}
 var classes: Dictionary = {}
 var areas: Dictionary = {}
@@ -146,6 +149,10 @@ static func validate_objects(objects_: Dictionary, areas_: Dictionary) -> Packed
 			found.append("%s: \"solid\" must be a [ ] list of boxes, like [[-0.5, -0.5, 0.5, 0.5]]." % where)
 		if not thing.get("low", false) is bool:
 			found.append("%s: \"low\" must be true or false." % where)
+		if not thing.get("stash", false) is bool:
+			found.append("%s: \"stash\" must be true or false." % where)
+		elif thing.get("stash", false):
+			_check_image(found, where, thing.get("open_image"))
 		if not thing.get("parts", []) is Array:
 			found.append("%s: \"parts\" must be a [ ] list." % where)
 			continue
@@ -231,7 +238,7 @@ static func validate_targets(targets_: Dictionary, areas_: Dictionary) -> Packed
 
 static func validate_inventory(rules: Dictionary, items_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
-	_check_whole_numbers(found, "inventory.json", rules, ["cell_pixels"], 1)
+	_check_whole_numbers(found, "inventory.json", rules, ["cell_pixels", "stash_gold"], 1)
 	for grid: String in Inventory.GRIDS:
 		if not _are_numbers(rules.get(grid), 1, true):
 			found.append("inventory.json: \"%s\" must be two whole numbers, like [12, 8]." % grid)
@@ -243,7 +250,8 @@ static func validate_inventory(rules: Dictionary, items_: Dictionary) -> PackedS
 			if not speeds[id] is Dictionary or not speeds[id].get("name") is String \
 					or not speeds[id].get("multiplier") is float or speeds[id].multiplier <= 0:
 				found.append("inventory.json: attack speed %s needs a \"name\" and a \"multiplier\" above 0." % id)
-	var types: Array = ["charm"]
+	var types: Array = []
+	types.append_array(OTHER_TYPES)
 	if not rules.get("slots") is Dictionary:
 		found.append("inventory.json: \"slots\" must be a { } block.")
 	else:
@@ -274,7 +282,7 @@ static func _check_item(found: PackedStringArray, id: String, item: Variant, rul
 	if not item.get("name") is String:
 		found.append("%s has no \"name\"." % where)
 	if not item.get("type") in types:
-		found.append("%s: \"type\" must be one that a slot in inventory.json accepts, or \"charm\"." % where)
+		found.append("%s: \"type\" must be one that a slot in inventory.json accepts, or one of: %s." % [where, ", ".join(OTHER_TYPES)])
 	var grid: String = "charms" if is_same(item.get("type"), "charm") else "bag"
 	if not _are_numbers(item.get("size"), 1, true) or item.size[0] > rules[grid][0] or item.size[1] > rules[grid][1]:
 		found.append("%s: \"size\" must be two whole numbers, like [2, 3], that fit in the inventory." % where)
@@ -292,6 +300,12 @@ static func _check_item(found: PackedStringArray, id: String, item: Variant, rul
 		found.append("%s: \"projectile\" must be one of: %s. It needs a \"projectile_speed\" above 0." % [where, ", ".join(Projectile.KINDS)])
 	if item.has("damage_from") and not CharacterStats.EFFECTS.has(item.damage_from):
 		found.append("%s: \"damage_from\" must be an effect, like \"spell_damage\"." % where)
+	if item.get("type") in ["scroll", "book"]:
+		if not item.get("use") in Inventory.USES:
+			found.append("%s: \"use\" must be one of: %s." % [where, ", ".join(Inventory.USES)])
+		_check_whole_numbers(found, where, item, ["holds"], 1)
+		if not _is_above(item.get("drop_chance", 0.0), 0, true):
+			found.append("%s: \"drop_chance\" must be a percentage." % where)
 	if item.has("price"):
 		_check_whole_numbers(found, where, item, ["price"], 1)
 	var needs: Variant = item.get("requires", {})
@@ -411,7 +425,7 @@ static func validate_trade(rules: Dictionary, inventory_: Dictionary) -> PackedS
 	if not test_shop is Dictionary or not _are_numbers(test_shop.get("grid"), 1, true) or test_shop.grid[0] < bag[0] \
 			or test_shop.grid[1] < bag[1] or not test_shop.get("cell_pixels") is float or test_shop.cell_pixels <= 0:
 		found.append("trade.json: \"test_shop\" needs a \"grid\" at least as large as the bag, and \"cell_pixels\" above 0.")
-	var types: Array = inventory_.slots.values().map(func(slot: Dictionary) -> String: return slot.accepts) + ["charm"]
+	var types: Array = inventory_.slots.values().map(func(slot: Dictionary) -> String: return slot.accepts) + OTHER_TYPES
 	if not rules.get("tabs") is Array or rules.tabs.is_empty():
 		found.append("trade.json: \"tabs\" must be a [ ] list.")
 		return found

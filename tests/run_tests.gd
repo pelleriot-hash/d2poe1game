@@ -109,11 +109,14 @@ func _initialize() -> void:
 	weapon_tests.check_two_weapons(self, data)
 	load("res://tests/armour_tests.gd").new().check_data(self, data)
 	check_trade(data)
+	var stash_tests: RefCounted = load("res://tests/stash_tests.gd").new()
+	stash_tests.check_rules(self, data)
 	check_skills(data)
 	check_skill_points(data)
 	check_binds(data)
 	check_settings(settings)
 	await check_interface(data, characters)
+	await stash_tests.check_window(self, data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
 	var point := Vector2(3.2, 7.9)
@@ -955,6 +958,7 @@ func check_inventory_window(area: Node) -> void:
 	await process_frame
 	await process_frame
 
+	await item_tests.check_reading(self, area)
 	var origin := view.global_position
 	var axe: Vector2 = origin + view.grid_rect("bag").position + Vector2(20, 60)
 	var slot: Vector2 = origin + view.slot_rect("weapon").get_center()
@@ -1469,7 +1473,7 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 		for page: Dictionary in shop.pages[tab]:
 			rares.append_array(page.goods)
 	check(shop.rarity == "rare" and rares.size() == data.items.size() and rares.all(func(entry: Dictionary) -> bool:
-			return entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item can be had as a rare")
+			return data.items[entry.item.id].has("use") or entry.item.rarity == "rare" and entry.item.mods.size() <= 6), "every item can be had as a rare")
 	check(shop.page(1) == 0, "and the page stays the same")
 	var rare: Dictionary = shop.tabs[1][0].item.duplicate(true)
 	await press_at(origin + trade.goods_rect(shop.tabs[1][0]).get_center())
