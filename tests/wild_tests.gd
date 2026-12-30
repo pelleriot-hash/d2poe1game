@@ -118,11 +118,27 @@ func go_on(area: Node, seconds: float, until := Callable()) -> void:
 			return
 
 
+## A spot some tiles away with open ground all the way, so that walls of the random layout are not in the way.
+func open_spot(area: Node, from: Vector2) -> Vector2:
+	for far: float in [5.0, 4.0, 3.0, 2.0]:
+		for turn: int in 16:
+			var spot := from + Vector2.from_angle(PI + turn * TAU / 16.0) * far
+			if area.map.can_walk_straight(spot, from):
+				return spot
+	return from
+
+
 func check_fight(tests: SceneTree, area: Node) -> void:
+	# The monsters of the area would get in the way of the ones that are tried here.
+	for monster: Monster in area.monsters.duplicate():
+		if monster.grid_position.distance_to(area.player.grid_position) < 25.0:
+			area.monsters.erase(monster)
+			area.targets.erase(monster)
+			monster.queue_free()
 	for id: String in ["shambling_corpse", "skeleton", "ghost"]:
 		area.stats.life = area.stats.max_life()
 		var here: Vector2 = area.player.grid_position
-		area._add_monster(id, here - Vector2(5, 0))
+		area._add_monster(id, open_spot(area, here))
 		var monster: Monster = area.monsters[-1]
 		var life: int = area.stats.life
 		go_on(area, 12.0, func() -> bool: return area.stats.life < life)
