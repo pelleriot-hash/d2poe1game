@@ -10,11 +10,16 @@ const HEAD := Vector2(0, -104)
 const HOVER_COLOR := Color(1.35, 1.35, 1.35)
 
 var data: Dictionary
+## Their id in npcs.json.
+var id := ""
 var grid_position: Vector2
 ## What they sell, or null if they don't trade.
 var shop: Shop
+## Goods to gamble on, or null.
+var gamble_shop: GambleShop
 var _sprite := Sprite2D.new()
 var _name := Label.new()
+var _mark := Label.new()
 
 
 func setup(npc_data: Dictionary, at: Vector2) -> void:
@@ -38,6 +43,27 @@ func setup(npc_data: Dictionary, at: Vector2) -> void:
 	_name.add_theme_color_override("font_outline_color", Color.BLACK)
 	_name.hide()
 	add_child(_name)
+	_mark.text = "!"
+	_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mark.size = Vector2(60, 50)
+	_mark.position = HEAD - Vector2(30, 74)
+	_mark.z_index = 10
+	_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mark.add_theme_font_size_override("font_size", 40)
+	_mark.add_theme_constant_override("outline_size", 8)
+	_mark.add_theme_color_override("font_color", Color(1.0, 0.78, 0.25))
+	_mark.add_theme_color_override("font_outline_color", Color.BLACK)
+	# Bright even at night.
+	var bright := CanvasItemMaterial.new()
+	bright.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_mark.material = bright
+	_mark.hide()
+	add_child(_mark)
+
+
+## Shows the ! of someone with a new quest, or one to hand in.
+func mark(on: bool) -> void:
+	_mark.visible = on
 
 
 ## Lights them up and shows their name while the cursor is on them.

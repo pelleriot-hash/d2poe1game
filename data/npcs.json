@@ -1,31 +1,25 @@
 {
 	"merchant_1": {
-		"name": "Merchant 1",
+		"name": "Nicklas",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#c89058",
 		"talk": {
-			"Topic 1": "Placeholder text. You decide what Merchant 1 says here.",
-			"Topic 2": "Placeholder text for a second topic. A longer text rolls slowly upwards while it is being told, so this one is a little longer to show how that looks. Turn the mouse wheel to read ahead or go back, and click to close it. You decide what Merchant 1 says here."
+			"Topic 1": "Placeholder text. You decide what Nicklas says here.",
+			"Topic 2": "Placeholder text for a second topic. A longer text rolls slowly upwards while it is being told, so this one is a little longer to show how that looks. Turn the mouse wheel to read ahead or go back, and click to close it. You decide what Nicklas says here."
 		},
-		"stock": ["short_sword", "short_sword", "two_handed_axe", "identification_scroll", "town_portal_scroll", "identification_book", "town_portal_book"]
+		"stock": ["short_sword", "short_sword", "rapier", "club", "two_handed_axe", "peasant_tunic", "peasant_tunic", "leather_cap", "padded_jerkin", "hide_buckler", "iron_kite_shield", "travel_cloak"]
 	},
 	"merchant_2": {
-		"name": "Merchant 2",
+		"name": "Lucy",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#7ca8a0",
 		"talk": {
-			"Topic 1": "Placeholder text. You decide what Merchant 2 says here."
+			"Topic 1": "Placeholder text. You decide what Lucy says here."
 		},
-		"stock": ["peasant_tunic", "peasant_tunic", "short_sword", "small_life_flask", "small_life_flask", "small_mana_flask", "small_mana_flask"]
-	},
-	"townsperson_1": {
-		"name": "Townsperson 1",
-		"sprite": "res://assets/placeholder/character.png",
-		"tint": "#a898b8",
-		"talk": {
-			"Topic 1": "Placeholder text. Townsperson 1 has nothing to trade. You decide who this is."
-		},
-		"resets_skills": true
+		"stock": ["small_life_flask", "small_life_flask", "small_mana_flask", "small_mana_flask", "identification_scroll", "town_portal_scroll", "identification_book", "town_portal_book"],
+		"magic_stock": ["yew_wand", "willow_wand", "gnarled_staff", "iron_ring", "ruby_ring", "amber_amulet", "knucklebone_charm"],
+		"resets_skills": true,
+		"gambles": true
 	},
 	"admin_vendor": {
 		"name": "Admin Vendor (test)",

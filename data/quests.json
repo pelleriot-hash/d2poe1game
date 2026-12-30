@@ -1,0 +1,14 @@
+{
+	"restless_dead": {
+		"name": "The Restless Dead",
+		"act": 1,
+		"giver": "merchant_1",
+		"goal": { "kill": 10, "area": "grave_fields", "text": "Slay the dead in the Grave Fields" },
+		"rewards": { "xp": 100, "gold": 150 },
+		"texts": {
+			"offer": "The dead won't stay down in the Grave Fields, over the bridge. I can't get my charcoal through while they walk. Put ten of them back in the ground, and I'll make it worth your while.",
+			"progress": "Still walking out there, are they? Ten of them, and not one fewer. The Grave Fields are over the bridge.",
+			"reward": "Ten fewer to worry about. Here, you've earned this."
+		}
+	}
+}

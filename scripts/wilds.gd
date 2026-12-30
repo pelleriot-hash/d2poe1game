@@ -16,13 +16,56 @@ const SAFE := 13.0
 
 
 ## `chosen` makes the same area again. Without it, or when nothing good comes of it, another one is tried.
-static func make(area: Dictionary, places: Dictionary, objects: Dictionary, chosen := randi()) -> Dictionary:
+static func make(area: Dictionary, places: Dictionary, objects: Dictionary, chosen := randi(), ranks: Dictionary = {}) -> Dictionary:
 	for i: int in TRIES:
 		var made := _try(area, places, objects, chosen + i)
 		if not made.is_empty():
+			if not ranks.is_empty():
+				_rank(made, ranks, chosen)
 			return made
 	push_error("No wild area could be made from the \"random\" block of %s." % area.name)
 	return {}
+
+
+## Makes some packs magic or gives them a rare leader, and one monster of the last place unique.
+## There is always at least one of each.
+static func _rank(made: Dictionary, ranks: Dictionary, chosen: int) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = chosen
+	var packs := {}
+	for monster: Dictionary in made.monsters:
+		if monster.has("pack"):
+			packs.get_or_add(monster.pack, []).append(monster)
+	var number := 0
+	for pack: Array in packs.values():
+		var roll := random.randf() * 100.0
+		if number == 1 or number > 1 and roll < ranks.rare_pack_chance:
+			pack[0].rank = "rare"
+			pack[0].powers = _powers(ranks, "rare", random)
+		elif number == 0 or number > 1 and roll < ranks.rare_pack_chance + ranks.magic_pack_chance:
+			var shared := _powers(ranks, "magic", random)
+			for monster: Dictionary in pack:
+				monster.rank = "magic"
+				monster.powers = shared
+		number += 1
+	var named: Array = ranks.uniques.keys()
+	var unique: String = named[random.randi_range(0, named.size() - 1)]
+	for i: int in range(made.monsters.size() - 1, -1, -1):
+		var monster: Dictionary = made.monsters[i]
+		# The last of the monsters that stand in places is in the last place.
+		if not monster.has("pack"):
+			monster.id = ranks.uniques[unique].monster
+			monster.rank = "unique"
+			monster.unique = unique
+			break
+
+
+static func _powers(ranks: Dictionary, rank: String, random: RandomNumberGenerator) -> Array:
+	var left: Array = ranks.powers.keys()
+	var found := []
+	for i: int in int(ranks.ranks[rank].powers):
+		found.append(left.pop_at(random.randi_range(0, left.size() - 1)))
+	return found
 
 
 static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chosen: int) -> Dictionary:
@@ -116,7 +159,10 @@ static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chos
 	made.solids.append_array(Scenery.solids_of(made, objects))
 	made.walls = Scenery.solids_of(made, objects, true)
 	var map := AreaMap.new(made)
-	if not _place_packs(made, rules, map, random, open, taken, arrive):
+	# No monsters wait right beside the waypoint, for whoever arrives by it.
+	var quiet := taken.duplicate()
+	quiet.append(Rect2(waypoint, Vector2.ZERO).grow(3.0))
+	if not _place_packs(made, rules, map, random, open, quiet, arrive):
 		return {}
 	# Everything that matters must be within reach.
 	for ground: Rect2 in taken:
@@ -261,11 +307,16 @@ static func _place_packs(made: Dictionary, rules: Dictionary, map: AreaMap, rand
 			continue
 		middles.append(at)
 		var main := _pick(rules.monsters, random)
-		for j: int in random.randi_range(int(rules.pack_size[0]), int(rules.pack_size[1])):
+		var wanted := random.randi_range(int(rules.pack_size[0]), int(rules.pack_size[1]))
+		var found := 0
+		for j: int in 60:
+			if found == wanted:
+				break
 			var id := main if random.randf() < 0.75 else _pick(rules.monsters, random)
-			var spot := at + Vector2.from_angle(random.randf() * TAU) * random.randf_range(0.5, 1.8)
+			var spot := at + Vector2.from_angle(random.randf() * TAU) * random.randf_range(0.5, 2.4)
 			if map.can_walk_straight(at, spot):
-				made.monsters.append({ "id": id, "at": [spot.x, spot.y] })
+				found += 1
+				made.monsters.append({ "id": id, "at": [spot.x, spot.y], "pack": middles.size() })
 	return false
 
 

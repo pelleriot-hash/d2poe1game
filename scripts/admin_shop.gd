@@ -52,22 +52,29 @@ func _fill() -> void:
 	changed.emit()
 
 
-## An item in the chosen rarity. There can be no unique version, or several. Flasks are never rare.
+## An item in the chosen rarity. There can be no unique version, or several. Flasks and charms are never rare.
 func _versions_of(id: String) -> Array[Dictionary]:
-	if rarity == "rare" and inventory.data({ "id": id }).type == "flask":
+	if rarity == "rare" and inventory.data({ "id": id }).type in ["flask", "charm"]:
 		return []
 	var found: Array[Dictionary] = []
 	if rarity == "unique":
 		for unique: String in _roller.uniques_of(id):
 			found.append(_roller.roll_unique(unique, ITEM_LEVEL))
 	else:
-		found.append(_roller.roll(id, ITEM_LEVEL, rarity))
+		found.append(_socketed(_roller.roll(id, ITEM_LEVEL, rarity)))
 	return found
 
 
 ## The same item with new modifiers.
 func _rolled_again(item: Dictionary) -> Dictionary:
-	return _roller.roll_unique(item.unique, ITEM_LEVEL) if item.has("unique") else _roller.roll(item.id, ITEM_LEVEL, rarity)
+	return _roller.roll_unique(item.unique, ITEM_LEVEL) if item.has("unique") else _socketed(_roller.roll(item.id, ITEM_LEVEL, rarity))
+
+
+## Normal items from here have sockets to try things in. Reroll changes how many.
+func _socketed(item: Dictionary) -> Dictionary:
+	if rarity == ItemModifiers.NORMAL:
+		_roller.add_sockets(item)
+	return item
 
 
 func choices() -> Array[Dictionary]:

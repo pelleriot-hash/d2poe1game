@@ -1,5 +1,5 @@
 """Draws the background and frame shared by all game windows, the glass and liquid
-of the life and mana globes, and the frame around skills, in assets/ui.
+the frame around skills, in assets/ui.
 
 Needs Python with numpy, scipy and Pillow.
 """
@@ -106,30 +106,6 @@ def frame(n=256, corner=64, wide=14):
     save(np.where(solid[..., None], rgb, 0), alpha * 255, "window_frame.png")
 
 
-def globe(n=256):
-    """The liquid in a globe, white so the game can colour it, and the dark old glass over it."""
-    y, x = (np.mgrid[:n, :n] + 0.5) / n * 2 - 1
-    r = np.hypot(x, y)
-    deep = np.sqrt(np.clip(1 - r * r, 0, 1))
-    # Slow smoke in the liquid, wrapped around the ball.
-    wind = clouds(n, 1.9, 2), clouds(n, 1.9, 2)
-    smoke = clouds(n, 1.8, 2)
-    row, column = np.mgrid[:n, :n]
-    smoke = smoke[(row + wind[0] * n * 0.07).astype(int) % n, (column + wind[1] * n * 0.07).astype(int) % n]
-    smoke = gaussian_filter(smoke, 1.5)
-    veins = np.exp(-(smoke / 0.16) ** 2)
-    lit = np.exp(-((x + 0.22) ** 2 + (y + 0.25) ** 2) / 0.42)
-    grey = np.clip((0.2 + 0.75 * lit + 0.11 * smoke + 0.12 * veins * deep) * np.clip(deep * 1.5, 0, 1) ** 1.1, 0, 1)
-    save(np.repeat((grey * 255)[..., None], 3, 2), None, "globe_liquid.png")
-    # The glass: nearly black towards the edge, a small sharp light and a faint one from below.
-    rim = np.clip((r - 0.62) / 0.38, 0, 1) ** 1.7 * 0.9
-    shine = np.exp(-((x + 0.3) ** 2 + (y + 0.42) ** 2) / 0.0028) * 0.85 + np.exp(-((x + 0.3) ** 2 * 2.2 + (y + 0.44) ** 2 * 7) / 0.09) * 0.16
-    below = np.exp(-((r - 0.86) / 0.05) ** 2) * np.clip(x * 0.6 + y * 0.8, 0, 1) ** 3 * 0.2
-    white = np.clip(shine + below, 0, 1)
-    alpha = np.clip(white + rim * (1 - white), 0, 1) * (r < 1)
-    save(np.repeat((white / np.maximum(alpha, 1e-3) * 255)[..., None], 3, 2), alpha * 255, "globe_glass.png")
-
-
 def skill_frame(n=128, wide=15):
     """A worn iron square with a rivet in each corner and an empty middle."""
     y, x = np.mgrid[:n, :n].astype(float)
@@ -212,7 +188,6 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     background()
     frame()
-    globe()
     skill_frame()
     stat_box()
     stat_mount()

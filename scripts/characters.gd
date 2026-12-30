@@ -94,6 +94,24 @@ func save_binds(id: String, binds: Dictionary) -> void:
 	_save_part(id, "binds", binds)
 
 
+## The waypoints the character has found, or nothing if there are none.
+func load_waypoints(id: String) -> Dictionary:
+	return _load_part(id, "waypoints")
+
+
+func save_waypoints(id: String, waypoints: Dictionary) -> void:
+	_save_part(id, "waypoints", waypoints)
+
+
+## The quests taken and how far they are, or nothing if there are none.
+func load_quests(id: String) -> Dictionary:
+	return _load_part(id, "quests")
+
+
+func save_quests(id: String, quests: Dictionary) -> void:
+	_save_part(id, "quests", quests)
+
+
 func _load_part(id: String, part: String) -> Dictionary:
 	var saved: Variant = _read(id).get(part)
 	return saved if saved is Dictionary else {}

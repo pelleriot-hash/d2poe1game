@@ -69,5 +69,200 @@
 		"size": [1, 1],
 		"price": 2000,
 		"icon": "res://assets/placeholder/items/skill_reset_scroll.png"
+	},
+	"iron_ring": {
+		"name": "Iron Ring",
+		"about": "A ring.",
+		"type": "ring",
+		"size": [1, 1],
+		"price": 150,
+		"drop_weight": 4,
+		"adds": {"armour": 12},
+		"icon": "res://assets/placeholder/items/ring.png"
+	},
+	"bone_ring": {
+		"name": "Bone Ring",
+		"about": "A ring.",
+		"type": "ring",
+		"size": [1, 1],
+		"price": 200,
+		"drop_weight": 4,
+		"adds": {"life": 15},
+		"icon": "res://assets/placeholder/items/ring.png"
+	},
+	"moonstone_ring": {
+		"name": "Moonstone Ring",
+		"about": "A ring.",
+		"type": "ring",
+		"size": [1, 1],
+		"price": 200,
+		"drop_weight": 4,
+		"adds": {"mana": 15},
+		"icon": "res://assets/placeholder/items/ring.png"
+	},
+	"ruby_ring": {
+		"name": "Ruby Ring",
+		"about": "A ring.",
+		"type": "ring",
+		"size": [1, 1],
+		"price": 400,
+		"drop_weight": 4,
+		"adds": {"fire_resistance": 12},
+		"requires": {"level": 8},
+		"icon": "res://assets/placeholder/items/ring.png"
+	},
+	"sapphire_ring": {
+		"name": "Sapphire Ring",
+		"about": "A ring.",
+		"type": "ring",
+		"size": [1, 1],
+		"price": 400,
+		"drop_weight": 4,
+		"adds": {"cold_resistance": 12},
+		"requires": {"level": 8},
+		"icon": "res://assets/placeholder/items/ring.png"
+	},
+	"topaz_ring": {
+		"name": "Topaz Ring",
+		"about": "A ring.",
+		"type": "ring",
+		"size": [1, 1],
+		"price": 400,
+		"drop_weight": 4,
+		"adds": {"lightning_resistance": 12},
+		"requires": {"level": 8},
+		"icon": "res://assets/placeholder/items/ring.png"
+	},
+	"amethyst_ring": {
+		"name": "Amethyst Ring",
+		"about": "A ring.",
+		"type": "ring",
+		"size": [1, 1],
+		"price": 700,
+		"drop_weight": 4,
+		"adds": {"magic_resistance": 8},
+		"requires": {"level": 16},
+		"icon": "res://assets/placeholder/items/ring.png"
+	},
+	"gold_ring": {
+		"name": "Gold Ring",
+		"about": "A ring.",
+		"type": "ring",
+		"size": [1, 1],
+		"price": 900,
+		"drop_weight": 4,
+		"adds": {"gold_find": 10},
+		"requires": {"level": 20},
+		"icon": "res://assets/placeholder/items/ring.png"
+	},
+	"amber_amulet": {
+		"name": "Amber Amulet",
+		"about": "An amulet.",
+		"type": "amulet",
+		"size": [1, 1],
+		"price": 400,
+		"drop_weight": 2,
+		"adds": {"strength": 8},
+		"requires": {"level": 5},
+		"icon": "res://assets/placeholder/items/amulet.png"
+	},
+	"jade_amulet": {
+		"name": "Jade Amulet",
+		"about": "An amulet.",
+		"type": "amulet",
+		"size": [1, 1],
+		"price": 400,
+		"drop_weight": 2,
+		"adds": {"dexterity": 8},
+		"requires": {"level": 5},
+		"icon": "res://assets/placeholder/items/amulet.png"
+	},
+	"garnet_amulet": {
+		"name": "Garnet Amulet",
+		"about": "An amulet.",
+		"type": "amulet",
+		"size": [1, 1],
+		"price": 400,
+		"drop_weight": 2,
+		"adds": {"vitality": 8},
+		"requires": {"level": 5},
+		"icon": "res://assets/placeholder/items/amulet.png"
+	},
+	"moon_amulet": {
+		"name": "Moon Amulet",
+		"about": "An amulet.",
+		"type": "amulet",
+		"size": [1, 1],
+		"price": 400,
+		"drop_weight": 2,
+		"adds": {"energy": 8},
+		"requires": {"level": 5},
+		"icon": "res://assets/placeholder/items/amulet.png"
+	},
+	"lapis_amulet": {
+		"name": "Lapis Amulet",
+		"about": "An amulet.",
+		"type": "amulet",
+		"size": [1, 1],
+		"price": 400,
+		"drop_weight": 2,
+		"adds": {"intelligence": 8},
+		"requires": {"level": 5},
+		"icon": "res://assets/placeholder/items/amulet.png"
+	},
+	"silver_amulet": {
+		"name": "Silver Amulet",
+		"about": "An amulet.",
+		"type": "amulet",
+		"size": [1, 1],
+		"price": 700,
+		"drop_weight": 2,
+		"adds": {"charisma": 8},
+		"requires": {"level": 12},
+		"icon": "res://assets/placeholder/items/amulet.png"
+	},
+	"elder_amulet": {
+		"name": "Elder Amulet",
+		"about": "An amulet.",
+		"type": "amulet",
+		"size": [1, 1],
+		"price": 700,
+		"drop_weight": 2,
+		"adds": {"wisdom": 8},
+		"requires": {"level": 12},
+		"icon": "res://assets/placeholder/items/amulet.png"
+	},
+	"knucklebone_charm": {
+		"name": "Knucklebone Charm",
+		"about": "Works while it is in the charm inventory.",
+		"type": "charm",
+		"size": [1, 1],
+		"price": 200,
+		"drop_weight": 2,
+		"power": 1.0,
+		"mod_counts": {"1": 1},
+		"icon": "res://assets/placeholder/items/knucklebone_charm.png"
+	},
+	"antler_charm": {
+		"name": "Antler Charm",
+		"about": "Works while it is in the charm inventory.",
+		"type": "charm",
+		"size": [1, 2],
+		"price": 400,
+		"drop_weight": 2,
+		"power": 1.75,
+		"mod_counts": {"1": 1, "2": 1},
+		"icon": "res://assets/placeholder/items/antler_charm.png"
+	},
+	"effigy_charm": {
+		"name": "Effigy Charm",
+		"about": "Works while it is in the charm inventory.",
+		"type": "charm",
+		"size": [1, 3],
+		"price": 700,
+		"drop_weight": 2,
+		"power": 2.5,
+		"mod_counts": {"2": 1},
+		"icon": "res://assets/placeholder/items/effigy_charm.png"
 	}
 }

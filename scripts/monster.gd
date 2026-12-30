@@ -31,6 +31,17 @@ const ELBOW_ROOM := 0.75
 const PLAYER_ROOM := 0.5
 
 var about: Dictionary
+## "normal", "magic", "rare" or "unique", and what that gives it. See data/monster_ranks.json.
+var rank := "normal"
+var bonus := {}
+## The names of its powers.
+var powers: PackedStringArray = []
+## The elements its blows do on top, and how many times the life they take it gets back.
+var extra_damage: PackedStringArray = []
+var leech := 0.0
+var _tint := Color.WHITE
+## Its id in monsters.json.
+var kind := ""
 var map: AreaMap
 var prey: Player
 ## Every living monster in the area, to keep apart from.
@@ -65,6 +76,39 @@ func setup(area_map: AreaMap, player: Player, everyone: Array[Monster]) -> void:
 	map = area_map
 	prey = player
 	others = everyone
+
+
+## Makes it stronger than others of its kind. Call this once, before the fight.
+func promote(new_rank: String, chosen: Array, ranks: Dictionary, own_name := "") -> void:
+	rank = new_rank
+	bonus = ranks.ranks[rank]
+	about = about.duplicate(true)
+	var life_times: float = bonus.life
+	var damage_times: float = bonus.damage
+	for id: String in chosen:
+		var power: Dictionary = ranks.powers[id]
+		powers.append(power.name)
+		life_times *= power.get("life", 1.0)
+		damage_times *= power.get("damage", 1.0)
+		about.speed *= power.get("speed", 1.0)
+		about.attacks_per_second *= power.get("attacks_per_second", 1.0)
+		about.accuracy *= power.get("accuracy", 1.0)
+		about.evasion += power.get("evasion_added", 0.0)
+		leech += power.get("leech", 0.0)
+		if power.has("extra"):
+			extra_damage.append(power.extra)
+	max_life = roundi(max_life * life_times)
+	life = max_life
+	about.damage = [about.damage[0] * damage_times, about.damage[1] * damage_times]
+	title = own_name if own_name != "" else "%s %s" % [powers[0], about.name]
+	_tint = Color(bonus.tint)
+	_sprite.scale = Vector2.ONE * bonus.scale
+	_sprite.self_modulate = _tint
+
+
+func heal(amount: int) -> void:
+	if not is_dead():
+		life = mini(max_life, life + amount)
 
 
 func _dress(new_about: Dictionary) -> void:
@@ -118,6 +162,7 @@ func take_hit(damage: int, from: Vector2, critical := false) -> void:
 		if life == 0:
 			_die(from)
 			return
+		Sounds.monster(kind, "hurt")
 		if damage >= max_life * FLINCH_FROM:
 			_flinch = FLINCH_SECONDS
 			if state == ATTACKING and _attack < HIT_AT:
@@ -125,11 +170,22 @@ func take_hit(damage: int, from: Vector2, critical := false) -> void:
 	wake()
 
 
+## Forgets the player, such as when they leave the area.
+func rest() -> void:
+	if is_dead():
+		return
+	state = WAITING
+	_home = grid_position
+	_attack = 0.0
+	_route.clear()
+
+
 ## Starts hunting, wherever the player is.
 func wake() -> void:
 	if state == WAITING and not prey.is_dead():
 		state = HUNTING
 		_route.clear()
+		Sounds.monster(kind, "wake")
 		woke.emit(self)
 
 
@@ -138,6 +194,7 @@ func _die(from: Vector2) -> void:
 	_age = 0.0
 	_face(from - grid_position)
 	_show_sheet("die")
+	Sounds.monster(kind, "die")
 	died.emit(self)
 
 

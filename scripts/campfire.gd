@@ -39,6 +39,7 @@ static func has_figure(class_id: String) -> bool:
 
 
 func _ready() -> void:
+	Sounds.place("campfire")
 	clip_contents = true
 	# Everything else on the screen is in front, however the figures are sorted among themselves.
 	z_index = -200

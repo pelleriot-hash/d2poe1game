@@ -6,7 +6,8 @@ const FRAMES := 32
 const FRAMES_PER_SECOND := 18.0
 const LIGHT: Texture2D = preload("res://assets/camp/firelight.png")
 
-var _light := PointLight2D.new()
+## Null for a flame without a light of its own.
+var _light: PointLight2D
 var _flame: Sprite2D
 var _strength := 1.0
 var _time := randf() * 100.0
@@ -16,27 +17,31 @@ var _time := randf() * 100.0
 func setup(fire: Dictionary, at: Vector2, front: float) -> void:
 	position = at + Vector2(0, front)
 	var middle := Vector2(0, -front - fire.height * 78.4)
-	_strength = fire.strength
-	_light.texture = LIGHT
-	_light.texture_scale = fire.light * 2.0 * AreaMap.TILE.x / LIGHT.get_width()
-	_light.color = Color(fire.color)
-	_light.position = Vector2(0, -front)
-	add_child(_light)
+	# Several flames close together can share the light of one.
+	if fire.has("light"):
+		_light = PointLight2D.new()
+		_strength = fire.strength
+		_light.texture = LIGHT
+		_light.texture_scale = fire.light * 2.0 * AreaMap.TILE.x / LIGHT.get_width()
+		_light.color = Color(fire.color)
+		_light.position = Vector2(0, -front)
+		add_child(_light)
 	if fire.has("image"):
 		_flame = Sprite2D.new()
 		_flame.texture = load(fire.image)
 		_flame.hframes = FRAMES
-		_flame.material = _glowing()
+		_flame.material = glowing()
 		_flame.offset.y = -_flame.texture.get_height() / 2.0 + 6.0
 		_flame.position = middle
 		add_child(_flame)
-		_add_sparks(middle, _flame.texture.get_height() / 128.0)
+		if fire.get("sparks", true):
+			_add_sparks(middle, _flame.texture.get_height() / 128.0)
 
 
-static func _glowing() -> CanvasItemMaterial:
-	var glowing := CanvasItemMaterial.new()
-	glowing.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	return glowing
+static func glowing() -> CanvasItemMaterial:
+	var look := CanvasItemMaterial.new()
+	look.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	return look
 
 
 func _add_sparks(from: Vector2, size: float) -> void:
@@ -58,7 +63,7 @@ func _add_sparks(from: Vector2, size: float) -> void:
 	fade.set_color(0, Color(0.95, 0.5, 0.16, 0.9))
 	fade.set_color(1, Color(0.6, 0.1, 0.0, 0.0))
 	sparks.color_ramp = fade
-	sparks.material = _glowing()
+	sparks.material = glowing()
 	add_child(sparks)
 
 
@@ -67,4 +72,5 @@ func _process(delta: float) -> void:
 	if _flame != null:
 		_flame.frame = int(_time * FRAMES_PER_SECOND) % FRAMES
 	var wave := sin(_time * 2.3) * 0.5 + sin(_time * 4.1 + 1.0) * 0.3 + sin(_time * 7.3 + 2.0) * 0.2
-	_light.energy = _strength * (1.0 + 0.05 * wave)
+	if _light != null:
+		_light.energy = modulate.a * _strength * (1.0 + 0.05 * wave)

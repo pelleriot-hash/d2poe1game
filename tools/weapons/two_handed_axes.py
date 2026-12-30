@@ -14,90 +14,57 @@ def bend(a, b, c, t):
 
 @axe()
 def great_axe(m):
-    """Two broad crescent blades with engraved feathers, on a long haft wound with red-brown leather."""
-    length, middle, wide = 1.24, 1.02, .175        # wide: from the haft to the furthest edge
-    # Half of the outline, in parts of `wide`: the neck, then the curve out to the horn.
-    t = np.linspace(0, 1, 200)
-    neck_x, neck_z = bend(.08, .56, .72, t), bend(.36, .22, 1.18, t)
-    horn = V((.72, 1.18))
-    # The cutting edge is part of a circle through both horns and (1, 0).
-    centre = (1 - horn.x ** 2 - horn.y ** 2) / (2 * (1 - horn.x)); around = 1 - centre
-
-    def parts(x, z):
-        return np.abs(x) / wide, np.abs(z - middle) / wide
-
-    def edge_gap(u, v):
-        return around - np.hypot(u - centre, v)
-
-    def side_gap(u, v):
-        return np.interp(u, neck_x, neck_z, right=2.0) - v
-
-    def inside(x, z):
-        u, v = parts(x, z)
-        return (edge_gap(u, v) > 0) & (side_gap(u, v) > 0)
-
-    def engraving(u, v, z):
-        """0 in a groove, 1 on a feather. Rows of feathers fan out from the haft to the horns."""
-        r, a = np.hypot(u * 1.05, v), np.arctan2(z - middle, u * wide)
-        row = r * 4.6
-        shift = np.floor(row) % 2 * .5
-        across = np.abs(((a * 3.4 + shift) % 1) - .5) * 2                    # 0 in the middle of a feather
-        tip = (row + across ** 2 * .75) % 1
-        barbs = .5 + .5 * np.cos((across * 2.0 + tip * 2.2) * 1.5 * math.pi)
-        return np.clip(np.minimum(tip, 1 - tip) * 9, 0, 1) * (.55 + .45 * barbs) * np.clip(across * 9, .35, 1)
-
-    def zones(x, z):
-        u, v = parts(x, z)
-        out, side = edge_gap(u, v), side_gap(u, v)
-        # The engraved field stops at a plain rim, and the cutting edge is ground bright.
-        field = (out > .22) & (side > .11) & (u > .16)
-        return u, v, out, side, field
-
-    def thickness(x, z):
-        u, v, out, side, field = zones(x, z)
-        body = .019 + .012 * np.clip(1 - u, 0, 1)
-        grind = np.clip(out / .19, 0, 1)
-        rim = np.clip(side / .05, 0, 1) ** .5
-        cut = np.where(field, .0065 * (1 - engraving(u, v, z)) + .003, 0)
-        return (body - cut) * np.minimum(grind, rim) + .0008
-
-    def worn(x, z):
-        u, v, out, side, field = zones(x, z)
-        line = np.minimum(np.abs(out - .22), np.abs(side - .11)) < .018
-        return np.where(field, .10 + .62 * engraving(u, v, z), np.where(line, .15, np.where(out < .19, 1.0, .72)))
-
-    relief(inside, thickness, worn, (-.19, .19, middle - .215, middle + .215), .00125, m["steel"])
-    # The haft, from the point at the bottom to the spike at the top.
-    turned([(0, .001), (.03, .011), (.075, .021), (.08, .025), (.092, .025), (.094, .019), (.104, .019), (.106, .023), (.114, .023), (.115, .015)], m["iron"])
-    turned([(.10, .0165), (1.17, .0165)], m["wood"])
-    wrap(.122, .268, .0195, m["leather"], seed=2)
-    collar = lambda z: turned([(z - .024, .017), (z - .023, .026), (z - .014, .026), (z - .012, .021), (z + .012, .021), (z + .014, .026), (z + .023, .026), (z + .024, .017)], m["iron"])
-    for z in (.295, .585, .70):
-        collar(z)
-    wrap(.325, .560, .0195, m["leather"], seed=3)
-    wrap(.728, .872, .0195, m["leather"], seed=4)
-    collar(.90)
-    turned([(middle - .085, .018), (middle - .08, .030), (middle - .066, .030), (middle - .06, .025), (middle + .06, .025), (middle + .066, .030), (middle + .08, .030), (middle + .085, .018)], m["iron"])
-    turned([(1.13, .017), (1.131, .023), (1.142, .023), (1.144, .018), (length, .001)], m["iron"])
+    """Two broad crescent blades, engraved with wings that spread from the haft, on red-brown leather."""
+    at = 1020
+    def wing():
+        out = []
+        for reach, width, count, first in ((215, 19, 11, 0), (118, 17, 9, 3), (74, 14, 8, 0), (44, 11, 6, 4)):
+            for i in range(count - 1, -1, -1):
+                a = math.radians(first + 66 * i / (count - 1) * (1 if reach > 100 else 1.12))
+                r = reach * (.80 + .20 * math.sin(a * 1.4))
+                end = (8 + r * math.cos(a) * .92, r * math.sin(a) * 1.06)
+                out.append(("feather", [tuple(p) for p in line("M 2 %f Q %f %f %f %f" % (i * 3.0, end[0] * .62, end[1] * .34, *end), 40)[0]], width))
+        return out
+    out = "M 0 60 L 20 60 Q 62 50 96 118 Q 118 160 122 212 Q 178 118 178 0 L 0 0 Z"
+    plate(m["steel"], out, "M 122 212 Q 178 118 178 0", (0, at), 27, .42, 130, 30, 5, mirror="xz", pattern=drawn(wing()), margin=9, cut=7.5, nicks=3, nick=4, seed=4,
+          ridges=[("M 0 52 L 24 52 Q 62 44 90 112", 2.0, 2.0)])
+    lathe([(0, .5), (34, 11), (70, 20), (76, 25), (90, 25), (93, 20), (103, 20), (106, 24), (114, 24), (117, 15)], m["iron"])
+    haft(m["dark_wood"], 100, 1190, 16)
+    wound([(0, 0, 122), (0, 0, 262)], 18, m["leather"], 15, 2, cross=True)
+    wound([(0, 0, 326), (0, 0, 552)], 18, m["leather"], 15, 3, cross=True)
+    wound([(0, 0, 742), (0, 0, 900)], 18, m["leather"], 16, 4)
+    for z in (294, 584, 706):
+        lathe([(z - 32, 18), (z - 31, 23), (z - 24, 23), (z - 22, 20), (z - 18, 20), (z - 16, 27), (z - 8, 27), (z - 5, 21), (z + 5, 21), (z + 8, 27), (z + 16, 27), (z + 18, 20), (z + 22, 20), (z + 24, 23), (z + 31, 23), (z + 32, 18)], m["iron"])
+    for z in (912, 1112):
+        lathe([(z - 16, 18), (z - 15, 27), (z - 6, 29), (z + 6, 29), (z + 15, 27), (z + 16, 18)], m["iron"])
+    lathe([(1160, 17), (1161, 22), (1170, 22), (1172, 18), (1178, 18), (1180, 21), (1186, 21), (1190, 15), (1262, .5)], m["iron"])
 
 
 @axe()
 def executioners_axe(m):
-    """One broad, heavy blade of black iron with a cross cut through it."""
+    """One broad, heavy blade of dark steel with a cross cut through it, and a tally of the dead scratched around that."""
     at = 1040
-    low = butt(m["iron"], 0, 26)
-    haft(m["dark_wood"], low, 1190, 18)
-    wound([(0, 0, 130), (0, 0, 420)], 20, m["black_leather"], 18, 2)
-    for z in (440, 700):
-        band(m["iron"], z, 14, 25)
-    out = "M 10 -62 L 60 -66 Q 96 -74 128 -168 L 208 -150 Q 236 0 208 128 L 128 146 Q 92 70 60 62 L 10 58 Z"
-    plate(m["dark_steel"], out, "M 208 -150 Q 236 0 208 128", (0, at), 20, .5, 220, 40, 8, nicks=5, nick=5, seed=3, rough=.12,
-          holes="M 112 -34 L 122 -34 L 122 -8 L 146 -8 L 146 2 L 122 2 L 122 40 L 112 40 L 112 2 L 88 2 L 88 -8 L 112 -8 Z",
-          grooves=[("M 74 -52 Q 104 -60 138 -146 L 170 -140", 2.6, 6), ("M 74 48 Q 104 58 138 126 L 170 118", 2.6, 6)])
-    block(m["iron"], (-34, 0, at), (44, 46, 84), 8)
-    eye(m["iron"], at, 170, 29)
-    studs(m["iron"], [(44, 17, at - 40), (44, 17, at + 36)], 7)
-    lathe([(1180, 24), (1186, 27), (1200, 27), (1212, 14), (1218, .5)], m["iron"])
+    low = butt(m["iron"], 0, 25)
+    haft(m["dark_wood"], low, 1190, 17)
+    wound([(0, 0, 128), (0, 0, 426)], 19, m["black_leather"], 17, 2, cross=True)
+    for z in (112, 440):
+        lathe([(z - 14, 18), (z - 13, 25), (z - 7, 25), (z - 5, 21), (z + 5, 21), (z + 7, 25), (z + 13, 25), (z + 14, 18)], m["iron"])
+    langets(m, "iron", 640, 960, 17, 15, 6)
+    for z in (700, 850):
+        band(m["iron"], z, 15, 24)
+    out = "M 10 -62 L 58 -66 Q 96 -74 124 -162 L 132 -158 L 140 -170 L 208 -150 Q 236 0 208 128 L 140 150 L 132 138 L 124 142 Q 92 70 58 62 L 10 58 Z"
+    names = tally("M 158 -116 Q 178 0 158 102", 17, 7, 9) + tally("M 76 -50 Q 106 -62 128 -118", 11, 6, 4) + tally("M 128 100 Q 106 58 76 46", 11, 6, 5)
+    border = [("M 66 -36 Q 116 -48 142 -128 M 66 32 Q 116 46 142 114 M 142 -128 Q 162 0 142 114", 1.5, 4), ("M 170 -132 Q 192 0 170 116", 1.5, 4)]
+    plate(m["dark_steel"], out, "M 208 -150 Q 236 0 208 128", (0, at), 21, .5, 220, 32, 7, nicks=5, nick=4, seed=3, rough=.12,
+          holes="M 102 -42 L 112 -42 L 112 6 L 132 6 L 132 15 L 112 15 L 112 36 L 102 36 L 102 15 L 82 15 L 82 6 L 102 6 Z",
+          grooves=border + names)
+    block(m["iron"], (-36, 0, at), (44, 44, 84), 7)
+    for x in (-24, -48):
+        block(m["dark_steel"], (x, 0, at), (7, 50, 92), 2)
+    eye(m["iron"], at, 172, 28)
+    band(m["dark_steel"], at + 38, 8, 29); band(m["dark_steel"], at - 38, 8, 29)
+    studs(m["steel"], [(42, 17, at - 44), (42, 17, at + 40), (0, 27, at)], 7)
+    lathe([(1176, 19), (1178, 25), (1186, 25), (1189, 20), (1194, 20), (1197, 26), (1206, 26), (1214, 17), (1224, 11), (1240, .5)], m["iron"])
 
 
 @axe(500, (2, 7))
@@ -204,7 +171,7 @@ def skullsplitter(m):
           grooves=[("M 60 0 L 120 0", 4, 10), ("M 60 20 L 104 20", 3, 8), ("M 60 -20 L 104 -20", 3, 8)])
     eye(m["iron"], at, 130, 33)
     block(m["iron"], (-46, 0, at), (52, 46, 60), 8)
-    skull(m["dark_steel"], (-96, 0, at + 8), 50)
+    skull(m["dark_steel"], (-96, 0, at + 8), 50, 1)
     spike(m["iron"], 1185, 60, 20)
 
 
@@ -311,18 +278,25 @@ def ironmaul(m):
 
 @axe(580)
 def frostreaver(m):
-    """A northern bearded axe of pale steel, with woven beasts and runes, bound in fur."""
+    """A northern bearded axe of pale steel, with a woven serpent and runes, bound in fur."""
     at = 1060
     low = butt(m["silver"], 0, 23)
-    haft(m["pale_wood"], low, 1210, 16.5)
-    wound([(0, 0, 140), (0, 0, 340)], 19, m["blue_rags"], 17, 4)
-    tuft(m["fur"], 945, 20, 60, 260, 3); band(m["silver"], 948, 14, 25)
-    tuft(m["fur"], 366, 20, 40, 160, 4); band(m["silver"], 366, 12, 24)
+    haft(m["grey_wood"], low, 1215, 16)
+    wound([(0, 0, 138), (0, 0, 336)], 18, m["blue_rags"], 16, 4, cross=True)
+    tuft(m["fur"], 900, 19, 74, 420, 3); tuft(m["fur"], 872, 19, 66, 380, 5); wound([(0, 0, 890), (0, 0, 928)], 21, m["leather"], 9, 7)
+    tuft(m["fur"], 360, 19, 46, 260, 4); wound([(0, 0, 352), (0, 0, 380)], 21, m["leather"], 9, 8)
+    for z in (440, 560, 680):                          # carved rings in the wood, and a silver band
+        lathe([(z - 12, 15), (z - 11, 20), (z - 4, 21), (z + 4, 21), (z + 11, 20), (z + 12, 15)], m["silver"])
     outline = "M 6 40 Q 70 44 112 78 Q 150 108 188 160 Q 214 60 204 -40 Q 196 -150 150 -238 L 98 -224 Q 112 -130 84 -76 Q 60 -40 6 -40 Z"
-    plate(m["cold_steel"], outline, "M 188 160 Q 214 60 204 -40 Q 196 -150 150 -238", (0, at), 16, .5, 230, 30, 6, pattern=knots(40, .32), margin=12, cut=6, nicks=2, nick=5, seed=3)
-    plate(m["cold_steel"], "M -6 34 L -48 30 Q -84 52 -110 44 Q -84 18 -84 0 Q -84 -18 -110 -44 Q -84 -52 -48 -30 L -6 -34 Z", None, (0, at), 15, .7, 140, 1, 7, grooves=runes("M -62 -22 L -62 24", 24, 1.2, 4, 2.4, 6))
-    eye(m["silver"], at, 110, 26)
-    lathe([(1200, 19), (1204, 25), (1214, 25), (1222, 14), (1234, 20), (1246, 12), (1250, .5)], m["silver"])
+    serpent = braid("M 34 0 Q 92 4 116 34 Q 146 52 152 12 Q 154 -60 134 -196", 9.5, 15, 62)
+    head = [("vine", "M 30 -24 Q 20 0 34 24", 11), ("vine", "M 118 60 Q 150 84 172 108", 13), ("vine", "M 136 82 Q 156 92 164 78", 7), ("vine", "M 98 -18 Q 116 -40 112 -72", 9), ("vine", [tuple(p) for p in spiral(103, -30, 13, 1.4, 1.2)], 7)]
+    plate(m["cold_steel"], outline, "M 188 160 Q 214 60 204 -40 Q 196 -150 150 -238", (0, at), 17, .5, 230, 24, 6, pattern=drawn(head + serpent), margin=9, cut=7, nicks=3, nick=4, seed=3)
+    plate(m["cold_steel"], "M -6 34 L -48 30 Q -84 52 -110 44 Q -84 18 -84 0 Q -84 -18 -110 -44 Q -84 -52 -48 -30 L -6 -34 Z", None, (0, at), 16, .7, 140, 1, 7,
+          grooves=runes("M -58 -22 L -58 24", 21, 1.2, 4, 1.7, 6) + [("M -40 -26 L -40 26 M -74 -24 L -74 24", 1.4, 4)])
+    eye(m["silver"], at, 112, 25)
+    for z in (-24, 0, 24):
+        band(m["cold_steel"], at + z, 7, 26.5)
+    beast(m["silver"], (2, 0, 1246), 24, (1, .25)); lathe([(1196, 17), (1198, 23), (1206, 23), (1209, 18), (1214, 18), (1217, 22), (1226, 20), (1236, 12)], m["silver"])
 
 
 @axe(560)

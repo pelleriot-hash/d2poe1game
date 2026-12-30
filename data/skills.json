@@ -89,6 +89,34 @@
 					"tab_5_skill_10": { "name": "Last Stand", "description": "Placeholder. You take less damage while low on life.", "at": [0, 5], "after": ["tab_5_skill_5", "tab_5_skill_7"] }
 				}
 			}
+		],
+		"nobleman": [
+			{ "name": "Swordplay", "skills": {} },
+			{ "name": "Command", "skills": {} },
+			{ "name": "Wealth", "skills": {} },
+			{ "name": "Offensive passives", "skills": {} },
+			{ "name": "Defensive passives", "skills": {} }
+		],
+		"acolyte": [
+			{ "name": "Discipline", "skills": {} },
+			{ "name": "Holy arms", "skills": {} },
+			{ "name": "Miracles", "skills": {} },
+			{ "name": "Offensive passives", "skills": {} },
+			{ "name": "Defensive passives", "skills": {} }
+		],
+		"mystic": [
+			{ "name": "Elements", "skills": {} },
+			{ "name": "Death", "skills": {} },
+			{ "name": "Curses", "skills": {} },
+			{ "name": "Offensive passives", "skills": {} },
+			{ "name": "Defensive passives", "skills": {} }
+		],
+		"outcast": [
+			{ "name": "Blades", "skills": {} },
+			{ "name": "Fate", "skills": {} },
+			{ "name": "Traps", "skills": {} },
+			{ "name": "Offensive passives", "skills": {} },
+			{ "name": "Defensive passives", "skills": {} }
 		]
 	}
 }

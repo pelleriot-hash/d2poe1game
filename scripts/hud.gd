@@ -21,11 +21,20 @@ var skills: SkillTree
 @onready var amount_question: AmountQuestion = $AmountQuestion
 ## Only there while "test_keys" is on.
 var test_weapons: TestWeapons
+## Made in setup_waypoints.
+var waypoint_window: PanelContainer
+var waypoint_view := WaypointView.new()
+## Made in setup_quests.
+var quest_window: PanelContainer
+var quest_log := QuestLog.new()
 
 
 func _ready() -> void:
+	# Item pictures are larger than they are shown, so they are shrunk without flicker.
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	npc_menu.topic_chosen.connect(_show_text)
 	npc_menu.trade_chosen.connect(_open_trade)
+	npc_menu.gamble_chosen.connect(_open_gamble)
 	npc_menu.reset_chosen.connect(_ask_reset)
 	npc_menu.closed.connect(stop_talking)
 	npc_text.closed.connect(_close_text)
@@ -50,6 +59,70 @@ func setup(character_name: String, character_class: String, new_stats: Character
 func setup_stash(inventory: Inventory, gold_per_level: int) -> void:
 	stash_view.setup(inventory)
 	stash_view.gold_per_level = gold_per_level
+
+
+## The map lies under everything else here, so open windows cover it.
+func setup_map(area: Node) -> void:
+	var map := Minimap.new()
+	map.name = "Map"
+	add_child(map)
+	move_child(map, 0)
+	map.setup(area)
+
+
+## The window of the waypoints, at the left like the stat window.
+func setup_waypoints(waypoints: Waypoints) -> void:
+	waypoint_window = PanelContainer.new()
+	waypoint_window.name = "WaypointWindow"
+	waypoint_window.add_theme_stylebox_override("panel", inventory_window.get_theme_stylebox("panel"))
+	waypoint_window.anchor_left = 0.5
+	waypoint_window.anchor_right = 0.5
+	waypoint_window.offset_left = stat_window.offset_left
+	waypoint_window.offset_right = stat_window.offset_left
+	waypoint_window.offset_top = stat_window.offset_top
+	waypoint_window.hide()
+	add_child(waypoint_window)
+	waypoint_window.add_child(waypoint_view)
+	waypoint_view.setup(waypoints)
+	waypoint_view.close_pressed.connect(stop_talking)
+
+
+## `here` is the area of the waypoint the character stands on.
+func open_waypoints(here: String) -> void:
+	stop_talking()
+	stat_window.hide()
+	quest_window.hide()
+	_hide_test_weapons()
+	waypoint_view.open(here)
+	waypoint_window.show()
+
+
+## The quest log takes the place of the stat window.
+func setup_quests(quests: Quests) -> void:
+	quest_window = PanelContainer.new()
+	quest_window.name = "QuestWindow"
+	quest_window.add_theme_stylebox_override("panel", inventory_window.get_theme_stylebox("panel"))
+	quest_window.anchor_left = 0.5
+	quest_window.anchor_right = 0.5
+	quest_window.offset_left = stat_window.offset_left
+	quest_window.offset_right = stat_window.offset_left
+	quest_window.offset_top = stat_window.offset_top
+	quest_window.hide()
+	add_child(quest_window)
+	quest_window.add_child(quest_log)
+	quest_log.setup(quests)
+	npc_menu.quests = quests
+	npc_menu.quest_chosen.connect(func(id: String) -> void: _show_text(quests.speak(id)))
+
+
+func _toggle_quest_log() -> void:
+	if _beside_inventory() != null or waypoint_window.visible:
+		stop_talking()
+	quest_window.visible = not quest_window.visible
+	if quest_window.visible:
+		quest_log.open()
+		stat_window.hide()
+		_hide_test_weapons()
 
 
 ## Only for testing: the window with every weapon.
@@ -99,6 +172,7 @@ func _beside_inventory() -> Control:
 func open_stash() -> void:
 	stop_talking()
 	stat_window.hide()
+	quest_window.hide()
 	_hide_test_weapons()
 	skill_window.hide()
 	inventory_view.quick_to = "stash"
@@ -117,6 +191,8 @@ func stop_talking() -> void:
 	npc_menu.hide()
 	npc_text.hide()
 	question.hide()
+	if waypoint_window != null:
+		waypoint_window.hide()
 	if trade_window.visible:
 		trade_window.hide()
 		inventory_view.shop = null
@@ -136,7 +212,7 @@ func _show_text(text: String) -> void:
 
 func _close_text() -> void:
 	npc_text.hide()
-	npc_menu.show()
+	npc_menu.reopen()
 
 
 ## Someone offers to take back all skill points, which they do only a few times for each character.
@@ -156,12 +232,23 @@ static func _times(left: int) -> String:
 
 
 func _open_trade() -> void:
+	_open_shop(npc_menu.npc.shop, npc_menu.npc.data.name)
+
+
+## The goods to gamble on are new each time.
+func _open_gamble() -> void:
+	npc_menu.npc.gamble_shop.restock()
+	_open_shop(npc_menu.npc.gamble_shop, npc_menu.npc.data.name + ": Gamble")
+
+
+func _open_shop(shop: Shop, title: String) -> void:
 	npc_menu.hide()
 	stat_window.hide()
+	quest_window.hide()
 	_hide_test_weapons()
 	skill_window.hide()
-	inventory_view.shop = npc_menu.npc.shop
-	trade_view.open(npc_menu.npc.data.name, npc_menu.npc.shop)
+	inventory_view.shop = shop
+	trade_view.open(title, shop)
 	trade_window.show()
 	inventory_window.show()
 
@@ -193,7 +280,7 @@ func _talk_key(event: InputEvent) -> bool:
 	if back and npc_text.visible:
 		_close_text()
 		return true
-	if back and (npc_menu.visible or _beside_inventory() != null):
+	if back and (npc_menu.visible or waypoint_window.visible or _beside_inventory() != null):
 		stop_talking()
 		return true
 	return false
@@ -208,16 +295,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("test_weapons") and test_weapons != null:
 		stop_talking()
 		stat_window.hide()
+		quest_window.hide()
 		test_weapons.visible = not test_weapons.visible
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel") and test_weapons != null and test_weapons.visible:
 		test_weapons.hide()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("stat_window"):
-		if _beside_inventory() != null:
+		if _beside_inventory() != null or waypoint_window.visible:
 			stop_talking()
 		stat_window.visible = not stat_window.visible
+		quest_window.hide()
 		_hide_test_weapons()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("quest_log"):
+		_toggle_quest_log()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("inventory"):
 		if _beside_inventory() != null:
@@ -235,8 +327,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close_inventory()
 		skill_window.visible = not skill_window.visible and not inventory_window.visible
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_cancel") and (stat_window.visible or inventory_window.visible or skill_window.visible):
+	elif event.is_action_pressed("ui_cancel") and (stat_window.visible or quest_window.visible or inventory_window.visible or skill_window.visible):
 		stat_window.hide()
+		quest_window.hide()
 		skill_window.hide()
 		_close_inventory()
 		get_viewport().set_input_as_handled()

@@ -5,6 +5,7 @@ extends RefCounted
 func run(tests: SceneTree, data: Node, characters: Node) -> void:
 	check_wrong_data(tests, data)
 	check_areas(tests, data)
+	check_ranks(tests, data)
 	check_losing_xp(tests, data)
 	await check_travel(tests, data, characters)
 
@@ -56,19 +57,51 @@ func check_areas(tests: SceneTree, data: Node) -> void:
 	tests.check(one.map == two.map and one.monsters == two.monsters and one.objects == two.objects, "the same number makes the same area")
 
 
+func check_ranks(tests: SceneTree, data: Node) -> void:
+	var made := Wilds.make(data.areas.grave_fields, data.places, data.objects, 11, data.monster_ranks)
+	var count := { "magic": 0, "rare": 0, "unique": 0 }
+	var packs := {}
+	for monster: Dictionary in made.monsters:
+		if monster.has("rank"):
+			count[monster.rank] += 1
+		if monster.has("pack"):
+			packs[monster.pack] = packs.get(monster.pack, 0) + 1
+	tests.check(count.magic >= 3 and count.rare >= 1 and count.unique == 1, "there are magic, rare and one unique monster (%s)" % count)
+	tests.check(packs.values().all(func(size: int) -> bool: return size >= 5 and size <= 10), "packs are big (%s)" % str(packs.values()))
+	var monster := Monster.new(data.monsters.skeleton, Vector2.ZERO)
+	var plain := monster.max_life
+	monster.promote("rare", ["strong", "burning"], data.monster_ranks)
+	tests.check(monster.max_life == plain * 4 and monster.extra_damage.size() == 1 and data.monsters.skeleton.damage == [2.0, 5.0], "a rare monster is stronger, and its kind stays as it was")
+	monster.free()
+	var roller := ItemRoller.new(data.items, data.modifiers, data.uniques)
+	var good := true
+	for i: int in 50:
+		good = good and roller.drop_at_least(1, 0.0, "rare").get("rarity", "normal") != "normal"
+	tests.check(good, "stronger monsters drop better items")
+
+
 func check_losing_xp(tests: SceneTree, data: Node) -> void:
 	var stats := CharacterStats.new(data.classes.northborn, data.stats)
 	stats.add_xp(105)
 	tests.check(stats.lose_xp(10) == 5 and stats.level == 2 and stats.xp == 0, "dying never costs a level")
 	stats.add_xp(150)
-	tests.check(stats.lose_xp(10) == 20 and stats.xp == 130, "dying costs 10% of the XP the level takes")
+	tests.check(stats.lose_xp(10) == 20 and stats.xp == 130, "dying costs the given share of the XP the level takes")
+	tests.check(data.stats.death.xp_percent == 5, "which is 5% when a character dies")
+	stats.level = 98
+	stats.xp = 0
+	stats.add_xp(1000000)
+	tests.check(stats.level == 99 and stats.xp == 0 and stats.xp_to_next_level() == 0, "99 is the highest level")
+	stats.restore({ "level": 200.0, "xp": 50.0 })
+	tests.check(stats.level == 99 and stats.xp == 0, "also for a saved character")
 
 
 func enter(tests: SceneTree, characters: Node, where: String, from: String) -> Node:
-	characters.current.area = where
-	characters.current.came_from = from
 	var area: Node = load("res://scenes/area.tscn").instantiate()
 	tests.root.add_child(area)
+	await tests.process_frame
+	area.travel(where)
+	if from != "":
+		area._arrive_by_road(from)
 	await tests.process_frame
 	return area
 
@@ -88,10 +121,20 @@ func check_travel(tests: SceneTree, data: Node, characters: Node) -> void:
 	tests.check(area.player.grid_position.distance_to(Vector2(exit.arrive[0], exit.arrive[1])) < 0.01, "the character arrives at the bridge")
 	tests.check(area.monsters.all(func(m: Monster) -> bool: return m.state == Monster.WAITING), "no monster has noticed the character yet")
 	await check_fight(tests, area)
+	area.player.arrive(Vector2(exit.arrive[0], exit.arrive[1]))
+	var wild: AreaMap = area.map
+	var left: int = area.monsters.size()
+	area._take_road("camp")
+	await tests.process_frame
+	tests.check(area.player.grid_position.x < 7.0 and area.monsters.is_empty(), "the road back leads to the camp's bridge")
+	area._take_road("grave_fields")
+	await tests.process_frame
+	tests.check(area.map == wild and area.monsters.size() == left, "the wild area is as it was left")
 	await check_dying(tests, area, data)
-	await leave(tests, area)
-	area = await enter(tests, characters, "camp", "grave_fields")
-	tests.check(area.player.grid_position.x < 7.0 and area.monsters.is_empty(), "coming back leads to the camp's bridge")
+	area._on_return_from_death()
+	await tests.process_frame
+	tests.check(area.area_id == "camp" and not area.player.is_dead() and area.stats.life == area.stats.max_life(), "after dying the character gets up in the camp")
+	tests.check(not area.death_screen.visible, "and plays on")
 	await leave(tests, area)
 	characters.current = { "id": "test", "name": "Tester", "class": "northborn" }
 
@@ -106,11 +149,27 @@ func go_on(area: Node, seconds: float, until := Callable()) -> void:
 			return
 
 
+## A spot some tiles away with open ground all the way, so that walls of the random layout are not in the way.
+func open_spot(area: Node, from: Vector2) -> Vector2:
+	for far: float in [5.0, 4.0, 3.0, 2.0]:
+		for turn: int in 16:
+			var spot := from + Vector2.from_angle(PI + turn * TAU / 16.0) * far
+			if area.map.can_walk_straight(spot, from):
+				return spot
+	return from
+
+
 func check_fight(tests: SceneTree, area: Node) -> void:
+	# The monsters of the area would get in the way of the ones that are tried here.
+	for monster: Monster in area.monsters.duplicate():
+		if monster.grid_position.distance_to(area.player.grid_position) < 25.0:
+			area.monsters.erase(monster)
+			area.targets.erase(monster)
+			monster.queue_free()
 	for id: String in ["shambling_corpse", "skeleton", "ghost"]:
 		area.stats.life = area.stats.max_life()
 		var here: Vector2 = area.player.grid_position
-		area._add_monster(id, here - Vector2(5, 0))
+		area._add_monster(id, open_spot(area, here))
 		var monster: Monster = area.monsters[-1]
 		var life: int = area.stats.life
 		go_on(area, 12.0, func() -> bool: return area.stats.life < life)
@@ -142,7 +201,7 @@ func check_dying(tests: SceneTree, area: Node, _data: Node) -> void:
 	area.hurt_player(100000.0, "physical")
 	tests.check(area.player.is_dead() and area.stats.life == 0, "without life the character dies")
 	tests.check(area.inventory.gold == 151, "dying costs half of the carried gold")
-	tests.check(area.stats.level == 3 and area.stats.xp == 70, "and some XP")
+	tests.check(area.stats.level == 3 and area.stats.xp == 85, "and some XP")
 	tests.check(area.inventory.equipped == worn, "but no gear")
 	tests.check(area.death_screen.visible, "and says so")
 	area.hurt_player(5.0, "physical")

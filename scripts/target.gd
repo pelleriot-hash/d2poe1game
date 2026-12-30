@@ -92,10 +92,15 @@ func highlight(pointed_at: bool) -> void:
 
 ## No damage means that the attack missed. `from` is where the attacker stands, in tiles. It is pushed away from there.
 func take_hit(damage: int, from: Vector2, critical := false) -> void:
+	# A miss is only the swing.
+	if damage > 0:
+		Sounds.play("hit" if self is Monster else "hit_wood")
 	_seconds_since_hit = 0.0
 	var away := AreaMap.to_screen(grid_position - from).x
 	_push = -1.0 if away < 0.0 else 1.0
-	add_child(DamageNumber.new(damage, top(), critical))
+	# A miss is a word, not a number, so it always shows.
+	if damage <= 0 or DamageNumber.numbers:
+		add_child(DamageNumber.new(damage, top(), critical))
 
 
 func _process(delta: float) -> void:

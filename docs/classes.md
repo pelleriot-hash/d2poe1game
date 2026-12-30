@@ -31,9 +31,9 @@ a skill takes up to 20 points, and every next point in the same skill needs one 
 
 Spent points can be taken back only a few times, as in later Diablo 2: a few free resets, then rare items. WB decided this in
 December 2026. A reset takes back all skill points at once, and skills that are no longer learned leave the skill bar.
-These are first guesses: three free resets for each character (`free_resets` in `data/skills.json`), done by Townsperson 1
+These are first guesses: three free resets for each character (`free_resets` in `data/skills.json`), done by Lucy
 (`resets_skills` in `data/npcs.json`), and the Skill Reset Scroll, which has a 0.2% chance to drop and isn't sold. Its name
-and picture, and what Townsperson 1 says about it, are placeholders. Stat points can't be taken back.
+and picture, and who does the resets, are placeholders. Stat points can't be taken back.
 
 ## Northborn
 
@@ -83,13 +83,13 @@ an engraved shoulder plate, a cape over one shoulder and a rapier.
 
 Starting attributes: 15 strength, 22 dexterity, 14 vitality, 12 energy, 20 charisma, 15 intelligence, 16 wisdom.
 Each point of vitality gives 3 life and each point of energy gives 3 mana.
-The Nobleman starts with no items, and the five skill tabs are empty.
+The Nobleman starts with a rapier (a thrusting sword) and a peasant tunic. The three active skill tabs are Swordplay,
+Command and Wealth. The skills in them are still to come.
 
 ### Still open
 
 - The Nobleman's own lore
-- Starting equipment
-- The names of the three active skill tabs, and the skills in all five
+- The skills in all five tabs
 - How retainers and servants work: whether they fight, and how many there can be
 - What wealth, political influence and prestige do in the game
 - How parrying differs from block, and how counterattacks work
@@ -121,13 +121,13 @@ embroidery, with a book and a tall cross staff.
 
 Starting attributes: 15 strength, 15 dexterity, 15 vitality, 15 energy, 15 charisma, 15 intelligence, 15 wisdom.
 Each point of vitality gives 4 life and each point of energy gives 3 mana.
-The Acolyte starts with no items, and the five skill tabs are empty.
+The Acolyte starts with a club (a one-handed mace) and a peasant tunic. The three active skill tabs are Discipline,
+Holy arms and Miracles. The skills in them are still to come.
 
 ### Still open
 
 - The Acolyte's own lore, including which god or faith it follows
-- Starting equipment
-- The names of the three active skill tabs, and the skills in all five
+- The skills in all five tabs
 - What unarmed combat and bodily enhancement do, and which subclass has them
 - Whether divine power uses mana or something of its own
 
@@ -154,14 +154,14 @@ wears torn dark rags with a horned skull and bones, with a skull staff and green
 
 Starting attributes: 12 strength, 14 dexterity, 12 vitality, 25 energy, 15 charisma, 25 intelligence, 25 wisdom.
 The Mystic starts with 50 life: 26 of its own, and 2 for each point of vitality. Each point of energy gives 6 mana.
-The Mystic starts with no items, and the five skill tabs are empty.
+The Mystic starts with a gnarled staff and a peasant tunic. The three active skill tabs are Elements, Death and
+Curses. The skills in them are still to come.
 
 ### Still open
 
-- Whether there is a third subclass, and what it is
+- A third subclass, maybe later. There are two for now
 - The Mystic's own lore
-- Starting equipment
-- The names of the three active skill tabs, and the skills in all five
+- The skills in all five tabs
 - Which elements the Sorceress uses (the picture shows fire and lightning)
 - How the undead work: whether they follow and fight, and how many there can be
 - What curses, souls and life manipulation do
@@ -188,8 +188,6 @@ the Saboteur a mask, a backpack, bombs and traps.
 
 Starting attributes: 15 strength, 30 dexterity, 15 vitality, 10 energy, 15 charisma, 16 intelligence, 12 wisdom.
 Each point of vitality gives 3 life and each point of energy gives 3 mana.
-The Outcast starts with no items, and the five skill tabs are empty.
-
 Every class can fight with a weapon in each hand (see [stats.md](stats.md)). WB wants the Outcast to have a minor bonus
 for it and the Assassin really strong ones on top. The numbers are first guesses:
 
@@ -198,11 +196,13 @@ for it and the Assassin really strong ones on top. The numbers are first guesses
 | Outcast, in the game now (`dual_wield` in `data/classes.json`) | +5% | +5% | | |
 | Assassin, on top of that, once subclasses exist | +15% | +25% | +5% | +50% chance of a critical hit, and every fourth attack strikes with both weapons at once |
 
+The Outcast starts with two short swords and a peasant tunic. The three active skill tabs are Blades, Fate and Traps.
+The skills in them are still to come.
+
 ### Still open
 
 - The Outcast's own lore, including what they were cast out from
-- Starting equipment
-- The names of the three active skill tabs, and the skills in all five
+- The skills in all five tabs
 - The real numbers of the Assassin's bonuses with two weapons, and when they start, as subclasses can't be chosen yet
 - What tarot cards and dice do, and how much is left to chance
 - How traps and mines work: how many there can be, and what sets them off

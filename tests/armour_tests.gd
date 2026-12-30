@@ -1,7 +1,7 @@
 extends RefCounted
 ## The armour classes, and what armour and magical shield do. Called by run_tests.gd.
 
-const SLOTS: Array[String] = ["helmet", "shoulders", "chest", "gloves", "belt", "boots"]
+const SLOTS: Array[String] = ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "cloak"]
 ## The class of each kind, and its main defence.
 const KINDS := {
 	"light": ["light", "evasion"],
@@ -16,7 +16,7 @@ var _tests: SceneTree
 func check_data(tests: SceneTree, data: Node) -> void:
 	_tests = tests
 	var types: Dictionary = data.armour.types
-	_check(types.size() == KINDS.size() * SLOTS.size(), "every kind of armour has a type for each of the 6 slots")
+	_check(types.size() == KINDS.size() * SLOTS.size(), "every kind of armour has a type for each of the 8 slots")
 	var names := {}
 	for kind: String in KINDS:
 		for slot: String in SLOTS:
@@ -37,13 +37,14 @@ func check_data(tests: SceneTree, data: Node) -> void:
 	_check(bag.describe({ "id": "linen_robe" }).begins_with("Linen Robe\nMagical light chest armour\nMagical Shield: 16\n"), "a robe shows its class and magical shield")
 	_check(bag.describe({ "id": "peasant_tunic" }).contains("\nLight chest armour\n") and data.items.peasant_tunic.adds.armour == 5, "the tunic is light armour and keeps its 5 armour")
 	_check_defence(data)
+	_check_jewellery(data)
 	_check_rolls(data)
 
 
 func _check_type(data: Node, type: Dictionary, kind: String, slot: String, names: Dictionary) -> void:
 	var last := 0
 	var last_level := 0
-	var fine: bool = type.armour_class == KINDS[kind][0] and type.type == slot and type.armour_class in type.name.to_lower()
+	var fine: bool = type.armour_class == KINDS[kind][0] and type.type == ("back" if slot == "cloak" else slot) and type.armour_class in type.name.to_lower()
 	for id: String in type.pieces:
 		var item: Dictionary = data.items[id]
 		names[item.name] = true
@@ -90,6 +91,39 @@ func _check_defence(data: Node) -> void:
 	_check(defence.damage_taken({ "cold": 40 }) == 10 and defence.damage_taken({ "magic": 10 }) == 7, "resistances come on top of magical shield")
 	stats.wear({ "fire_resistance": 150 })
 	_check(defence.damage_taken({ "fire": 10 }) == 0, "too much resistance never heals")
+
+
+## Shields, rings, amulets and charms.
+func _check_jewellery(data: Node) -> void:
+	var rules := ItemModifiers.new(data.modifiers, data.uniques)
+	var stats := CharacterStats.new(data.classes.northborn, data.stats)
+	var bag := Inventory.new(data.inventory, data.items, rules)
+	bag.stats = stats
+	_check(bag.can_wear("shield", { "id": "iron_kite_shield" }) and bag.can_wear("back", { "id": "travel_cloak" }), "a new Northborn can wear a first shield and cloak")
+	_check(bag.describe({ "id": "bone_ring" }).contains("+15 to life") and bag.describe({ "id": "hide_buckler" }).contains("+16% chance to block"), "rings and shields say what they give")
+	var charm := { "id": "knucklebone_charm", "rarity": "magic", "level": 1, "mods": [{ "id": "charm_life", "tier": 4, "values": [3] }] }
+	bag.equipped["ring_left"] = { "id": "bone_ring" }
+	bag.grids.charms.append({ "item": charm, "at": Vector2i.ZERO })
+	_check(bag.worn_sum().get("life", 0) == 18, "a ring and a charm add their life: %s" % bag.worn_sum())
+	charm.unidentified = true
+	_check(bag.worn_sum().get("life", 0) == 15, "an unidentified charm does nothing")
+	var roller := ItemRoller.new(data.items, data.modifiers, data.uniques)
+	roller.random.seed = 3
+	var fine := true
+	var dropped := {}
+	for i: int in 4000:
+		var item := roller.drop(80)
+		var type: String = data.items[item.id].type
+		dropped[type] = true
+		if type == "charm":
+			fine = fine and item.get("rarity") == "magic" and not item.mods.is_empty()
+	_check(fine, "charms always drop magic")
+	for type: String in ["shield", "back", "ring", "amulet", "charm"]:
+		_check(dropped.has(type), "%s items drop" % type)
+	for id: String in data.items:
+		var type: String = data.items[id].type
+		if type in ["shield", "back", "ring", "amulet", "charm"]:
+			_check(not roller.possible_modifiers(id, 80).is_empty(), "%s can roll modifiers" % id)
 
 
 ## Every kind only rolls more of the defences it has.

@@ -184,7 +184,14 @@ func is_dead() -> bool:
 	return _dead_for >= 0.0
 
 
-## Falls over and stays down. The way back is a new area.
+## Gets up again after dying.
+func revive() -> void:
+	_dead_for = -1.0
+	for layer: Sprite2D in [sprite, weapon, left_weapon]:
+		layer.rotation_degrees = 0.0
+
+
+## Falls over and stays down, until revive().
 func die() -> void:
 	cancel_attack()
 	stop()
@@ -284,6 +291,17 @@ func face(direction: Vector2) -> void:
 	if direction.length() > 0.001:
 		_row = facing_row(direction)
 		_show_frame(sprite.frame_coords.x)
+
+
+## Puts the character on a spot, or as near to it as there is room.
+func arrive(at: Vector2) -> void:
+	stop()
+	grid_position = at
+	for i: int in 200:
+		if map.fits(grid_position):
+			break
+		grid_position = at + Vector2.from_angle(i * 2.4) * i * 0.03
+	position = AreaMap.to_screen(grid_position)
 
 
 func stop() -> void:

@@ -2,7 +2,8 @@
 
 What WB has decided about levels and attributes. The numbers per point are first guesses, in `data/stats.json`.
 
-Every level gives 5 stat points to spend in the stat window (C).
+Every level gives 5 stat points to spend in the stat window (C). The highest level is 99. Dying costs 5% of the XP
+the level needs, never a whole level, and half of the carried gold (`data/stats.json`).
 
 | Attribute | What it does | Per point now |
 |-----------|--------------|---------------|
