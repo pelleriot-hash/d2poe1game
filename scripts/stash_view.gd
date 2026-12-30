@@ -88,6 +88,7 @@ func _press(button: int) -> void:
 
 
 func _get_tooltip(at: Vector2) -> String:
+	_pointed = {}
 	if not inventory.held.is_empty():
 		return ""
 	match _button_under(at):

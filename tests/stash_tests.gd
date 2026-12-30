@@ -5,11 +5,12 @@ extends RefCounted
 func check_rules(tests: SceneTree, data: Node) -> void:
 	var stats: RefCounted = load("res://scripts/character_stats.gd").new(data.classes.northborn, data.stats)
 	var make := func() -> RefCounted:
-		var made: RefCounted = load("res://scripts/inventory.gd").new(data.inventory, data.items)
+		var made: RefCounted = load("res://scripts/inventory.gd").new(data.inventory, data.items, ItemModifiers.new(data.modifiers, data.uniques))
 		made.stats = stats
 		return made
 	var bag: RefCounted = make.call()
-	var rolled := { "id": "short_sword", "rarity": "rare", "mods": [{ "id": "x", "tier": 1 }] }
+	seed(3)
+	var rolled: Dictionary = load("res://scripts/item_roller.gd").new(data.items, data.modifiers, data.uniques).roll("short_sword", 20, "rare")
 	bag.add(rolled, 1000)
 	tests.check(bag.move("bag", 0, "stash") and bag.grids.bag.is_empty() and bag.grids.stash.size() == 1, "an item moves to the stash")
 	tests.check(bag.worn_sum().is_empty(), "items in the stash give no bonuses")
@@ -29,7 +30,8 @@ func check_rules(tests: SceneTree, data: Node) -> void:
 	var again: RefCounted = make.call()
 	again.restore(saved)
 	tests.check(again.gold == 5000 and again.stash_gold == 700, "both amounts of gold are saved")
-	tests.check(again.grids.stash.size() == 1 and again.grids.stash[0].item.rarity == "rare" and again.grids.stash[0].item.mods.size() == 1,
+	tests.check(again.grids.stash.size() == 1 and not rolled.mods.is_empty() \
+			and again.describe(again.grids.stash[0].item) == bag.describe(rolled),
 			"a stashed item keeps its bonuses when saved")
 	saved.erase("stash")
 	saved.erase("stash_gold")
@@ -60,11 +62,14 @@ func check_window(tests: SceneTree, data: Node, characters: Node) -> void:
 	tests.check(area._stashes.size() == 1, "the camp has one stash")
 	var chest: Node2D = area._stashes[0]
 	seed(5)
+	var in_camp := func(spot: Vector2) -> bool:
+		var out: PackedVector2Array = area.map.route(spot, Vector2(16.5, 14.5))
+		return not out.is_empty() and out[-1].is_equal_approx(Vector2(16.5, 14.5))
 	var stuck: Array[Vector2] = []
 	for i: int in 300:
 		var from: Vector2 = Vector2(randf_range(10.5, 37.5), randf_range(4.5, 25.5)) if i < 150 \
 				else chest.grid_position + Vector2(randf_range(-3.0, 3.0), randf_range(-3.0, 3.0))
-		if not area.map.fits(from) or area.map.route(from, Vector2(area.map.size) / 2.0).is_empty():
+		if not area.map.fits(from) or not in_camp.call(from):
 			continue
 		var way: PackedVector2Array = area.map.route(from, chest.spot_beside(area.map, from))
 		if way.is_empty() or chest.distance_from(way[-1]) > area.STASH_DISTANCE:

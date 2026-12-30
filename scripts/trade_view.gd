@@ -31,6 +31,8 @@ var open_tab := 0
 var mode := Mode.NONE
 var message := ""
 var _title := ""
+## The goods the cursor is on, for their tooltip.
+var _pointed: Dictionary = {}
 var _cell := 28.0
 ## Pictures in use. Without this they are thrown away before they reach the screen.
 var _pictures: Dictionary[String, Texture2D] = {}
@@ -81,11 +83,17 @@ func has_pages() -> bool:
 
 
 func grid_rect() -> Rect2:
-	var top := TITLE_HEIGHT + TAB_HEIGHT + (PAGE_HEIGHT if has_pages() else 0.0)
+	var top := TITLE_HEIGHT + TAB_HEIGHT + (PAGE_HEIGHT if has_pages() else 0.0) + (0.0 if shop.choices().is_empty() else PAGE_HEIGHT)
 	return Rect2(Vector2(0, top), Vector2(shop.size()) * _cell)
 
 
-## The row above the goods: 0 is the arrow back, 1 the page's name and 2 the arrow on.
+## The row right above the goods, for a merchant with choices.
+func choice_rect(index: int) -> Rect2:
+	var width := grid_rect().size.x / shop.choices().size()
+	return Rect2(index * width, grid_rect().position.y - PAGE_HEIGHT, width, PAGE_HEIGHT)
+
+
+## The row to turn pages: 0 is the arrow back, 1 the page's name and 2 the arrow on.
 func page_rect(part: int) -> Rect2:
 	var width := grid_rect().size.x
 	var from: float = [0.0, ARROW_WIDTH, width - ARROW_WIDTH][part]
@@ -145,6 +153,9 @@ func _click(at: Vector2) -> void:
 	for i: int in shop.tabs.size():
 		if tab_rect(i).has_point(at):
 			open_tab = i
+	for i: int in shop.choices().size():
+		if choice_rect(i).has_point(at):
+			shop.choose(open_tab, i)
 	if has_pages():
 		if page_rect(0).has_point(at):
 			shop.turn_to(open_tab, shop.page(open_tab) - 1)
@@ -194,7 +205,7 @@ func sell(grid: String, index: int, at_once: bool) -> void:
 		finish.call()
 	else:
 		var pays := shop.sell_price(item)
-		var title: String = shop.inventory.data(item).name
+		var title := shop.inventory.title(item)
 		question.emit("Sell %s for %d gold?" % [title, pays] if pays > 0 else "Give back %s for nothing?" % title, finish)
 
 
@@ -204,7 +215,7 @@ func _ask_to_buy(index: int) -> void:
 	if message == "" and shop.price(item) == 0:
 		say(shop.buy(open_tab, index))
 	elif message == "":
-		question.emit("Buy %s for %d gold?" % [shop.inventory.data(item).name, shop.price(item)],
+		question.emit("Buy %s for %d gold?" % [shop.inventory.title(item), shop.price(item)],
 				func() -> void: say(shop.buy(open_tab, index)))
 
 
@@ -216,6 +227,7 @@ func _show_tab_of(item: Dictionary) -> void:
 
 
 func _get_tooltip(at: Vector2) -> String:
+	_pointed = {}
 	if shop == null or not shop.inventory.held.is_empty():
 		return ""
 	var button := _button_under(at)
@@ -225,11 +237,16 @@ func _get_tooltip(at: Vector2) -> String:
 	if index == Inventory.EMPTY:
 		return ""
 	var item: Dictionary = shop.tabs[open_tab][index].item
+	_pointed = item
 	var cost := "Cost: %d gold" % shop.price(item) if shop.price(item) > 0 else "Free"
 	var text := "%s\n%s" % [shop.inventory.describe(item), cost]
 	if shop.inventory.data(item).has("stand_in"):
 		text += "\nIts own picture isn't made yet"
 	return text
+
+
+func _make_custom_tooltip(text: String) -> Object:
+	return null if _pointed.is_empty() else ItemTooltip.of(shop.inventory, _pointed, text)
 
 
 func _notification(what: int) -> void:
@@ -253,26 +270,29 @@ func _draw() -> void:
 		var texts: Array[String] = ["<", names[shop.page(open_tab)] if not names.is_empty() else "Nothing here yet", ">"]
 		for part: int in 3:
 			_draw_button(page_rect(part), texts[part], part == 1, SkillView.TREE_COLOR, mouse)
+	var choices := shop.choices()
+	for i: int in choices.size():
+		_draw_button(choice_rect(i), choices[i].text, choices[i].on, PRESSED_COLOR, mouse, choices[i].color)
 	_draw_goods(mouse)
 	draw_string(font, Vector2(0, grid_rect().end.y + 22), message, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, InventoryView.GOLD_COLOR)
 	for i: int in BUTTONS.size():
 		_draw_button(button_rect(i), BUTTONS[i], i + 1 == mode, PRESSED_COLOR, mouse)
 
 
-func _draw_button(rect: Rect2, text: String, is_on: bool, on_color: Color, mouse: Vector2) -> void:
+func _draw_button(rect: Rect2, text: String, is_on: bool, on_color: Color, mouse: Vector2, tint := Color.WHITE) -> void:
 	draw_rect(rect, on_color if is_on else SkillView.TAB_COLOR)
 	if rect.has_point(mouse) and not is_on:
 		draw_rect(rect, SkillView.HOVER_COLOR)
 	draw_rect(rect, SkillView.EDGE_COLOR if is_on else SkillView.EDGE_COLOR.darkened(0.3), false, 1.0)
 	draw_string(get_theme_default_font(), Vector2(rect.position.x, rect.get_center().y + 5), text,
-			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 15, SkillView.TITLE_COLOR if is_on else SkillView.QUIET_COLOR)
+			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 15, (SkillView.TITLE_COLOR if is_on else SkillView.QUIET_COLOR) if tint == Color.WHITE else tint)
 
 
 func _draw_goods(mouse: Vector2) -> void:
 	var rect := grid_rect()
 	draw_rect(rect, InventoryView.SPACE_COLOR)
 	for entry: Dictionary in shop.tabs[open_tab]:
-		draw_rect(goods_rect(entry), InventoryView.ITEM_COLOR)
+		draw_rect(goods_rect(entry), InventoryView.back_color(shop.inventory, entry.item))
 	for x: int in range(1, shop.size().x):
 		draw_line(rect.position + Vector2(x * _cell, 0), Vector2(x * _cell, rect.end.y), InventoryView.LINE_COLOR)
 	for y: int in range(1, shop.size().y):

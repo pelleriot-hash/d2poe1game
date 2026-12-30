@@ -1,0 +1,646 @@
+"""What the weapons in tools/weapons are built from: materials, plates, hafts, wraps, spikes and ornaments.
+
+A weapon stands upright along z with its lowest point at 0. x is across the blade and y is through it.
+Sizes are in thousandths of a tile, so a character is about 1200 tall. (`turned`, `wrap` and `relief` are
+older and take tiles.) Flat pieces are drawn as paths, in the same letters as in an SVG picture:
+M starts, L is a line, Q and C are curves, Z closes.
+"""
+import math, random, re
+import bpy
+import numpy as np
+from mathutils import Vector as V
+from scipy.ndimage import binary_dilation, gaussian_filter
+from scipy.spatial import cKDTree
+from PIL import Image, ImageDraw
+
+K = .001                         # tiles per unit
+
+# name: dark, light, roughness, metal, noise size, stretch, bumps, colour of the hollows
+LOOKS = {
+    "steel": ((.13, .135, .14), (.33, .33, .335), .38, .7, 30, (1, 1, .4), .25, (.018, .017, .018)),
+    "iron": ((.05, .05, .052), (.19, .185, .175), .45, .7, 40, (1, 1, 1), .5, (.012, .011, .011)),
+    "wood": ((.022, .012, .008), (.085, .045, .026), .7, 0, 40, (3, 3, .3), .7, None),
+    "leather": ((.035, .013, .010), (.135, .052, .038), .75, 0, 45, (1, 1, 1), .6, None),
+    "dark_steel": ((.060, .062, .068), (.185, .188, .198), .36, .75, 28, (1, 1, .5), .3, (.010, .009, .010)),
+    "black_steel": ((.020, .020, .024), (.080, .080, .090), .34, .75, 26, (1, 1, 1), .35, (.006, .005, .006)),
+    "cold_steel": ((.17, .195, .215), (.42, .455, .48), .32, .7, 26, (1, 1, .5), .25, (.030, .042, .055)),
+    "worn_steel": ((.080, .072, .064), (.27, .26, .245), .5, .6, 22, (1, 1, 1), .6, (.028, .016, .010)),
+    "rust": ((.050, .024, .013), (.19, .105, .062), .75, .35, 26, (1, 1, 1), .9, (.016, .008, .006)),
+    "bronze": ((.085, .055, .026), (.27, .185, .095), .42, .75, 34, (1, 1, 1), .35, (.020, .013, .008)),
+    "gold": ((.17, .115, .040), (.42, .30, .12), .36, .8, 34, (1, 1, 1), .3, (.030, .018, .008)),
+    "silver": ((.24, .24, .235), (.55, .55, .53), .30, .8, 34, (1, 1, 1), .25, (.030, .030, .032)),
+    "dark_wood": ((.010, .007, .006), (.042, .028, .020), .65, 0, 40, (3, 3, .3), .7, None),
+    "pale_wood": ((.085, .062, .042), (.21, .165, .115), .75, 0, 40, (3, 3, .3), .7, None),
+    "grey_wood": ((.045, .040, .035), (.135, .122, .105), .8, 0, 40, (3, 3, .3), .9, None),
+    "red_wood": ((.038, .012, .008), (.125, .042, .026), .55, 0, 40, (3, 3, .3), .5, None),
+    "black_leather": ((.012, .010, .010), (.050, .042, .038), .65, 0, 45, (1, 1, 1), .6, None),
+    "tan_leather": ((.070, .042, .024), (.20, .125, .072), .8, 0, 45, (1, 1, 1), .6, None),
+    "rags": ((.070, .064, .056), (.20, .185, .16), .95, 0, 70, (1, 1, 1), .9, None),
+    "red_rags": ((.045, .008, .008), (.15, .030, .026), .95, 0, 70, (1, 1, 1), .9, None),
+    "blue_rags": ((.014, .022, .036), (.052, .075, .110), .95, 0, 70, (1, 1, 1), .9, None),
+    "fur": ((.055, .046, .038), (.22, .19, .155), 1.0, 0, 120, (1, 1, .25), 1.0, None),
+    "bone": ((.17, .145, .105), (.46, .42, .335), .6, 0, 30, (1, 1, .5), .5, (.035, .024, .016)),
+    "horn": ((.020, .015, .012), (.120, .092, .066), .4, 0, 22, (1, 1, .4), .5, (.010, .007, .005)),
+    "stone": ((.075, .075, .074), (.21, .208, .20), .9, 0, 36, (1, 1, 1), 1.0, (.022, .021, .021)),
+    "string": ((.16, .145, .115), (.33, .30, .25), .8, 0, 60, (1, 1, 1), .2, None),
+    "red_gem": ((.040, .004, .005), (.12, .010, .012), .16, .1, 12, (1, 1, 1), 0, None),
+    "blue_gem": ((.010, .026, .055), (.035, .080, .15), .12, .1, 12, (1, 1, 1), 0, None),
+    "green_gem": ((.007, .034, .016), (.024, .095, .046), .12, .1, 12, (1, 1, 1), 0, None),
+    "violet_gem": ((.026, .009, .044), (.080, .032, .13), .12, .1, 12, (1, 1, 1), 0, None),
+    "pale_gem": ((.17, .19, .21), (.42, .46, .49), .12, .1, 12, (1, 1, 1), 0, None),
+    "ember": ((.12, .014, .004), (.33, .048, .011), .8, 0, 30, (1, 1, 1), 0, None),
+    "ghost": ((.10, .24, .30), (.25, .46, .54), .8, 0, 30, (1, 1, 1), 0, None),
+}
+GLOWS = {"ember": .55, "ghost": .4}
+
+
+def material(name):
+    """A colour that varies with noise. Engraved places take the colour of the hollows, and blood is dark red."""
+    dark, light, rough, metal, scale, stretch, bump, hollows = LOOKS[name]
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    n, link = m.node_tree.nodes, m.node_tree.links.new
+    p = n["Principled BSDF"]
+    p.inputs["Roughness"].default_value, p.inputs["Metallic"].default_value = rough, metal
+    where = n.new("ShaderNodeTexCoord"); size = n.new("ShaderNodeMapping")
+    size.inputs["Scale"].default_value = stretch
+    noise = n.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = scale; noise.inputs["Detail"].default_value = 6
+    ramp = n.new("ShaderNodeValToRGB")
+    for stop, at, colour in zip(ramp.color_ramp.elements, (.35, .68), (dark, light)):
+        stop.position, stop.color = at, (*colour, 1)
+    bumps = n.new("ShaderNodeBump")
+    bumps.inputs["Strength"].default_value, bumps.inputs["Distance"].default_value = bump, 0.006
+    link(where.outputs["Object"], size.inputs["Vector"]); link(size.outputs["Vector"], noise.inputs["Vector"])
+    link(noise.outputs[0], ramp.inputs["Fac"]); link(noise.outputs[0], bumps.inputs["Height"])
+    link(bumps.outputs["Normal"], p.inputs["Normal"])
+    colour = ramp.outputs["Color"]
+
+    def mixed(attribute, colour, other, swap):
+        of = n.new("ShaderNodeAttribute"); of.attribute_name = attribute
+        mix = n.new("ShaderNodeMix"); mix.data_type = "RGBA"
+        link(of.outputs["Fac"], mix.inputs["Factor"])
+        mix.inputs["B" if swap else "A"].default_value = (*other, 1)
+        link(colour, mix.inputs["A" if swap else "B"])
+        return mix.outputs["Result"]
+    if hollows:
+        colour = mixed("worn", colour, hollows, False)
+    colour = mixed("blood", colour, (.034, .0040, .0034), True)
+    link(colour, p.inputs["Base Color"])
+    if name in GLOWS:
+        link(colour, p.inputs["Emission Color"]); p.inputs["Emission Strength"].default_value = GLOWS[name]
+    return m
+
+
+class Materials(dict):
+    """Makes each material when it is first asked for."""
+    def __missing__(self, name):
+        self[name] = material(name)
+        return self[name]
+
+
+# --- meshes ---------------------------------------------------------------------------------------
+
+def mesh(verts, faces, mat, worn=.85, smooth=True, crisp=None, blood=0.0):
+    data = bpy.data.meshes.new("part")
+    data.from_pydata(np.asarray(verts, float).tolist(), [], [tuple(int(i) for i in f) for f in faces])
+    for name, value in (("worn", worn), ("blood", blood)):
+        data.attributes.new(name, "FLOAT", "POINT").data.foreach_set("value", np.broadcast_to(np.asarray(value, np.float32), len(verts)).copy())
+    o = bpy.data.objects.new("part", data); bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat)
+    if smooth:
+        data.polygons.foreach_set("use_smooth", np.ones(len(data.polygons), bool))
+    if crisp:
+        o.modifiers.new("crisp", "EDGE_SPLIT").split_angle = math.radians(crisp)
+    return o
+
+
+def turned(points, mat, sides=40, at=(0, 0), oval=1.0, crisp=40):
+    """A round piece, from (height, radius) points in tiles, as if turned on a lathe. Few sides make it faceted."""
+    verts, faces = [], []
+    for z, r in points:
+        verts += [(at[0] + r * math.cos(a), at[1] + r * oval * math.sin(a), z) for a in np.linspace(0, 2 * math.pi, sides, False)]
+    for i in range(len(points) - 1):
+        for k in range(sides):
+            l = (k + 1) % sides
+            faces.append((i * sides + k, i * sides + l, (i + 1) * sides + l, (i + 1) * sides + k))
+    return mesh(verts, faces, mat, smooth=sides > 12, crisp=crisp if sides > 12 else None)
+
+
+def lathe(points, mat, **more):
+    """`turned` in units."""
+    return turned([(z * K, r * K) for z, r in points], mat, **more)
+
+
+def wrap(low, high, radius, mat, strip=.017, seed=1):
+    """Leather strips wound around a grip, a little uneven. In tiles."""
+    return wound([(0, 0, low / K), (0, 0, high / K)], radius / K, mat, strip / K, seed)
+
+
+def frame_along(points):
+    """Points along a line, with two directions across it at each."""
+    p = np.asarray(points, float)
+    d = np.gradient(p, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]
+    a = np.cross(d, (0, 1, 0)); bad = np.linalg.norm(a, axis=1) < 1e-3
+    a[bad] = np.cross(d[bad], (1, 0, 0))
+    a /= np.linalg.norm(a, axis=1)[:, None]
+    return p, a, np.cross(a, d)
+
+
+def smooth_line(points, n=60):
+    """A soft curve through a few points."""
+    p = np.asarray(points, float)
+    if len(p) == 2:
+        return p[0] + (p[1] - p[0]) * np.linspace(0, 1, n)[:, None]
+    q = np.concatenate([[2 * p[0] - p[1]], p, [2 * p[-1] - p[-2]]])
+    out = []
+    for i in range(len(p) - 1):
+        a, b, c, d = q[i:i + 4]
+        t = np.linspace(0, 1, max(4, n // (len(p) - 1)), i == len(p) - 2)[:, None]
+        out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3))
+    return np.concatenate(out)
+
+
+def tube(points, radii, mat, sides=20, flat=1.0, n=60, worn=.85, crisp=None):
+    """A bent rod through (x, y, z) points. radii: one, or some that are spread along it. flat: how thick through y."""
+    p, a, b = frame_along(smooth_line(points, n))
+    r = np.interp(np.linspace(0, 1, len(p)), np.linspace(0, 1, np.size(radii)), np.atleast_1d(radii))
+    angle = np.linspace(0, 2 * math.pi, sides, False)
+    rings = p[:, None] + r[:, None, None] * (np.cos(angle)[None, :, None] * a[:, None] + flat * np.sin(angle)[None, :, None] * b[:, None])
+    faces = [(i * sides + k, i * sides + (k + 1) % sides, (i + 1) * sides + (k + 1) % sides, (i + 1) * sides + k)
+             for i in range(len(p) - 1) for k in range(sides)]
+    verts = np.concatenate([rings.reshape(-1, 3), p[:1], p[-1:]])
+    low, high = len(verts) - 2, len(verts) - 1
+    faces += [(low, (k + 1) % sides, k) for k in range(sides)]
+    faces += [(high, (len(p) - 1) * sides + k, (len(p) - 1) * sides + (k + 1) % sides) for k in range(sides)]
+    return mesh(verts * K, faces, mat, worn, crisp=crisp, smooth=sides > 7)
+
+
+def wound(points, radius, mat, strip=17, seed=1, flat=1.0, cross=False):
+    """Strips wound around a line, a little uneven. cross winds a second layer the other way."""
+    rng = random.Random(seed)
+    path = smooth_line(points, 400)
+    way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    p, a, b = frame_along(path)
+    if cross:
+        for hand in (1, -1):
+            for start in (0, math.pi):
+                turn = way / (strip * 5) * 2 * math.pi * hand + start
+                line = p + (radius + strip * .1) * (np.cos(turn)[:, None] * a + flat * np.sin(turn)[:, None] * b)
+                tube(line, strip * .42, mat, 8, n=len(line) * 2)
+    else:
+        at = strip * .3
+        verts, faces, big, small = [], [], 28, 8
+        while at < way[-1]:
+            i = int(np.searchsorted(way, at))
+            i = min(i, len(p) - 1)
+            d = np.cross(b[i], a[i])
+            tilt, turn = rng.uniform(.12, .34) * strip, rng.uniform(-.5, .5)
+            fat = strip * rng.uniform(.56, .66)
+            base = len(verts)
+            for j in range(big):
+                u = 2 * math.pi * j / big
+                out = math.cos(u) * a[i] + math.sin(u) * b[i] * flat
+                for k in range(small):
+                    v = 2 * math.pi * k / small
+                    verts.append(p[i] + out * (radius + fat * math.cos(v) * .8) + d * (fat * math.sin(v) + tilt * math.sin(u + turn)))
+            faces += [(base + j * small + k, base + (j + 1) % big * small + k, base + (j + 1) % big * small + (k + 1) % small, base + j * small + (k + 1) % small)
+                      for j in range(big) for k in range(small)]
+            at += strip * rng.uniform(.85, 1.1)
+        mesh(np.array(verts) * K, faces, mat)
+    tube(points, radius, mat, flat=flat)
+
+
+def relief(inside, thickness, worn, box, step, mat, blood=None, y=0.0, tilt=0.0):
+    """A flat piece with the same relief on both sides: thickness and wear over a grid. In tiles."""
+    x0, x1, z0, z1 = box
+    xs, zs = np.arange(x0, x1, step), np.arange(z0, z1, step)
+    x, z = np.meshgrid(xs, zs)
+    solid = inside(x, z)
+    half = np.where(solid, thickness(x, z), 0.0)
+    keep = binary_dilation(solid)
+    index = np.full(x.shape, -1); index[keep] = np.arange(keep.sum())
+    n = keep.sum()
+    front = np.stack([x[keep], y - half[keep], z[keep]], 1); back = np.stack([x[keep], y + half[keep], z[keep]], 1)
+    a, b, c, d = index[:-1, :-1], index[:-1, 1:], index[1:, 1:], index[1:, :-1]
+    whole = (np.minimum(np.minimum(a, b), np.minimum(c, d)) >= 0) & (solid[:-1, :-1] | solid[1:, 1:] | solid[:-1, 1:] | solid[1:, :-1])
+    quads = np.stack([a[whole], b[whole], c[whole], d[whole]], 1)
+    return mesh(np.concatenate([front, back]), np.concatenate([quads, quads[:, ::-1] + n]), mat, np.tile(worn(x, z)[keep], 2),
+                blood=0.0 if blood is None else np.tile(blood(x, z)[keep], 2))
+
+
+def sculpt(field, box, step, mat, worn=None):
+    """A solid shape where field(x, y, z) is below 0. In units."""
+    from skimage.measure import marching_cubes
+    axes = [np.arange(a, b + step, step) for a, b in box]
+    f = field(*np.meshgrid(*axes, indexing="ij"))
+    verts, faces, _, _ = marching_cubes(f, 0, spacing=(step,) * 3)
+    verts += [a[0] for a in axes]
+    return mesh(verts * K, faces[:, ::-1], mat, .85 if worn is None else worn(*verts.T))
+
+
+# --- paths ----------------------------------------------------------------------------------------
+
+def line(path, n=48):
+    """The points of a path. Several M make several lines."""
+    if not isinstance(path, str):
+        return [np.asarray(path, float)]
+    lines, here = [], None
+    for letter, numbers in re.findall(r"([MLQCZ])([^MLQCZ]*)", path):
+        v = np.array([float(i) for i in numbers.replace(",", " ").split()]).reshape(-1, 2)
+        t = np.linspace(0, 1, n)[1:, None]
+        if letter == "M":
+            lines.append([v[0]]); here = v[0]; v = v[1:]; letter = "L"
+        if letter == "L":
+            for p in v:
+                lines[-1] += list(here + (p - here) * t); here = p
+        elif letter == "Q":
+            for c, p in v.reshape(-1, 2, 2):
+                lines[-1] += list((1 - t) ** 2 * here + 2 * t * (1 - t) * c + t * t * p); here = p
+        elif letter == "C":
+            for c, d, p in v.reshape(-1, 3, 2):
+                lines[-1] += list((1 - t) ** 3 * here + 3 * t * (1 - t) ** 2 * c + 3 * t * t * (1 - t) * d + t ** 3 * p); here = p
+        elif letter == "Z":
+            start = lines[-1][0]
+            lines[-1] += list(here + (start - here) * t); here = start
+    return [np.array(l) for l in lines]
+
+
+def samples(path, gap=.6):
+    """Points close together on a path, for measuring how far away it is."""
+    out = []
+    for l in line(path):
+        way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(l, axis=0), axis=1))])
+        t = np.linspace(0, way[-1], max(2, int(way[-1] / gap)))
+        out.append(np.stack([np.interp(t, way, l[:, 0]), np.interp(t, way, l[:, 1])], 1))
+    return np.concatenate(out)
+
+
+def far(points, x, z):
+    return cKDTree(points).query(np.stack([x.ravel(), z.ravel()], 1))[0].reshape(x.shape)
+
+
+# --- engravings: 0 in a groove, 1 on top. x and z are in units, from the middle of the plate -------
+
+def feathers(size=40, spread=3.4):
+    def f(x, z):
+        r, a = np.hypot(x * 1.05, z) / size, np.arctan2(z, np.maximum(x, 1e-3))
+        across = np.abs(((a * spread + np.floor(r) % 2 * .5) % 1) - .5) * 2
+        tip = (r + across ** 2 * .75) % 1
+        barbs = .5 + .5 * np.cos((across * 2.0 + tip * 2.2) * 1.5 * math.pi)
+        return np.clip(np.minimum(tip, 1 - tip) * 9, 0, 1) * (.55 + .45 * barbs) * np.clip(across * 9, .35, 1)
+    return f
+
+
+def scales(size=22):
+    def f(x, z):
+        row = z / size
+        across = np.abs(((x / size + np.floor(row) % 2 * .5) % 1) - .5) * 2
+        tip = (row + across ** 2 * .6) % 1
+        return np.clip(np.minimum(tip, 1 - tip) * 6, 0, 1) * (.5 + .5 * tip)
+    return f
+
+
+def knots(size=30, width=.33):
+    """Bands woven over and under each other, as on northern carvings. Each has a line down its middle."""
+    def f(x, z):
+        u, v = (x + z) / size * 1.2, (x - z) / size * 1.2
+        du, dv = np.abs(u % 1 - .5), np.abs(v % 1 - .5)
+        over = (np.floor(u) + np.floor(v)) % 2 == 0
+        band = lambda d: np.clip((width - d) * 14, 0, 1) * (1 - .45 * np.clip(1.6 - d * 18, 0, 1))
+        top, under = np.where(over, du, dv), np.where(over, dv, du)
+        return np.where(top < width, band(top), band(under) * (top > width + .07))
+    return f
+
+
+def flames(size=46):
+    def f(x, z):
+        w = z + 9 * np.sin(x / 17.) + 5 * np.sin(x / 7. + 1)
+        a = np.abs(((w / size + .30 * np.sin(x / 31.)) % 1) - .5) * 2
+        return np.clip(a * 4, 0, 1) * (.6 + .4 * a)
+    return f
+
+
+def lines(gap=12, turn=0.0):
+    def f(x, z):
+        d = x * math.cos(turn) + z * math.sin(turn)
+        return np.clip(np.abs(((d / gap) % 1) - .5) * 5, 0, 1)
+    return f
+
+
+def beads(size=11):
+    def f(x, z):
+        row = np.round(z / size / .87)
+        u = ((x / size + row % 2 * .5) % 1) - .5; v = z / size / .87 - row
+        return np.clip(1.25 - np.hypot(u, v * .87) * 2.6, 0, 1) ** .5
+    return f
+
+
+def scrolls(size=36):
+    """Curling vines."""
+    def f(x, z):
+        i, j = np.round(x / size), np.round(z / size)
+        u, v = x / size - i, z / size - j
+        r, a = np.hypot(u, v), np.arctan2(v, u) * np.where((i + j) % 2 > 0, 1, -1)
+        return np.clip(np.abs(((r * 3.2 - a / 2 / math.pi) % 1) - .5) * 4.5 - .25, 0, 1)
+    return f
+
+
+def scratches(size=9, seed=0):
+    """Hammered and never polished."""
+    def f(x, z):
+        rng = np.random.default_rng(seed)
+        n = gaussian_filter(rng.normal(size=x.shape), size / 3.0)
+        return np.clip(.62 + n / (n.std() + 1e-9) * .22, 0, 1)
+    return f
+
+
+RUNES = ["M0 0 L0 10 M0 10 L4 7 M0 6 L4 3", "M0 0 L0 10 L5 0 L5 10", "M0 0 L0 10 M0 9 L5 6 L0 3", "M0 0 L5 10 M5 0 L0 10",
+         "M2.5 0 L2.5 10 M2.5 10 L0 7 M2.5 10 L5 7", "M0 0 L0 10 M0 5 L5 10 M0 5 L5 0", "M4 0 L0 5 L4 10", "M0 0 L0 10 M5 0 L5 10 M0 7 L5 4",
+         "M2.5 0 L2.5 10 M0 4 L5 6", "M0 0 L0 10 L4 7.5 L0 5 L5 0", "M0 0 L4 3 L0 7 L4 10", "M2.5 0 L0 5 L2.5 10 L5 5 Z"]
+
+
+def runes(path, size=22, gap=1.35, seed=1, width=2.2, depth=5.0):
+    """Runes in a row along a path, to use as grooves of a plate."""
+    rng = random.Random(seed)
+    p = samples(path, 1.0)
+    out, i = [], int(size * .3)
+    while i + size * .5 < len(p):
+        d = p[min(i + 3, len(p) - 1)] - p[max(i - 3, 0)]; d /= np.linalg.norm(d)
+        up = np.array([-d[1], d[0]])
+        for l in line(rng.choice(RUNES), 6):
+            l = (l - (2.5, 5)) * size / 10
+            out.append((p[i] + l[:, :1] * d + l[:, 1:] * up, width, depth))
+        i += int(size * .5 * gap + size * .15)
+    return out
+
+
+# --- parts of weapons -----------------------------------------------------------------------------
+
+def plate(mat, path, edge=None, at=(0, 0), thick=17, thin=.55, reach=180, grind=30, rim=6, pattern=None, margin=14, cut=6,
+          grooves=(), ridges=(), holes=None, nicks=0, nick=5, seed=1, mirror="", y=0, turn=0.0, step=1.25, blood=0.0, rough=.0):
+    """A flat piece of metal: an axe head, a guard, a flange.
+
+    path: its outline. edge: the part of the outline that is ground sharp, `grind` wide. thick: half its thickness at
+    the middle, falling to `thin` of that at `reach` from there. pattern: an engraving, inside a plain border `margin`
+    wide. grooves and ridges: lists of (path, width, depth). nicks: how many notches the edge has.
+    mirror: "x", "z" or "xz" repeats it on the other side. at: where its middle is. turn: degrees around that.
+    """
+    rng = random.Random(seed)
+    ca, sa = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    outline = line(path)
+    all_ = np.concatenate(outline)
+    reach_x, reach_z = [(-max(abs(a[0]), abs(a[1])) if k in mirror else a[0], max(abs(a[0]), abs(a[1])) if k in mirror else a[1])
+                        for k, a in (("x", (all_[:, 0].min(), all_[:, 0].max())), ("z", (all_[:, 1].min(), all_[:, 1].max())))]
+    corners = np.array([(a, b) for a in reach_x for b in reach_z]) @ np.array([[ca, sa], [-sa, ca]]) + at
+    box = (corners[:, 0].min() - 4, corners[:, 0].max() + 4, corners[:, 1].min() - 4, corners[:, 1].max() + 4)
+
+    def place(x, z):
+        x, z = x / K - at[0], z / K - at[1]
+        x, z = x * ca + z * sa, z * ca - x * sa
+        return (np.abs(x) if "x" in mirror else x), (np.abs(z) if "z" in mirror else z)
+    rims = samples(path)
+    for k, axis in (("x", 0), ("z", 1)):
+        if k in mirror:
+            rims = rims[rims[:, axis] > 1.5]            # the line in the middle isn't an edge
+    sharp = samples(edge) if edge else None
+    bites = [(sharp[rng.randrange(len(sharp))] + (rng.uniform(-1, 1), rng.uniform(-1, 1)), nick * rng.uniform(.5, 1.2)) for _ in range(nicks)] if edge else []
+    memory = {}
+
+    def parts(x, z):
+        key = x.shape
+        if key in memory:
+            return memory[key]
+        u, v = place(x, z)
+        fine = 3                                       # the outline is drawn this much finer than the grid
+        lo = np.array([u.min(), v.min()]) - 2; size = np.array([np.ptp(u), np.ptp(v)]) + 4
+        s = fine / step
+        im = Image.new("L", tuple((size * s).astype(int) + 2)); pen = ImageDraw.Draw(im)
+        for l in outline:
+            pen.polygon([tuple(p) for p in (l - lo) * s], fill=1)
+        for l in line(holes) if holes else ():
+            pen.polygon([tuple(p) for p in (l - lo) * s], fill=0)
+        a = np.asarray(im)
+        inside = a[np.clip(((v - lo[1]) * s).round().astype(int), 0, a.shape[0] - 1), np.clip(((u - lo[0]) * s).round().astype(int), 0, a.shape[1] - 1)] > 0
+        side = far(rims, u, v)
+        if holes:
+            side = np.minimum(side, far(samples(holes), u, v))
+        out = far(sharp, u, v) if edge else np.full(u.shape, 1e3)
+        for p, r in bites:
+            inside &= np.hypot(u - p[0], v - p[1]) > r
+        body = thick * (1 - (1 - thin) * np.clip(np.hypot(u, v) / reach, 0, 1))
+        half = body * np.minimum(np.clip(out / grind, 0, 1), np.clip(side / rim, 0, 1) ** .5 if rim else 1)
+        if edge:                                       # near the edge only the grind counts, not the rim
+            half = np.where(out <= side + .8, body * np.clip(out / grind, 0, 1), half)
+        worn = np.where(out < grind, 1.0, .74)
+        worn = np.where(np.abs(out - grind) < 1.6, .45, worn)
+        if rough:
+            half = half * (1 - rough * .55 * (1 - scratches(15 / step, seed)(u, v)))
+        if pattern:
+            field = (out > grind + margin * .5) & (side > margin)
+            t = pattern(u, v)
+            half = np.where(field, half - cut * (1 - t) * .8 - cut * .3, half)
+            worn = np.where(field, .10 + .62 * t, np.where((np.abs(side - margin) < 1.8) & (out > grind), .2, worn))
+        for sign, some in ((1, grooves), (-1, ridges)):
+            for p, width, depth in some:
+                d = far(samples(p), u, v)
+                hit = np.clip(1.35 - d / width, 0, 1)
+                half = half - sign * depth * hit
+                worn = np.where(hit > .3, 1 - .92 * hit if sign > 0 else .9, worn)
+        half = np.maximum(half, .7)
+        red = np.zeros(u.shape)
+        if blood:
+            n = gaussian_filter(np.random.default_rng(seed).normal(size=u.shape), (5 / step, 14 / step)); n /= n.std() + 1e-9
+            red = np.clip((n * .30 + blood * 1.5 - np.minimum(out, 200) / (grind * 1.7)) * 1.5, 0, .85)
+        memory[key] = inside, half * K, worn, red
+        return memory[key]
+    return relief(lambda x, z: parts(x, z)[0], lambda x, z: parts(x, z)[1], lambda x, z: parts(x, z)[2],
+                  tuple(b * K for b in box), step * K, mat, lambda x, z: parts(x, z)[3], y * K)
+
+
+def haft(mat, low, high, radius=16.5, oval=1.0):
+    return lathe([(low, radius * .9), (low + 3, radius), (high - 3, radius), (high, radius * .9)], mat, oval=oval)
+
+
+def collar(mat, z, height=48, radius=26, inner=17):
+    """An iron ring with a lip at both ends."""
+    h, m = height / 2, (radius + inner) / 2
+    lathe([(z - h, inner), (z - h + 1, radius), (z - h + 10, radius), (z - h + 12, m), (z + h - 12, m), (z + h - 10, radius), (z + h - 1, radius), (z + h, inner)], mat)
+
+
+def band(mat, z, height=10, radius=22):
+    lathe([(z - height / 2, radius * .7), (z - height / 2 + 1.5, radius), (z + height / 2 - 1.5, radius), (z + height / 2, radius * .7)], mat)
+
+
+def eye(mat, z, height=150, radius=27, oval=1.0):
+    """The sleeve of an axe or hammer head, around the haft."""
+    h = height / 2
+    lathe([(z - h, radius * .6), (z - h + 3, radius * 1.12), (z - h + 14, radius * 1.12), (z - h + 18, radius * .94), (z + h - 18, radius * .94),
+           (z + h - 14, radius * 1.12), (z + h - 3, radius * 1.12), (z + h, radius * .6)], mat, oval=oval)
+
+
+def butt(mat, z=0, radius=25, point=0):
+    """The cap at the bottom of a haft. With point, it ends in a spike that long. Returns where the haft begins."""
+    if point:
+        lathe([(z, .5), (z + point * .6, radius * .44), (z + point, radius * .84)], mat)
+    z += point
+    lathe([(z, radius * .8), (z + 4, radius), (z + 15, radius), (z + 18, radius * .78), (z + 28, radius * .78), (z + 31, radius * .92), (z + 38, radius * .92), (z + 40, radius * .6)], mat)
+    return z + 30
+
+
+def spike(mat, z, length, radius=18, sides=4):
+    """A point on top, with flat sides."""
+    lathe([(z, radius * 1.15), (z + 6, radius * 1.15), (z + 9, radius * .85), (z + length * .35, radius), (z + length, .6)], mat, sides=sides)
+
+
+def cone(mat, start, end, radius, sides=16, bend=(0, 0, 0)):
+    """A spike or horn from one point to another. bend pushes its middle aside."""
+    a, b = np.array(start, float), np.array(end, float)
+    mid = (a + b) / 2 + bend
+    tube([a, mid, b], [radius, radius * .72, radius * .36, .6], mat, sides, n=24)
+
+
+def studs(mat, places, radius=6, both=True):
+    """Rivets, at (x, y, z). both puts them on the back too."""
+    for x, y, z in places:
+        for s in (1, -1) if both and y else (1,):
+            ball(mat, (x, y * s, z), radius, (1, .6, 1))
+
+
+def ball(mat, at, radius, stretch=(1, 1, 1), sides=16, worn=.85):
+    a, b = np.meshgrid(np.linspace(0, 2 * math.pi, sides, False), np.linspace(-math.pi / 2, math.pi / 2, sides // 2 + 1))
+    p = np.stack([np.cos(a) * np.cos(b), np.sin(a) * np.cos(b), np.sin(b)], -1).reshape(-1, 3) * radius * np.array(stretch) + at
+    faces = [(i * sides + k, i * sides + (k + 1) % sides, (i + 1) * sides + (k + 1) % sides, (i + 1) * sides + k) for i in range(sides // 2) for k in range(sides)]
+    return mesh(p * K, faces, mat, worn)
+
+
+def block(mat, middle, size, bevel=5, turn=0.0, worn=.85):
+    """A box with worn edges. turn: degrees around y."""
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    o = bpy.context.object
+    s, c = math.sin(math.radians(turn)), math.cos(math.radians(turn))
+    for v in o.data.vertices:
+        x, y, z = v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]
+        v.co = V((x * c + z * s + middle[0], y + middle[1], z * c - x * s + middle[2])) * K
+    for name, value in (("worn", worn), ("blood", 0)):
+        o.data.attributes.new(name, "FLOAT", "POINT").data.foreach_set("value", [value] * 8)
+    o.data.materials.append(mat)
+    b = o.modifiers.new("worn", "BEVEL"); b.width, b.segments = bevel * K, 2
+    return o
+
+
+def ring(mat, middle, radius, wire, axis=(0, 1, 0), stretch=1.0):
+    """A closed ring, seen from along `axis`."""
+    d = np.array(axis, float); d /= np.linalg.norm(d)
+    a = np.cross(d, (0, 0, 1) if abs(d[2]) < .9 else (1, 0, 0)); a /= np.linalg.norm(a); b = np.cross(d, a)
+    verts, faces, n, k = [], [], 28, 8
+    for i in range(n):
+        u = 2 * math.pi * i / n
+        out = math.cos(u) * a + math.sin(u) * b
+        for j in range(k):
+            v = 2 * math.pi * j / k
+            verts.append(np.array(middle) + (math.cos(u) * a + math.sin(u) * b * stretch) * radius + (out * math.cos(v) + d * math.sin(v)) * wire)
+    faces = [(i * k + j, (i + 1) % n * k + j, (i + 1) % n * k + (j + 1) % k, i * k + (j + 1) % k) for i in range(n) for j in range(k)]
+    return mesh(np.array(verts) * K, faces, mat)
+
+
+def chain(mat, points, link=13, wire=2.6):
+    p = samples_3d(points, link * 1.35)
+    for i in range(len(p) - 1):
+        d = p[i + 1] - p[i]; d /= np.linalg.norm(d)
+        across = np.cross(d, (0, 1, 0)); across /= np.linalg.norm(across) + 1e-9
+        axis = np.array((0, 1, 0)) if i % 2 else across * .8 + np.array((0, .6, 0))
+        axis = axis - axis.dot(d) * d; axis /= np.linalg.norm(axis)
+        side = np.cross(axis, d)
+        t = np.linspace(0, 2 * math.pi, 17)[:-1]
+        loop = (p[i] + p[i + 1]) / 2 + np.cos(t)[:, None] * d * link * .95 + np.sin(t)[:, None] * side * link * .55
+        tube(np.concatenate([loop, loop[:2]]), wire, mat, 7, n=36)
+
+
+def samples_3d(points, gap):
+    p = smooth_line(points, 200)
+    way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+    t = np.arange(0, way[-1], gap)
+    return np.stack([np.interp(t, way, p[:, i]) for i in range(3)], 1)
+
+
+def strip(mat, points, width, seed=1, thick=1.6):
+    """A hanging strip of cloth or leather, with a torn end."""
+    rng = np.random.default_rng(seed)
+    p, a, b = frame_along(smooth_line(points, 30))
+    n = 9
+    u = np.linspace(-1, 1, n)
+    w = width / 2 * (1 + .12 * np.sin(np.linspace(0, 7, len(p)) + seed))
+    fold = np.sin(u[None] * 3 + np.linspace(0, 5, len(p))[:, None] + seed) * width * .10
+    top = p[:, None] + a[:, None] * (u[None, :, None] * w[:, None, None]) + b[:, None] * fold[..., None]
+    d = p[-1] - p[-2]; d /= np.linalg.norm(d)
+    top[-1] += rng.uniform(-.1, .7, n)[:, None] * width * d
+    verts = np.concatenate([(top - b[:, None] * thick).reshape(-1, 3), (top + b[:, None] * thick).reshape(-1, 3)])
+    m = len(p) * n
+    faces = []
+    for i in range(len(p) - 1):
+        for j in range(n - 1):
+            q = (i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j)
+            faces += [q, tuple(m + k for k in q[::-1])]
+    return mesh(verts * K, faces, mat)
+
+
+def tuft(mat, z, radius, length=34, count=120, seed=1, down=1):
+    """Fur around a haft, hanging down (or up, with down=-1)."""
+    rng = np.random.default_rng(seed)
+    verts, faces = [], []
+    for _ in range(count):
+        a = rng.uniform(0, 2 * math.pi); out = np.array((math.cos(a), math.sin(a), 0)); side = np.array((-out[1], out[0], 0))
+        root = out * radius * .8 + (0, 0, z + rng.uniform(-6, 6))
+        l = length * rng.uniform(.6, 1.15)
+        tip = root + out * rng.uniform(5, 15) - (0, 0, l * down) + side * rng.uniform(-7, 7)
+        i = len(verts)
+        verts += [root - side * 5, root + side * 5, (root + tip) / 2 + out * 6 + side * 3.5, (root + tip) / 2 + out * 6 - side * 3.5, tip]
+        faces += [(i, i + 1, i + 2, i + 3), (i + 3, i + 2, i + 4)]
+    return mesh(np.array(verts) * K, faces, mat, smooth=False)
+
+
+def union(a, b, soft=0.0):
+    if not soft:
+        return np.minimum(a, b)
+    h = np.clip(.5 + .5 * (b - a) / soft, 0, 1)
+    return b + (a - b) * h - soft * h * (1 - h)
+
+
+def egg(p, middle, size):
+    """How far outside an ellipsoid, roughly."""
+    q = [(a - m) / s for a, m, s in zip(p, middle, size)]
+    r = np.sqrt(q[0] ** 2 + q[1] ** 2 + q[2] ** 2)
+    return (r - 1) * min(size)
+
+
+def skull(mat, at, size=40, face=-1, jaw=True, horns=None, eyes=None):
+    """A skull that looks along y (towards the viewer with face=-1), `size` from the middle to the crown."""
+    s = size / 40
+
+    def f(x, y, z):
+        x, y, z = np.abs(x) / s, y * face / s, z / s                   # y grows towards the face
+        p = (x, y, z)
+        d = egg(p, (0, -4, 10), (29, 33, 30))
+        d = union(d, egg(p, (0, 14, -12), (19, 17, 20)), 9)            # cheeks and upper jaw
+        d = union(d, egg(p, (19, 14, -7), (8, 13, 6)), 6)
+        d = union(d, egg(p, (11, 24, 6), (13, 7, 5)), 5)               # brow
+        if jaw:
+            d = union(d, egg(p, (0, 13, -37), (14, 14, 9)), 4)
+            d = union(d, egg(p, (16, 4, -28), (5, 11, 14)), 4)
+        d = -union(-d, egg(p, (11.5, 30, -2), (8.5, 15, 8)), 2)        # eyes
+        d = -union(-d, egg(p, (0, 32, -13), (4.5, 9, 7)), 2)
+        d = -union(-d, egg(p, (24, 12, 2), (6, 11, 8)), 4)             # temples
+        teeth = np.where((z < -22) & (z > -34) & (y > 12), .9 * np.clip(np.cos(x * 1.15) * 2 - 1, 0, 1), 0)
+        gap = np.where((np.abs(z + 28.5) < 1.4) & (y > 8), 3.0, 0)
+        return (d + teeth + gap) * s
+    r = 48 * s
+    o = sculpt(f, ((-r, r), (-r, r), (-r * 1.05, r)), 1.6 * max(s, .5), mat,
+               lambda x, y, z: np.clip(.25 + (np.hypot(x, y * .9) / s - 12) / 26, .05, 1))
+    o.data.transform(__import__("mathutils").Matrix.Translation(V(at) * K))
+    if eyes:
+        for x in (-11, 11):
+            ball(eyes, (at[0] + x * s, at[1] + face * 19 * s, at[2] - 1.5 * s), 5.5 * s)
+    if horns:
+        for x in (-1, 1):
+            tube([(at[0] + x * 22 * s, at[1], at[2] + 22 * s), (at[0] + x * 52 * s, at[1], at[2] + 34 * s), (at[0] + x * 62 * s, at[1], at[2] + 72 * s)], [10 * s, 7 * s, .8], horns, 14)
+    return o

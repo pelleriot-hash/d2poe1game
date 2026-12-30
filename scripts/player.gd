@@ -51,9 +51,17 @@ var _recovery := 0.0
 var _class: Dictionary
 ## The data of the item in the hand, or empty.
 var _held: Dictionary = {}
+var _held_left: Dictionary = {}
+## Whether the current swing, or the last one, is with the left hand.
+var left_swing := false
+## The hand of the last swing that hit. Breaking off a swing doesn't pass the turn on.
+var _hit_with_left := true
+## Which way the character faces: a row of the sheets.
+var _row := 0
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var weapon: Sprite2D = $Weapon
+@onready var left_weapon: Sprite2D = $LeftWeapon
 
 
 func setup(area_map: AreaMap, start: Vector2, class_data: Dictionary, game: Dictionary) -> void:
@@ -69,29 +77,68 @@ func setup(area_map: AreaMap, start: Vector2, class_data: Dictionary, game: Dict
 	position = AreaMap.to_screen(grid_position)
 
 
-## Shows a weapon in the hand, from its data. Empty for bare hands.
-func hold_weapon(item: Dictionary) -> void:
+## Shows the weapon of each hand, from their data. Empty for a hand without one.
+func hold_weapon(item: Dictionary, left_item: Dictionary = {}) -> void:
+	if item != _held or left_item != _held_left:
+		# New weapons start with the right hand again.
+		_hit_with_left = true
 	_held = item
-	reach = item.get("reach", _bare_reach)
+	_held_left = left_item
+	if not item.is_empty() and not left_item.is_empty():
+		# Near enough for both hands.
+		reach = minf(item.get("reach", _bare_reach), left_item.get("reach", _bare_reach))
+	else:
+		left_swing = item.is_empty() and not left_item.is_empty()
+		reach = item.merged(left_item).get("reach", _bare_reach)
 	_show_sheets(_swing >= 0.0)
+
+
+## Two weapons take turns, starting with the right hand.
+func _choose_hand() -> void:
+	if _held.is_empty() or _held_left.is_empty():
+		left_swing = not _held_left.is_empty()
+	else:
+		left_swing = not _hit_with_left
 
 
 func _show_sheets(attacking: bool) -> void:
 	var body := "attack_sprite" if attacking else "sprite"
 	if _held.get("two_handed", false):
 		body = "two_handed_" + body
+	var left := attacking and left_swing
 	_show_sheet(sprite, _class[body], attacking)
-	_show_sheet(weapon, _held.get("in_hand", {}).get("attack" if attacking else "walk", ""), attacking)
-	weapon.frame_coords = sprite.frame_coords
+	_show_weapon(weapon, _held, attacking and not left)
+	_show_weapon(left_weapon, _held_left, left)
+	_show_frame(0)
+
+
+static func _show_weapon(layer: Sprite2D, item: Dictionary, attacking: bool) -> void:
+	_show_sheet(layer, item.get("in_hand", {}).get("attack" if attacking else "walk", ""), attacking)
+
+
+## Shows one column of the sheets. All of them are drawn for the right hand. The character looks the
+## same on both sides, so a picture for the left hand is the one that faces the other way, mirrored.
+func _show_frame(column: int) -> void:
+	var mirrored := (ROWS - _row) % ROWS
+	var left := is_swinging() and left_swing
+	sprite.flip_h = left
+	sprite.frame_coords = Vector2i(column, mirrored if left else _row)
+	# While one hand swings, the other hangs down as when standing.
+	weapon.frame_coords = Vector2i(0 if left else column, _row)
+	var left_column := column
+	if is_swinging():
+		left_column = column if left else 0
+	elif column > 0:
+		# The arms swing in turns: half a cycle later the left one is where the right one was.
+		left_column = 1 + (column - 1 + (COLUMNS - 1) / 2) % (COLUMNS - 1)
+	left_weapon.frame_coords = Vector2i(left_column, mirrored)
 
 
 static func _show_sheet(layer: Sprite2D, path: String, attacking: bool) -> void:
-	var row := layer.frame_coords.y
 	layer.visible = path != ""
 	layer.frame = 0
 	layer.vframes = ROWS
 	layer.hframes = ATTACK_COLUMNS if attacking else COLUMNS
-	layer.frame_coords.y = row
 	if layer.visible:
 		layer.texture = load(path)
 		layer.offset.y = FEET_FROM_BOTTOM - layer.texture.get_height() / float(ROWS) / 2.0
@@ -193,7 +240,8 @@ func walk_to(target: Vector2) -> void:
 
 func face(direction: Vector2) -> void:
 	if direction.length() > 0.001:
-		sprite.frame_coords.y = facing_row(direction)
+		_row = facing_row(direction)
+		_show_frame(sprite.frame_coords.x)
 
 
 func stop() -> void:
@@ -219,6 +267,7 @@ func _process(delta: float) -> void:
 				_swing = 0.0
 				_swing_seconds = 1.0 / attacks_per_second
 				_attack_waiting = false
+				_choose_hand()
 				_show_sheets(true)
 		elif is_walking():
 			time_left = _go_on_walking(time_left)
@@ -228,14 +277,13 @@ func _process(delta: float) -> void:
 			time_left = 0.0
 		_recovery = maxf(0.0, _recovery - (before - time_left))
 	if _swing >= 0.0:
-		sprite.frame_coords.x = mini(int(_swing * sprite.hframes), sprite.hframes - 1)
+		_show_frame(mini(int(_swing * sprite.hframes), sprite.hframes - 1))
 	elif is_walking():
-		sprite.frame_coords.x = 1 + int(_walked / STRIDE * (COLUMNS - 1)) % (COLUMNS - 1)
+		_show_frame(1 + int(_walked / STRIDE * (COLUMNS - 1)) % (COLUMNS - 1))
 	else:
-		sprite.frame_coords.x = 0
+		_show_frame(0)
 	if not is_walking():
 		_walked = 0.0
-	weapon.frame_coords = sprite.frame_coords
 	position = AreaMap.to_screen(grid_position)
 
 
@@ -245,6 +293,7 @@ func _go_on_swinging(time: float) -> float:
 	var before := _swing
 	_swing += time / _swing_seconds
 	if before < HIT_AT and _swing >= HIT_AT:
+		_hit_with_left = left_swing
 		struck.emit(_target)
 	if _swing < 1.0:
 		return 0.0
