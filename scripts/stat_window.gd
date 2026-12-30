@@ -6,14 +6,16 @@ extends PanelContainer
 ## The button at the top right asks to open or close the window with the details.
 signal details_pressed
 
-const BOX := preload("res://scenes/stat_box.tres")
-const MOUNT := preload("res://assets/ui/stat_mount.png")
-const TITLE_COLOR := Color(0.8, 0.7, 0.5)
+const BOX := preload("res://scenes/stone_box.tres")
+const MOUNT := preload("res://assets/ui/stone/mount.png")
+const TITLE_COLOR := Color(0.83, 0.82, 0.8)
+## The name and class at the top.
+const NAME_COLOR := Color(0.88, 0.84, 0.74)
 const VALUE_COLOR := Color(0.95, 0.92, 0.85)
 const POINTS_COLOR := Color(1.0, 0.72, 0.25)
 ## The titles of the resistances are tinted, to tell them apart at a glance.
 const TITLE_COLORS := {
-	"Fire resistance": Color(0.92, 0.5, 0.36),
+	"Fire resistance": Color(0.9, 0.42, 0.36),
 	"Cold resistance": Color(0.55, 0.7, 0.95),
 	"Lightning resistance": Color(0.93, 0.85, 0.42),
 	"Magic resistance": Color(0.78, 0.6, 0.88),
@@ -99,7 +101,7 @@ func _process(_delta: float) -> void:
 
 ## A box with only the value in it.
 func _add_wide(title: String, place: Rect2) -> void:
-	_values[title] = _add_label(_add_panel(place), Rect2(Vector2.ZERO, place.size), VALUE_SIZE + 2, TITLE_COLOR)
+	_values[title] = _add_label(_add_panel(place), Rect2(Vector2.ZERO, place.size), VALUE_SIZE + 2, NAME_COLOR)
 
 
 ## A box with the title above the value.
@@ -124,14 +126,14 @@ func _add_box(title: String, place: Rect2, value_width: float) -> void:
 func _add_attribute(id: String, top: float) -> void:
 	var mount := TextureRect.new()
 	mount.texture = MOUNT
-	mount.position = Vector2(LEFT - 2.0, top - 4.0)
+	mount.position = Vector2(LEFT - 12.0, top - 1.0)
 	mount.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_child(mount)
 	_add_box(_title(id), Rect2(LEFT + 6.0, top + 6.0, 186, 26), 50.0)
 	var button := _make_button(id)
 	board.add_child(button)
-	button.position = Vector2(LEFT + 196.0, top + 9.0)
-	button.size = Vector2(20, 20)
+	button.position = Vector2(LEFT + 195.0, top + 8.0)
+	button.size = Vector2(22, 22)
 
 
 func _add_panel(place: Rect2) -> Panel:
@@ -167,15 +169,22 @@ func _make_button(attribute: String) -> Button:
 
 func _make_small_button(text: String, tooltip: String) -> Button:
 	var button := Button.new()
-	button.text = text
 	button.tooltip_text = tooltip
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 13)
-	button.add_theme_color_override("font_color", POINTS_COLOR)
+	if text == "+":
+		# The plus is drawn, so that it can be large without making the button taller.
+		button.draw.connect(func() -> void:
+			var middle := button.size / 2.0
+			button.draw_rect(Rect2(middle - Vector2(6, 1.5), Vector2(12, 3)), NAME_COLOR)
+			button.draw_rect(Rect2(middle - Vector2(1.5, 6), Vector2(3, 12)), NAME_COLOR))
+	else:
+		button.text = text
+		button.add_theme_font_size_override("font_size", 13)
+		button.add_theme_color_override("font_color", NAME_COLOR)
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		var look := StyleBoxFlat.new()
 		look.bg_color = Color(0.45, 0.12, 0.06) if state == "hover" else Color(0.26, 0.05, 0.03)
-		look.border_color = Color(0.72, 0.58, 0.3)
+		look.border_color = Color(0.56, 0.55, 0.53)
 		look.set_border_width_all(1)
 		look.set_content_margin_all(0)
 		button.add_theme_stylebox_override(state, look)

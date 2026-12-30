@@ -18,9 +18,9 @@ const ARROW_AIM := Vector2(20, -66)
 const ART := "res://assets/minimap/%s.png"
 ## How far around the character the ground gets drawn in, in tiles. About what is on the screen.
 const SIGHT := 11.0
-const EDGE := Color(0.64, 0.55, 0.41)
-const FLOOR := Color(0.5, 0.43, 0.36, 0.34)
-const ROAD := Color(0.62, 0.45, 0.28, 0.52)
+const EDGE := Color(0.52, 0.56, 0.63)
+const FLOOR := Color(0.34, 0.38, 0.45, 0.34)
+const ROAD := Color(0.4, 0.48, 0.6, 0.52)
 
 ## Stays when walking into another area.
 static var overlay := false
@@ -243,7 +243,7 @@ func _paint() -> void:
 		return
 	var scale_now := OVERLAY_SCALE if overlay else ZOOMS[zoom]
 	if not overlay:
-		_view.draw_rect(Rect2(Vector2.ZERO, _view.size), Color(0.035, 0.033, 0.032, 0.94))
+		_view.draw_rect(Rect2(Vector2.ZERO, _view.size), Color(0.03, 0.033, 0.039, 0.94))
 	# The character is always in the middle, where they also are on the screen.
 	var to_map := Transform2D(Vector2(scale_now.x, scale_now.y), Vector2(-scale_now.x, scale_now.y), Vector2.ZERO)
 	to_map.origin = _view.size / 2.0 - to_map * _area.player.grid_position

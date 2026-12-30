@@ -360,6 +360,11 @@ MATERIALS = {
     "night": ("#100e1a", "#2a2842", "#454263", (6, 6), 0.4, 0.95, 0, 0),
     "flame": ("#b4641c", "#f0b050", "#ffe2a0", (4, 4), 0.0, 1.0, 0, 1.6),
     "crystal": ("#1c3a66", "#3f73ae", "#86bce8", (9, 9), 0.2, 0.2, 0, 0.55),
+    "crypt": ("#15181d", "#424a55", "#6c7683", (6, 6), 0.7, 0.85, 0, 0),
+    "crypt_floor": ("#0f1217", "#333a45", "#59636f", (5, 5), 0.8, 0.45, 0, 0),
+    "blood": ("#120203", "#2e0608", "#470b0e", (8, 8), 0.1, 0.25, 0, 0),
+    "drape": ("#160406", "#3a0a10", "#58121a", (8, 8), 0.4, 0.95, 0, 0),
+    "wax": ("#6a6658", "#98937f", "#bdb7a0", (9, 9), 0.1, 0.6, 0, 0),
     "dark": ("#020202", "#050404", "#080706", (4, 4), 0.0, 1.0, 0, 0),
 }
 
@@ -386,7 +391,7 @@ def material(name):
     uv, place = n.new("ShaderNodeUVMap"), n.new("ShaderNodeMapping")
     place.inputs["Scale"].default_value = (grain[0], grain[1], 1)
     source = uv.outputs[0]
-    if name in ("greystone", "wetmud", "stone", "block", "dirt", "soil", "ash", "ember", "water", "clay", "bone", "iron", "steel", "gold"):
+    if name in ("crypt", "crypt_floor", "blood", "greystone", "wetmud", "stone", "block", "dirt", "soil", "ash", "ember", "water", "clay", "bone", "iron", "steel", "gold"):
         source = n.new("ShaderNodeNewGeometry").outputs["Position"]
         place.inputs["Scale"].default_value = (grain[0],) * 3
     link(source, place.inputs[0])
