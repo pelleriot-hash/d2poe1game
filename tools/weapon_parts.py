@@ -644,3 +644,74 @@ def skull(mat, at, size=40, face=-1, jaw=True, horns=None, eyes=None):
         for x in (-1, 1):
             tube([(at[0] + x * 22 * s, at[1], at[2] + 22 * s), (at[0] + x * 52 * s, at[1], at[2] + 34 * s), (at[0] + x * 62 * s, at[1], at[2] + 72 * s)], [10 * s, 7 * s, .8], horns, 14)
     return o
+
+
+def shaft(mat, top, radius=14, foot="iron", m=None, low=0):
+    """A short wooden haft with a cap at the bottom."""
+    lathe([(low, radius * .9), (low + 4, radius * 1.45), (low + 16, radius * 1.45), (low + 20, radius * .9)], m[foot])
+    haft(mat, low + 12, top, radius)
+
+
+def disc(mat, at, radius, thick, rim=None, sides=32, worn=.85):
+    """A round plate that faces the viewer, such as a wheel pommel. rim: a second material for its border."""
+    a = np.linspace(0, 2 * math.pi, sides, False)
+    rows = [(0, thick * .75), (radius * .62, thick * .75), (radius * .7, thick), (radius * .92, thick), (radius, thick * .6)]
+    rows += [(r, -t) for r, t in rows[::-1]]
+    verts = np.array([(r * math.cos(k), t, r * math.sin(k)) for r, t in rows for k in a]) + at
+    faces = [(i * sides + k, (i + 1) * sides + k, (i + 1) * sides + (k + 1) % sides, i * sides + (k + 1) % sides) for i in range(len(rows) - 1) for k in range(sides)]
+    o = mesh(verts * K, faces, mat, worn, crisp=35)
+    if rim:
+        ring(rim, at, radius * .95, thick * .5)
+    return o
+
+
+def cross(mat, z, width, height=20, thick=26, drop=0, ends=None):
+    """A straight sword guard, or one whose arms bend up (drop below 0: down)."""
+    for s in (-1, 1):
+        tube([(0, 0, z), (s * width * .5, 0, z + drop * .3), (s * width, 0, z + drop)], [height * .6, height * .42, height * .5], mat, 12, thick / height, 24)
+        if ends:
+            ball(mat, (s * width, 0, z + drop), ends)
+    block(mat, (0, 0, z), (height * 1.9, thick * 1.35, height * 1.25), 4)
+
+
+def bow_guard(mat, points, radius=5):
+    """A bar of a sword's guard."""
+    return tube(points, radius, mat, 10, n=40)
+
+
+def beast(mat, at, size=30, snout=(0, 1), ears=True, eyes=None):
+    """The head of a wolf or dragon in profile. snout: which way it looks, as (x, z)."""
+    s = size / 30
+    c, d = snout
+    n = math.hypot(c, d); c, d = c / n, d / n
+
+    def f(x, y, z):
+        u, w = (x * c + z * d) / s, (z * c - x * d) / s                # u along the snout, w up from it
+        p = (u, np.abs(y) / s, w)
+        q = egg(p, (0, 0, 0), (22, 17, 18))
+        q = union(q, egg(p, (22, 0, -3), (20, 9, 8)), 8)
+        q = union(q, egg(p, (18, 0, -14), (17, 7, 4)), 3)
+        q = union(q, egg(p, (11, 8, 8), (8, 6, 5)), 4)
+        if ears:
+            q = union(q, egg(p, (-12, 10, 20), (6, 4, 15)), 4)
+        q = -union(-q, egg(p, (17, 15, 4), (5, 6, 3)), 1)
+        q = -union(-q, egg(p, (40, 5, 0), (3, 3, 2)), 1)
+        mouth = np.where((u > 12), np.abs(w + 9 + .06 * u) - 1.6, 9)
+        q = np.maximum(q, -mouth)
+        return q * s
+    r = 46 * s
+    o = sculpt(f, ((-r, r),) * 3, 1.5 * max(s, .5), mat)
+    o.data.transform(__import__("mathutils").Matrix.Translation(V(at) * K))
+    if eyes:
+        for y in (-1, 1):
+            ball(eyes, (at[0] + (16 * c - 4 * d) * s, at[1] + y * 12.5 * s, at[2] + (16 * d + 4 * c) * s), 3 * s)
+    return o
+
+
+def feather(mat, at, length, width, turn=0, y=0, curve=8):
+    """turn: degrees from hanging straight down."""
+    h, w = length, width / 2
+    plate(mat, "M 0 0 Q %f %f %f %f Q %f %f %f %f Q %f %f %f %f Q %f %f 0 0 Z" % (
+        w * .9, -h * .1, w, -h * .4, w * 1.1, -h * .8, curve, -h, -w * .6, -h * .85, -w, -h * .5, -w * .9, -h * .2),
+        None, at, 2.2, .8, length, 1, 2, y=y, turn=turn, step=1.0,
+        grooves=[("M 0 0 Q 0 %f %f %f" % (-h * .6, curve, -h), 1.2, -1.5)] + [("M 0 %f L %f %f" % (-h * (.15 + .1 * i), w * s, -h * (.27 + .1 * i)), 1.0, 1.4) for i in range(7) for s in (-1, 1)])
