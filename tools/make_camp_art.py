@@ -343,7 +343,7 @@ MATERIALS = {
     "clay": ("#21130c", "#553423", "#784f36", (6, 6), 0.3, 0.7, 0, 0),
     "bone": ("#3c3629", "#6f6652", "#958c74", (9, 9), 0.3, 0.7, 0, 0),
     "ash": ("#0c0a09", "#2b2825", "#5d5853", (14, 14), 0.8, 1.0, 0, 0),
-    "ember": ("#3a0500", "#d63a05", "#ffb03a", (16, 16), 0.5, 1.0, 0, 5.0),
+    "ember": ("#2a0400", "#a82c06", "#e88a34", (16, 16), 0.5, 1.0, 0, 0.7),
     "dirt": ("#1d150e", "#4e3d2c", "#7d6a51", (9, 9), 0.6, 1.0, 0, 0),
     "soil": ("#12100a", "#2b2a17", "#433f25", (9, 9), 0.6, 1.0, 0, 0),
     "grass": ("#0f1207", "#262c14", "#414420", (3, 3), 0.0, 0.9, 0, 0),
@@ -1870,37 +1870,85 @@ for _k in ("grass", "dirt", "mud"):
 
 # ---------------------------------------------------------------- flames and light
 
-FRAMES = 16
+FRAMES = 32
+BLEND = 10                         # frames at the end that fade into the beginning, so that it loops
+
+
+def burn(cells, height, source, lick, cool, seed):
+    """Lets a small fire burn as a real 3D gas: hot gas rises, swirls and cools. Returns its glow, seen from the side."""
+    from scipy import fft
+    from scipy.ndimage import map_coordinates
+    r = np.random.default_rng(seed)
+    shape = (cells, cells, height)
+    at = np.stack(np.meshgrid(*[np.arange(n) for n in shape], indexing="ij")).astype(np.float32)
+    x, y, z = at[0] - (cells - 1) / 2, at[1] - (cells - 1) / 2, at[2]
+    k = np.stack(np.meshgrid(fft.fftfreq(cells), fft.fftfreq(cells), fft.rfftfreq(height), indexing="ij")).astype(np.float32)
+    k2 = (k ** 2).sum(0)
+    k2[0, 0, 0] = 1
+    speed = np.zeros((3,) + shape, np.float32)
+    heat = np.zeros(shape, np.float32)
+    calm = np.clip((height - 4 - z) / 10, 0, 1) * np.clip((cells / 2 - 1 - np.hypot(x, y)) / 5, 0, 1)
+    tongues = r.uniform(0, 2 * np.pi, (7, 3))
+    pictures = []
+    every, warm_up = 3, 90
+    for step in range(warm_up + (FRAMES + BLEND) * every):
+        t = step * 0.055
+        bed = np.zeros((cells, cells), np.float32)       # several tongues that come and go
+        for i, (a, b, c) in enumerate(tongues):
+            d = 0 if i == 0 else source * 0.8
+            cx, cy = d * math.cos(a + 0.5 * math.sin(t + c)), d * math.sin(a + 0.5 * math.sin(t + c))
+            size = source * (0.36 + 0.11 * math.sin(2.1 * t + b))
+            bed += (0.75 + 0.25 * math.sin(3.3 * t + c)) * np.exp(-((x[..., 0] - cx) ** 2 + (y[..., 0] - cy) ** 2) / size ** 2)
+        bed = np.clip(bed, 0, 1)[..., None] * np.exp(-((z - 4 - 1.5 * bed[..., None]) / 2.5) ** 2)
+        heat = np.maximum(heat, bed)
+        speed[2] += lick * heat
+        # Swirls smaller than the cells are lost, so they are put back in.
+        gx, gy, gz = [np.stack(np.gradient(c)) for c in speed]
+        curl = np.stack([gz[1] - gy[2], gx[2] - gz[0], gy[0] - gx[1]])
+        size = np.sqrt((curl ** 2).sum(0))
+        way = np.stack(np.gradient(size))
+        way /= np.sqrt((way ** 2).sum(0)) + 1e-4
+        speed += 0.22 * np.cross(way, curl, axis=0)
+        speed[:2] += r.normal(0, 0.05, 2)[:, None, None, None].astype(np.float32) * (z / height)
+        speed *= calm
+        f = fft.rfftn(speed, axes=(1, 2, 3), workers=4)  # gas can't be squeezed
+        f -= k * ((k * f).sum(0) / k2)
+        speed = fft.irfftn(f, s=shape, axes=(1, 2, 3), workers=4).astype(np.float32)
+        back = at - speed
+        speed = np.stack([map_coordinates(c, back, order=1, mode="constant") for c in speed])
+        heat = map_coordinates(heat, back, order=1, mode="constant") * calm
+        heat = np.maximum(heat - cool * (0.35 + heat ** 2), 0)
+        if step >= warm_up and (step - warm_up) % every == 0:
+            pictures.append((np.clip(heat - 0.10, 0, 1) ** 1.3).sum(1).T[::-1])
+    return np.stack(pictures)
 
 
 def flame(n):
-    """A looping sheet of 16 flame pictures side by side, drawn from rising noise."""
-    w, h, wide, seed = {"flame_torch": (48, 72, 0.52, 1), "flame_campfire": (112, 128, 0.78, 2)}[n]
-    k = 4
-    size = 256
-    a, b = noise2(size, 9, seed, 1.0), noise2(size, 18, seed + 5, 1.0)
+    """A looping sheet of 32 flame pictures side by side."""
+    from scipy.ndimage import gaussian_filter, zoom
+    w, h, cells, height, source, lick, cool, thick, seed = {
+        "flame_torch": (48, 72, 36, 54, 6.2, 0.22, 0.019, 3.0, 4),
+        "flame_campfire": (112, 128, 56, 64, 12.5, 0.21, 0.027, 4.6, 8)}[n]
+    glow = burn(cells, height, source, lick, cool, seed)
+    for i in range(BLEND):                               # the last frames lead back to the first one
+        t = (i + 1) / (BLEND + 1)
+        glow[i] = glow[i] * t + glow[FRAMES + i] * (1 - t)
+    lean = (glow.sum((0, 1)) * np.arange(cells)).sum() / glow.sum() - (cells - 1) / 2
+    glow = np.roll(glow, -round(lean), axis=2)           # on average, right above the wood
     sheet = np.zeros((h, w * FRAMES, 4))
-    yy, xx = np.mgrid[0:h * k, 0:w * k]
-    y = 1 - (yy + 0.5) / (h * k)                          # 0 at the bottom
-    x = ((xx + 0.5) / (w * k) - 0.5) * 2
+    r = np.random.default_rng(1)
     for f in range(FRAMES):
-        t = f / FRAMES
-        row = lambda s, speed: ((yy / (h * k) * s + t * speed) * size).astype(int) % size
-        col = lambda s: ((xx / (w * k) * s) * size).astype(int) % size
-        n1 = a[row(0.55, 1), col(0.42 * w / h * 1.6)]
-        n2 = b[row(0.5, 1), col(0.5 * w / h * 1.6)]
-        sway = n1 * 0.17 * y + 0.10 * np.sin(2 * np.pi * (t - y * 0.8)) * y
-        body = wide * (np.clip(y / 0.12, 0, 1) ** 0.5) * np.clip(1 - y, 0, 1) ** 0.75
-        d = 1 - np.abs(x + sway) / np.maximum(body, 1e-3)
-        heat = np.clip(d, 0, 1) * 1.35 - 0.42 * y + n2 * 0.20 * (0.3 + y) - 0.06
-        heat = np.clip(heat, 0, 1)
-        heat[d <= 0] = 0
-        c = np.stack([np.interp(heat, [0, 0.12, 0.35, 0.7, 1], v) for v in
-                      ([0.25, 0.75, 1.0, 1.0, 1.0], [0.0, 0.16, 0.48, 0.80, 0.97], [0.0, 0.02, 0.05, 0.25, 0.72])], -1)
-        alpha = np.clip(heat / 0.16, 0, 1)[..., None]
-        p = np.concatenate([c * alpha, alpha], -1).reshape(h, k, w, k, 4).mean((1, 3))
-        p[..., :3] /= np.maximum(p[..., 3:], 1e-4)
-        sheet[:, f * w:(f + 1) * w] = p
+        g = np.clip(zoom(glow[f], (h / height, w / cells), order=3), 0, None) / thick
+        g = np.clip(g * 1.35 - gaussian_filter(g, 1.6) * 0.35, 0, None)
+        v = 1 - np.exp(-1.5 * g)
+        v = np.clip(v + r.uniform(-0.012, 0.012, v.shape) * (v > 0.03), 0, 1)
+        c = np.stack([np.interp(v, [0, 0.15, 0.4, 0.7, 1], q) for q in
+                      ([0.35, 0.58, 0.82, 0.95, 1.00], [0.05, 0.12, 0.31, 0.56, 0.80], [0.01, 0.02, 0.05, 0.16, 0.44])], -1)
+        alpha = np.clip(v * 1.7, 0, 0.94) ** 1.15
+        sheet[:, f * w:(f + 1) * w] = np.concatenate([c, alpha[..., None]], -1)
+    up = np.arange(h)[::-1, None] / h                    # rounded and see-through at the bottom, where the wood is
+    across = np.abs((np.arange(w * FRAMES)[None] % w - w / 2) / (w / 2))
+    sheet[..., 3] *= np.clip((up - 0.25 * across ** 2) / 0.08, 0, 1)
     Image.fromarray((np.clip(sheet, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, n + ".png"), optimize=True)
     print("made", n, flush=True)
 
@@ -1916,6 +1964,18 @@ def light(n):
     v = np.clip(1 - d, 0, 1) ** 1.6
     im = np.full((128, 256, 4), 255, np.uint8)
     im[..., :3] = (v * 255)[..., None]
+    Image.fromarray(im).save(os.path.join(OUT, n + ".png"), optimize=True)
+    print("made", n, flush=True)
+
+
+@piece
+def firelight(n):
+    """The light of a fire: even around it, and fading out so slowly that no edge shows."""
+    y, x = np.mgrid[0:128, 0:256]
+    d2 = ((x - 127.5) / 128) ** 2 + ((y - 63.5) / 64) ** 2
+    v = np.clip(1 - d2, 0, 1) ** 2.2
+    im = np.full((128, 256, 4), 255, np.uint8)
+    im[..., :3] = np.round(v * 255)[..., None]
     Image.fromarray(im).save(os.path.join(OUT, n + ".png"), optimize=True)
     print("made", n, flush=True)
 

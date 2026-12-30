@@ -30,7 +30,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | File | What it holds |
 |------|---------------|
 | `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far a swing reaches (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `test_keys` (set to `false` to turn off the L key that gives a level) |
-| `data/classes.json` | Classes: name, description, sprite, colour tint, life per vitality, mana per energy, starting attributes, starting equipment and bag, subclasses |
+| `data/classes.json` | Classes: name, description, sprite, colour tint, life before vitality (`base_life`, optional), life per vitality, mana per energy, starting attributes, starting equipment and bag, subclasses |
 | `data/stats.json` | XP and stat points per level, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
 | `data/items.json` | Items: name, type, size in the bag, icon, and for weapons their class, damage and attack speed |
 | `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
@@ -109,7 +109,7 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
-`tools/make_bottom_bar.py` sculpts and renders the bottom bar with the demon and the angel.
+`tools/make_bottom_bar.py` sculpts and renders the bottom bar with the demon and the angel, who are in `tools/globe_figures.py`.
 
 `tools/make_trade_art.py` draws the two cursors for buying and selling.
 

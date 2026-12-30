@@ -7,7 +7,7 @@
 		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
 		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
 		"tint": "#c4ccd4",
-		"life_per_vitality": 4,
+		"life_per_vitality": 5,
 		"mana_per_energy": 3,
 		"attributes": {
 			"strength": 20,
@@ -46,13 +46,13 @@
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
 		"attributes": {
-			"strength": 10,
-			"dexterity": 10,
-			"vitality": 10,
-			"energy": 10,
-			"charisma": 10,
-			"intelligence": 10,
-			"wisdom": 10
+			"strength": 15,
+			"dexterity": 22,
+			"vitality": 14,
+			"energy": 12,
+			"charisma": 20,
+			"intelligence": 15,
+			"wisdom": 16
 		},
 		"subclasses": {
 			"aristocrat": {
@@ -73,16 +73,16 @@
 		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
 		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
 		"tint": "#e0c878",
-		"life_per_vitality": 3,
+		"life_per_vitality": 4,
 		"mana_per_energy": 3,
 		"attributes": {
-			"strength": 10,
-			"dexterity": 10,
-			"vitality": 10,
-			"energy": 10,
-			"charisma": 10,
-			"intelligence": 10,
-			"wisdom": 10
+			"strength": 15,
+			"dexterity": 15,
+			"vitality": 15,
+			"energy": 15,
+			"charisma": 15,
+			"intelligence": 15,
+			"wisdom": 15
 		},
 		"subclasses": {
 			"ascetic": {
@@ -107,16 +107,17 @@
 		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
 		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
 		"tint": "#6fb8a8",
-		"life_per_vitality": 3,
-		"mana_per_energy": 3,
+		"base_life": 26,
+		"life_per_vitality": 2,
+		"mana_per_energy": 6,
 		"attributes": {
-			"strength": 10,
-			"dexterity": 10,
-			"vitality": 10,
-			"energy": 10,
-			"charisma": 10,
-			"intelligence": 10,
-			"wisdom": 10
+			"strength": 12,
+			"dexterity": 14,
+			"vitality": 12,
+			"energy": 25,
+			"charisma": 15,
+			"intelligence": 25,
+			"wisdom": 25
 		},
 		"subclasses": {
 			"sorceress": {
@@ -140,13 +141,13 @@
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
 		"attributes": {
-			"strength": 10,
-			"dexterity": 10,
-			"vitality": 10,
+			"strength": 15,
+			"dexterity": 30,
+			"vitality": 15,
 			"energy": 10,
-			"charisma": 10,
-			"intelligence": 10,
-			"wisdom": 10
+			"charisma": 15,
+			"intelligence": 16,
+			"wisdom": 12
 		},
 		"subclasses": {
 			"assassin": {

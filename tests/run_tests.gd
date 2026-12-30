@@ -60,19 +60,26 @@ func _initialize() -> void:
 			"Northborn starts with WB's attributes")
 	check(stats.level == 1 and stats.xp == 0 and stats.xp_to_next_level() > 0, "a new character is level 1 with no XP")
 	check(stats.life == stats.max_life() and stats.mana == stats.max_mana(), "a character starts with full life and mana")
-	check(stats.max_life() == 80 and stats.max_mana() == 30, "Northborn has 4 life per vitality and 3 mana per energy")
+	check(stats.max_life() == 100 and stats.max_mana() == 30, "Northborn has 5 life per vitality and 3 mana per energy")
 	var life: int = stats.max_life()
 	var mana: int = stats.max_mana()
 	stats.attributes.vitality += 1
-	check(stats.max_life() == life + 4 and stats.max_mana() == mana, "vitality raises life only")
+	check(stats.max_life() == life + 5 and stats.max_mana() == mana, "vitality raises life only")
 	stats.attributes.energy += 1
 	check(stats.max_mana() == mana + 3, "energy raises mana")
 	stats.wear({ "armour": 5, "vitality": 2 })
 	check(stats.total("armour") == int(data.stats.starting_bonuses.armour) + 5, "worn items add to bonuses")
-	check(stats.max_life() == life + 3 * 4, "worn items add to attributes")
+	check(stats.max_life() == life + 3 * 5, "worn items add to attributes")
 	stats.life = stats.max_life()
 	stats.wear({})
 	check(stats.life == stats.max_life(), "life drops to the new maximum when an item comes off")
+	var mystic: RefCounted = load("res://scripts/character_stats.gd").new(data.classes.mystic, data.stats)
+	check(mystic.life == 50 and mystic.max_life() == 50, "Mystic starts with 50 life")
+	mystic.attributes.vitality += 1
+	check(mystic.max_life() == 52, "Mystic still gets 2 life per vitality")
+	odd = data.classes.duplicate(true)
+	odd.mystic.base_life = "many"
+	check(data.validate(data.game, odd, data.areas).size() == 1, "a wrong base life is reported")
 	check_levels(data)
 	check_stat_effects(data)
 	check_defence(data)
@@ -178,7 +185,7 @@ func check_levels(data: Node) -> void:
 	check(stats.spend("strength") and stats.total("strength") == 21 and stats.unspent_points() == 14, "a point raises an attribute by 1")
 	stats.life = 50
 	stats.spend("vitality")
-	check(stats.max_life() == 84 and stats.life == 54, "a point in vitality adds 4 life right away")
+	check(stats.max_life() == 105 and stats.life == 55, "a point in vitality adds 5 life right away")
 	check(not stats.spend("armour") and stats.unspent_points() == 13, "points only go into attributes")
 	check(changes[0] == 5, "every change is announced, so it can be saved (%d)" % changes[0])
 
@@ -846,7 +853,7 @@ func hold(player: Node2D, offset: Vector2, seconds: float, fps: int) -> int:
 func check_bar(area: Node) -> void:
 	var hud: Control = area.get_node("Interface/Hud")
 	var bar: Control = hud.get_node("Bar")
-	check(bar._has_point(Vector2(115, 60)) and bar._has_point(Vector2(640, 200)), "the statues and the bar catch clicks")
+	check(bar._has_point(Vector2(100, 80)) and bar._has_point(Vector2(1180, 80)) and bar._has_point(Vector2(640, 200)), "the statues and the bar catch clicks")
 	check(not bar._has_point(Vector2(640, 40)) and not bar._has_point(Vector2(3, 3)), "the space above the bar does not")
 	check(area.get_node("Interface/Help").get_global_rect().end.y <= bar.get_global_rect().end.y - bar.HEIGHT, "the help text ends above the bar")
 	check(not await click_reaches_ground(area, bar.global_position + Vector2(640, 170)), "clicking the bar does not walk")
