@@ -373,6 +373,15 @@ MATERIALS = {
     "brownwood": ("#1c0f08", "#4a2c17", "#70482a", (26, 3), 0.6, 0.75, 0, 0),
     "cathstone": ("#24211e", "#5a544d", "#8a837a", (6, 6), 0.7, 0.88, 0.12, 0),
     "cathtrim": ("#35312c", "#716a61", "#a39b90", (9, 9), 0.5, 0.85, 0, 0),
+    "coat": ("#140c08", "#2a1a10", "#3a2618", (9, 9), 0.4, 0.9, 0, 0),
+    "red_coat": ("#1d0b05", "#4a2312", "#6b3b20", (14, 14), 0.5, 0.9, 0, 0),
+    "white_coat": ("#463c30", "#857764", "#aa9a82", (14, 14), 0.5, 0.9, 0, 0),
+    "black_coat": ("#060505", "#151110", "#2b231f", (14, 14), 0.5, 0.85, 0, 0),
+    "bay": ("#140703", "#361a0d", "#59301a", (10, 10), 0.3, 0.7, 0, 0),
+    "hair": ("#050303", "#120c09", "#261b13", (30, 3), 0.2, 0.7, 0, 0),
+    "hair_red": ("#1f0b04", "#552610", "#7e421d", (30, 3), 0.2, 0.9, 0, 0),
+    "muzzle": ("#301c17", "#6b4639", "#8a6455", (9, 9), 0.3, 0.7, 0, 0),
+    "hoof": ("#0a0807", "#1d1713", "#352a22", (9, 9), 0.3, 0.6, 0, 0),
     "dark": ("#020202", "#050404", "#080706", (4, 4), 0.0, 1.0, 0, 0),
 }
 
@@ -613,12 +622,14 @@ def save(name, image, left, top):
         f.write("{\n" + ",\n".join("\t%s: %s" % (json.dumps(k), json.dumps(data[k])) for k in sorted(data)) + "\n}\n")
 
 
-def render(name, model, rest=None, shadow=True, hole=None, feather=None):
+def render(name, model, rest=None, shadow=True, hole=None, feather=None, post=None):
     """rest is the remainder of a piece that is drawn in several parts: it casts shadows but isn't seen."""
     import bpy
     scene()
     seen = to_blender(model)
     others = to_blender(rest) if rest else []
+    if post:
+        post(seen)
     p = model.points()
     q = np.concatenate([p, rest.points()]) if rest else p
     flat = q - np.maximum(q[:, 2:], 0) / SUN[2] * SUN
@@ -2196,6 +2207,222 @@ def smithy_roof_top(n):
     m.box((cx, cy, 4.27), (0.82, 0.82, 0.08), "hearth", tone=0.7, bevel=0.025)
     m.box((cx, cy, 4.3), (0.4, 0.4, 0.04), "dark")
     render(n, m, shadow=False)
+
+
+# ---------------------------------------------------------------- the animals, after WB's picture
+
+def blob(m, centre, radii, mat="coat", turn=0.0):
+    """A rounded lump. turn tips it, in degrees, around y."""
+    p, f = icosphere(3)
+    p = (p * radii) @ turn3(0, math.radians(turn)).T + V(centre)
+    m.add(p, f, mat, None, 1.0)
+
+
+def limb(m, points, radii, mat="coat"):
+    for i in range(len(points) - 1):
+        m.log(points[i], points[i + 1], radii[i], radii[i + 1], mat, sides=10, wobble=0.0, ends=None, tone=1.0)
+        blob(m, points[i + 1], (radii[i + 1],) * 3, mat)
+
+
+def fuse(seed, patches, spread):
+    """Melts the "coat" shapes into one smooth body and paints it. patches are (material, how much of it)."""
+    def apply(objects):
+        import bpy
+        for o in objects:
+            if o.data.materials[0].name != "coat":
+                continue
+            mod = o.modifiers.new("remesh", "REMESH")
+            mod.mode, mod.voxel_size = "VOXEL", 0.022
+            graph = bpy.context.evaluated_depsgraph_get()
+            mesh = bpy.data.meshes.new_from_object(o.evaluated_get(graph))
+            o.modifiers.clear()
+            o.data = mesh
+            a = mesh.attributes.new("tone", "FLOAT", "POINT")
+            r = np.random.default_rng(seed)
+            waves = r.normal(0, spread, (7, 3))
+            phase = r.uniform(0, 6.3, 7)
+            pts = np.array([v.co for v in mesh.vertices])
+            a.data.foreach_set("value", (1.0 + r.normal(0, 0.09, len(pts))).astype(np.float32))
+            for name, _ in patches:
+                mesh.materials.append(material(name))
+            mids = np.array([p.center for p in mesh.polygons])
+            noise = np.sin(mids @ waves.T + phase).sum(1) / 2.0
+            index = np.zeros(len(mids), np.int32)
+            low = -9.0
+            for i, (name, upto) in enumerate(patches):
+                index[(noise > low) & (noise <= upto)] = i + 1                  # slot 0 is the plain coat
+                low = upto
+            mesh.polygons.foreach_set("material_index", index)
+            mesh.polygons.foreach_set("use_smooth", np.ones(len(mids), bool))
+    return apply
+
+
+def cow_shapes(m, shaggy=False, size=1.0, head_down=False, lying=False):
+    """Heads towards +x."""
+    z = 0.28 if lying else 0.72
+    fat = 1.12 if shaggy else 1.0
+    blob(m, (-0.28, 0, z), (0.4, 0.3 * fat, 0.31 * fat))
+    blob(m, (0.08, 0, z - 0.03), (0.48, 0.3 * fat, 0.3 * fat))
+    blob(m, (0.4, 0, z + 0.03), (0.28, 0.27 * fat, 0.33 * fat))
+    hz = z - 0.22 if head_down else z + 0.3
+    hx = 0.95 if head_down else 0.84
+    limb(m, [(0.48, 0, z + 0.08), (hx - 0.08, 0, hz)], [0.21 * fat, 0.13])
+    blob(m, (hx + 0.02, 0, hz), (0.16, 0.14, 0.14), turn=25)
+    limb(m, [(hx + 0.06, 0, hz - 0.03), (hx + 0.23, 0, hz - 0.14)], [0.105, 0.072])
+    blob(m, (hx + 0.26, 0, hz - 0.16), (0.06, 0.08, 0.06), "muzzle")
+    for s in (-1, 1):
+        m.stone((hx + 0.11, s * 0.125, hz + 0.02), 0.022, "dark", rough=0.02)
+        limb(m, [(hx - 0.04, s * 0.11, hz + 0.06), (hx - 0.08, s * 0.25, hz + 0.04)], [0.05, 0.022])
+        horn = [(hx - 0.02, s * 0.08, hz + 0.11), (hx - 0.01, s * 0.24, hz + 0.16), (hx + 0.05, s * 0.3, hz + 0.28)] if shaggy else \
+               [(hx - 0.02, s * 0.08, hz + 0.11), (hx - 0.02, s * 0.17, hz + 0.17), (hx + 0.02, s * 0.18, hz + 0.24)]
+        m.path(horn, [0.033, 0.022, 0.006], "bone", 8, 1.2)
+        for x, front in ((0.4, True), (-0.45, False)):
+            if lying:
+                limb(m, [(x, s * 0.24, 0.16), (x + (0.34 if front else 0.3), s * 0.3, 0.09), (x + (0.14 if front else 0.5), s * 0.32, 0.06)],
+                     [0.11, 0.065, 0.045])
+                continue
+            kx = x + (0.01 if front else -0.07)
+            limb(m, [(x, s * 0.17, z - 0.08), (kx, s * 0.18, 0.3), (x, s * 0.18, 0.08)], [0.13 if not front else 0.11, 0.062 * fat, 0.048 * fat])
+            m.log((x, s * 0.18, 0.0), (x + 0.015, s * 0.18, 0.09), 0.062, 0.052, "hoof", sides=10, wobble=0, tone=1.0)
+    limb(m, [(-0.62, 0, z + 0.2), (-0.72, 0, z - 0.02), (-0.73, 0, max(0.06, z - 0.42))], [0.05, 0.03, 0.022])
+    blob(m, (-0.73, 0, max(0.07, z - 0.5)), (0.05, 0.05, 0.1))
+    if not shaggy and not lying and size == 1.0:
+        blob(m, (-0.26, 0, 0.43), (0.15, 0.14, 0.1), "muzzle")
+    if shaggy:                                            # long hair hanging off it
+        n = 2600
+        a = m.r.uniform(-0.7, np.pi + 0.7, n)
+        x = m.r.uniform(-0.6, 0.55, n)
+        roots = np.stack([x, np.cos(a) * 0.32 * np.sqrt(1 - (x / 0.75) ** 2), z + np.sin(a) * 0.32 * np.sqrt(1 - (x / 0.75) ** 2)], 1)
+        m.blades(roots, -0.17, 0.022, "hair_red", 0.25, m.r.uniform(0.7, 1.5, n))
+        top = np.stack([m.r.uniform(hx + 0.02, hx + 0.14, 120), m.r.uniform(-0.11, 0.11, 120), np.full(120, hz + 0.13)], 1)
+        m.blades(top, -0.14, 0.018, "hair_red", 0.5, m.r.uniform(0.8, 1.4, 120))
+    if size != 1.0:
+        m.parts = [(p * size,) + tuple(rest) for p, *rest in m.parts]
+
+
+def horse_shapes(m):
+    blob(m, (-0.36, 0, 0.93), (0.38, 0.29, 0.33))
+    blob(m, (0.02, 0, 0.88), (0.46, 0.27, 0.29))
+    blob(m, (0.36, 0, 0.93), (0.3, 0.27, 0.35))
+    limb(m, [(0.45, 0, 1.0), (0.66, 0, 1.32), (0.8, 0, 1.53)], [0.23, 0.15, 0.105])
+    blob(m, (0.85, 0, 1.53), (0.14, 0.11, 0.13), turn=40)
+    limb(m, [(0.88, 0, 1.5), (1.03, 0, 1.29), (1.09, 0, 1.2)], [0.105, 0.072, 0.066])
+    blob(m, (1.1, 0, 1.19), (0.06, 0.068, 0.06), "hoof")
+    for s in (-1, 1):
+        m.stone((0.95, s * 0.098, 1.5), 0.02, "dark", rough=0.02)
+        m.log((0.79, s * 0.07, 1.62), (0.77, s * 0.11, 1.78), 0.042, 0.004, "coat", sides=8, wobble=0, tone=1.0)
+        for x, front in ((0.4, True), (-0.52, False)):
+            kx = x + (0.0 if front else -0.1)
+            limb(m, [(x, s * 0.16, 0.82), (kx, s * 0.17, 0.42), (x - (0 if front else 0.02), s * 0.17, 0.14)],
+                 [0.12 if front else 0.16, 0.068, 0.052])
+            m.log((x - (0 if front else 0.02), s * 0.17, 0.2), (x + (0.02 if front else 0), s * 0.17, 0.06), 0.055, 0.092, "hair",
+                  sides=12, wobble=0.15, tone=1.0)                      # feathered feet
+            m.log((x + 0.01, s * 0.17, 0.0), (x + 0.02, s * 0.17, 0.08), 0.082, 0.066, "hoof", sides=12, wobble=0, tone=1.0)
+    n = 700                                               # mane, forelock and tail
+    t = m.r.random(n)
+    crest = np.stack([0.42 + 0.4 * t, m.r.normal(0.03, 0.025, n), 1.2 + 0.43 * t], 1)
+    m.blades(crest, -0.3, 0.02, "hair", 0.4, m.r.uniform(0.7, 1.4, n))
+    m.blades(np.tile((0.84, 0.0, 1.66), (60, 1)) + m.r.normal(0, 0.025, (60, 3)), -0.2, 0.016, "hair", 0.6)
+    tail = np.tile((-0.72, 0, 1.08), (500, 1)) + m.r.normal(0, 0.045, (500, 3))
+    m.blades(tail, -0.72, 0.022, "hair", 0.2, m.r.uniform(0.7, 1.4, 500))
+
+
+def animal(n):
+    m = Model(130 + len(n))
+    if n == "horse":
+        horse_shapes(m)
+        render(n, m, post=fuse(5, [("bay", 9.0)], 3.0))
+        return
+    kind = n[4:]
+    cow_shapes(m, shaggy=kind == "highland", size=0.62 if kind == "calf" else 1.0,
+               head_down=kind == "black", lying=kind == "calf")
+    patches = {"red": [("red_coat", 0.15), ("white_coat", 9.0)], "black": [("black_coat", 0.2), ("white_coat", 9.0)],
+               "highland": [("red_coat", 9.0)], "calf": [("red_coat", 0.1), ("white_coat", 9.0)]}[kind]
+    seed, spread = {"red": (3, 3.6), "black": (8, 3.0), "highland": (1, 3.0), "calf": (6, 5.5)}[kind]
+    render(n, m.swapped() if kind == "black" else m, post=fuse(seed, patches, spread))
+
+
+for _n in ("horse", "cow_red", "cow_black", "cow_highland", "cow_calf"):
+    PIECES[_n] = animal
+
+
+# ---------------------------------------------------------------- the paddock and the store
+
+def rails(m, length):
+    """A rough rail fence along x."""
+    for x in np.linspace(-length / 2, length / 2, int(length / 0.95) + 2):
+        m.log((x, 0, 0), (x + m.r.uniform(-0.03, 0.03), 0, m.r.uniform(0.66, 0.76)), 0.05, 0.042, "wood", wobble=0.2)
+    for z in (0.28, 0.54):
+        m.log((-length / 2, 0.04, z), (length / 2, 0.04, z + m.r.uniform(-0.04, 0.04)), 0.033, mat="greywood", wobble=0.25)
+
+
+@piece
+def rail_x(n):
+    m = Model(141)
+    rails(m, 2.0)
+    render(n, m)
+
+
+@piece
+def rail_y(n):
+    m = Model(142)
+    rails(m, 2.0)
+    render(n, m.swapped())
+
+
+@piece
+def store_shed(n):
+    """An open store under a shingled lean-to: crates, sacks and barrels, piled up."""
+    m = Model(143)
+    for x in (-1.25, 0.0, 1.25):
+        m.log((x, -0.65, 0), (x, -0.65, 1.55), 0.06, mat="wood")
+        m.log((x, 0.6, 0), (x, 0.6, 1.25), 0.055, mat="wood")
+        m.log((x, -0.75, 1.58), (x, 0.75, 1.24), 0.04, mat="wood")
+    m.planks((-1.3, -0.7, 0.05), (0, 0, 1.2), (2.6, 0, 0), 14)
+    for x, y, z, s, turn in ((-0.95, -0.3, 0, 0.55, 5), (-0.98, -0.32, 0.55, 0.42, -12), (-0.35, -0.38, 0, 0.48, -6),
+                             (0.95, -0.35, 0, 0.5, 9)):
+        crate(m, x, y, s, z, turn)
+    barrel(m, 0.3, -0.35, 1.15)
+    barrel(m, 0.68, 0.1, 1.0)
+    for x, y, z in ((-0.55, 0.18, 0), (-0.25, 0.28, 0), (-0.4, 0.2, 0.22), (1.05, 0.22, 0)):
+        m.drape((x, y, z), (0.2, 0.17, 0.15))
+    for row in range(6):
+        t = (row + 0.5) / 6
+        y, z = -0.82 + t * 1.64, 1.66 - t * 0.38
+        x = -1.45
+        while x < 1.42:
+            w = m.r.uniform(0.17, 0.27)
+            m.box((x + w / 2, y, z + m.r.uniform(-0.008, 0.012)), (w - 0.014, 0.31, 0.03), "shingle",
+                  (-13, 0, m.r.uniform(-3, 3)), tone=m.r.uniform(0.6, 1.15))
+            x += w
+    render(n, m)
+
+
+def ward_fence(m, length):
+    """Lucy's own fence: dark posts, a rail and small blue pennants."""
+    posts = int(length / 0.8) + 2
+    for x in np.linspace(-length / 2, length / 2, posts):
+        m.log((x, 0, 0), (x, 0, 0.78), 0.05, 0.04, "wood", wobble=0.1)
+        m.stone((x, 0, 0.82), 0.055, "bone", rough=0.04)
+    m.log((-length / 2, 0, 0.62), (length / 2, 0, 0.62), 0.028, mat="wood", wobble=0.1)
+    for x in np.linspace(-length / 2, length / 2, int(length / 0.27) + 1)[1:-1]:
+        drop = m.r.uniform(0.22, 0.3)
+        m.box((x, 0.03, 0.6 - drop * 0.3), (0.17, 0.015, drop * 0.6), "blue", (0, 0, 0), tone=m.r.uniform(0.7, 1.1))
+        m.box((x, 0.03, 0.6 - drop * 0.6), (0.11, 0.015, 0.11), "blue", (0, 45, 0), tone=m.r.uniform(0.7, 1.1))
+
+
+@piece
+def ward_x(n):
+    m = Model(144)
+    ward_fence(m, 2.3)
+    render(n, m)
+
+
+@piece
+def ward_y(n):
+    m = Model(145)
+    ward_fence(m, 2.8)
+    render(n, m.swapped())
 
 
 # ---------------------------------------------------------------- fire
