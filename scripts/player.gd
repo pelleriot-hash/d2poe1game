@@ -199,6 +199,18 @@ func attack(target: Target, skill := "") -> void:
 	_attack_waiting = true
 
 
+## Stops where it is and swings once that way, with nothing there to hit.
+func swing_at_nothing(way: Vector2, skill := "") -> void:
+	cancel_attack()
+	stop()
+	face(way)
+	swing_skill = skill
+	_swing = 0.0
+	_swing_seconds = 1.0 / attacks_per_second
+	_choose_hand()
+	_show_sheets(true)
+
+
 ## The attack button went up. The swing that was asked for still happens.
 func release_attack() -> void:
 	_attack_held = false
@@ -397,7 +409,7 @@ func _process(delta: float) -> void:
 func _go_on_swinging(time: float) -> float:
 	var before := _swing
 	_swing += time / _swing_seconds
-	if before < HIT_AT and _swing >= HIT_AT:
+	if before < HIT_AT and _swing >= HIT_AT and _target != null:
 		_hit_with_left = left_swing
 		struck.emit(_target)
 	if _swing < 1.0:

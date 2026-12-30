@@ -153,6 +153,26 @@ func check_travel(tests: SceneTree, data: Node, characters: Node) -> void:
 	area.player.arrive(home)
 	area._follow_zone()
 	near.rest()
+	for monster: Monster in area.monsters:
+		monster.set_process(false)
+	area.player.arrive(arrive)
+	area._follow_zone()
+	area.player.walk_to(arrive + Vector2(4.0, 0.0))
+	area._holding = true
+	near.grid_position = arrive + Vector2(20.0, 0.0)
+	area.strike_towards(AreaMap.to_screen(arrive + Vector2(0.0, 5.0)), "")
+	tests.check(area.player.is_swinging() and not area.player.is_walking() and not area._holding,
+			"an attack with nothing under the cursor stops the running and swings")
+	area.player.cancel_attack()
+	near.grid_position = arrive + Vector2(0.5, 0.0)
+	area.strike_towards(AreaMap.to_screen(arrive + Vector2(0.0, 5.0)), "")
+	tests.check(area.player.attacked_monster() == near, "and strikes a monster that is in reach")
+	area.player.cancel_attack()
+	for monster: Monster in area.monsters:
+		monster.set_process(true)
+	area.player.arrive(home)
+	area._follow_zone()
+	near.rest()
 	var health := near.life
 	tests.check(not area.use_skill_on(near, ""), "no monster can be attacked from camp")
 	tests.check(area._roll_hit(near, false, {}).damage == 0 and near.life == health, "and no shot from camp hurts one")

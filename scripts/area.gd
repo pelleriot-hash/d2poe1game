@@ -1007,9 +1007,10 @@ func use_skill_on(target: Target, skill: String) -> bool:
 		var missing: String = "arrows" if inventory.held_weapon().projectile == "arrow" else "bolts"
 		player.add_child(FloatingText.new("No %s: wear a quiver" % missing, -112.0))
 		return false
+	# A skill that can't be used with what is in hand doesn't stop the attack.
 	if skill != "" and not _has_melee_weapon():
 		player.add_child(FloatingText.new("Needs a melee weapon", -112.0))
-		return false
+		skill = ""
 	_holding = false
 	_going_to = null
 	_picking_up = null
@@ -1202,8 +1203,32 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_slot_used(_slot: String, what: String) -> void:
-	if _is_attack(what):
-		attack_under_cursor(_skill_of(what))
+	if _is_attack(what) and not attack_under_cursor(_skill_of(what)) and get_viewport().gui_get_hovered_control() == null:
+		strike_towards(get_global_mouse_position(), _skill_of(what))
+
+
+## For an attack button pressed with nothing under the cursor. As in Diablo 2 it stops the running at once:
+## the character strikes what is in reach, the one nearest the cursor, or else swings towards the cursor.
+func strike_towards(point: Vector2, skill := "") -> void:
+	var pointed := target_under(point)
+	# What could be attacked there was, or the player was told why not.
+	if player.is_dead() or (pointed != null and not _out_of_bounds(pointed)):
+		return
+	var at := AreaMap.to_grid(point)
+	var near: Monster = null
+	for monster: Monster in monsters:
+		if not _out_of_bounds(monster) and monster.distance_from(player.grid_position) <= player.reach \
+				and map.can_hit_across(player.grid_position, monster.grid_position) \
+				and (near == null or monster.grid_position.distance_to(at) < near.grid_position.distance_to(at)):
+			near = monster
+	if near != null and use_skill_on(near, skill):
+		player.release_attack()
+		return
+	_holding = false
+	_going_to = null
+	_picking_up = null
+	Sounds.play("swing")
+	player.swing_at_nothing(at - player.grid_position, skill if _has_melee_weapon() else "")
 
 
 func _on_slot_released(_slot: String, what: String) -> void:

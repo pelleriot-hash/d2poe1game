@@ -10,6 +10,8 @@ const STRIP := 32
 ## Fades while it hides the player.
 const FADED := 0.35
 const FADE_SECONDS := 0.2
+## How much is left of a roof while the player is under it.
+const INDOORS := 0.12
 ## The points of the player, above the feet, that should stay visible.
 const WATCHED: Array[Vector2] = [Vector2(0, -20), Vector2(0, -50), Vector2(0, -78)]
 const ORIGINS := "res://assets/camp/origins.json"
@@ -19,6 +21,8 @@ static var _origins: Dictionary = {}
 static var _images: Dictionary[Texture2D, Image] = {}
 
 var _pieces: Array[Dictionary] = []
+## For a roof: the tiles it covers. Empty for everything else.
+var _indoors := Rect2()
 
 
 ## For every picture, the pixel that stands on the spot where the thing is placed.
@@ -49,6 +53,9 @@ func setup(thing: Dictionary, at: Vector2, ground: Node2D, shadows: Node2D) -> v
 	y_sort_enabled = true
 	var spot := AreaMap.to_screen(at).round()
 	var space := Rect2(thing.space[0], thing.space[1], thing.space[2] - thing.space[0], thing.space[3] - thing.space[1])
+	if thing.has("indoors"):
+		var box: Array = thing.indoors
+		_indoors = Rect2(at.x + box[0], at.y + box[1], box[2] - box[0], box[3] - box[1])
 	for part: Dictionary in parts_of(thing):
 		var id: String = part.image.get_file().get_basename()
 		var shadow: String = part.image.get_basename() + "_shadow.png"
@@ -106,16 +113,18 @@ static func ground_line(space: Rect2, x: float, sort: String) -> float:
 	return line[sort] * AreaMap.TILE.y / 2.0
 
 
-## Fades the parts that hide the player, who stands at `feet` on the screen.
+## Fades the parts that hide the player, who stands at `feet` on the screen. A roof all but
+## goes away while the player is under it.
 func uncover(feet: Vector2, delta: float) -> void:
+	var inside := _indoors.has_area() and _indoors.has_point(AreaMap.to_grid(feet))
 	for piece: Dictionary in _pieces:
 		var node: Node2D = piece.node
 		# Almost everything is nowhere near the player, and there is a forest of it.
-		if node.modulate.a == 1.0 and not piece.reach.has_point(feet):
+		if node.modulate.a == 1.0 and not inside and not piece.reach.has_point(feet):
 			continue
-		var goal := FADED if _hides(piece, feet) else 1.0
+		var goal := INDOORS if inside else FADED if _hides(piece, feet) else 1.0
 		if node.modulate.a != goal:
-			node.modulate.a = move_toward(node.modulate.a, goal, delta * (1.0 - FADED) / FADE_SECONDS)
+			node.modulate.a = move_toward(node.modulate.a, goal, delta * (1.0 - INDOORS) / FADE_SECONDS)
 
 
 static func _hides(piece: Dictionary, feet: Vector2) -> bool:
