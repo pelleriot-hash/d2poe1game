@@ -6,6 +6,7 @@ What WB has decided. Read this before making art for any area, creature, item or
 - **Dark and gothic, with a hellish feel**, in every area. Colours are toned down.
   The first camp was too bright, above all its wooden palisade and its roofs.
   WB has approved how dark the camp is now (December 2026), so match it: not brighter, and no need to go darker.
+- **Fires look real and are not too bright.** Their light is soft and even. The first ones were too bright and looked fake.
 - Models are made in Blender and saved as flat 2D pictures.
 
 ## How the camp does it
@@ -16,6 +17,8 @@ These are starting points, not decisions. Use them so that new areas match.
   the light. Nothing looks new, clean or pale. The colours are in `MATERIALS` in `tools/make_camp_art.py`.
 - Every rendered picture goes through `grim()` in that file, which drains colour and deepens shadows.
   Use the same function for new art.
-- Fire is the only bright thing. Its light is a deep orange red (`fire` in `data/objects.json`),
+- Fire is the brightest thing, but not glaring. Its light is a muted orange (`fire` in `data/objects.json`),
   against a cold, dim surrounding (`darkness` in `data/areas.json`).
 - Compare new art in the game, next to the camp, and not on its own: the darkness of the area comes on top.
+- Flames are pictures of a simulated 3D fire (`burn()` in `tools/make_camp_art.py`), see-through and never white.
+  Their light reaches far but is weak, has no visible edge or bright middle, and wavers slowly (`scripts/fire.gd`).
