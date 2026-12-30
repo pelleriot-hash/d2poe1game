@@ -107,22 +107,27 @@ def frame(n=256, corner=64, wide=14):
 
 
 def globe(n=256):
-    """Made twice as large as on screen. The liquid is grey and gets its colour in the game."""
+    """The liquid in a globe, white so the game can colour it, and the dark old glass over it."""
     y, x = (np.mgrid[:n, :n] + 0.5) / n * 2 - 1
     r = np.hypot(x, y)
-    a = 1.5 * (1 - r) + clouds(n, 2.2) * 0.12
-    turned = [np.cos(a) * x - np.sin(a) * y, np.sin(a) * x + np.cos(a) * y]
-    swirl = clouds(n, 1.9, 2)[tuple(np.clip((t[..., None] + 1) / 2 * n, 0, n - 1).astype(int)[..., 0] for t in turned[::-1])]
-    depth = np.sqrt(np.clip(1 - r ** 2, 0, 1))
-    grey = (0.35 + 0.65 * depth) * (0.8 + 0.2 * gaussian_filter(swirl, 1.2))
+    deep = np.sqrt(np.clip(1 - r * r, 0, 1))
+    # Slow smoke in the liquid, wrapped around the ball.
+    wind = clouds(n, 1.9, 2), clouds(n, 1.9, 2)
+    smoke = clouds(n, 1.8, 2)
+    row, column = np.mgrid[:n, :n]
+    smoke = smoke[(row + wind[0] * n * 0.07).astype(int) % n, (column + wind[1] * n * 0.07).astype(int) % n]
+    smoke = gaussian_filter(smoke, 1.5)
+    veins = np.exp(-(smoke / 0.16) ** 2)
+    lit = np.exp(-((x + 0.22) ** 2 + (y + 0.25) ** 2) / 0.42)
+    grey = np.clip((0.2 + 0.75 * lit + 0.11 * smoke + 0.12 * veins * deep) * np.clip(deep * 1.5, 0, 1) ** 1.1, 0, 1)
     save(np.repeat((grey * 255)[..., None], 3, 2), None, "globe_liquid.png")
-    # Dark towards the rim, with a window-like glint at the top left and a faint one below.
-    edge = np.clip(1 - depth, 0, 1) ** 1.6 * 0.8
-    glint = np.exp(-(((x + 0.36) * 0.8 + (y + 0.52) * 0.6) / 0.3) ** 2 - ((-(x + 0.36) * 0.6 + (y + 0.52) * 0.8) / 0.13) ** 2) * 0.55
-    glint += np.exp(-((r - 0.86) / 0.05) ** 2) * np.clip((x + y) / 1.2, 0, 1) ** 3 * 0.3
-    alpha = np.clip(edge + glint, 0, 1) * np.clip((1 - r) * n / 2, 0, 1)
-    white = glint / np.maximum(edge + glint, 1e-4)
-    save(np.repeat((white * 255)[..., None], 3, 2), alpha * 255, "globe_glass.png")
+    # The glass: nearly black towards the edge, a small sharp light and a faint one from below.
+    rim = np.clip((r - 0.62) / 0.38, 0, 1) ** 1.7 * 0.9
+    shine = np.exp(-((x + 0.3) ** 2 + (y + 0.42) ** 2) / 0.0028) * 0.85 + np.exp(-((x + 0.3) ** 2 * 2.2 + (y + 0.44) ** 2 * 7) / 0.09) * 0.16
+    below = np.exp(-((r - 0.86) / 0.05) ** 2) * np.clip(x * 0.6 + y * 0.8, 0, 1) ** 3 * 0.2
+    white = np.clip(shine + below, 0, 1)
+    alpha = np.clip(white + rim * (1 - white), 0, 1) * (r < 1)
+    save(np.repeat((white / np.maximum(alpha, 1e-3) * 255)[..., None], 3, 2), alpha * 255, "globe_glass.png")
 
 
 def skill_frame(n=128, wide=15):
