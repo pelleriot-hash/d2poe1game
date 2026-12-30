@@ -4,7 +4,7 @@ extends Node2D
 
 ## The longest side of the picture on the ground, in pixels.
 const LENGTH := 74.0
-const LETTERS := 17
+const LETTERS := 16
 const BACK_COLOR := Color(0.02, 0.018, 0.016, 0.8)
 const HOVER_COLOR := Color(0.2, 0.17, 0.13, 0.92)
 

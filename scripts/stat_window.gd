@@ -20,8 +20,9 @@ const TITLE_COLORS := {
 	"Lightning resistance": Color(0.93, 0.85, 0.42),
 	"Magic resistance": Color(0.78, 0.6, 0.88),
 }
-const TITLE_SIZE := 13
-const VALUE_SIZE := 15
+const SHIFT_POINTS := 10
+const TITLE_SIZE := 12
+const VALUE_SIZE := 14
 const BOARD := Vector2(456, 496)
 ## Where the left and right column start, and how wide their boxes are.
 const LEFT := 0.0
@@ -162,9 +163,16 @@ func _add_label(parent: Control, place: Rect2, font_size: int, color: Color) -> 
 
 func _make_button(attribute: String) -> Button:
 	var button := _make_small_button("+", "")
-	button.pressed.connect(func() -> void: _stats.spend(attribute))
+	button.pressed.connect(_spend.bind(attribute))
 	_buttons[attribute] = button
 	return button
+
+
+## One point, or with Shift as many of ten as there are.
+func _spend(attribute: String) -> void:
+	for i: int in SHIFT_POINTS if Input.is_key_pressed(KEY_SHIFT) else 1:
+		if not _stats.spend(attribute):
+			return
 
 
 func _make_small_button(text: String, tooltip: String) -> Button:
@@ -179,7 +187,7 @@ func _make_small_button(text: String, tooltip: String) -> Button:
 			button.draw_rect(Rect2(middle - Vector2(1.5, 6), Vector2(3, 12)), NAME_COLOR))
 	else:
 		button.text = text
-		button.add_theme_font_size_override("font_size", 13)
+		button.add_theme_font_size_override("font_size", 12)
 		button.add_theme_color_override("font_color", NAME_COLOR)
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		var look := StyleBoxFlat.new()

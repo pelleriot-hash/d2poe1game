@@ -247,7 +247,7 @@ func _name_exit(exit: Dictionary) -> void:
 	label.text = GameData.areas[exit.to].name
 	label.z_index = 5
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", 20)
+	label.add_theme_font_size_override("font_size", 19)
 	label.add_theme_constant_override("outline_size", 6)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	var bright := CanvasItemMaterial.new()

@@ -6,7 +6,7 @@ const WIDTH := 300.0
 const HEADING_COLOR := Color(0.88, 0.84, 0.74)
 const TITLE_COLOR := Color(0.72, 0.72, 0.7)
 const VALUE_COLOR := Color(0.95, 0.92, 0.85)
-const FONT_SIZE := 13
+const FONT_SIZE := 12
 
 var _stats: CharacterStats
 var _list := VBoxContainer.new()

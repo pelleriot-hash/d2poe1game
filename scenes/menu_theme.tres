@@ -73,7 +73,7 @@ content_margin_bottom = 6.0
 
 [resource]
 default_font = ExtResource("1_font")
-default_font_size = 20
+default_font_size = 19
 Button/colors/font_color = Color(0.78, 0.77, 0.74, 1)
 Button/colors/font_hover_color = Color(0.96, 0.96, 0.94, 1)
 Button/colors/font_hover_pressed_color = Color(0.96, 0.96, 0.94, 1)
@@ -85,5 +85,5 @@ Button/styles/hover = SubResource("hover")
 Button/styles/pressed = SubResource("pressed")
 Button/styles/disabled = SubResource("disabled")
 Button/styles/focus = SubResource("focus")
-TooltipLabel/font_sizes/font_size = 16
+TooltipLabel/font_sizes/font_size = 15
 TooltipPanel/styles/panel = SubResource("tooltip")

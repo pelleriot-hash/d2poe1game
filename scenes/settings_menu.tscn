@@ -33,7 +33,7 @@ theme_override_constants/separation = 14
 [node name="Title" type="Label" parent="Center/Box"]
 text = "Settings"
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 31
 
 [node name="Options" type="GridContainer" parent="Center/Box"]
 columns = 2
