@@ -3,6 +3,7 @@ of the life and mana globes, and the frame around skills, in assets/ui.
 
 Needs Python with numpy, scipy and Pillow.
 """
+import math
 import os
 import numpy as np
 from PIL import Image
@@ -146,9 +147,67 @@ def skill_frame(n=128, wide=15):
          np.where(solid, 1, shadow) * 255, "skill_frame.png")
 
 
+def tarnish(height, solid, rough, fine, colour, strength=0.6):
+    """Colours a raised metal shape: lit from the top left, dark in the grooves, worn on the edges."""
+    height = height + np.where(solid, rough * 0.25 + fine * 0.15, 0)
+    shade = light(gaussian_filter(height, 0.6), strength)
+    groove = np.clip((gaussian_filter(height, 3) - height) * 0.2, 0, 0.75)
+    metal = np.array(colour) * (1 + 0.12 * rough[..., None])
+    return metal * (shade * (1 - groove) * (1 + fine * 0.06))[..., None] + np.clip(shade - 1.2, 0, 1)[..., None] * [80, 70, 48]
+
+
+def stat_box(n=48):
+    """The sunken box behind every number: a thin bronze edge around a black stone floor."""
+    y, x = np.mgrid[:n, :n] + 0.5
+    d = np.minimum(np.minimum(x, n - x), np.minimum(y, n - y))
+    rough, fine = clouds(n, 1.2, 2), clouds(n, 0.4, 6)
+    solid = d < 3.6
+    height = np.where(solid, 2.6 * np.sqrt(np.clip(1 - ((d - 2) / 2.0) ** 2, 0, 1)), -2.5)
+    rgb = np.where(solid[..., None], tarnish(height, solid, rough, fine, [128, 106, 68]), (np.array([15, 13, 12]) * (1 + 0.1 * fine[..., None])))
+    rgb *= np.where(solid, 1, np.clip(0.45 + (d - 3.6) / 7, 0, 1))[..., None]
+    save(rgb, np.where(d < 0.8, 170, np.where(solid, 255, 225)), "stat_box.png")
+
+
+def stat_mount(w=240, h=46):
+    """The thorny, twisted bronze that holds each attribute. Its right end is a point for the + button."""
+    n = 256
+    y, x = np.mgrid[:h, :w] + 0.5
+    rough, fine = clouds(n, 1.2, 3)[:h, :w], clouds(n, 0.4, 20)[:h, :w]
+    middle = h / 2
+    height, solid = np.full((h, w), -3.0), np.zeros((h, w), bool)
+
+    def add(shape, on):
+        nonlocal height, solid
+        height, solid = np.where(on, np.maximum(height, shape), height), solid | on
+    # The plate behind the box, which narrows to a point.
+    half = np.minimum(15.0, np.maximum(0, (w - 3 - x) * 0.72))
+    inside = half - np.abs(y - middle)
+    add(np.minimum(inside, 2.5), (inside > 0) & (x > 3))
+    # Two twisted vines above and below it, thinning out towards the point.
+    reach = np.interp(x, [0, 8, 150, 212], [0.5, 1.0, 0.9, 0.25])
+    end = np.clip((x - 176) / 40, 0, 1) ** 1.5 * 9
+    for way in (-1, 1):
+        line = middle + way * (16.5 - end)
+        for turn in (0, math.pi):
+            t = x / 7.5 + turn
+            d = np.abs(y - line - 3.0 * reach * np.sin(t)) / np.sqrt(1 + (0.4 * np.cos(t)) ** 2)
+            r = 2.3 * reach
+            add(3 + 2.6 * np.sqrt(np.clip(1 - (d / r) ** 2, 0, 1)) + 1.6 * np.cos(t), (d < r) & (x < 212) & (x > 2))
+        for i, at in enumerate(range(14, 190, 23)):         # thorns
+            up = way * (y - line) - 1.5
+            tall = 5.5 if i % 2 else 4.2
+            d = np.abs(x - at - up * 0.8) - 2.1 * np.clip(1 - up / tall, 0, 1)
+            add(3.5 - np.abs(x - at - up * 0.8), (d < 0) & (up > -2) & (up < tall))
+    shadow = gaussian_filter(np.roll(solid.astype(float), (2, 1), (0, 1)), 2) * 0.8
+    rgb = tarnish(height, solid, rough, fine, [104, 84, 52])
+    save(np.where(solid[..., None], rgb, 0), np.where(solid, 1, shadow) * 255, "stat_mount.png")
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     background()
     frame()
     globe()
     skill_frame()
+    stat_box()
+    stat_mount()
