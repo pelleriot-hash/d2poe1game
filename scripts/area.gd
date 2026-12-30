@@ -27,6 +27,10 @@ var _holding := false
 var _held_for := 0.0
 var _npcs: Array[Npc] = []
 var _scenery: Array[Scenery] = []
+var area_id := ""
+var waypoints := Waypoints.new(GameData.areas)
+## The waypoint of this area, or null.
+var _waypoint: Waypoint
 var _stashes: Array[StashChest] = []
 ## The person or the stash the character is walking to.
 var _going_to: Node2D
@@ -46,7 +50,9 @@ var _picking_up: GroundItem
 
 
 func _ready() -> void:
-	var area: Dictionary = GameData.areas[GameData.game.starting_area]
+	area_id = GameData.game.starting_area
+	var area: Dictionary = GameData.areas[area_id]
+	waypoints.restore(Characters.load_waypoints(Characters.current.id))
 	map = AreaMap.new(area)
 	for y: int in map.size.y:
 		for x: int in map.size.x:
@@ -57,6 +63,8 @@ func _ready() -> void:
 			if tile.has("object"):
 				_place(objects, tile.object, middle)
 	_add_surroundings(area)
+	if area.has("waypoint"):
+		_add_waypoint(Vector2(area.waypoint[0], area.waypoint[1]))
 	for entry: Dictionary in area.get("targets", []):
 		var target := Target.new(GameData.targets[entry.id], Vector2(entry.at[0], entry.at[1]))
 		map.block(target.footprint())
@@ -91,6 +99,8 @@ func _ready() -> void:
 	$Interface/Hud.stash_window.visibility_changed.connect(_on_stash_window_changed)
 	if GameData.game.get("test_keys", false):
 		$Interface/Hud.setup_test_weapons(GameData.weapons.types)
+	$Interface/Hud.setup_waypoints(waypoints)
+	waypoints.changed.connect(func() -> void: Characters.save_waypoints(Characters.current.id, waypoints.to_save()))
 	skills = SkillTree.new(GameData.skills, character.class, stats)
 	skills.restore(Characters.load_skills(character.id))
 	skills.learned.connect(func() -> void: Characters.save_skills(Characters.current.id, skills.to_save()))
@@ -149,6 +159,16 @@ func _add_surroundings(area: Dictionary) -> void:
 		add_child(rain)
 
 
+func _add_waypoint(at: Vector2) -> void:
+	_waypoint = Waypoint.new()
+	_waypoint.setup(at, GameData.objects, floor_layer, shadows)
+	for space: Rect2 in Waypoint.solids(at, GameData.objects):
+		map.block(space)
+	objects.add_child(_waypoint)
+	if waypoints.is_found(area_id):
+		_waypoint.light_up()
+
+
 func _add_npc(data: Dictionary, at: Vector2) -> void:
 	var npc := Npc.new()
 	npc.setup(data, at)
@@ -195,9 +215,29 @@ func stash_under(point: Vector2) -> StashChest:
 	return null
 
 
+## The waypoint or portal under the cursor, or null.
+func travel_spot_under(point: Vector2) -> TravelSpot:
+	return _waypoint if _waypoint != null and _waypoint.is_under(point) else null
+
+
+func _use(spot: TravelSpot) -> void:
+	if spot is Waypoint:
+		if waypoints.find(area_id):
+			spot.light_up(true)
+		$Interface/Hud.open_waypoints(area_id)
+
+
 ## Starts talking, or opens the stash, once the character is near enough.
 func _approach() -> void:
-	if _going_to is StashChest:
+	if _going_to is TravelSpot:
+		if player.grid_position.distance_to(_going_to.grid_position) <= _going_to.use_distance():
+			player.stop()
+			var spot: TravelSpot = _going_to
+			_going_to = null
+			_use(spot)
+		elif not player.is_walking():
+			_going_to = null
+	elif _going_to is StashChest:
 		if _going_to.distance_from(player.grid_position) <= STASH_DISTANCE:
 			player.stop()
 			player.face(_going_to.grid_position - player.grid_position)
@@ -280,6 +320,9 @@ func _process(delta: float) -> void:
 	var pointed_target := target_under(mouse) if in_world and pointed == null and pointed_item == null and pointed_stash == null else null
 	for target: Target in targets:
 		target.highlight(target == pointed_target)
+	var pointed_spot := travel_spot_under(mouse) if in_world and pointed == null and pointed_item == null and pointed_stash == null and pointed_target == null else null
+	if _waypoint != null:
+		_waypoint.highlight(_waypoint == pointed_spot)
 	if _going_to != null:
 		_approach()
 	if _picking_up != null:
@@ -345,6 +388,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_going_to = npc_under(point)
 			if _going_to == null and ground_item_under(point) == null:
 				_going_to = stash_under(point)
+				if _going_to == null and target_under(point) == null:
+					_going_to = travel_spot_under(point)
 			if _going_to != null:
 				_holding = false
 				_picking_up = null

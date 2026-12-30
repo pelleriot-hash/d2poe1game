@@ -37,6 +37,10 @@
 	"camp": {
 		"name": "Camp",
 		"start": [16.5, 14],
+		"town": true,
+		"act": 1,
+		"waypoint": [13.6, 13.2],
+		"portal": [18.2, 16.2],
 		"darkness": "#7c7e8c",
 		"rain": 170,
 		"npcs": [

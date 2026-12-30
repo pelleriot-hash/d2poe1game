@@ -84,5 +84,8 @@
 	"bush": { "low": true, "image": "res://assets/camp/bush.png", "space": [-0.4, -0.4, 0.4, 0.4], "solid": [[-0.3, -0.3, 0.3, 0.3]] },
 	"fern": { "image": "res://assets/camp/fern.png", "space": [-0.1, -0.1, 0.1, 0.1] },
 	"tall_grass1": { "image": "res://assets/camp/tall_grass1.png", "space": [-0.1, -0.1, 0.1, 0.1] },
-	"tall_grass2": { "image": "res://assets/camp/tall_grass2.png", "space": [-0.1, -0.1, 0.1, 0.1] }
+	"tall_grass2": { "image": "res://assets/camp/tall_grass2.png", "space": [-0.1, -0.1, 0.1, 0.1] },
+
+	"waypoint": { "image": "res://assets/camp/waypoint.png", "flat": true, "space": [-1.1, -1.1, 1.1, 1.1] },
+	"waypoint_bowl": { "low": true, "image": "res://assets/camp/waypoint_bowl.png", "space": [-0.17, -0.17, 0.17, 0.17], "solid": [[-0.17, -0.17, 0.17, 0.17]] }
 }
