@@ -194,6 +194,8 @@ static func validate_objects(objects_: Dictionary, areas_: Dictionary) -> Packed
 			continue
 		if not thing.get("solid", []) is Array or not thing.get("solid", []).all(_is_box):
 			found.append("%s: \"solid\" must be a [ ] list of boxes, like [[-0.5, -0.5, 0.5, 0.5]]." % where)
+		if thing.has("indoors") and not _is_box(thing.indoors):
+			found.append("%s: \"indoors\" must be a box, like [-2, -2, 2, 2]." % where)
 		if not thing.get("low", false) is bool:
 			found.append("%s: \"low\" must be true or false." % where)
 		if not thing.get("stash", false) is bool:
