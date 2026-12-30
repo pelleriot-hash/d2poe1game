@@ -483,6 +483,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	await process_frame
 	await process_frame
 	check(window._values["Armour"].text == "5" and window._values["Block"].text == "0%", "the stat window shows armour from worn items")
+	check_stat_boxes(window)
 	await check_spending(area, window)
 	check(window.get_global_rect().end.x < root.get_visible_rect().get_center().x - 30.0, "the stat window leaves the character in view")
 	check(await click_reaches_ground(area, Vector2(900, 300)), "clicking the ground walks")
@@ -611,6 +612,31 @@ func click(button: Control) -> void:
 	await process_frame
 	await mouse(button.get_global_rect().get_center(), true)
 	await mouse(button.get_global_rect().get_center(), false)
+
+
+## Every text has to fit in its box, also with the largest numbers, and no boxes may overlap.
+func check_stat_boxes(window: Control) -> void:
+	var tight: Array[String] = []
+	for title: String in window._values:
+		for label: Label in [window._values[title], window._titles.get(title)]:
+			if label != null and label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x > label.size.x:
+				tight.append(title)
+	var wide := { "Life": "1234 / 1234", "Damage": "1234.5-2345.5", "Name": "Wwwwwwwwwwwwwww", "Strength": "9999", "Fire resistance": "100%" }
+	for title: String in wide:
+		var label: Label = window._values[title]
+		var before := label.text
+		window._show(title, wide[title])
+		if label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x > label.size.x:
+			tight.append(title + " with large numbers")
+		window._show(title, before)
+	check(tight.is_empty(), "every text fits its box in the stat window %s" % [tight])
+	var boxes: Array = window.board.get_children().filter(func(child: Node) -> bool: return child is Panel)
+	var apart := true
+	for i: int in boxes.size():
+		apart = apart and Rect2(Vector2.ZERO, window.board.size).encloses(boxes[i].get_rect())
+		for j: int in i:
+			apart = apart and not boxes[i].get_rect().intersects(boxes[j].get_rect())
+	check(apart and boxes.size() >= 26, "the boxes stay inside the window and apart from each other")
 
 
 ## Gains a level with the test key and spends its points with the mouse.

@@ -1,32 +1,71 @@
 class_name StatWindow
 extends PanelContainer
-## Lists everything about the character. The rows are made here, so a new stat only needs a new line.
+## Everything about the character, in carved boxes. Each stat has a line in one of the lists
+## below, and what it shows is filled in by _refresh.
 
-const VALUE_WIDTH := 56
-const PLUS_SIZE := Vector2(20, 20)
-const FONT_SIZE := 16
-## A small gap between groups, and a full empty row. Both columns need their gaps in the same rows.
-const GAP := ""
-const EMPTY := " "
-const GAP_FONT_SIZE := 5
+const FONT := preload("res://assets/fonts/cinzel.woff2")
+const BOX := preload("res://scenes/stat_box.tres")
+const MOUNT := preload("res://assets/ui/stat_mount.png")
+const TITLE_COLOR := Color(0.8, 0.7, 0.5)
+const VALUE_COLOR := Color(0.95, 0.92, 0.85)
+const POINTS_COLOR := Color(1.0, 0.72, 0.25)
+## The titles of the resistances are tinted, to tell them apart at a glance.
+const TITLE_COLORS := {
+	"Fire resistance": Color(0.92, 0.5, 0.36),
+	"Cold resistance": Color(0.55, 0.7, 0.95),
+	"Lightning resistance": Color(0.93, 0.85, 0.42),
+	"Magic resistance": Color(0.78, 0.6, 0.88),
+}
+const TITLE_SIZE := 13
+const VALUE_SIZE := 15
+const BOARD := Vector2(456, 470)
+## Where the left and right column start, and how wide their boxes are.
+const LEFT := 0.0
+const RIGHT := 244.0
+const WIDTH := 212.0
+const BOX_HEIGHT := 24.0
+const BOX_STEP := 26.0
+const COLUMNS_TOP := 86.0
+const MOUNT_STEP := 39.0
+const BOTTOM_TOP := 366.0
 
 var _name := ""
 var _class := ""
 var _stats: CharacterStats
 var _values: Dictionary[String, Label] = {}
 var _titles: Dictionary[String, Label] = {}
+var _boxes: Dictionary[String, Panel] = {}
 ## The + button of each attribute.
 var _buttons: Dictionary[String, Button] = {}
 
-@onready var left: GridContainer = $Margin/Columns/Left
-@onready var right: GridContainer = $Margin/Columns/Right
+@onready var board: Control = $Board
 
 
 func _ready() -> void:
-	_add_rows(left, ["Name", "Class", "Level", GAP, "Strength", "Dexterity", "Vitality", "Energy",
-			"Charisma", "Intelligence", "Wisdom", "Points to spend", GAP, "Life", "Mana", "Gold find", "Magic find"])
-	_add_rows(right, ["XP", "XP to next level", EMPTY, GAP, "Armour", "Dodge", "Evasion", "Block",
-			"Spell block", "Damage", "Attacks per second", "Spell damage", GAP, "Fire resistance", "Cold resistance", "Lightning resistance", "Magic resistance"])
+	board.custom_minimum_size = BOARD
+	_add_wide("Name", Rect2(0, 0, 268, 30))
+	_add_wide("Class", Rect2(272, 0, 184, 30))
+	_add_tall("Level", Rect2(0, 33, 92, 44))
+	_add_tall("XP", Rect2(96, 33, 172, 44))
+	_add_tall("XP to next level", Rect2(272, 33, 184, 44))
+	var top := COLUMNS_TOP
+	for id: String in CharacterStats.ATTRIBUTES:
+		_add_attribute(id, top)
+		top += MOUNT_STEP
+	top = COLUMNS_TOP
+	for group: Array in [["Damage", "Attacks / second", "Spell damage"],
+			["Armour", "Evasion", "Dodge", "Block", "Spell block"], ["Life", "Mana"]]:
+		for title: String in group:
+			_add_box(title, Rect2(RIGHT, top, WIDTH, BOX_HEIGHT), 82.0)
+			top += BOX_STEP
+		top += 6.0
+	_add_box("Points to spend", Rect2(LEFT, BOTTOM_TOP + 6.0, WIDTH, 40), 54.0)
+	_add_box("Gold find", Rect2(LEFT, BOTTOM_TOP + 2.0 * BOX_STEP, WIDTH, BOX_HEIGHT), 54.0)
+	_add_box("Magic find", Rect2(LEFT, BOTTOM_TOP + 3.0 * BOX_STEP, WIDTH, BOX_HEIGHT), 54.0)
+	top = BOTTOM_TOP
+	for title: String in ["Fire resistance", "Cold resistance", "Lightning resistance", "Magic resistance"]:
+		_add_box(title, Rect2(RIGHT, top, WIDTH, BOX_HEIGHT), 46.0)
+		top += BOX_STEP
 	hide()
 
 
@@ -42,46 +81,80 @@ func _process(_delta: float) -> void:
 		_refresh()
 
 
-func _add_rows(column: GridContainer, titles: Array[String]) -> void:
-	for title: String in titles:
-		var label := Label.new()
-		label.text = title
-		label.modulate = Color(1, 1, 1, 0.65)
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		column.add_child(label)
-		var value := Label.new()
-		value.custom_minimum_size.x = VALUE_WIDTH
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		var attribute := title.to_lower()
-		if attribute in CharacterStats.ATTRIBUTES:
-			var cell := HBoxContainer.new()
-			cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cell.add_child(_make_button(attribute))
-			value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cell.add_child(value)
-			column.add_child(cell)
-			label.mouse_filter = Control.MOUSE_FILTER_PASS
-		else:
-			column.add_child(value)
-		for part: Label in [label, value]:
-			part.add_theme_font_size_override("font_size", GAP_FONT_SIZE if title == GAP else FONT_SIZE)
-		if title != GAP and title != EMPTY:
-			_values[title] = value
-			_titles[title] = label
+## A box with only the value in it.
+func _add_wide(title: String, place: Rect2) -> void:
+	_values[title] = _add_label(_add_panel(place), Rect2(Vector2.ZERO, place.size), VALUE_SIZE + 2, TITLE_COLOR)
+
+
+## A box with the title above the value.
+func _add_tall(title: String, place: Rect2) -> void:
+	var box := _add_panel(place)
+	_titles[title] = _add_label(box, Rect2(0, 3, place.size.x, 16), TITLE_SIZE - 1, TITLE_COLOR)
+	_titles[title].text = title
+	_values[title] = _add_label(box, Rect2(0, 18, place.size.x, 20), VALUE_SIZE + 1, VALUE_COLOR)
+
+
+## A box for the title with a box for the value right of it.
+func _add_box(title: String, place: Rect2, value_width: float) -> void:
+	var title_width := place.size.x - value_width + 1.0
+	var box := _add_panel(Rect2(place.position, Vector2(title_width, place.size.y)))
+	_boxes[title] = box
+	_titles[title] = _add_label(box, Rect2(4, 0, title_width - 8, place.size.y), TITLE_SIZE, TITLE_COLORS.get(title, TITLE_COLOR))
+	_titles[title].text = title
+	var value := _add_panel(Rect2(place.position + Vector2(title_width, 0), Vector2(value_width - 1.0, place.size.y)))
+	_values[title] = _add_label(value, Rect2(3, 0, value_width - 7.0, place.size.y), VALUE_SIZE, VALUE_COLOR)
+
+
+func _add_attribute(id: String, top: float) -> void:
+	var mount := TextureRect.new()
+	mount.texture = MOUNT
+	mount.position = Vector2(LEFT - 2.0, top - 4.0)
+	mount.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	board.add_child(mount)
+	_add_box(_title(id), Rect2(LEFT + 6.0, top + 6.0, 186, 26), 50.0)
+	var button := _make_button(id)
+	board.add_child(button)
+	button.position = Vector2(LEFT + 196.0, top + 9.0)
+	button.size = Vector2(20, 20)
+
+
+func _add_panel(place: Rect2) -> Panel:
+	var panel := Panel.new()
+	panel.position = place.position
+	panel.size = place.size
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	panel.add_theme_stylebox_override("panel", BOX)
+	board.add_child(panel)
+	return panel
+
+
+func _add_label(parent: Control, place: Rect2, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.clip_text = true
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", FONT)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.set_meta("letters", font_size)
+	label.position = place.position - Vector2(0, 1)
+	label.size = place.size
+	parent.add_child(label)
+	return label
 
 
 func _make_button(attribute: String) -> Button:
 	var button := Button.new()
 	button.text = "+"
-	button.custom_minimum_size = PLUS_SIZE
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_color_override("font_color", POINTS_COLOR)
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		var look := StyleBoxFlat.new()
-		look.bg_color = Color(0.36, 0.27, 0.12) if state == "hover" else Color(0.2, 0.15, 0.08)
+		look.bg_color = Color(0.45, 0.12, 0.06) if state == "hover" else Color(0.26, 0.05, 0.03)
 		look.border_color = Color(0.72, 0.58, 0.3)
 		look.set_border_width_all(1)
+		look.set_content_margin_all(0)
 		button.add_theme_stylebox_override(state, look)
 	button.pressed.connect(func() -> void: _stats.spend(attribute))
 	_buttons[attribute] = button
@@ -106,28 +179,41 @@ static func _short(number: float) -> String:
 	return String.num(snappedf(number, 0.1), 1).trim_suffix(".0")
 
 
+## Fills in a value, in smaller letters when it is too long for its box.
+func _show(title: String, text: String) -> void:
+	var label := _values[title]
+	if label.text == text:
+		return
+	label.text = text
+	var letters: int = label.get_meta("letters")
+	while letters > 8 and FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > label.size.x:
+		letters -= 1
+	label.add_theme_font_size_override("font_size", letters)
+
+
 func _refresh() -> void:
-	_values["Name"].text = _name
-	_values["Class"].text = _class
-	_values["Level"].text = str(_stats.level)
-	_values["XP"].text = str(_stats.xp)
-	_values["XP to next level"].text = str(_stats.xp_to_next_level())
-	_values["Life"].text = "%d / %d" % [_stats.life, _stats.max_life()]
-	_values["Mana"].text = "%d / %d" % [_stats.mana, _stats.max_mana()]
+	_show("Name", _name)
+	_show("Class", _class)
+	_show("Level", str(_stats.level))
+	_show("XP", str(_stats.xp))
+	_show("XP to next level", str(_stats.xp_to_next_level()))
+	_show("Life", "%d / %d" % [_stats.life, _stats.max_life()])
+	_show("Mana", "%d / %d" % [_stats.mana, _stats.max_mana()])
 	for id: String in CharacterStats.ATTRIBUTES:
-		_values[_title(id)].text = _short(_stats.total(id))
-		_titles[_title(id)].tooltip_text = _describe(id)
+		_show(_title(id), _short(_stats.total(id)))
+		_boxes[_title(id)].tooltip_text = _describe(id)
 		# Invisible instead of hidden, so nothing moves when points are gained or spent.
 		_buttons[id].modulate.a = 1.0 if _stats.unspent_points() > 0 else 0.0
 		_buttons[id].disabled = _stats.unspent_points() == 0
-	_values["Points to spend"].text = str(_stats.unspent_points())
+	_show("Points to spend", str(_stats.unspent_points()))
+	_values["Points to spend"].modulate = POINTS_COLOR if _stats.unspent_points() > 0 else Color.WHITE
 	var damage := _stats.damage()
-	_values["Damage"].text = "-" if damage == Vector2.ZERO else "%s-%s" % [_short(damage.x), _short(damage.y)]
-	_values["Attacks per second"].text = "%.2f" % _stats.attacks_per_second()
-	_values["Spell damage"].text = "+%s%%" % _short(_stats.effect("spell_damage"))
+	_show("Damage", "-" if damage == Vector2.ZERO else "%s-%s" % [_short(damage.x), _short(damage.y)])
+	_show("Attacks / second", "%.2f" % _stats.attacks_per_second())
+	_show("Spell damage", "+%s%%" % _short(_stats.effect("spell_damage")))
 	for id: String in CharacterStats.BONUSES:
 		var unit := "" if id in CharacterStats.PLAIN_BONUSES else "%"
-		_values[_title(id)].text = _short(_stats.total(id)) + unit
+		_show(_title(id), _short(_stats.total(id)) + unit)
 
 
 ## "fire_resistance" becomes "Fire resistance".
