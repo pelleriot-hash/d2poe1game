@@ -54,7 +54,7 @@ var _going_to: Node2D
 ## The stash that was opened last.
 var _opened: StashChest
 var on_ground: Array[GroundItem] = []
-var roller := ItemRoller.new(GameData.items, GameData.modifiers, GameData.uniques)
+var roller := ItemRoller.new(GameData.items, GameData.modifiers, GameData.uniques, GameData.sockets)
 ## The item the character is walking to, to pick it up.
 var _picking_up: GroundItem
 ## The living monsters. They are in `targets` too.
@@ -85,7 +85,7 @@ func _ready() -> void:
 	player.get_node("Camera").zoom = Vector2.ONE * GameData.game.camera_zoom
 	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
 	stats = CharacterStats.new(GameData.classes[character.class], GameData.stats)
-	inventory = Inventory.new(GameData.inventory, GameData.items, ItemModifiers.new(GameData.modifiers, GameData.uniques))
+	inventory = Inventory.new(GameData.inventory, GameData.items, ItemModifiers.new(GameData.modifiers, GameData.uniques, GameData.sockets))
 	inventory.gold = int(GameData.trade.starting_gold)
 	inventory.stats = stats
 	var saved := Characters.load_inventory(character.id)
@@ -854,6 +854,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		for i: int in TEST_DROPS:
 			drop_item(roller.drop(level, stats.total("magic_find")), player.grid_position)
 		drop_item({ "id": "identification_scroll", "count": TEST_DROPS }, player.grid_position)
+		# What it takes to try the vows, and a gem.
+		for item: Dictionary in [{ "id": "short_sword", "sockets": 2 }, { "id": "peasant_tunic", "sockets": 2 }, { "id": "hesk_rune" },
+				{ "id": "orun_rune" }, { "id": "vael_rune" }, { "id": "skarn_rune" }, { "id": "rough_ruby" }]:
+			drop_item(item, player.grid_position)
 	elif event.is_action_pressed("test_hurt") and GameData.game.get("test_keys", false):
 		stats.life = maxi(1, stats.life / 2)
 		stats.mana /= 2
