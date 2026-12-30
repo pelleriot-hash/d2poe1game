@@ -579,7 +579,7 @@
 			"m": { "ground": "mud" }
 		},
 		"random": {
-			"size": [68, 60],
+			"size": [92, 64],
 			"back_to": "camp",
 			"places": ["graveyard", "gallows_hill"],
 			"last_place": "cathedral",
