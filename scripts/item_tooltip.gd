@@ -5,6 +5,12 @@ extends VBoxContainer
 
 const TITLE_SIZE := 17
 const TEXT_SIZE := 14
+## The story of a unique item is in smaller, slanted letters.
+const FLAVOUR_SIZE := 13
+const FLAVOUR_FONT := preload("res://assets/fonts/fell_italic.ttf")
+## A longer line than this many letters is folded to the width below.
+const LONG := 70
+const WIDTH := 460
 const TIER_COLOR := Color(0.55, 0.52, 0.47)
 ## Nearly black behind the text, so that its colours are easy to tell apart.
 const BACK_COLOR := Color(0, 0, 0, 0.88)
@@ -34,15 +40,23 @@ func _init(lines: Array[Dictionary]) -> void:
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 8)
-		_add(row, lines[i].text, lines[i].color, TITLE_SIZE if i == 0 else TEXT_SIZE)
+		var flavour: bool = lines[i].get("flavour", false)
+		var label := _add(row, lines[i].text, lines[i].color, FLAVOUR_SIZE if flavour else TITLE_SIZE if i == 0 else TEXT_SIZE)
+		if flavour:
+			label.add_theme_font_override("font", FLAVOUR_FONT)
 		if lines[i].get("tier", 0) > 0:
 			_add(row, "Tier %d" % lines[i].tier, TIER_COLOR, TEXT_SIZE - 3)
 		add_child(row)
 
 
-func _add(row: Control, text: String, color: Color, letters: int) -> void:
+func _add(row: Control, text: String, color: Color, letters: int) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", letters)
 	label.add_theme_color_override("font_color", color)
+	if text.length() > LONG:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.custom_minimum_size.x = WIDTH
 	row.add_child(label)
+	return label

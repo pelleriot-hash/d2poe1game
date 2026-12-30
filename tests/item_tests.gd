@@ -254,6 +254,39 @@ func check_second_toll(tests: SceneTree, area: Node) -> void:
 	inventory.changed.emit()
 
 
+## Blacksmith's Pride: each physical hit adds a stack of Temper, which takes off physical damage for a short while.
+func check_blacksmiths_pride(area: Node) -> void:
+	var inventory: Inventory = area.inventory
+	var stats: CharacterStats = area.stats
+	var before := inventory.to_save().duplicate(true)
+	var item: Dictionary = area.roller.roll_unique("blacksmiths_pride", 6)
+	check.call(inventory.data(item).icon.ends_with("blacksmiths_pride.png") and ResourceLoader.exists(inventory.data(item).icon), "it has a picture of its own")
+	check.call(inventory.requirements(item).level == 6 and inventory.data(item).armour_class == "heavy", "it is heavy chest armour for level 6")
+	inventory.equipped = { "chest": item }
+	inventory.changed.emit()
+	stats.temper = 0
+	check.call(stats.total("strength") >= 5 and stats.temper_reduction() == 0.0, "no Temper before being hit")
+	var whole: float = area.defence.reduce(1000.0, "physical")
+	stats.life = stats.max_life()
+	area.hurt_player(3.0, "fire")
+	check.call(stats.temper == 0, "fire damage gives no Temper")
+	for i: int in 7:
+		stats.life = stats.max_life()
+		area.hurt_player(40.0, "physical")
+	check.call(stats.temper == 5 and is_equal_approx(area.defence.reduce(1000.0, "physical"), whole * 0.75), "five stacks take off a quarter")
+	check.call(inventory.describe(item).contains("Temper: 5 of 5"), "the tooltip counts them")
+	stats.advance_temper(2.9)
+	check.call(stats.temper == 5, "they last 3 seconds")
+	stats.advance_temper(0.2)
+	check.call(stats.temper == 0, "and then they are gone")
+	var tooltip := ItemTooltip.of(inventory, item, inventory.describe(item))
+	check.call(tooltip.get_child_count() == inventory.describe_lines(item).size(), "the tooltip has a row for every line")
+	tooltip.free()
+	stats.life = stats.max_life()
+	inventory.restore(JSON.parse_string(JSON.stringify(before)))
+	inventory.changed.emit()
+
+
 ## Unidentified items, scrolls and books.
 func check_scrolls(data: Node) -> void:
 	var roller := ItemRoller.new(items, rules, data.uniques)

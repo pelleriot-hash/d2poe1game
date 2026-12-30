@@ -18,12 +18,15 @@ const LEVEL := "level"
 const SHIELD := "shield"
 ## Arrows or bolts, worn in the shield slot. They never run out.
 const QUIVER := "quiver"
+## The projectiles that need a quiver.
+const AMMUNITION: Array[String] = ["arrow", "bolt"]
 ## What scrolls and books do.
 const USES: Array[String] = ["identify", "town_portal", "reset_skills"]
 const UNIDENTIFIED_COLOR := Color(0.9, 0.3, 0.24)
 const TEXT_COLOR := Color(0.86, 0.83, 0.76)
 const MODIFIED_COLOR := Color(0.56, 0.62, 1.0)
 const QUIET_COLOR := Color(0.55, 0.52, 0.47)
+const FLAVOUR_COLOR := Color(0.8, 0.52, 0.32)
 const ELEMENT_COLORS := { "fire": Color(0.95, 0.5, 0.34), "cold": Color(0.55, 0.75, 1.0), "lightning": Color(0.96, 0.88, 0.42) }
 
 ## For each grid, a list of { "item", "at" }, where "at" is its top left space.
@@ -432,7 +435,46 @@ func worn_weapon(left := false) -> Dictionary:
 		found["projectile"] = about.projectile
 	if about.has("attack_speed"):
 		found["speed"] = rules.attack_speeds[about.attack_speed].multiplier * numbers.speed
+	if not left and about.get("projectile", "") in AMMUNITION:
+		_add_ammunition(found)
 	return found
+
+
+## The worn quiver with the arrows or bolts of the weapon in the right hand, or empty.
+func ammunition() -> Dictionary:
+	var weapon := held_weapon()
+	for slot: String in equipped:
+		var about := data(equipped[slot])
+		if about.type == QUIVER and about.ammo == weapon.get("weapon_type"):
+			return equipped[slot]
+	return {}
+
+
+## Whether the weapon in hand shoots, but there is nothing to shoot with.
+func needs_ammunition() -> bool:
+	return held_weapon().get("projectile", "") in AMMUNITION and ammunition().is_empty()
+
+
+## The damage of the tips and of the quiver's modifiers goes on top of the weapon's own.
+func _add_ammunition(found: Dictionary) -> void:
+	var quiver := ammunition()
+	if quiver.is_empty():
+		return
+	var tip: Dictionary = data(quiver).get("tip", {})
+	var mods := modifiers.effects(quiver)
+	var elements: Dictionary = found.get("elements", {}).duplicate()
+	for kind: String in ["physical"] + ItemModifiers.ELEMENTS:
+		for more: Array in [tip.get(kind, []), mods.get("added_" + kind, [])]:
+			if more.is_empty():
+				continue
+			var now: Array = found.get("damage", [0, 0]) if kind == "physical" else elements.get(kind, [0, 0])
+			var sum := [int(now[0]) + int(more[0]), int(now[1]) + int(more[1])]
+			if kind == "physical":
+				found["damage"] = sum
+			else:
+				elements[kind] = sum
+	if not elements.is_empty():
+		found["elements"] = elements
 
 
 ## The data of the worn weapon, for showing it in the hand. With `left`, of the one in the left hand. Empty without one.
@@ -499,7 +541,8 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		add.call(about.type_name)
 	if about.type == QUIVER:
 		add.call(about.type_name)
-		add.call(about.about)
+		for kind: String in about.get("tip", {}):
+			add.call("Adds %d to %d %s damage" % [about.tip[kind][0], about.tip[kind][1], kind])
 	if about.has("flask"):
 		_describe_flask(item, about, add)
 	if about.has("use"):
@@ -542,13 +585,15 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		add.call("Test item: can be worn anyway")
 	for line: Dictionary in _modifier_lines(item):
 		lines.append(line.merged({ "color": MODIFIED_COLOR }))
+	if not hidden and stats != null and stats.temper > 0 and modifiers.effects(item).has("temper"):
+		lines.append({ "text": "Temper: %d of %d" % [stats.temper, CharacterStats.TEMPER_MOST], "color": QUIET_COLOR })
 	if not hidden and stats != null and stats.death_save_left > 0.0 and modifiers.effects(item).has("death_save"):
 		var left := ceili(stats.death_save_left)
 		lines.append({ "text": "Ready again in %d:%02d" % [left / 60, left % 60], "color": QUIET_COLOR })
 	if hidden:
 		lines.append({ "text": "Unidentified", "color": UNIDENTIFIED_COLOR })
-	elif item.has("unique"):
-		lines.append({ "text": modifiers.uniques[item.unique].get("about", ""), "color": QUIET_COLOR })
+	elif item.has("unique") and modifiers.uniques[item.unique].has("about"):
+		lines.append({ "text": modifiers.uniques[item.unique].about, "color": FLAVOUR_COLOR, "flavour": true })
 	if item.has("sockets"):
 		var filled: int = item.get("inserts", []).size()
 		var count := int(item.sockets)
