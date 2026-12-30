@@ -90,7 +90,7 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 - **Camera:** orthographic, tilted 30 degrees down from horizontal, turned 45 degrees to the tiles.
 - **Tiles:** a floor tile is 128 x 64 pixels. Objects are 128 wide and as tall as needed,
   with the front corner of the tile at the bottom of the image.
-- **Characters:** one PNG with 8 rows and 13 columns. Placeholder frames are 96 x 128 pixels.
+- **Characters:** one PNG with 8 rows and 13 columns. Placeholder frames are 128 x 128 pixels.
   Frames can be another size, with the feet centred 24 pixels above the bottom edge.
   Rows face down, down-left, left, up-left, up, up-right, right, down-right.
   Column 1 is standing and columns 2 to 13 are one full
@@ -98,9 +98,14 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   in `scripts/player.gd` to match, or the feet will slide.
 - **Attacks:** a second sheet (`attack_sprite` in `classes.json`) with the same 8 rows and 10 columns: one swing.
   The blow has to land 40% of the way through. Placeholder frames are 192 x 176 pixels.
-- **Weapons in the hand:** `weapon_sprites` has two sheets per weapon class, drawn over the walking and attack sheets.
+- **Two hands:** `two_handed_sprite` and `two_handed_attack_sprite` are the same two sheets for a character who
+  holds a two-handed weapon. Placeholder frames are 176 x 160 and 272 x 224 pixels.
+- **Weapons:** every weapon in `items.json` has an `icon` for the inventory and two `in_hand` sheets, `walk` and `attack`,
+  which are drawn over the character's sheets and have the same frames. All three must show the same weapon, so
+  `tools/make_weapon_art.py` makes them from one Blender model.
 
 `tools/make_placeholders.py` draws the current grey placeholders.
+`tools/make_weapon_art.py` models the weapons and renders them for the inventory and the hand.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.

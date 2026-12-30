@@ -4,9 +4,8 @@
 		"description": "Placeholder description.",
 		"sprite": "res://assets/placeholder/character.png",
 		"attack_sprite": "res://assets/placeholder/character_attack.png",
-		"weapon_sprites": {
-			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
-		},
+		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
+		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
 		"tint": "#c4ccd4",
 		"life_per_vitality": 4,
 		"mana_per_energy": 3,
@@ -41,9 +40,8 @@
 		"description": "Placeholder description.",
 		"sprite": "res://assets/placeholder/character.png",
 		"attack_sprite": "res://assets/placeholder/character_attack.png",
-		"weapon_sprites": {
-			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
-		},
+		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
+		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
 		"tint": "#b48cc0",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
@@ -72,9 +70,8 @@
 		"description": "Placeholder description.",
 		"sprite": "res://assets/placeholder/character.png",
 		"attack_sprite": "res://assets/placeholder/character_attack.png",
-		"weapon_sprites": {
-			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
-		},
+		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
+		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
 		"tint": "#e0c878",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
@@ -107,9 +104,8 @@
 		"description": "Placeholder description.",
 		"sprite": "res://assets/placeholder/character.png",
 		"attack_sprite": "res://assets/placeholder/character_attack.png",
-		"weapon_sprites": {
-			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
-		},
+		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
+		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
 		"tint": "#6fb8a8",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
@@ -138,9 +134,8 @@
 		"description": "Placeholder description.",
 		"sprite": "res://assets/placeholder/character.png",
 		"attack_sprite": "res://assets/placeholder/character_attack.png",
-		"weapon_sprites": {
-			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
-		},
+		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
+		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
 		"tint": "#b8705c",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
@@ -174,9 +169,8 @@
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
 		"attack_sprite": "res://assets/placeholder/character_attack.png",
-		"weapon_sprites": {
-			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
-		},
+		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
+		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
 		"tint": "#d8a08c",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
@@ -196,9 +190,8 @@
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
 		"attack_sprite": "res://assets/placeholder/character_attack.png",
-		"weapon_sprites": {
-			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
-		},
+		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
+		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
 		"tint": "#94b8d8",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
@@ -218,9 +211,8 @@
 		"description": "Placeholder. You decide who this is.",
 		"sprite": "res://assets/placeholder/character.png",
 		"attack_sprite": "res://assets/placeholder/character_attack.png",
-		"weapon_sprites": {
-			"sword": { "walk": "res://assets/placeholder/sword.png", "attack": "res://assets/placeholder/sword_attack.png" }
-		},
+		"two_handed_sprite": "res://assets/placeholder/character_two_handed.png",
+		"two_handed_attack_sprite": "res://assets/placeholder/character_two_handed_attack.png",
 		"tint": "#a4c890",
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,

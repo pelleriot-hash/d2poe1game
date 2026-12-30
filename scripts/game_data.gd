@@ -98,13 +98,8 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 		for key: String in ["name", "description", "sprite", "tint"]:
 			if not entry.get(key) is String:
 				found.append("classes.json: %s has no \"%s\"." % [id, key])
-		_check_image(found, "classes.json: " + id, entry.get("sprite"))
-		if entry.has("attack_sprite"):
-			_check_image(found, "classes.json: " + id, entry.attack_sprite)
-		var held: Variant = entry.get("weapon_sprites", {})
-		for weapon: String in held if held is Dictionary else {}:
-			for sheet: String in ["walk", "attack"]:
-				_check_image(found, "classes.json: %s, %s" % [id, weapon], held[weapon].get(sheet) if held[weapon] is Dictionary else null)
+		for sheet: String in ["sprite", "attack_sprite", "two_handed_sprite", "two_handed_attack_sprite"]:
+			_check_image(found, "classes.json: " + id, entry.get(sheet))
 		if not entry.get("hidden", false) is bool:
 			found.append("classes.json: %s needs \"hidden\" to be true or false." % id)
 		_check_whole_numbers(found, "classes.json: %s, \"attributes\"" % id, entry.get("attributes"), CharacterStats.ATTRIBUTES)
@@ -279,6 +274,14 @@ static func _check_item(found: PackedStringArray, id: String, item: Variant, rul
 			elif not adds[bonus] is float or adds[bonus] != floorf(adds[bonus]):
 				found.append("%s: \"%s\" must be a whole number." % [where, bonus])
 	_check_image(found, where, item.get("icon"))
+	if is_same(item.get("type"), "weapon"):
+		# WB's rule: every weapon is seen in the hand, looking the same as in the inventory.
+		var in_hand: Variant = item.get("in_hand")
+		if in_hand is Dictionary:
+			_check_image(found, where, in_hand.get("walk"))
+			_check_image(found, where, in_hand.get("attack"))
+		else:
+			found.append("%s needs \"in_hand\" with a \"walk\" and an \"attack\" picture." % where)
 
 
 static func validate_starting_items(classes_: Dictionary, rules: Dictionary, items_: Dictionary) -> PackedStringArray:

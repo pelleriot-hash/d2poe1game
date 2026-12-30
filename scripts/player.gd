@@ -48,7 +48,8 @@ var _swing_seconds := 1.0
 ## once, but the next swing has to wait, so breaking off never makes attacks faster.
 var _recovery := 0.0
 var _class: Dictionary
-var _weapon_class := ""
+## The item in the hand, as in items.json, or empty.
+var _held: Dictionary = {}
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var weapon: Sprite2D = $Weapon
@@ -66,17 +67,18 @@ func setup(area_map: AreaMap, start: Vector2, class_data: Dictionary, game: Dict
 	position = AreaMap.to_screen(grid_position)
 
 
-## Shows the weapon in the hand. Only weapon classes with "weapon_sprites" in classes.json have a picture.
-func hold_weapon(weapon_class: String) -> void:
-	_weapon_class = weapon_class
+## Shows a weapon in the hand, from its data in items.json. Empty for bare hands.
+func hold_weapon(item: Dictionary) -> void:
+	_held = item
 	_show_sheets(_swing >= 0.0)
 
 
 func _show_sheets(attacking: bool) -> void:
-	var held: Dictionary = _class.get("weapon_sprites", {}).get(_weapon_class, {})
-	attacking = attacking and _class.has("attack_sprite")
-	_show_sheet(sprite, _class.attack_sprite if attacking else _class.sprite, attacking)
-	_show_sheet(weapon, held.get("attack" if attacking else "walk", ""), attacking)
+	var body := "attack_sprite" if attacking else "sprite"
+	if _held.get("two_handed", false):
+		body = "two_handed_" + body
+	_show_sheet(sprite, _class[body], attacking)
+	_show_sheet(weapon, _held.get("in_hand", {}).get("attack" if attacking else "walk", ""), attacking)
 	weapon.frame_coords = sprite.frame_coords
 
 
@@ -223,7 +225,7 @@ func _process(delta: float) -> void:
 			time_left = 0.0
 		_recovery = maxf(0.0, _recovery - (before - time_left))
 	if _swing >= 0.0:
-		sprite.frame_coords.x = mini(int(_swing * sprite.hframes), sprite.hframes - 1) if _class.has("attack_sprite") else 0
+		sprite.frame_coords.x = mini(int(_swing * sprite.hframes), sprite.hframes - 1)
 	elif is_walking():
 		sprite.frame_coords.x = 1 + int(_walked / STRIDE * (COLUMNS - 1)) % (COLUMNS - 1)
 	else:

@@ -267,7 +267,7 @@ func _on_progressed() -> void:
 func _on_stats_changed() -> void:
 	player.speed = GameData.game.walk_speed * stats.move_multiplier()
 	player.attacks_per_second = stats.attacks_per_second()
-	player.hold_weapon(stats.weapon.get("class", ""))
+	player.hold_weapon(inventory.held_weapon())
 
 
 func _notification(what: int) -> void:

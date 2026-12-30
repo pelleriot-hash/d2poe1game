@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://coyna6gid4ij6"
-path="res://.godot/imported/short_sword.png-170b7f862a4ff8498a3b85c36325a4e9.ctex"
+uid="uid://c25skv3usrcf"
+path="res://.godot/imported/great_axe_attack.png-a2c51f2e48673d7be21272e31ec830cf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/items/short_sword.png"
-dest_files=["res://.godot/imported/short_sword.png-170b7f862a4ff8498a3b85c36325a4e9.ctex"]
+source_file="res://assets/weapons/great_axe_attack.png"
+dest_files=["res://.godot/imported/great_axe_attack.png-a2c51f2e48673d7be21272e31ec830cf.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
