@@ -104,7 +104,7 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
-`tools/make_bottom_bar.py` sculpts and renders the bottom bar with the demon and the angel.
+`tools/make_bottom_bar.py` sculpts and renders the bottom bar with the demon and the angel, who are in `tools/globe_figures.py`.
 
 `tools/make_trade_art.py` draws the two cursors for buying and selling.
 

@@ -4,308 +4,40 @@ angel that hold the globes, and the carved stone and iron that joins them.
 The figures are built from smoothly blended solids and the bar from a height map. Both are
 turned into meshes and rendered together with Blender, so they share light and shadow.
 Needs Python with bpy (Blender), numpy, scipy, scikit-image and Pillow.
-Run: python make_bottom_bar.py [output folder] [preview]
+The figures are in globe_figures.py and the sculpting tools in clay.py.
+Run: python make_bottom_bar.py [output folder]
+or, for a quick look at one figure: python make_bottom_bar.py demon | angel [output folder]
 
 Units: the globe is a ball of radius 1 around the origin. x is right, y is away, z is up.
-The figures are made for x > 0 and mirrored.
 """
 import math, os, sys
 import numpy as np
-from scipy.ndimage import gaussian_filter, zoom
+from scipy.ndimage import gaussian_filter
+from clay import Clay, V, curve, rotation
+from globe_figures import angel, demon
 from make_window_art import clouds
 
 WIDTH, HEIGHT = 1280, 230       # pixels of the finished image, which is the bottom of the screen
 SCALE = 62.0                    # pixels per unit, so also the radius of the globes
-DEMON, ANGEL = (115, 158), (1165, 158)      # where the middles of the globes are in the image
+DEMON, ANGEL = (165, 158), (1115, 158)      # where the middles of the globes are in the image
 BAR = 84                        # height of the bar itself
 SIDE = 128                      # width of the repeating piece for wide screens
 # Hollows in the bar for things the game draws: x, y from the top of the bar, width, height.
 HOLLOWS = [(232, 8, 200, 70), (848, 8, 200, 70), (460, 58, 360, 14)]
-LARGER = 2                      # rendered this much larger, then shrunk
+LARGER = 2                      # the images are made this much larger, to stay sharp on big screens
 STEP = 0.013                    # size of the grid the figures are sculpted on
-V = np.array
-
-
-class Clay:
-    """A distance field on a grid. Negative is inside."""
-
-    def __init__(self, step, lo=(-0.12, -1.6, -1.25), hi=(1.95, 1.3, 2.5)):
-        self.step = step
-        self.lo, hi = V(lo), V(hi)
-        self.n = np.ceil((hi - self.lo) / step).astype(int)
-        self.d = np.full(self.n, 9.0, np.float32)
-
-    def _part(self, lo, hi):
-        a = np.clip(np.floor((V(lo) - self.lo) / self.step).astype(int), 0, self.n)
-        b = np.clip(np.ceil((V(hi) - self.lo) / self.step).astype(int) + 1, 0, self.n)
-        if (b <= a).any():
-            return None, None
-        s = tuple(slice(i, j) for i, j in zip(a, b))
-        axes = [(self.lo[k] + np.arange(a[k], b[k]) * self.step).astype(np.float32) for k in range(3)]
-        return s, np.meshgrid(*axes, indexing="ij", sparse=True)
-
-    def _blend(self, s, new, k, cut):
-        old = self.d[s]
-        if cut:
-            h = np.maximum(k - np.abs(-new - old), 0) / k
-            self.d[s] = np.maximum(old, -new) + h * h * k / 4
-        else:
-            h = np.maximum(k - np.abs(new - old), 0) / k
-            self.d[s] = np.minimum(old, new) - h * h * k / 4
-
-    def limb(self, a, b, ra, rb, k=0.05, cut=False):
-        """A rounded stick from a to b, with its own thickness at each end."""
-        a, b = V(a, float), V(b, float)
-        m = max(ra, rb) + k + 0.05
-        s, g = self._part(np.minimum(a, b) - m, np.maximum(a, b) + m)
-        if s is None:
-            return
-        ab = b - a
-        p = [g[i] - a[i] for i in range(3)]
-        t = np.clip(sum(p[i] * ab[i] for i in range(3)) / max(ab @ ab, 1e-9), 0, 1)
-        d = np.sqrt(sum((p[i] - t * ab[i]) ** 2 for i in range(3))) - (ra + (rb - ra) * t)
-        self._blend(s, d, k, cut)
-
-    def tube(self, points, radii, k=0.04, steps=8, cut=False):
-        """A smooth curve through the points."""
-        c = curve(points, steps)
-        r = np.interp(np.linspace(0, 1, len(c)), np.linspace(0, 1, len(radii)), radii)
-        for i in range(len(c) - 1):
-            self.limb(c[i], c[i + 1], r[i], r[i + 1], k if i == 0 else min(k, 0.02) + 0.005, cut)
-
-    def blob(self, c, size, turn=(0, 0, 0), k=0.06, cut=False):
-        """An egg shape, turned by degrees around x, y and z."""
-        c, size = V(c, float), V(size, float)
-        m = size.max() + k + 0.05
-        s, g = self._part(c - m, c + m)
-        if s is None:
-            return
-        r = rotation(turn)
-        p = [g[i] - c[i] for i in range(3)]
-        q = [sum(r[j, i] * p[j] for j in range(3)) for i in range(3)]
-        k0 = np.sqrt(sum((q[i] / size[i]) ** 2 for i in range(3)))
-        k1 = np.sqrt(sum((q[i] / size[i] ** 2) ** 2 for i in range(3)))
-        self._blend(s, k0 * (k0 - 1) / np.maximum(k1, 1e-4), k, cut)
-
-    def sheet(self, one, two, thick, k=0.02, count=40, sag=(0, 0, 0)):
-        """Skin or cloth stretched between two curves."""
-        one, two = resample(one, count), resample(two, count)
-        for p, q in zip(one, two):
-            mid = (p + q) / 2 + V(sag)
-            self.limb(p, mid, thick, thick, k)
-            self.limb(mid, q, thick, thick, k)
-
-    def mesh(self, mirror=True):
-        from skimage.measure import marching_cubes
-        full, corner = self.d.copy(), self.lo
-        if mirror:
-            half = self.d[int(round(-self.lo[0] / self.step)):]
-            full = np.concatenate([half[:0:-1], half])
-            corner = V([-(half.shape[0] - 1) * self.step, self.lo[1], self.lo[2]])
-        # Pits and wear, so it looks like old carved stone.
-        rng = np.random.default_rng(4)
-        for cells, amount in ((16, 0.013), (45, 0.007)):
-            shape = [max(2, int(cells * m / max(full.shape))) for m in full.shape]
-            small = rng.normal(size=shape).astype(np.float32)
-            full += zoom(small, [m / s for m, s in zip(full.shape, shape)], order=1)[:full.shape[0], :full.shape[1], :full.shape[2]] * amount
-        v, f, _, _ = marching_cubes(full, 0.0)
-        return v * self.step + corner, f[:, ::-1]
-
-
-def rotation(turn):
-    x, y, z = np.radians(turn)
-    rx = V([[1, 0, 0], [0, math.cos(x), -math.sin(x)], [0, math.sin(x), math.cos(x)]])
-    ry = V([[math.cos(y), 0, math.sin(y)], [0, 1, 0], [-math.sin(y), 0, math.cos(y)]])
-    rz = V([[math.cos(z), -math.sin(z), 0], [math.sin(z), math.cos(z), 0], [0, 0, 1]])
-    return rz @ ry @ rx
-
-
-def aim(way):
-    """The turn that points an egg's long side along a direction."""
-    x, y, z = V(way, float) / np.linalg.norm(way)
-    return (-math.degrees(math.asin(y)), math.degrees(math.atan2(x, z)), 0)
-
-
-def curve(points, steps=8):
-    p = V(points, float)
-    p = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
-    out = []
-    for i in range(1, len(p) - 2):
-        for t in np.arange(steps) / steps:
-            out.append(0.5 * (2 * p[i] + (p[i + 1] - p[i - 1]) * t + (2 * p[i - 1] - 5 * p[i] + 4 * p[i + 1] - p[i + 2]) * t ** 2
-                              + (3 * p[i] - p[i - 1] - 3 * p[i + 1] + p[i + 2]) * t ** 3))
-    return V(out + [p[-2]])
-
-
-def resample(points, count):
-    c = curve(points, 10)
-    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]
-    return np.stack([np.interp(np.linspace(0, along[-1], count), along, c[:, i]) for i in range(3)], -1)
-
-
-def on_globe(across, up, out=1.0):
-    """A point on the globe, from degrees to the side of and above the front."""
-    a, u = math.radians(across), math.radians(up)
-    return V([math.sin(a) * math.cos(u), -math.cos(a) * math.cos(u), math.sin(u)]) * out
 
 
 def pedestal():
-    """Broken rock under a globe."""
-    c = Clay(STEP)
+    """Broken rock under a globe and the figure at its left."""
+    c = Clay(STEP, (-2.7, -1.4, -1.45), (1.6, 1.2, -0.7))
     rng = np.random.default_rng(3)
-    c.blob((0, 0.1, -1.22), (1.45, 0.95, 0.24), k=0.1)
-    for i in range(16):
-        a = rng.uniform(-1.4, 1.5)
-        c.blob((math.cos(a) * rng.uniform(0.7, 1.4), math.sin(a) * 0.85, -1.17 + rng.uniform(-0.05, 0.08)),
-               rng.uniform(0.1, 0.24, 3), rng.uniform(0, 90, 3), k=0.03)
-    return c.mesh()
-
-
-def demon(c):
-    # Trunk behind the globe, shoulders and neck.
-    c.blob((0, 0.75, 0.35), (0.8, 0.5, 0.95), k=0.1)
-    c.blob((0.42, 0.42, 1.02), (0.46, 0.34, 0.3), (0, 20, 0), k=0.15)
-    c.blob((0.9, 0.3, 0.92), (0.33, 0.32, 0.32), k=0.12)
-    c.limb((0, 0.35, 1.1), (0, -0.05, 1.32), 0.36, 0.3, 0.15)
-    for z in (1.12, 0.98, 0.84):
-        c.limb((0.72, 0.16, z + 0.06), (1.2, 0.12, z - 0.04), 0.03, 0.02, 0.04)
-    # Spikes on the shoulders.
-    for x, z, h in ((0.62, 1.2, 0.28), (0.88, 1.18, 0.34), (1.12, 1.02, 0.24)):
-        c.limb((x, 0.3, z), (x + h * 0.55, 0.25, z + h), 0.075, 0.008, 0.05)
-    # Arms, and hands that grip the globe.
-    c.tube([(0.98, 0.25, 0.85), (1.32, 0.1, 0.5), (1.42, -0.12, 0.2)], [0.24, 0.24, 0.15], 0.1)
-    c.tube([(1.42, -0.12, 0.2), (1.34, -0.45, 0.08), (1.05, -0.62, 0.12)], [0.16, 0.19, 0.12], 0.08)
-    for p, q, w in (((1.0, 0.0, 0.88), (1.27, -0.06, 0.52), 0.1), ((1.18, 0.02, 0.86), (1.42, -0.02, 0.45), 0.09),
-                    ((1.5, -0.2, 0.22), (1.3, -0.62, 0.12), 0.07), ((1.42, -0.3, 0.04), (1.18, -0.68, 0.03), 0.07)):
-        c.blob((V(p) + V(q)) / 2, (w, w, 0.27), aim(V(q) - V(p)), k=0.05)      # muscles
-    for i in range(7):          # ridged hide on the outside of the arm
-        a = curve([(1.1, 0.1, 1.05), (1.5, 0.0, 0.62), (1.6, -0.12, 0.2)], 4)[i + 1]
-        c.limb(a, a + V([0.1, 0.0, 0.07]), 0.05, 0.01, 0.04)
-    c.limb((1.42, 0.0, 0.2), (1.66, 0.12, 0.1), 0.1, 0.01, 0.06)
-    c.blob(on_globe(62, 8, 1.1), (0.13, 0.2, 0.2), (0, 0, 30), k=0.09)
-    for up0, up1, up2, reach in ((24, 34, 30, 22), (13, 18, 12, 14), (2, 2, -5, 14), (-9, -14, -20, 21)):
-        c.tube([on_globe(60, up0 * 0.7, 1.12), on_globe(46, up1, 1.2), on_globe(reach + 14, up2 + 2, 1.09)], [0.085, 0.08, 0.06], 0.03, 5)
-        c.blob(on_globe(46, up1, 1.19), (0.09, 0.09, 0.09), k=0.03)
-        c.tube([on_globe(reach + 15, up2 + 2, 1.1), on_globe(reach + 5, up2, 1.1), on_globe(reach - 3, up2 - 3, 1.0)], [0.055, 0.04, 0.006], 0.02, 5)
-    # Crouched legs with clawed feet.
-    c.tube([(0.6, 0.6, -0.5), (1.15, 0.2, -0.35), (1.38, -0.15, -0.42)], [0.36, 0.3, 0.2], 0.1)
-    c.tube([(1.38, -0.15, -0.42), (1.3, 0.0, -0.75), (1.12, -0.2, -1.0)], [0.19, 0.16, 0.1], 0.06)
-    c.limb((1.38, -0.2, -0.4), (1.52, -0.42, -0.24), 0.09, 0.008, 0.06)
-    for x, y in ((0.55, -0.78), (0.78, -0.88), (1.02, -0.85), (1.28, -0.7)):
-        c.tube([(1.1, -0.25, -1.0), ((1.1 + x) / 2, (y - 0.25) / 2 - 0.08, -0.93), (x, y, -1.04)], [0.12, 0.085, 0.06], 0.04, 5)
-        c.tube([(x, y, -1.02), (x - 0.02, y - 0.1, -1.0), (x - 0.03, y - 0.19, -1.12)], [0.055, 0.045, 0.008], 0.02, 4)
-    # Wings: long finger bones with torn skin between them.
-    wrist = V([1.3, 0.55, 1.72])
-    c.tube([(0.5, 0.6, 1.0), (0.95, 0.7, 1.25), wrist], [0.13, 0.09, 0.075], 0.06)
-    c.limb(wrist, wrist + V([0.05, -0.1, 0.3]), 0.06, 0.006, 0.03)
-    tips = [(1.78, 0.5, 0.95), (1.74, 0.62, 0.3), (1.6, 0.72, -0.3), (1.2, 0.8, -0.75)]
-    bones = [[wrist, (wrist + V(t)) / 2 + V([0.14 - 0.05 * i, 0.05, 0.12]), t] for i, t in enumerate(tips)]
-    for b in bones:
-        c.tube(b, [0.055, 0.04, 0.015], 0.02)
-    for one, two in zip(bones, bones[1:] + [[wrist, (0.9, 0.75, 0.8), (0.7, 0.8, -0.4)]]):
-        c.sheet(one, two, 0.026, 0.02, 60, (0, 0.05, 0.03))
-    # Head, pushed forward over the globe.
-    demon_head(c, V([0, -0.42, 1.36]))
-
-
-def demon_head(c, o):
-    at = lambda x, y, z: o + V([x, y, z])
-    c.blob(at(0, 0.08, 0.1), (0.34, 0.36, 0.33), k=0.1)
-    c.blob(at(0.0, -0.22, -0.1), (0.19, 0.24, 0.16), (15, 0, 0), k=0.1)         # muzzle
-    c.blob(at(0.2, -0.12, -0.06), (0.13, 0.15, 0.09), (0, -25, -20), k=0.06)    # cheekbone
-    c.blob(at(0.165, -0.25, 0.075), (0.095, 0.1, 0.06), (0, -22, 0), k=0.03, cut=True)     # eye socket
-    c.limb(at(0.02, -0.33, 0.07), at(0.3, -0.16, 0.24), 0.06, 0.06, 0.05)       # angry brow
-    c.limb(at(0, -0.3, 0.1), at(0, -0.44, -0.06), 0.045, 0.06, 0.05)            # nose
-    c.blob(at(0.05, -0.49, -0.08), (0.022, 0.04, 0.028), k=0.015, cut=True)
-    c.limb(at(0.05, -0.36, 0.13), at(0.09, -0.24, 0.27), 0.022, 0.015, 0.03)
-    # Open mouth, lower jaw and teeth.
-    c.blob(at(0, -0.3, -0.27), (0.17, 0.24, 0.085), (8, 0, 0), k=0.03, cut=True)
-    c.tube([at(0.24, -0.02, -0.16), at(0.2, -0.2, -0.36), at(0, -0.36, -0.42)], [0.085, 0.08, 0.075], 0.05)
-    c.limb(at(0, -0.36, -0.44), at(0, -0.42, -0.6), 0.06, 0.012, 0.05)
-    c.limb(at(0.13, -0.27, -0.44), at(0.16, -0.3, -0.56), 0.045, 0.01, 0.04)
-    c.limb(at(0.115, -0.385, -0.17), at(0.105, -0.42, -0.36), 0.036, 0.006, 0.01)
-    c.limb(at(0.15, -0.3, -0.35), at(0.165, -0.34, -0.17), 0.036, 0.006, 0.01)
-    for x in (0.03, 0.075):
-        c.limb(at(x, -0.41, -0.19), at(x, -0.43, -0.265), 0.02, 0.006, 0.008)
-        c.limb(at(x, -0.38, -0.36), at(x, -0.4, -0.3), 0.02, 0.006, 0.008)
-    # Ears and horns with rings.
-    c.tube([at(0.3, 0.05, 0.05), at(0.45, 0.08, 0.1), at(0.6, 0.12, 0.22)], [0.07, 0.055, 0.008], 0.04)
-    horn = [at(0.2, 0.0, 0.3), at(0.5, 0.05, 0.44), at(0.76, 0.0, 0.68), at(0.74, -0.12, 0.98)]
-    c.tube(horn, [0.13, 0.115, 0.075, 0.008], 0.05, 9)
-    h = curve(horn, 9)
-    for i in range(2, 22, 2):
-        w = np.interp(i / 27, [0, 0.33, 0.66, 1], [0.13, 0.115, 0.075, 0.008])
-        side = np.cross(h[i + 1] - h[i], [0, 1, 0]); side /= np.linalg.norm(side)
-        c.limb(h[i] - side * w * 0.45 - V([0, w * 0.5, 0]), h[i] + side * w * 0.45 - V([0, w * 0.5, 0]), w * 0.6, w * 0.6, 0.012)
-    for x, y, z, l in ((0.0, -0.08, 0.4, 0.14), (0.0, 0.12, 0.42, 0.16)):
-        c.limb(at(x, y, z), at(x, y + 0.05, z + l), 0.05, 0.006, 0.05)
-
-
-def angel(c):
-    # Robe behind and under the globe, falling in folds over the rock.
-    c.blob((0, 0.6, 0.2), (0.62, 0.42, 1.1), k=0.1)
-    c.limb((0, 0.55, 0.2), (0, 0.45, -1.1), 0.62, 1.0, 0.15)
-    rng = np.random.default_rng(8)
-    for i, a in enumerate(np.linspace(4, 128, 17)):
-        r = math.radians(a)
-        foot = V([math.sin(r) * 1.42, -math.cos(r) * 0.98 + 0.1, -1.13])
-        top = V([math.sin(r) * 1.0, -math.cos(r) * 0.72 + 0.15, -0.72 + 0.22 * math.sin(r)])
-        c.tube([top, (top + foot) / 2 + V([math.sin(r) * 0.05, -0.02, -0.04]), foot], [0.075, 0.1, 0.12 + 0.05 * rng.random()], 0.05, 5)
-    # Chest, shoulders and neck.
-    c.blob((0, 0.38, 0.92), (0.46, 0.27, 0.36), k=0.12)
-    c.blob((0.46, 0.34, 1.06), (0.19, 0.18, 0.17), k=0.12)
-    c.limb((0, 0.3, 1.15), (0, 0.12, 1.42), 0.15, 0.125, 0.08)
-    # Sleeved arms that hold the globe from the sides and below.
-    c.tube([(0.5, 0.32, 1.02), (0.98, 0.12, 0.62), (1.24, -0.05, 0.12)], [0.17, 0.18, 0.18], 0.08)
-    c.tube([(1.24, -0.05, 0.12), (1.22, -0.35, -0.16), (0.99, -0.62, -0.32)], [0.19, 0.19, 0.17], 0.08)
-    for i in range(9):          # folds across the sleeve
-        a, w = curve([(0.62, 0.2, 0.98), (1.02, 0.0, 0.6), (1.27, -0.2, 0.1), (1.1, -0.55, -0.24)], 4)[i + 1], 0.2
-        c.tube([a + V([-0.13, -0.09, -0.05]), a + V([0.02, -0.15, 0.03]), a + V([0.15, -0.03, 0.12])], [0.02, 0.045, 0.02], 0.05, 4)
-    for i in range(6):          # hanging sleeve
-        t = i / 5
-        p = V([1.3 - 0.22 * t, -0.05 - 0.45 * t, 0.02 - 0.25 * t])
-        c.tube([p, p + V([0.1, 0.03, -0.35]), p + V([0.12 - 0.1 * t, 0.08, -0.72 + 0.15 * t])], [0.08, 0.075, 0.05], 0.05, 5)
-    c.limb((0.99, -0.62, -0.32), on_globe(46, -24, 1.08), 0.09, 0.085, 0.03)
-    c.blob(on_globe(42, -25, 1.08), (0.13, 0.09, 0.13), (0, 0, 40), k=0.05)
-    for up, reach, long in ((-13, 17, 1.0), (-19, 11, 1.0), (-25.5, 10, 1.0), (-32, 14, 1.0)):
-        c.tube([on_globe(41, (up - 25) / 2, 1.09), on_globe(26, up, 1.12), on_globe(reach - 3, up + 2, 1.03)], [0.07, 0.062, 0.04], 0.018, 5)
-    c.tube([on_globe(46, -17, 1.09), on_globe(40, -8, 1.12), on_globe(32, -3, 1.04)], [0.075, 0.065, 0.045], 0.02, 5)
-    angel_head(c, V([0, -0.06, 1.55]))
-    # Wings: an arched bone with three rows of feathers.
-    bone = curve([(0.28, 0.62, 0.95), (0.72, 0.72, 1.55), (1.2, 0.68, 1.98), (1.52, 0.58, 1.78), (1.66, 0.52, 1.35)], 12)
-    c.tube([(0.28, 0.62, 0.95), (0.72, 0.72, 1.55), (1.2, 0.68, 1.98), (1.52, 0.58, 1.78), (1.66, 0.52, 1.35)], [0.12, 0.12, 0.11, 0.08, 0.04], 0.05, 12)
-    for count, size, wide, y in ((13, 1.0, 0.1, 0.0), (13, 0.62, 0.095, -0.07), (13, 0.33, 0.085, -0.13)):
-        for i in range(count):
-            t = i / (count - 1)
-            root = V([np.interp(t, np.linspace(0, 1, len(bone)), bone[:, j]) for j in range(3)])
-            length = size * np.interp(t, [0, 0.3, 0.62, 0.85, 1], [0.75, 1.3, 1.95, 1.95, 1.55])
-            lean = np.interp(t, [0, 0.5, 0.8, 1], [0.32, 0.17, 0.05, -0.04])
-            way = V([lean, 0.03, -1.0]); way /= np.linalg.norm(way)
-            start = root + V([0, y, 0])
-            mid = start + way * length * 0.5
-            c.blob(mid, (wide, 0.03, length * 0.52), (0, -math.degrees(math.atan2(lean, 1.0)), 14), k=0.008)
-            c.limb(start, start + way * length * 0.97 + V([0, -0.035, 0]), 0.018, 0.008, 0.01)
-
-
-def angel_head(c, o):
-    """A bowed, mourning face inside a deep hood."""
-    turn = rotation((24, 0, 0))
-    at = lambda x, y, z: o + turn @ V([x, y, z])
-    tilt = (24, 0, 0)
-    # Hood, hollowed out, then the face inside.
-    c.blob(at(0, 0.1, 0.05), (0.37, 0.37, 0.42), tilt, k=0.08)
-    c.limb(at(0, 0.02, 0.38), at(0, 0.2, 0.44), 0.1, 0.06, 0.14)
-    c.tube([at(0.29, -0.02, -0.1), (0.36, 0.1, 1.2), (0.34, 0.0, 0.98)], [0.12, 0.13, 0.07], 0.08)
-    c.blob(at(0, -0.26, -0.05), (0.27, 0.22, 0.36), tilt, k=0.03, cut=True)
-    c.tube([at(0, -0.24, 0.35), at(0.2, -0.24, 0.24), at(0.29, -0.2, -0.02), at(0.24, -0.12, -0.34)], [0.05, 0.05, 0.05, 0.045], 0.03)
-    c.blob(at(0, -0.12, 0.02), (0.215, 0.22, 0.25), tilt, k=0.02)
-    c.blob(at(0, -0.17, -0.17), (0.135, 0.15, 0.13), tilt, k=0.07)
-    c.blob(at(0.095, -0.36, 0.0), (0.075, 0.075, 0.05), tilt, k=0.03, cut=True)       # eye socket
-    c.blob(at(0.095, -0.275, -0.005), (0.055, 0.04, 0.033), tilt, k=0.01)             # closed eye
-    c.limb(at(0.03, -0.335, 0.055), at(0.17, -0.255, 0.06), 0.026, 0.02, 0.03)
-    c.limb(at(0, -0.325, 0.04), at(0, -0.385, -0.1), 0.026, 0.042, 0.03)              # nose
-    c.limb(at(0, -0.315, -0.155), at(0.05, -0.295, -0.166), 0.021, 0.012, 0.012)      # lips
-    c.limb(at(0, -0.31, -0.2), at(0.042, -0.292, -0.192), 0.024, 0.012, 0.012)
+    c.blob((0, 0.1, -1.24), (1.35, 0.95, 0.24), k=0.1)
+    c.blob((-1.5, 0.1, -1.24), (1.15, 0.95, 0.24), k=0.1)
+    for i in range(34):
+        x, a = rng.uniform(-2.4, 1.2), rng.uniform(-1, 1)
+        c.blob((x, -0.75 + 0.18 * a, -1.17 + rng.uniform(-0.05, 0.07)), rng.uniform(0.08, 0.2, 3), rng.uniform(0, 90, 3), k=0.03)
+    return c.mesh(wear=1)
 
 
 def skull(c):
@@ -322,29 +54,29 @@ def skull(c):
 
 
 def tail(c):
-    """The demon's tail, which lies along the bar. Measured from the demon's globe."""
-    path = [(1.0, 0.5, -0.5), (1.55, -0.1, 0.05), (2.0, -0.15, 0.3), (2.6, -0.05, 0.27), (3.2, -0.2, 0.3),
-            (3.75, -0.2, 0.22), (4.2, -0.22, 0.36), (4.65, -0.2, 0.3)]
-    c.tube(path, [0.2, 0.17, 0.145, 0.125, 0.105, 0.085, 0.065, 0.045], 0.05, 10)
+    """The demon's tail, which comes out behind the globe and lies along the bar."""
+    path = [(0.7, 0.6, -0.4), (1.2, 0.1, 0.05), (1.6, -0.15, 0.3), (2.1, -0.05, 0.27), (2.6, -0.2, 0.3),
+            (3.05, -0.2, 0.22), (3.45, -0.22, 0.38), (3.85, -0.2, 0.3)]
+    c.tube(path, [0.2, 0.18, 0.15, 0.13, 0.11, 0.09, 0.07, 0.045], 0.05, 10)
     line = curve(path, 10)
-    for i in range(12, len(line) - 6, 4):
+    for i in range(12, len(line) - 6, 3):
         size = np.interp(i, [0, len(line)], [0.2, 0.05])
-        c.limb(line[i] + V([0, 0, size * 0.6]), line[i] + V([0.05, 0, size * 1.5 + 0.04]), size * 0.4, 0.006, 0.03)
+        c.limb(line[i] + V([0, 0, size * 0.6]), line[i] + V([0.05, 0, size * 1.5 + 0.05]), size * 0.35, 0.005, 0.03)
     tip = line[-1]
-    c.sheet([tip, tip + V([0.2, 0, 0.17]), tip + V([0.5, 0, 0.06])], [tip, tip + V([0.16, 0, -0.13]), tip + V([0.5, 0, 0.06])], 0.022, 0.02, 30)
+    c.sheet([tip, tip + V([0.2, 0, 0.19]), tip + V([0.55, 0, 0.06])], [tip, tip + V([0.16, 0, -0.14]), tip + V([0.55, 0, 0.06])], 0.022, 0.02, 30)
 
 
 def train(c):
     """The angel's robe, which flows along the bar and hangs over its edge. x is mirrored afterwards."""
     rng = np.random.default_rng(5)
     for i in range(7):
-        y, reach = 0.35 - 0.1 * i, 3.4 - 0.27 * abs(i - 2)
+        y, reach = 0.35 - 0.1 * i, 3.0 - 0.24 * abs(i - 2)
         rise = 0.55 - 0.06 * i
-        c.tube([(0.9, y, rise), (1.5, y, 0.34 + 0.05 * rng.random()), (2.2, y, 0.25 + 0.06 * rng.random()),
-                ((2.2 + reach) / 2, y, 0.23 + 0.05 * rng.random()), (reach, y, 0.2)], [0.14, 0.1, 0.085, 0.07, 0.02], 0.07, 8)
+        c.tube([(0.75, y, rise), (1.3, y, 0.34 + 0.05 * rng.random()), (1.9, y, 0.25 + 0.06 * rng.random()),
+                ((1.9 + reach) / 2, y, 0.23 + 0.05 * rng.random()), (reach, y, 0.2)], [0.14, 0.1, 0.085, 0.07, 0.02], 0.07, 8)
     for i in range(28):         # the hem, which must stay clear of the hollow for the skills
-        x = 1.2 + i * 0.07
-        long = np.interp(x, [1.2, 1.55, 1.75, 3.1], [1.0, 0.75, 0.14, 0.05]) + rng.uniform(0, 0.03)
+        x = 1.05 + i * 0.06
+        long = np.interp(x, [1.0, 1.05, 1.2, 2.7], [0.5, 0.3, 0.1, 0.05]) + rng.uniform(0, 0.03)
         c.tube([(x, -0.15, 0.27), (x + 0.02, -0.27, 0.2), (x + 0.03, -0.27, 0.2 - long)], [0.075, 0.07, 0.055], 0.07, 5)
 
 
@@ -406,9 +138,15 @@ def slab(height, colour, middle):
 
 
 LOOKS = {
-    # colour in the hollows, colour on the surfaces, colour on worn edges, metal, roughness
-    "demon": ((0.012, 0.006, 0.005), (0.085, 0.036, 0.027), (0.42, 0.24, 0.15), 0.3, 0.55),
-    "angel": ((0.02, 0.022, 0.026), (0.118, 0.11, 0.098), (0.46, 0.42, 0.35), 0.0, 0.7),
+    # colour in the hollows, colour on the surfaces (None: its own), colour on worn edges, metal, roughness
+    "skin": ((0.006, 0.002, 0.002), (0.075, 0.02, 0.014), (0.46, 0.2, 0.12), 0.1, 0.5),
+    "wing": ((0.012, 0.003, 0.003), (0.095, 0.013, 0.01), (0.34, 0.1, 0.06), 0.05, 0.5),
+    "horn": ((0.02, 0.013, 0.008), (0.17, 0.125, 0.085), (0.62, 0.52, 0.38), 0.0, 0.38),
+    "gold": ((0.05, 0.022, 0.006), (0.62, 0.36, 0.1), (1.0, 0.76, 0.38), 0.95, 0.3),
+    "marble": ((0.05, 0.036, 0.027), (0.32, 0.265, 0.21), (0.62, 0.55, 0.46), 0.0, 0.45),
+    "robe": ((0.012, 0.014, 0.022), (0.085, 0.09, 0.115), (0.42, 0.42, 0.42), 0.0, 0.6),
+    "feather": ((0.012, 0.012, 0.016), (0.21, 0.2, 0.185), (0.62, 0.59, 0.54), 0.0, 0.6),
+    "hair": ((0.03, 0.016, 0.007), (0.2, 0.12, 0.055), (0.58, 0.4, 0.22), 0.0, 0.5),
     "rock": ((0.01, 0.009, 0.008), (0.07, 0.06, 0.052), (0.24, 0.21, 0.17), 0.0, 0.75),
     "bone": ((0.02, 0.013, 0.008), (0.2, 0.165, 0.115), (0.5, 0.44, 0.33), 0.0, 0.6),
     "bar": ((0.006, 0.005, 0.005), None, (0.3, 0.26, 0.21), 0.25, 0.55),
@@ -424,7 +162,7 @@ def material(name, bpy):
     shader = nodes["Principled BSDF"]
     shader.inputs["Metallic"].default_value = metal
     shader.inputs["Roughness"].default_value = rough
-    hollow = nodes.new("ShaderNodeAmbientOcclusion"); hollow.inputs["Distance"].default_value = 0.3
+    hollow = nodes.new("ShaderNodeAmbientOcclusion"); hollow.inputs["Distance"].default_value = 0.22
     edges = nodes.new("ShaderNodeNewGeometry")
     ramp = nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.5, 0.6
@@ -448,22 +186,27 @@ def material(name, bpy):
     link(times.outputs[0], mixes[1].inputs[0])
     link(mixes[1].outputs[2], shader.inputs["Base Color"])
     if base is not None:
-        bump = nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.6; bump.inputs["Distance"].default_value = 0.05
+        bump = nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.3; bump.inputs["Distance"].default_value = 0.03
         grain = nodes.new("ShaderNodeTexNoise"); grain.inputs["Scale"].default_value = 22; grain.inputs["Detail"].default_value = 6
         link(grain.outputs["Fac"], bump.inputs["Height"]); link(bump.outputs["Normal"], shader.inputs["Normal"])
     return stone
 
 
-def render(parts, wide, high, middle, path, samples, figures=True):
-    """parts: (look, vertices, faces, colours or None). middle: the image pixel at the world's x = 0."""
+def render(parts, wide, high, middle, path, samples, left=0, glows=()):
+    """parts: (look, vertices, faces, colours or None). middle: the pixel at the world's x = 0.
+    left: the first pixel to render. glows: (place, size, colour, strength)."""
     import bpy, mathutils
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     looks = {}
     for look, v, f, colours in parts:
         mesh = bpy.data.meshes.new(look)
-        mesh.from_pydata(v.tolist(), [], f.tolist())
-        mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
+        sides = f.shape[1]
+        mesh.vertices.add(len(v)); mesh.vertices.foreach_set("co", v.astype(np.float32).ravel())
+        mesh.loops.add(f.size); mesh.loops.foreach_set("vertex_index", f.astype(np.int32).ravel())
+        mesh.polygons.add(len(f)); mesh.polygons.foreach_set("loop_start", np.arange(0, f.size, sides, dtype=np.int32))
+        mesh.update(calc_edges=True)
+        mesh.polygons.foreach_set("use_smooth", np.ones(len(f), bool))
         if colours is not None:
             layer = mesh.color_attributes.new("colour", "FLOAT_COLOR", "POINT")
             layer.data.foreach_set("color", np.c_[colours, np.ones(len(colours))].ravel())
@@ -489,15 +232,18 @@ def render(parts, wide, high, middle, path, samples, figures=True):
         o.rotation_euler = (mathutils.Vector(at) - o.location).to_track_quat("-Z", "Y").to_euler()
         scene.collection.objects.link(o)
 
-    if figures:
-        d, a = (DEMON[0] - middle) / SCALE, (ANGEL[0] - middle) / SCALE
-        for x in (-0.16, 0.16):
-            ball((d + x, -0.42 - 0.235, 1.36 + 0.07), 0.042, (1.0, 0.16, 0.02), 7)
-        # The globes leave holes in the picture and throw their colour on what is near.
+    for place, size, colour, strength in glows or ():
+        ball(place, size, colour, strength)
+    # The globes leave holes in the picture and throw their colour on what is near.
+    d, a = (DEMON[0] - middle) / SCALE, (ANGEL[0] - middle) / SCALE
+    if left < DEMON[0] < left + wide and glows is not None:
         ball((d, 0, 0), 1.0, (1.0, 0.05, 0.03), 0.9).is_holdout = True
+        lamp((d + 3.2, 1.8, 3.6), (d - 1, 0, 0.8), 260, 1.0, (1.0, 0.45, 0.25))
+        lamp((d - 4.5, -2, 2.5), (d - 1.6, 0, 0.6), 90, 1.0, (1.0, 0.7, 0.45))
+    if left < ANGEL[0] < left + wide and glows is not None:
         ball((a, 0, 0), 1.0, (0.08, 0.25, 1.0), 0.9).is_holdout = True
-        lamp((d + 4, 1.5, 3.5), (d, 0, 0.6), 330, 1.0, (1.0, 0.45, 0.25))
-        lamp((a + 4, 1.5, 3.5), (a, 0, 0.6), 330, 1.0, (0.5, 0.68, 1.0))
+        lamp((a - 3.2, 1.8, 3.6), (a + 1, 0, 0.8), 260, 1.0, (0.5, 0.68, 1.0))
+        lamp((a + 4.5, -2, 2.5), (a + 1.6, 0, 0.6), 60, 1.0, (0.85, 0.9, 1.0))
     for way, power, colour in (((3.5, 4, -4.4), 3.6, (1.0, 0.9, 0.78)), ((0, 6, 0.1), 0.35, (0.8, 0.85, 1.0))):
         data = bpy.data.lights.new("sun", "SUN")
         data.energy, data.color, data.angle = power, colour, 0.2
@@ -508,7 +254,7 @@ def render(parts, wide, high, middle, path, samples, figures=True):
     down = math.radians(8)
     camera = bpy.data.cameras.new("camera"); camera.type = "ORTHO"
     camera.ortho_scale = max(wide, high) / SCALE
-    camera.shift_x = (wide / 2 - middle) / max(wide, high)
+    camera.shift_x = (left + wide / 2 - middle) / max(wide, high)
     camera.shift_y = (high - (HEIGHT - DEMON[1]) - high / 2) / max(wide, high)
     view = bpy.data.objects.new("camera", camera)
     view.location = (0, -10 * math.cos(down), 10 * math.sin(down))
@@ -528,47 +274,61 @@ def render(parts, wide, high, middle, path, samples, figures=True):
 
 
 def finish(big, out, globes=()):
-    """Shrinks the render and adds the shadow the hands throw on the globes."""
+    """Adds the shadow the hands throw on the globes."""
     from PIL import Image, ImageFilter
     a = np.array(Image.open(big).convert("RGBA")).astype(float) / 255
-    a[..., :3] *= a[..., 3:]
     n = LARGER
-    a = a.reshape(a.shape[0] // n, n, a.shape[1] // n, n, 4).mean((1, 3))
-    y, x = np.mgrid[:a.shape[0], :a.shape[1]] + 0.5
-    ball = sum((np.clip(SCALE - np.hypot(x - g[0], y - g[1]) + 0.5, 0, 1) for g in globes), np.zeros(x.shape))
-    shadow = np.clip(gaussian_filter(np.roll(a[..., 3], (4, 2), (0, 1)), 3.5), 0, 1) * 0.75 * ball
+    y, x = (np.mgrid[:a.shape[0], :a.shape[1]] + 0.5) / n
+    ball = sum((np.clip((SCALE - np.hypot(x - g[0], y - g[1])) * n + 0.5, 0, 1) for g in globes), np.zeros(x.shape))
+    shadow = np.clip(gaussian_filter(np.roll(a[..., 3], (4 * n, 2 * n), (0, 1)), 3.5 * n), 0, 1) * 0.75 * ball
     alpha = a[..., 3] + shadow * (1 - a[..., 3])
-    rgb = a[..., :3] / np.maximum(alpha, 1e-4)[..., None]
+    rgb = a[..., :3] * (a[..., 3] / np.maximum(alpha, 1e-4))[..., None]
+    rgb = np.clip(rgb, 0, 1) ** 1.25 * 1.06          # deeper shadows, for a grimmer look
     done = Image.fromarray((np.clip(np.dstack([rgb, alpha]), 0, 1) * 255).astype("uint8"))
-    done.filter(ImageFilter.UnsharpMask(1, 60, 0)).save(out)
+    done.filter(ImageFilter.UnsharpMask(1.2, 60, 0)).save(out)
 
 
-def main(folder, preview):
-    samples = 10 if preview else 48
-    place = lambda mesh, at, flip=False: (mesh[0] * ([-1, 1, 1] if flip else [1, 1, 1]) + V(at), mesh[1][:, ::-1] if flip else mesh[1], None)
-    d, a = ((g[0] - WIDTH / 2) / SCALE for g in (DEMON, ANGEL))
-    parts = [("bar", *slab(*carve(WIDTH), WIDTH / 2))]
-    for sculpt, x in ((demon, d), (angel, a)):
-        clay = Clay(STEP)
-        sculpt(clay)
-        parts.append((sculpt.__name__, *place(clay.mesh(), (x, 0, 0))))
-        parts.append(("rock", *place(pedestal(), (x, 0, 0))))
-    for make, look, x in ((tail, "demon", d), (train, "angel", a)):
-        clay = Clay(STEP, (0.6, -0.7, -1.2), (5.4, 0.9, 0.9))
+def place(mesh, at, flip=False):
+    v, f = mesh
+    return v * ([-1, 1, 1] if flip else [1, 1, 1]) + V(at), f[:, ::-1] if flip else f, None
+
+
+def figure(make, globe):
+    """The parts and glows of the demon, or of the angel, who is made the same way round and then flipped."""
+    x, flip = (globe[0] - WIDTH / 2) / SCALE, make is angel
+    meshes, glows = make(STEP)
+    parts = [(look, *place(mesh, (x, 0, 0), flip)) for look, mesh in meshes] + [("rock", *place(pedestal(), (x, 0, 0), flip))]
+    return parts, [((x + at[0] * (-1 if flip else 1), at[1], at[2]), *rest) for at, *rest in glows]
+
+
+def everything():
+    """All parts of the bar and its figures, and what glows."""
+    parts, glows = figure(demon, DEMON)
+    more, others = figure(angel, ANGEL)
+    parts += more + [("bar", *slab(*carve(WIDTH), WIDTH / 2))]
+    for make, look, globe in ((tail, "skin", DEMON), (train, "robe", ANGEL)):
+        clay = Clay(STEP, (0.5, -0.7, -1.2), (4.6, 0.9, 0.9))
         make(clay)
-        parts.append((look, *place(clay.mesh(False), (x, 0, 0), make is train)))
+        parts.append((look, *place(clay.mesh(scales=0.012 if make is tail else 0), ((globe[0] - WIDTH / 2) / SCALE, 0, 0), make is train)))
     clay = Clay(STEP / 1.5, (-0.12, -0.5, -0.4), (0.9, 0.4, 0.5))
     skull(clay)
-    parts.append(("bone", *place(clay.mesh(), (0, -0.12, 0.02))))
-    render(parts, WIDTH, HEIGHT, WIDTH / 2, "/tmp/bar_large.png", samples)
-    finish("/tmp/bar_large.png", os.path.join(folder, "bottom_bar.png"), (DEMON, ANGEL))
-    height, colour = carve(SIDE * 3, SIDE)
-    render([("bar", *slab(height, colour, SIDE * 1.5))], SIDE, BAR + 4, SIDE / 2, "/tmp/side_large.png", samples, False)
-    finish("/tmp/side_large.png", os.path.join(folder, "bottom_bar_side.png"))
+    parts.append(("bone", *place(clay.mesh(True), (0, -0.12, 0.02))))
+    return parts, glows + others
 
 
 if __name__ == "__main__":
-    folders = [a for a in sys.argv[1:] if a != "preview"]
-    if "preview" in sys.argv:
-        STEP, LARGER = 0.022, 1
-    main(folders[0] if folders else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "ui"), "preview" in sys.argv)
+    args = sys.argv[1:]
+    folder = next((a for a in args if a not in ("demon", "angel")), os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "ui"))
+    if "demon" in args or "angel" in args:      # a quick look at one figure
+        STEP = 0.016
+        which, globe, left = (demon, DEMON, 0) if "demon" in args else (angel, ANGEL, WIDTH - 236)
+        parts, glows = figure(which, globe)
+        render(parts, 236, HEIGHT, WIDTH / 2, "/tmp/figure_%s.png" % which.__name__, 14, left, glows)
+        finish("/tmp/figure_%s.png" % which.__name__, os.path.join(folder, which.__name__ + "_test.png"), [(globe[0] - left, globe[1])])
+    else:
+        parts, glows = everything()
+        render(parts, WIDTH, HEIGHT, WIDTH / 2, "/tmp/bar_large.png", 48, 0, glows)
+        finish("/tmp/bar_large.png", os.path.join(folder, "bottom_bar.png"), (DEMON, ANGEL))
+        height, colour = carve(SIDE * 3, SIDE)
+        render([("bar", *slab(height, colour, SIDE * 1.5))], SIDE, BAR + 4, SIDE / 2, "/tmp/side_large.png", 48, 0, None)
+        finish("/tmp/side_large.png", os.path.join(folder, "bottom_bar_side.png"))
