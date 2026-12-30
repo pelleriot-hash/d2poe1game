@@ -40,7 +40,7 @@ IN_FRONT = {
         [(1980, 565), (2005, 535), (2030, 510), (2040, 470), (2090, 470), (2090, 640), (1980, 640)],
     ],
 }
-SHIELD = (1866, 622, 46, 60)    # middle and half sizes of the shield with the rune
+SHIELD = (1876, 627, 56, 80)    # middle and half sizes of the shield with the rune
 
 
 def cut_out():

@@ -23,13 +23,13 @@ var _reward: Label
 func setup(quests: Quests) -> void:
 	_quests = quests
 	custom_minimum_size = SIZE
-	_title = _label(_box(Rect2(0, 0, SIZE.x, 34)), Rect2(0, 0, SIZE.x, 34), 17, StatWindow.TITLE_COLOR)
+	_title = _label(_box(Rect2(0, 0, SIZE.x, 34)), Rect2(0, 0, SIZE.x, 34), 16, StatWindow.TITLE_COLOR)
 	for i: int in ROWS:
 		var row := Button.new()
 		row.position = Vector2(0, 42 + i * (ROW + 3))
 		row.size = Vector2(SIZE.x, ROW)
 		row.focus_mode = Control.FOCUS_NONE
-		row.add_theme_font_size_override("font_size", 16)
+		row.add_theme_font_size_override("font_size", 15)
 		for state: String in ["normal", "hover", "pressed", "disabled"]:
 			row.add_theme_stylebox_override(state, StatWindow.BOX)
 		row.add_theme_color_override("font_hover_color", NpcMenu.HOVER_COLOR)
@@ -37,12 +37,12 @@ func setup(quests: Quests) -> void:
 		add_child(row)
 		_rows.append(row)
 	var details := _box(Rect2(0, 244, SIZE.x, SIZE.y - 244))
-	_name = _label(details, Rect2(14, 12, SIZE.x - 28, 28), 19, InventoryView.GOLD_COLOR)
-	_text = _label(details, Rect2(20, 48, SIZE.x - 40, 116), 15, StatWindow.VALUE_COLOR)
+	_name = _label(details, Rect2(14, 12, SIZE.x - 28, 28), 18, InventoryView.GOLD_COLOR)
+	_text = _label(details, Rect2(20, 48, SIZE.x - 40, 116), 14, StatWindow.VALUE_COLOR)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_progress = _label(details, Rect2(14, 176, SIZE.x - 28, 24), 16, StatWindow.POINTS_COLOR)
-	_reward = _label(details, Rect2(14, 208, SIZE.x - 28, 24), 14, StatWindow.TITLE_COLOR)
+	_progress = _label(details, Rect2(14, 176, SIZE.x - 28, 24), 15, StatWindow.POINTS_COLOR)
+	_reward = _label(details, Rect2(14, 208, SIZE.x - 28, 24), 13, StatWindow.TITLE_COLOR)
 	quests.changed.connect(refresh)
 	refresh()
 

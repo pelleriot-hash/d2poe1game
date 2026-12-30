@@ -192,7 +192,7 @@ func _place_view() -> void:
 ## Writes the name of the area on the plate, smaller when it is a long one.
 func _write_name(text: String) -> void:
 	_name.text = text
-	var letters := 14
+	var letters := 13
 	var width := PLATE.size.x * FRAME - 4.0
 	while letters > 8 and _name.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > width:
 		letters -= 1

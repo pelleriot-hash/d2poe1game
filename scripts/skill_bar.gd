@@ -16,7 +16,7 @@ const STEP := Vector2(40, 36)
 const MOUSE_GAP := 6.0
 const LIT_SECONDS := 0.15
 const KEY_COLOR := Color(0.87, 0.87, 0.85)
-const KEY_FONT_SIZE := 12
+const KEY_FONT_SIZE := 11
 
 var binds: SkillBinds
 ## The slot whose list is open.
