@@ -6,6 +6,17 @@ extends VBoxContainer
 const TITLE_SIZE := 17
 const TEXT_SIZE := 14
 const TIER_COLOR := Color(0.55, 0.52, 0.47)
+## Nearly black behind the text, so that its colours are easy to tell apart.
+const BACK_COLOR := Color(0, 0, 0, 0.88)
+
+
+func _enter_tree() -> void:
+	var holder := get_parent() as PopupPanel
+	if holder != null:
+		var back := StyleBoxFlat.new()
+		back.bg_color = BACK_COLOR
+		back.set_content_margin_all(10)
+		holder.add_theme_stylebox_override("panel", back)
 
 
 ## For an item, from the plain text of its tooltip: what comes after the description of the item, such as its price, is gold.

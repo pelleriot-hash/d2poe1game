@@ -1072,7 +1072,7 @@ func _on_stats_changed() -> void:
 	player.speed = GameData.game.walk_speed * stats.move_multiplier()
 	player.attacks_per_second = stats.attacks_per_second()
 	player.hold_weapon(inventory.held_weapon(), inventory.held_weapon(true))
-	player.glow(inventory.held_glow(), inventory.held_glow(true))
+	player.glow(inventory.held_effect(), inventory.held_effect(true))
 
 
 func _notification(what: int) -> void:

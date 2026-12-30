@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bcdy2c85cvd32"
-path="res://.godot/imported/forge_floor.png-9f7a85d58c9ea3fdd6e42fc5462864a9.ctex"
+uid="uid://bgnejjpd655ex"
+path="res://.godot/imported/armour_stand.png-64cfb9651e899c8c00c1443a988f25ba.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/camp/forge_floor.png"
-dest_files=["res://.godot/imported/forge_floor.png-9f7a85d58c9ea3fdd6e42fc5462864a9.ctex"]
+source_file="res://assets/camp/armour_stand.png"
+dest_files=["res://.godot/imported/armour_stand.png-64cfb9651e899c8c00c1443a988f25ba.ctex"]
 
 [params]
 

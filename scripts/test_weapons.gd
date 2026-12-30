@@ -156,10 +156,12 @@ func sample(manifestation: String) -> Dictionary:
 
 func _card(item: Dictionary, height: float) -> Button:
 	var about := inventory.data(item)
-	var card := Button.new()
+	var card := ItemCard.new()
+	card.inventory = inventory
+	card.item = item
 	card.custom_minimum_size = Vector2(CARD.x, height)
 	card.focus_mode = Control.FOCUS_NONE
-	card.tooltip_text = "%s\n%s" % [inventory.describe(item), about.get("about", "")]
+	card.tooltip_text = inventory.describe(item)
 	if about.has("stand_in"):
 		card.tooltip_text += "\n" + STAND_IN
 	card.gui_input.connect(_on_card_input.bind(item))
@@ -172,17 +174,16 @@ func _card(item: Dictionary, height: float) -> Button:
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# A stand-in is faint, so that nobody takes it for the real picture.
 	picture.modulate.a = 0.3 if about.has("stand_in") else 1.0
-	var glow := inventory.modifiers.glow(item)
-	if not glow.is_empty():
-		var light := Control.new()
-		light.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		light.draw.connect(func() -> void:
-			var drawn := InventoryView.fitted(picture.texture, Rect2(picture.position, picture.size))
-			ItemGlow.draw(light, about.icon, drawn, glow))
-		var pulse := light.create_tween().set_loops()
-		pulse.tween_callback(light.queue_redraw).set_delay(0.05)
-		card.add_child(light)
+	var effect := inventory.modifiers.effect_of(item)
+	var drawn := InventoryView.fitted(picture.texture, Rect2(picture.position, picture.size))
+	if not effect.is_empty():
+		_add_drawing(card, func(layer: Control) -> void: ItemGlow.draw_behind(layer, about.icon, drawn, effect), true)
 	card.add_child(picture)
+	if item.has("sockets"):
+		_add_drawing(card, func(layer: Control) -> void:
+			if not effect.is_empty():
+				ItemGlow.draw_over(layer, about.icon, drawn, effect)
+			InventoryView.draw_sockets(layer, inventory, item, drawn), not effect.is_empty())
 	var title := _label(inventory.title(item), 10, InventoryView.TITLE_COLOR)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# Setting the size would be refused while the text isn't wrapped yet.
@@ -194,6 +195,28 @@ func _card(item: Dictionary, height: float) -> Button:
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(title)
 	return card
+
+
+## A layer on a card that draws something, again and again if it moves.
+func _add_drawing(card: Control, drawing: Callable, moves: bool) -> void:
+	var layer := Control.new()
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.draw.connect(drawing.bind(layer))
+	if moves:
+		layer.create_tween().set_loops().tween_callback(layer.queue_redraw).set_delay(0.04)
+	card.add_child(layer)
+
+
+## A card whose tooltip has the colours of an item's tooltip.
+class ItemCard extends Button:
+	var inventory: Inventory
+	var item: Dictionary
+
+	func _make_custom_tooltip(_text: String) -> Object:
+		var lines := inventory.describe_lines(item)
+		if inventory.data(item).has("stand_in"):
+			lines.append({ "text": TestWeapons.STAND_IN, "color": InventoryView.TITLE_COLOR })
+		return ItemTooltip.new(lines)
 
 
 func _on_card_input(event: InputEvent, item: Dictionary) -> void:
