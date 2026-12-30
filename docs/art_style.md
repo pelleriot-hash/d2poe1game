@@ -13,6 +13,23 @@ What WB has decided. Read this before making art for any area, creature, item or
 - The Great Axe has two broad crescent blades with engraved feathers, a spike on top and a long haft wound with
   red-brown leather, after a picture WB sent. Take inspiration from such pictures, but don't copy them.
 
+## The mood
+
+In December 2026 WB shared five pictures as the general feel of the game. They are other artists' work, so they
+are not in the repository: take the mood from them, not the designs. What they have in common:
+
+- **Night or dead grey daylight.** Cold blue-grey or brown-grey, nearly without colour. Heavy cloud, a veiled moon or
+  a weak, low sun.
+- **One small warm or red light** in all that cold, such as a red glow in the windows of a ruin or a fire behind a gate.
+- **Mist** that hides the ground and turns everything far away into flat, pale shapes.
+- **Something huge in the distance**: a ruined cathedral, a black castle on a rock, giant statues in the haze.
+- **Dead and abandoned places**: bare twisted trees, crooked gravestones, gallows, broken carts and fences,
+  collapsed timber houses, a battlefield full of stakes, crows everywhere.
+- **The north**: thatched log houses under thin snow, a muddy road, standing stones, a dragon-headed longship,
+  and a line of ragged, bent people walking to a gate.
+
+The main menu background follows this (`tools/make_main_menu_art.py`).
+
 ## How the camp does it
 
 These are starting points, not decisions. Use them so that new areas match.
