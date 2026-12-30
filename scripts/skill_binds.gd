@@ -32,7 +32,7 @@ func at(slot: String) -> String:
 	return _bound[slot]
 
 
-## Returns false if that can't go there. A skill has to be learned first.
+## Returns false if that can't go there. A skill has to be learned, and not passive.
 func bind(slot: String, what: String) -> bool:
 	if not _can_bind(slot, what):
 		return false
@@ -60,7 +60,7 @@ func to_save() -> Dictionary:
 	return _bound.duplicate()
 
 
-## Skills that no longer exist, or are not learned, are left out.
+## Skills that no longer exist, are not learned or are passive, are left out.
 func restore(saved: Dictionary) -> void:
 	for slot: String in SLOTS:
 		var what: Variant = saved.get(slot)
@@ -69,7 +69,7 @@ func restore(saved: Dictionary) -> void:
 
 
 func _can_bind(slot: String, what: String) -> bool:
-	return SLOTS.has(slot) and (tree.rank(what) > 0 or what in basics(slot))
+	return SLOTS.has(slot) and (tree.can_bind(what) or what in basics(slot))
 
 
 static func _start(slot: String) -> String:

@@ -1,14 +1,20 @@
 {
 	"columns": 3,
 	"rows": 6,
-	"tabs": 5,
+	"tabs": [
+		{ "name": "Active 1", "passive": false },
+		{ "name": "Active 2", "passive": false },
+		{ "name": "Active 3", "passive": false },
+		{ "name": "Offensive passives", "passive": true },
+		{ "name": "Defensive passives", "passive": true }
+	],
 	"points_per_level": 1,
 	"max_points": 20,
 	"row_levels": [1, 6, 12, 18, 24, 30],
 	"classes": {
 		"northborn": [
 			{
-				"name": "Tab 1",
+				"name": "Active 1",
 				"skills": {
 					"tab_1_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [0, 0] },
 					"tab_1_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [1, 0] },
@@ -23,7 +29,7 @@
 				}
 			},
 			{
-				"name": "Tab 2",
+				"name": "Active 2",
 				"skills": {
 					"tab_2_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [1, 0] },
 					"tab_2_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [2, 0] },
@@ -38,7 +44,7 @@
 				}
 			},
 			{
-				"name": "Tab 3",
+				"name": "Active 3",
 				"skills": {
 					"tab_3_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [0, 0] },
 					"tab_3_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [2, 0] },
@@ -53,7 +59,7 @@
 				}
 			},
 			{
-				"name": "Tab 4",
+				"name": "Offensive passives",
 				"skills": {
 					"tab_4_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [1, 0] },
 					"tab_4_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [0, 1] },
@@ -68,7 +74,7 @@
 				}
 			},
 			{
-				"name": "Tab 5",
+				"name": "Defensive passives",
 				"skills": {
 					"tab_5_skill_1": { "name": "Skill 1", "description": "Placeholder. You decide what this is.", "at": [0, 0] },
 					"tab_5_skill_2": { "name": "Skill 2", "description": "Placeholder. You decide what this is.", "at": [1, 0] },

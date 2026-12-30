@@ -100,6 +100,8 @@ func _get_tooltip(at: Vector2) -> String:
 	if id == "":
 		return ""
 	var lines: PackedStringArray = [describe(tree.skills[id]), "Points: %d / %d" % [tree.rank(id), tree.max_rank()]]
+	if tree.skills[id].passive:
+		lines.insert(1, "Passive: always works once learned")
 	lines.append_array(tree.missing(id))
 	if tree.can_learn(id):
 		lines.append("Click to add a point")

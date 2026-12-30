@@ -62,7 +62,8 @@ A person without `stock` has no Trade button. One with `"sells_everything": true
 Changed starting items only apply to characters whose inventory was never changed.
 In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
 skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
-A class that isn't in the file gets empty tabs. Each level gives `points_per_level` skill points, and a skill takes up to `max_points`.
+The `tabs` at the top say which tabs hold active skills and which hold passives, for every class. Passives can't be put
+on the skill bar. A class that isn't in the file gets empty tabs. Each level gives `points_per_level` skill points, and a skill takes up to `max_points`.
 `row_levels` is the character level each row needs, from the top. Every point already in a skill raises that by one.
 An arrow means that the skill above has to be learned first. Learned skills can be put on the skill bar, but don't do anything yet. A skill without an `icon` shows its initials there.
 A class with `"hidden": true` is not offered for new characters, but existing characters keep it.

@@ -10,6 +10,9 @@ The names and short descriptions the game uses are in `data/classes.json`.
 Each class has five skill tabs, opened with T. All five belong to the base class: WB decided that
 subclasses get a window of their own, which comes later.
 
+Every class divides its tabs the same way: three for active skills, one for offensive passives and one for defensive passives.
+The order, active skills first, is a guess.
+
 WB also decided that learning skills works like in Diablo 2:
 
 - Each level after the first gives one skill point, to spend in the trees of the class.
@@ -41,7 +44,7 @@ For now the five skill tabs hold numbered placeholders in `data/skills.json`.
 - What is different about the Jökul Warden's mechanics, and its part in the lore
 - When and how a character chooses a subclass
 - Weapon classes
-- The names of the five skill tabs, and the skills in them
+- The names of the three active skill tabs, and the skills in all five
 - The skills of the subclasses, in a window of their own
 - What armour does
 - The real numbers in `data/stats.json`, which are placeholders
@@ -64,7 +67,7 @@ The Nobleman starts with no items, and the five skill tabs are empty.
 
 - The Nobleman's own description, look and lore
 - Starting equipment
-- The names of the five skill tabs, and the skills in them
+- The names of the three active skill tabs, and the skills in all five
 - How retainers and servants work: whether they fight, and how many there can be
 - What wealth, political influence and prestige do in the game
 - How parrying differs from block, and how counterattacks work
@@ -97,7 +100,7 @@ The Acolyte starts with no items, and the five skill tabs are empty.
 
 - The Acolyte's own description, look and lore, including which god or faith it follows
 - Starting equipment
-- The names of the five skill tabs, and the skills in them
+- The names of the three active skill tabs, and the skills in all five
 - What unarmed combat and bodily enhancement do, and which subclass has them
 - Whether divine power uses mana or something of its own
 
@@ -127,7 +130,7 @@ The Mystic starts with no items, and the five skill tabs are empty.
 - Whether there is a third subclass, and what it is
 - The Mystic's own description, look and lore
 - Starting equipment
-- The names of the five skill tabs, and the skills in them
+- The names of the three active skill tabs, and the skills in all five
 - Which elements the Sorceress uses (the picture shows fire and lightning)
 - How the undead work: whether they follow and fight, and how many there can be
 - What curses, souls and life manipulation do
@@ -156,7 +159,7 @@ The Outcast starts with no items, and the five skill tabs are empty.
 
 - The Outcast's own description, look and lore, including what they were cast out from
 - Starting equipment
-- The names of the five skill tabs, and the skills in them
+- The names of the three active skill tabs, and the skills in all five
 - How fighting with two daggers works, as there is one weapon slot and one shield slot
 - What tarot cards and dice do, and how much is left to chance
 - How traps and mines work: how many there can be, and what sets them off

@@ -32,12 +32,12 @@ func setup(new_binds: SkillBinds, bar: SkillBar) -> void:
 	close()
 
 
-## Only learned skills are listed, and only tabs that have some.
+## Only learned active skills are listed, and only tabs that have some.
 func _list_skills() -> void:
 	_tabs.clear()
 	var most := 0
 	for tab: Dictionary in binds.tree.tabs:
-		var learned: Array = tab.skills.keys().filter(func(id: String) -> bool: return binds.tree.rank(id) > 0)
+		var learned: Array = tab.skills.keys().filter(func(id: String) -> bool: return binds.tree.can_bind(id))
 		if not learned.is_empty():
 			_tabs.append({ "name": tab.name, "skills": learned })
 			most = maxi(most, learned.size())
@@ -119,7 +119,7 @@ func draw_on(on: Control, mouse: Vector2) -> void:
 		on.draw_string(font, Vector2(0, HEAD + row * STEP + ICON / 2.0 + 5.0), _tabs[row].name,
 				HORIZONTAL_ALIGNMENT_LEFT, NAME_WIDTH - 8.0, FONT_SIZE, QUIET_COLOR)
 	if _tabs.is_empty():
-		on.draw_string(font, Vector2(0, HEAD + ICON / 2.0 + 5.0), "Skills you learn can be chosen here.",
+		on.draw_string(font, Vector2(0, HEAD + ICON / 2.0 + 5.0), "Active skills you learn appear here.",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, QUIET_COLOR)
 	var all := choices()
 	for basic: String in SkillBinds.basics(_slot):

@@ -6,7 +6,7 @@ extends RefCounted
 signal learned
 
 var tabs: Array = []
-## Every skill of the class by id, with the name of its tab added as "tab".
+## Every skill of the class by id, with the name of its tab added as "tab", and whether it is "passive".
 var skills: Dictionary = {}
 var columns := 1
 var rows := 1
@@ -21,21 +21,26 @@ func _init(rules: Dictionary, class_id: String, stats: CharacterStats) -> void:
 	columns = int(rules.columns)
 	rows = int(rules.rows)
 	tabs = tabs_of(rules, class_id)
-	for tab: Dictionary in tabs:
-		for id: String in tab.skills:
-			skills[id] = tab.skills[id].merged({ "tab": tab.name })
+	for i: int in tabs.size():
+		for id: String in tabs[i].skills:
+			skills[id] = tabs[i].skills[id].merged({ "tab": tabs[i].name, "passive": rules.tabs[i].passive })
 
 
-## A class without skills yet gets empty, numbered tabs.
+## A class without skills yet gets empty tabs.
 static func tabs_of(rules: Dictionary, class_id: String) -> Array:
 	if rules.classes.has(class_id):
 		return rules.classes[class_id]
-	return range(int(rules.tabs)).map(func(i: int) -> Dictionary: return { "name": "Tab %d" % (i + 1), "skills": {} })
+	return rules.tabs.map(func(tab: Dictionary) -> Dictionary: return { "name": tab.name, "skills": {} })
 
 
 ## How many points are in a skill. 0 is not learned.
 func rank(id: String) -> int:
 	return _ranks.get(id, 0)
+
+
+## Passive skills always work, so only the others can be put on a key.
+func can_bind(id: String) -> bool:
+	return rank(id) > 0 and not skills[id].passive
 
 
 func max_rank() -> int:
