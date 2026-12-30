@@ -5,38 +5,51 @@
 [ext_resource type="Texture2D" path="res://assets/ui/bottom_bar.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/ui/bottom_bar_side.png" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/skill_bar.tscn" id="5"]
+[ext_resource type="Texture2D" path="res://assets/ui/stat_box.png" id="6"]
 
-[sub_resource type="StyleBoxFlat" id="button"]
-bg_color = Color(0.05, 0.045, 0.04, 0.75)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.3, 0.26, 0.2, 1)
+[sub_resource type="StyleBoxTexture" id="button"]
+texture = ExtResource("6")
+texture_margin_left = 12.0
+texture_margin_top = 11.0
+texture_margin_right = 12.0
+texture_margin_bottom = 11.0
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
+modulate_color = Color(0.8, 0.8, 0.8, 1)
 
-[sub_resource type="StyleBoxFlat" id="hover"]
-bg_color = Color(0.16, 0.13, 0.1, 0.85)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.62, 0.52, 0.36, 1)
+[sub_resource type="StyleBoxTexture" id="hover"]
+texture = ExtResource("6")
+texture_margin_left = 12.0
+texture_margin_top = 11.0
+texture_margin_right = 12.0
+texture_margin_bottom = 11.0
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
+modulate_color = Color(1.35, 1.3, 1.2, 1)
 
-[sub_resource type="StyleBoxFlat" id="pressed"]
-bg_color = Color(0.02, 0.018, 0.016, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.62, 0.52, 0.36, 1)
+[sub_resource type="StyleBoxTexture" id="pressed"]
+texture = ExtResource("6")
+texture_margin_left = 12.0
+texture_margin_top = 11.0
+texture_margin_right = 12.0
+texture_margin_bottom = 11.0
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
+modulate_color = Color(0.55, 0.55, 0.55, 1)
 
 [sub_resource type="StyleBoxFlat" id="empty"]
 bg_color = Color(0.02, 0.018, 0.016, 0.6)
 
 [sub_resource type="StyleBoxFlat" id="xp"]
-bg_color = Color(0.62, 0.43, 0.13, 1)
+bg_color = Color(0.5, 0.36, 0.13, 1)
 border_width_top = 3
-border_color = Color(0.82, 0.62, 0.26, 1)
+border_color = Color(0.7, 0.55, 0.27, 1)
 
 [node name="Bar" type="Control"]
 layout_mode = 3
@@ -59,7 +72,7 @@ offset_right = 228.0
 offset_bottom = 221.0
 mouse_filter = 2
 script = ExtResource("2")
-color = Color(0.78, 0.06, 0.05, 1)
+color = Color(0.62, 0.03, 0.025, 1)
 numbers = NodePath("../LifeNumbers")
 
 [node name="ManaGlobe" type="Control" parent="." node_paths=PackedStringArray("numbers")]
@@ -69,7 +82,7 @@ offset_right = 1178.0
 offset_bottom = 221.0
 mouse_filter = 2
 script = ExtResource("2")
-color = Color(0.1, 0.25, 0.85, 1)
+color = Color(0.05, 0.14, 0.62, 1)
 numbers = NodePath("../ManaNumbers")
 
 [node name="Frame" type="TextureRect" parent="."]
