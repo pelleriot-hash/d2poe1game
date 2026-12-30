@@ -33,6 +33,11 @@ These rules are first guesses.
   chance: 5.5 is 5 half of the time and 6 the other half, so every bit of strength counts.
 - Every weapon has its own reach (see [weapons.md](weapons.md)). Bare hands reach 0.5 tiles from the edge of the target
   (`attack_reach` in `data/game.json`).
+- **A weapon in each hand:** every class can wear a second one-handed weapon in the shield slot. As in Path of Exile 1, attacks
+  take turns, starting with the right hand, and each uses the damage, elements and critical chance of its own weapon. The speed is
+  the average of both weapons, and 10% faster, with 15% chance to block (`dual_wield` in `data/stats.json`). The Outcast gets a bit more.
+  The character walks up until both weapons reach.
+- Two weapons that shoot or are thrown go together, and two that don't. One of each doesn't: the weapon that was worn first comes off.
 - Walking away breaks off a swing at once. Before the hit it does no damage. After the hit, the next swing still
   waits until this one would have ended.
 - 5% of hits are critical and do 150% damage (`critical_chance` and `critical_damage` in `data/stats.json`). Items can raise both,

@@ -88,6 +88,7 @@ func _initialize() -> void:
 	check_inventory(data)
 	var weapon_tests: RefCounted = load("res://tests/weapon_tests.gd").new()
 	weapon_tests.check_data(self, data)
+	weapon_tests.check_two_weapons(self, data)
 	check_trade(data)
 	check_skills(data)
 	check_binds(data)
@@ -513,6 +514,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	await check_attack_clicks(area)
 	var weapon_tests: RefCounted = load("res://tests/weapon_tests.gd").new()
 	await weapon_tests.check_attacks(self, area, data)
+	weapon_tests.check_turns(self, area)
 	await weapon_tests.check_window(self, area, data)
 	data.stats.critical_chance = critical
 	await item_tests.check_in_area(self, area)

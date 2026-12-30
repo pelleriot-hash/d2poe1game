@@ -176,16 +176,28 @@ func _describe(id: String) -> String:
 ## What the damage is made of, and critical hits.
 func _describe_damage() -> String:
 	var lines: PackedStringArray = ["Damage"]
-	var elements: Dictionary = _stats.weapon.get("elements", {})
-	var physical := _stats.damage()
-	for element: String in elements:
-		physical -= Vector2(elements[element][0], elements[element][1])
-	lines.append("%s: %s-%s" % ["From the weapon" if _stats.weapon.has("damage") else "Bare hands", _short(physical.x), _short(physical.y)])
-	for element: String in elements:
-		lines.append("%s: %d-%d" % [_title(element), elements[element][0], elements[element][1]])
-	lines.append("%s%% chance of a critical hit" % _short(_stats.critical_chance()))
+	if _stats.is_dual_wielding():
+		lines[0] = "Damage on average"
+		_describe_hand(lines, "Right hand", false)
+		_describe_hand(lines, "Left hand", true)
+		for id: String in CharacterStats.DUAL_WIELD:
+			if _stats.dual_wield(id) > 0:
+				lines.append("Two weapons: +%d%% %s" % [_stats.dual_wield(id), _title(id).to_lower()])
+	else:
+		_describe_hand(lines, "From the weapon" if _stats.in_hand(false).has("damage") else "Bare hands", false)
 	lines.append("Critical hits do %s%% damage" % _short(_stats.critical_multiplier() * 100.0))
 	return "\n".join(lines)
+
+
+func _describe_hand(lines: PackedStringArray, title: String, left: bool) -> void:
+	var elements: Dictionary = _stats.in_hand(left).get("elements", {})
+	var physical := _stats.damage(left)
+	for element: String in elements:
+		physical -= Vector2(elements[element][0], elements[element][1])
+	lines.append("%s: %s-%s" % [title, _short(physical.x), _short(physical.y)])
+	for element: String in elements:
+		lines.append("%s: %d-%d" % [_title(element), elements[element][0], elements[element][1]])
+	lines.append("%s%% chance of a critical hit" % _short(_stats.critical_chance(left)))
 
 
 ## A number with one decimal, or none when it is whole.
@@ -221,7 +233,7 @@ func _refresh() -> void:
 		_buttons[id].disabled = _stats.unspent_points() == 0
 	_show("Points to spend", str(_stats.unspent_points()))
 	_values["Points to spend"].modulate = POINTS_COLOR if _stats.unspent_points() > 0 else Color.WHITE
-	var damage := _stats.damage()
+	var damage := _stats.average_damage()
 	_show("Damage", "-" if damage == Vector2.ZERO else "%s-%s" % [_short(damage.x), _short(damage.y)])
 	_boxes["Damage"].tooltip_text = _describe_damage()
 	_show("Attack rating", str(_stats.accuracy()))

@@ -17,6 +17,9 @@ const ITEM_BONUSES: Array[String] = ["life", "mana", "life_on_hit", "mana_on_hit
 		"attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels"]
 ## How many percent heavy armour slows its wearer. Only items have it.
 const MOVE_PENALTY := "move_penalty"
+## What fighting with a weapon in each hand gives, in percent. "dual_wield" in stats.json has it for
+## everyone, and a class in classes.json can add its own.
+const DUAL_WIELD: Array[String] = ["attack_speed", "damage", "block"]
 ## What "per_point" in stats.json can raise, and how the stat window says it.
 const EFFECTS: Dictionary[String, String] = {
 	"physical_damage": "+%s%% physical damage",
@@ -24,7 +27,7 @@ const EFFECTS: Dictionary[String, String] = {
 	"attack_speed": "+%s%% attack speed",
 	"dodge": "+%s%% chance to dodge",
 	"evasion": "+%s%% evasion from items",
-	"block": "+%s%% chance to block with a shield",
+	"block": "+%s%% chance to block with a shield or two weapons",
 	"spell_damage": "+%s%% spell damage",
 	"buff_effect": "+%s%% effect of your buffs",
 	"debuff_effect": "+%s%% effect of your curses and debuffs",
@@ -47,6 +50,8 @@ var worn: Dictionary = {}
 ## its chance of a critical hit goes up.
 ## "damage_from" is the effect that raises its damage, when that isn't physical damage.
 var weapon: Dictionary = {}
+## The same for a weapon in the left hand.
+var left_weapon: Dictionary = {}
 var life := 0
 var mana := 0
 var _class: Dictionary
@@ -76,7 +81,8 @@ func total(id: String) -> float:
 		"dodge":
 			sum += effect("dodge")
 		"block":
-			# Without a shield there is nothing to block with.
+			sum += dual_wield("block")
+			# Without a shield or a second weapon there is nothing to block with.
 			sum += effect("block") if sum > 0 else 0.0
 	return clampf(sum, 0.0, _rules.caps[id]) if _rules.caps.has(id) else sum
 
@@ -96,10 +102,11 @@ func multiplier(id: String) -> float:
 
 
 ## Call this whenever equipment changes, with the sum of what all worn items add,
-## such as { "armour": 5, "vitality": 2 }, and the worn weapon.
-func wear(sum: Dictionary, new_weapon: Dictionary = {}) -> void:
+## such as { "armour": 5, "vitality": 2 }, and the weapon in each hand.
+func wear(sum: Dictionary, new_weapon: Dictionary = {}, new_left_weapon: Dictionary = {}) -> void:
 	worn = sum
 	weapon = new_weapon
+	left_weapon = new_left_weapon
 	life = mini(life, max_life())
 	mana = mini(mana, max_mana())
 
@@ -112,11 +119,32 @@ func max_mana() -> int:
 	return int(total("energy") * _class.mana_per_energy) + int(worn.get("mana", 0))
 
 
+func is_dual_wielding() -> bool:
+	return not weapon.is_empty() and not left_weapon.is_empty()
+
+
+## The weapon that an attack with one hand uses. A single weapon is used whichever hand it is in.
+func in_hand(left: bool) -> Dictionary:
+	return left_weapon if weapon.is_empty() or (left and not left_weapon.is_empty()) else weapon
+
+
+## One of the DUAL_WIELD bonuses, or 0 without a weapon in each hand.
+func dual_wield(id: String) -> int:
+	if not is_dual_wielding():
+		return 0
+	return int(_rules.dual_wield[id]) + int(_class.get("dual_wield", {}).get(id, 0))
+
+
+## The lowest and highest damage of one attack on average, as the hands take turns.
+func average_damage() -> Vector2:
+	return (damage(false) + damage(true)) / 2.0
+
+
 ## The lowest and highest damage of one attack. Without a weapon that has damage, that of bare hands.
-func damage() -> Vector2:
-	var base := _base_damage()
-	var sum := Vector2(base[0], base[1]) * _damage_multiplier()
-	for element: Array in weapon.get("elements", {}).values():
+func damage(left := false) -> Vector2:
+	var base := _base_damage(left)
+	var sum := Vector2(base[0], base[1]) * _damage_multiplier(left)
+	for element: Array in in_hand(left).get("elements", {}).values():
 		sum += Vector2(element[0], element[1])
 	return sum
 
@@ -124,10 +152,10 @@ func damage() -> Vector2:
 ## The damage of one hit. Every whole number of the weapon is equally likely. What bonuses
 ## make of it is rounded up or down by chance: 5.5 is 5 half of the time and 6 the other
 ## half. That way even a tiny bonus counts.
-func roll_damage(critical := false) -> int:
-	var base := _base_damage()
-	var exact := randi_range(int(base[0]), int(base[1])) * _damage_multiplier()
-	for element: Array in weapon.get("elements", {}).values():
+func roll_damage(critical := false, left := false) -> int:
+	var base := _base_damage(left)
+	var exact := randi_range(int(base[0]), int(base[1])) * _damage_multiplier(left)
+	for element: Array in in_hand(left).get("elements", {}).values():
 		exact += randi_range(int(element[0]), int(element[1]))
 	if critical:
 		exact *= critical_multiplier()
@@ -136,8 +164,8 @@ func roll_damage(critical := false) -> int:
 
 
 ## The chance of a critical hit, in percent.
-func critical_chance() -> float:
-	return minf(_rules.critical_chance * (1.0 + weapon.get("critical", 0) / 100.0), 100.0)
+func critical_chance(left := false) -> float:
+	return minf(_rules.critical_chance * (1.0 + in_hand(left).get("critical", 0) / 100.0), 100.0)
 
 
 ## What the damage of a critical hit is multiplied with.
@@ -145,8 +173,8 @@ func critical_multiplier() -> float:
 	return (_rules.critical_damage + int(worn.get("critical_damage", 0))) / 100.0
 
 
-func roll_critical() -> bool:
-	return randf() * 100.0 < critical_chance()
+func roll_critical(left := false) -> bool:
+	return randf() * 100.0 < critical_chance(left)
 
 
 ## The attack rating, to weigh against the evasion of an enemy with Defence.chance_to_hit.
@@ -160,16 +188,19 @@ func gain_on_hit() -> void:
 	mana = mini(mana + int(worn.get("mana_on_hit", 0)), max_mana())
 
 
-func _base_damage() -> Array:
-	return weapon.get("damage", _rules.bare_hands_damage)
+func _base_damage(left: bool) -> Array:
+	return in_hand(left).get("damage", _rules.bare_hands_damage)
 
 
-func _damage_multiplier() -> float:
-	return multiplier(weapon.get("damage_from", "physical_damage"))
+func _damage_multiplier(left: bool) -> float:
+	return multiplier(in_hand(left).get("damage_from", "physical_damage")) * (1.0 + dual_wield("damage") / 100.0)
 
 
 func attacks_per_second() -> float:
-	return _rules.base_attacks_per_second * weapon.get("speed", 1.0) * multiplier("attack_speed")
+	var speed: float = in_hand(false).get("speed", 1.0)
+	if is_dual_wielding():
+		speed = (speed + left_weapon.get("speed", 1.0)) / 2.0 * (1.0 + dual_wield("attack_speed") / 100.0)
+	return _rules.base_attacks_per_second * speed * multiplier("attack_speed")
 
 
 func spell_damage_multiplier() -> float:
