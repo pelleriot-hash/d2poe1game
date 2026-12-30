@@ -7,7 +7,7 @@ const SIZE := Vector2(456, 496)
 const ROW := 30.0
 ## A tab holds one act, which has about this many quests.
 const ROWS := 6
-const DONE_COLOR := Color(0.55, 0.52, 0.45)
+const DONE_COLOR := Color(0.52, 0.52, 0.52)
 const ACTS := ["I", "II", "III", "IV", "V"]
 
 var _quests: Quests

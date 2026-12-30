@@ -11,7 +11,7 @@ const ROW := Vector2(WIDTH, 41)
 const ROWS := 8
 const PICTURE_SCALE := 0.3
 const NUMERALS: Array[String] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
-const FAINT_COLOR := Color(0.40, 0.375, 0.33)
+const FAINT_COLOR := Color(0.38, 0.38, 0.39)
 const STONE: Texture2D = preload("res://assets/camp/waypoint.png")
 const SIGNS: Texture2D = preload("res://assets/camp/waypoint_glow.png")
 

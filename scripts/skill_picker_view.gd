@@ -30,3 +30,7 @@ func _get_tooltip(at: Vector2) -> String:
 func _draw() -> void:
 	if picker != null:
 		picker.draw_on(self, _mouse)
+
+
+func _make_custom_tooltip(for_text: String) -> Object:
+	return SkillTooltip.new(for_text)

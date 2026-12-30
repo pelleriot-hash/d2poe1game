@@ -2,12 +2,12 @@ class_name CharacterCell
 extends Button
 ## One saved character in the grid: the figure as it stands in the game, with its name, level and class.
 
-const BOX := preload("res://scenes/stat_box.tres")
+const BOX := preload("res://scenes/stone_box.tres")
 const SIZE := Vector2(330, 118)
-const GOLD := Color(0.86, 0.79, 0.66)
-const GREY := Color(0.66, 0.62, 0.56)
+const GOLD := Color(0.86, 0.85, 0.81)
+const GREY := Color(0.62, 0.62, 0.62)
 const FEET := Vector2(56, 104)
-const RING := Color(0.80, 0.62, 0.30)
+const RING := Color(0.66, 0.68, 0.74)
 
 var character: Dictionary = {}
 var playable := false
@@ -81,9 +81,9 @@ func _draw() -> void:
 	if character.is_empty():
 		draw_rect(all, Color(0, 0, 0, 0.45))
 	elif button_pressed:
-		draw_rect(all.grow(-3), Color(0.75, 0.40, 0.14, 0.16))
+		draw_rect(all.grow(-3), Color(0.35, 0.42, 0.6, 0.18))
 		draw_rect(all.grow(-2), RING, false, 2.0)
 	elif is_hovered():
-		draw_rect(all.grow(-3), Color(1, 0.8, 0.5, 0.05))
+		draw_rect(all.grow(-3), Color(0.8, 0.85, 1.0, 0.06))
 	# The chosen one is bright, the others stand in the dark.
 	modulate = Color.WHITE if button_pressed or character.is_empty() else Color(0.86, 0.86, 0.86) if is_hovered() else Color(0.68, 0.68, 0.70)

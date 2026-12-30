@@ -50,7 +50,7 @@ def frame(art):
     save(np.array(part, float) * (1 - inside) + ground * inside, None, "window")
 
 
-def panel(art, scale=0.5):
+def panel(art, scale, name):
     """A plain frame of the same stone for windows of another shape: WB's corner rosette and
     a stretch of the top rail, turned for each side. The middle of each repeats."""
     def piece(box):
@@ -73,7 +73,7 @@ def panel(art, scale=0.5):
         for turn in turns:
             turned = turned.transpose(turn)
         out.paste(turned, at)
-    out.save(os.path.join(OUT, "panel.png"), optimize=True)
+    out.save(os.path.join(OUT, name + ".png"), optimize=True)
     return c
 
 
@@ -112,6 +112,8 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     art = Image.open(os.path.join(HERE, "art", "windows.png")).convert("RGB")
     frame(art)
-    print("panel corner", panel(art))
+    # The details beside the character window, and the thinner frame of all other windows.
+    panel(art, 0.5, "panel")
+    panel(art, 0.36, "thin_panel")
     box()
     mount(art)

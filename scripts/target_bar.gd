@@ -4,8 +4,8 @@ extends Control
 
 const SIZE := Vector2(280, 30)
 const TOP := 14.0
-const BACK := Color(0.03, 0.025, 0.022, 0.86)
-const EDGE := Color("4a4238")
+const BACK := Color(0.025, 0.026, 0.03, 0.86)
+const EDGE := Color("484849")
 const LIFE := Color("6b1410")
 
 var _monster: Monster

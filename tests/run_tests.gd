@@ -1195,6 +1195,9 @@ func check_skill_window(area: Node) -> void:
 	check(tree.rank("tab_1_skill_1") == 0, "clicking a skill without points does nothing")
 	area.stats.level = 6
 	check(view._get_tooltip(skill) == view.describe(tree.skills.tab_1_skill_1) + "\nPoints: 0 / 20\nClick to add a point", "pointing at a skill shows what it is and its points")
+	var shown := SkillTooltip.coloured("Ice Blow\nDeals 20 cold damage.\nNeeds level 12")
+	check(shown.contains("[color=#a9c4ff]20[/color]") and shown.contains("[color=#7fb2ff]cold[/color]") and shown.contains("[color=#e8685a]Needs level 12"),
+			"a skill's numbers, kind of damage and needs stand out in colour")
 	await press_at(view.global_position + skill)
 	check(tree.rank("tab_1_skill_1") == 1 and tree.unspent_points() == 4 and not area._holding, "clicking a skill puts a point in it")
 	check("Needs level 12" in view._get_tooltip(view.skill_rect("tab_1_skill_5").get_center()), "pointing at a later skill shows what it needs")
