@@ -98,6 +98,8 @@ add("moon_amulet", "amulet", (1, 1), A, metal="silver", gem="pale_gem", style="c
 add("lapis_amulet", "amulet", (1, 1), A, metal="gold", gem="blue_gem", style="tablet")
 add("silver_amulet", "amulet", (1, 1), A, metal="silver", gem="pale_gem", style="sun")
 add("elder_amulet", "amulet", (1, 1), A, metal="bone", gem="violet_gem", style="rune")
+# Unique ones.
+add("second_toll", "amulet", (1, 1), (4, 6, -10), metal="bronze", gem="ember", style="bell")
 add("knucklebone_charm", "charm", (1, 1), (25, 10, -20), style="knucklebone")
 add("antler_charm", "charm", (1, 2), (8, 8, -15), style="antler")
 add("effigy_charm", "charm", (1, 3), (5, 8, -18), style="effigy")
@@ -639,6 +641,14 @@ def amulet(m, metal, gem, style):
             long = 150 if k % 2 == 0 else 112
             tube([(68 * math.cos(t), 8, 68 * math.sin(t)), (long * math.cos(t), 4, long * math.sin(t))], [24, 1], m[metal], flat=.45, n=12)
         ball(m[metal], (0, 6, 0), 80, (1, .38, 1), 32); circle(58, 58, 10, 36); ball(m[gem], (0, 34, 0), 36, (1, .7, 1), 8)
+    elif style == "bell":                                              # a cracked bell
+        profile = [(108, 26), (96, 58), (60, 72), (0, 78), (-55, 90), (-88, 112), (-108, 130)]
+        tube([(0, 0, z) for z, _ in profile], [r for _, r in profile], m[metal], sides=48, flat=.62, n=160)
+        for z, rx, thick in ((-108, 128, 17), (-70, 100, 8), (62, 72, 8)):
+            tube([(rx * math.cos(t), rx * .62 * math.sin(t), z) for t in loop], thick, m["dark_steel"], n=140)
+        ball(m["dark_steel"], (0, 6, -152), 36)
+        crack = [(18, 100), (-6, 62), (22, 30), (-4, -4), (30, -42), (14, -72), (40, -108)]
+        tube([(x, .62 * (58 if z > 80 else 76 if z > -30 else 98) + 4, z) for x, z in crack], [3, 9, 8, 11, 9, 11, 13], m[gem], n=90)
     elif style == "rune":
         ball(m[metal], (0, 0, -10), 120, (1, .26, 1.08), 11)
         circle(96, 104, 7, 30, -10)

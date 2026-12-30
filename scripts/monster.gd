@@ -35,6 +35,8 @@ var about: Dictionary
 ## "normal", "magic", "rare" or "unique", and what that gives it. See data/monster_ranks.json.
 var rank := "normal"
 var bonus := {}
+## Unique items only this one can leave behind: the chance in percent, by id in uniques.json.
+var drops := {}
 ## The names of its powers.
 var powers: PackedStringArray = []
 ## The elements its blows do on top, and how many times the life they take it gets back.

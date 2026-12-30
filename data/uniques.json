@@ -1,4 +1,18 @@
 {
+	"second_toll": {
+		"name": "The Second Toll",
+		"about": "The bell rings once for the living and once for the dead. It has not yet rung the second time for you.",
+		"item": "garnet_amulet",
+		"icon": "res://assets/jewellery/second_toll.png",
+		"level": 5,
+		"common": 100,
+		"boss_only": true,
+		"modifiers": [
+			{ "gives": ["death_save"], "rolls": [[180, 240]] },
+			{ "gives": ["life"], "rolls": [[25, 40]] },
+			{ "gives": ["elemental_resistances"], "rolls": [[8, 12]] }
+		]
+	},
 	"test_unique": {
 		"name": "Test Blade",
 		"about": "Only here to try out unique items.",
