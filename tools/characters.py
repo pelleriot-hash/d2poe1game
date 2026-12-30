@@ -17,6 +17,8 @@ from class_models import CLASSES
 CLASSES["northborn"] = northborn.northborn      # rebuilt on a real human body; the others follow
 
 V = np.array
+# How much wider and taller than the others a class stands.
+STATURE = {"northborn": (1.12, 1.07)}
 STEP_DISTANCE = 0.62                       # tiles that the steps of "selected" cover; the feet stay at the origin
 SECONDS = {"idle": 4.0, "selected": 1.7, "hold": 4.0}
 FRAMES = {"idle": 24, "selected": 34, "hold": 24}
@@ -156,7 +158,13 @@ def meshes(class_id, name, t, coarse=1.0):
     grids = [g + (h - g) * (x - i) for g, h in zip(frames[i], frames[j])]
     bones = solve(b.j, pose_at(class_id, name, t))
     proud = name == "hold" or name == "selected" and t > .35
-    return b.posed(bones, grids, OPEN.get(class_id, CLOSED) if proud and coarse == 1 else CLOSED), bones
+    parts = b.posed(bones, grids, OPEN.get(class_id, CLOSED) if proud and coarse == 1 else CLOSED)
+    return [(p * stature(class_id), *rest) for p, *rest in parts], bones
+
+
+def stature(class_id):
+    wide, tall = STATURE.get(class_id, (1.0, 1.0))
+    return V((wide, wide, tall))
 
 
 HOLDS = {"northborn": "great_axe"}         # what they have in the right hand by the fire
@@ -182,4 +190,4 @@ def figure(class_id, pose="idle", t=0.0, coarse=1.0, weapon=True):
 def grip(class_id, bones, coarse=1.0, hand="R"):
     """Where the palm is, for something held in it."""
     b = model(class_id, coarse)
-    return apply(bones[INDEX["hand" + hand]], b.j["palm" + hand])
+    return apply(bones[INDEX["hand" + hand]], b.j["palm" + hand]) * stature(class_id)

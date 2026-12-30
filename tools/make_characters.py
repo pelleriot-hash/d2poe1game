@@ -22,6 +22,15 @@ COARSE = 2.0                     # the models have less detail than in the menu
 LARGER, SAMPLES = 2, 14
 MIDDLE = .3                      # how much nearer the camera a point 0.6 above the feet is than the feet
 BRIGHT = 1.45                    # they stand out a little from the ground
+# How much bigger they are drawn in the world than their weapons. The classes that aren't rebuilt yet have 1.
+WORLD = {"northborn": 1.25}
+
+
+def size(class_id, style, sheet):
+    """One frame, which grows with the character. WORLD and STATURE decide by how much."""
+    from characters import STATURE
+    grow = WORLD.get(class_id, 1.0) * max(STATURE.get(class_id, (1.0, 1.0)))
+    return tuple(8 * math.ceil(side * grow / 8) for side in SIZES[style][sheet])
 
 
 def frames(style):
@@ -41,8 +50,10 @@ def column(job):
     s = scene()
     s.render.threads_mode, s.render.threads = "FIXED", 1
     s.cycles.samples = SAMPLES
-    w, h = SIZES[style][sheet]
+    w, h = size(class_id, style, sheet)
     meshes, bones = characters.meshes(class_id, name, t, COARSE)
+    grow = WORLD.get(class_id, 1.0)
+    meshes = [(p * grow, *rest) for p, *rest in meshes]
     objects = characters.to_blender(meshes)
     c = math.cos(math.radians(30)) / math.sqrt(2)
     back, side = Vector((c, -c, .5)), Vector((1, 1, 0)).normalized()
@@ -82,7 +93,7 @@ def column(job):
         out["depth"] = depth(s, w, h, back)
         flat_up, flat_side = np.array(up), np.array(side)
         for hand in "RL":
-            palm = Vector(characters.grip(class_id, bones, COARSE, hand))
+            palm = Vector(characters.grip(class_id, bones, COARSE, hand) * grow)
             spots = [np.array(Matrix.Rotation(math.radians(45 - 45 * row), 4, "Z") @ palm) for row in range(8)]
             out["hand" + hand] = [[round(w / 2 + float(p @ flat_side) * UNIT, 1), round(h - FEET - float(p @ flat_up) * UNIT, 1),
                                    round(float(p @ np.array(back)) - MIDDLE, 3)] for p in spots]
@@ -92,7 +103,7 @@ def column(job):
             o.is_holdout = True
             o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
         grip, along, flat, _ = game_poses.held(name, t)
-        palm = characters.grip(class_id, bones, COARSE)
+        palm = characters.grip(class_id, bones, COARSE) * grow
         z = Vector(along).normalized()
         n = Vector(flat)
         n = (n - n.dot(z) * z).normalized()
@@ -145,14 +156,14 @@ def depth(s, w, h, back):
     return v.reshape(h, LARGER, w * 8, LARGER).max((1, 3)).astype(np.uint8)
 
 
-def shadow(w, h):
+def shadow(w, h, grow):
     """A soft shadow under the feet."""
     y, x = np.mgrid[0:h, 0:w] + .5
-    x, y = (x - w / 2 + 5) / 33, (y - (h - FEET)) / 15
+    x, y = (x - w / 2 + 5) / (33 * grow), (y - (h - FEET)) / (15 * grow)
     return np.clip(1.25 - 1.25 * (x * x + y * y), 0, 1) ** .8 * .42
 
 
-def finish(a, w, h, body):
+def finish(a, w, h, body, grow=1.0):
     from make_camp_art import grim, old_school
     if not body:                                         # the same tone as in make_weapon_art.py
         from PIL import ImageFilter
@@ -166,7 +177,7 @@ def finish(a, w, h, body):
     a[..., :3] = np.clip(a[..., :3] * BRIGHT, 0, 1)
     a = old_school(a).astype(float)
     top = np.clip((a[..., 3:] - 60) / 130, 0, 1)
-    under = np.tile(shadow(w, h), (1, 8))[..., None]
+    under = np.tile(shadow(w, h, grow), (1, 8))[..., None]
     alpha = top + under * (1 - top)
     rgb = a[..., :3] * top / np.maximum(alpha, 1e-4)
     return np.clip(np.concatenate([rgb, alpha * 255], -1), 0, 255).astype(np.uint8)
@@ -185,7 +196,7 @@ def main(names):
     with get_context("spawn").Pool(os.cpu_count()) as pool:
         for job, out in pool.imap_unordered(column, jobs, chunksize=6):
             c, style, sheet, col = job[:4]
-            w, h = SIZES[style][sheet]
+            w, h = size(c, style, sheet)
             for what, a in out.items():
                 action = ("walk", "attack")[sheet]
                 full = ("two_handed_" if style == "two_handed" else "") + action
@@ -203,7 +214,7 @@ def main(names):
                 key = c + "/" + name
                 if key not in sheets:
                     sheets[key] = np.zeros((h * 8, w * (13, 10)[sheet], 4), np.uint8)
-                a = finish(a, w, h, what == "body")
+                a = finish(a, w, h, what == "body", WORLD.get(c, 1.0))
                 for row in range(8):
                     sheets[key][row * h:(row + 1) * h, col * w:(col + 1) * w] = a[:, row * w:(row + 1) * w]
             print(c, style, action, col, flush=True)

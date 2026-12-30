@@ -85,9 +85,9 @@ FIST = {1: (28, 30, 34), 2: (72, 88, 48), 3: (76, 90, 50), 4: (80, 90, 50), 5: (
 LOOSE = {1: (4, 8, 8), 2: (12, 18, 10), 3: (18, 24, 14), 4: (22, 28, 16), 5: (26, 30, 18)}
 
 
-def body(shapes, height=1.15, fingers=FIST):
+def body(shapes, height=1.15, fingers=FIST, arms=1.0, hands=1.0):
     """shapes: how much of each of MakeHuman's shapes. Returns p, uv, faces and texture faces of all of the mesh,
-    its groups, the joints, and the weights for BONES."""
+    its groups, the joints, and the weights for BONES. arms thickens them and hands enlarges them."""
     v, uv, f, ft, g = base()
     p = v + sum(a * target(n) for n, a in shapes.items())
     p = np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)
@@ -118,6 +118,7 @@ def body(shapes, height=1.15, fingers=FIST):
             new.append(new[-1] + r @ (a[i + 1] - a[i]))
         # The collar bone gives way halfway, so that the shoulder keeps its shape.
         hand_r, hand_from, hand_to = r, a[2], new[2]
+        fist = []                                        # the joints of the two middle fingers, curled
         for d in range(1, 6):
             turn, start, at = hand_r, None, None
             knuckles = [q("finger-%d-%d" % (d, i)) for i in range(1, 5)]
@@ -132,10 +133,13 @@ def body(shapes, height=1.15, fingers=FIST):
                 kx = V([[0, -z, y], [z, 0, -x], [-y, x, 0]])
                 turn = (np.eye(3) + math.sin(bend) * kx + (1 - math.cos(bend)) * kx @ kx) @ turn
                 put("finger%d-%d%s" % (d, i + 1, s), turn, knuckles[i], at)
+                if d in (3, 4):
+                    fist.append(at)
                 at = at + turn @ (knuckles[i + 1] - knuckles[i])
+                if d in (3, 4) and i == 2:
+                    fist.append(at)
         j["shoulder" + s], j["elbow" + s], j["wrist" + s] = new[:3]
-        palm = new[2] + (new[3] - new[2]) * .92
-        j["palm" + s] = palm + V([-k * .022, 0, 0])
+        j["palm" + s] = np.mean(fist, 0)                  # what is held goes inside the curled fingers
         for n, c in (("hip", "upper-leg"), ("knee", "knee"), ("ankle", "ankle"), ("toe", "foot-2")):
             j[n + s] = q(c)
     h = np.concatenate([p, np.ones((len(p), 1))], 1)
@@ -144,6 +148,14 @@ def body(shapes, height=1.15, fingers=FIST):
     for i, n in enumerate(names):
         b = "hand" + n[-1] if n.startswith("finger") else "chest" if n.startswith("clav") else n
         ours[:, INDEX[b]] += w[:, i]
+    for s in SIDES:
+        for part, a, b in (("uarm", "shoulder", "elbow"), ("farm", "elbow", "wrist")):
+            start, way = j[a + s], unit(j[b + s] - j[a + s])
+            off = out - start
+            out = out + ((arms - 1) * ours[:, INDEX[part + s]])[:, None] * (off - np.outer(off @ way, way))
+        wrist = j["wrist" + s]
+        out = out + ((hands - 1) * ours[:, INDEX["hand" + s]])[:, None] * (out - wrist)
+        j["palm" + s] = wrist + (j["palm" + s] - wrist) * hands
     where = lambda n: out[np.unique(f[g == "joint-" + n])].mean(0)
     marks = {k: where(n) for k, n in (("eyeL", "l-eye"), ("eyeR", "r-eye"), ("mouth", "mouth"), ("jaw", "jaw"), ("head", "head"))}
     return dict(p=out, uv=uv, f=f, ft=ft, g=g, j=j, w=ours, size=size, marks=marks)

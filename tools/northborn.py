@@ -13,6 +13,7 @@ from character_rig import BONES, INDEX, SIDES, unit
 
 V = np.array
 M = "macrodetails/"
+GRIP = {1: (22, 26, 28), 2: (52, 72, 46), 3: (55, 74, 46), 4: (58, 74, 46), 5: (62, 72, 46)}     # curled around a shaft
 SHAPES = {M + "caucasian-male-young": .45, M + "caucasian-male-old": .55, M + "universal-male-young-maxmuscle-averageweight": .75, M + "universal-male-old-maxmuscle-averageweight": .45,
           M + "proportions/male-young-maxmuscle-averageweight-idealproportions": .7,
           "torso/torso-muscle-pectoral-incr": .8, "torso/torso-muscle-dorsi-incr": .7, "torso/torso-vshape-incr": .5, "torso/torso-scale-horiz-incr": .5, "torso/torso-scale-depth-incr": .25, "stomach/stomach-tone-incr": 1.,
@@ -91,7 +92,7 @@ def waist(p, w, z):
 def northborn(coarse=1.0):
     pictures()
     b = Builder(coarse=coarse, seed=11)
-    d = human.body(SHAPES)
+    d = human.body(SHAPES, arms=1.24, hands=1.34, fingers=GRIP)
     b.j = d["j"]
     j, marks = b.j, d["marks"]
     p, f, w, uv, used = human.tidy(d)
@@ -191,14 +192,14 @@ def northborn(coarse=1.0):
     # -- the mantle of fur, the cloak behind, the brooch
     b.slot = "shoulders"
     top = j["shoulderL"][2]
-    m = cm.collar(b, top + .062, top - .050, "north_hide", None, wide=1.0, neck=(.062, .066), out=(sx + .100, .122), folds=.006, waves=5, drop=2.4, tone=.6,
+    m = cm.collar(b, top + .062, top - .050, "north_hide", None, wide=1.0, neck=(.062, .066), out=(sx + .082, .122), folds=.006, waves=5, drop=2.4, tone=.6,
                   hem=lambda u: 1 - .55 * ramp(.30 - np.abs(((u + .5) % 1) - .5) * 2, 0, .20))
     mp, mf = m[0], m[1]
     if (np.cross(mp[mf[:, 1]] - mp[mf[:, 0]], mp[mf[:, 2]] - mp[mf[:, 0]]) @ V([0, 0, 1.0])).sum() < 0:
         mf = mf[:, ::-1]
     keep = lambda q: 1.0 - .85 * (np.abs(q[:, 0]) < .055) * (q[:, 1] < 0)
-    b.fur((mp, mf), 11000, .060, cm.SHOULDERS, (0, 0, -1), .55, .0022, keep, paint="#2b241e")
-    b.fur((mp, mf), 5200, .042, cm.SHOULDERS, (0, 0, -1), .80, .0015, keep, paint="#6e6152")
+    b.fur((mp, mf), 11000, .050, cm.SHOULDERS, (0, 0, -1), .55, .0022, keep, paint="#2b241e")
+    b.fur((mp, mf), 5200, .036, cm.SHOULDERS, (0, 0, -1), .80, .0015, keep, paint="#6e6152")
     cm.cape(b, top + .02, .14, 176, "north_wool", lambda u, v, left: (None, .85 - .35 * ramp(v, .6, 1)), flare=.085, folds=.014, waves=7, hem=ragged(64, .24, 17), grow=.016, neck=(.080, .078), shoulders=(sx + .06, .115), wide=1.0)
     near = b.torso_tree[1][np.argmin(np.linalg.norm(b.torso_tree[1] - [sx * .72, -.2, top - .035], axis=1))]
     at = near + [0, -.030, 0]
