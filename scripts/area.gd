@@ -30,6 +30,8 @@ var skills: SkillTree
 var quests := Quests.new(GameData.quests)
 var flasks: Flasks
 var binds: SkillBinds
+## The pulses of Frozen Heartbeat around the character.
+var heartbeat := PulseBuff.new()
 ## Other players would not wait, so a multiplayer game has to turn this off.
 var menu_pauses := true
 var _holding := false
@@ -84,7 +86,6 @@ func _ready() -> void:
 	quests.restore(Characters.load_quests(character.id))
 	player.struck.connect(_on_player_struck)
 	player.get_node("Camera").zoom = Vector2.ONE * GameData.game.camera_zoom
-	$Interface/CharacterName.text = "%s, %s" % [character.name, GameData.classes[character.class].name]
 	stats = CharacterStats.new(GameData.classes[character.class], GameData.stats)
 	inventory = Inventory.new(GameData.inventory, GameData.items, ItemModifiers.new(GameData.modifiers, GameData.uniques, GameData.sockets))
 	inventory.gold = int(GameData.trade.starting_gold)
@@ -122,13 +123,17 @@ func _ready() -> void:
 	$Interface/Hud.waypoint_view.chosen.connect(_on_waypoint_chosen)
 	waypoints.changed.connect(func() -> void: Characters.save_waypoints(Characters.current.id, waypoints.to_save()))
 	skills = SkillTree.new(GameData.skills, character.class, stats)
+	var subclass := Characters.load_subclass(character.id)
+	if GameData.classes[character.class].get("subclasses", {}).has(subclass):
+		skills.choose_subclass(subclass, GameData.classes[character.class].subclasses[subclass].name)
 	skills.restore(Characters.load_skills(character.id))
 	skills.bonus_points = quests.reward_total("skill_points")
-	skills.changed.connect(func() -> void: Characters.save_skills(Characters.current.id, skills.to_save()))
+	skills.changed.connect(_on_skills_changed)
+	_show_class()
 	binds = SkillBinds.new(skills)
 	binds.restore(Characters.load_binds(character.id))
 	binds.changed.connect(func() -> void: Characters.save_binds(Characters.current.id, binds.to_save()))
-	$Interface/Hud.setup_skills(skills, binds)
+	$Interface/Hud.setup_skills(skills, binds, GameData.classes[character.class])
 	$Interface/Hud.skill_bar.used.connect(_on_slot_used)
 	$Interface/Hud.skill_bar.released.connect(_on_slot_released)
 	# These two windows reach down to where the help text is.
@@ -185,9 +190,30 @@ func _on_quest_completed(_id: String) -> void:
 	skills.changed.emit()
 
 
+## Whether someone has a quest to give or hand in, or a subclass to choose.
+func _has_something_for_player(npc: Npc) -> bool:
+	return quests.wants_player(npc.id) or (npc.data.get("chooses_subclass", false) and skills != null and skills.can_choose_subclass())
+
+
+func _on_skills_changed() -> void:
+	Characters.save_skills(Characters.current.id, skills.to_save())
+	if skills.subclass != Characters.load_subclass(Characters.current.id):
+		Characters.save_subclass(Characters.current.id, skills.subclass)
+		_show_class()
+		_mark_givers()
+
+
+## The name of the character with that of the subclass, or else the class.
+func _show_class() -> void:
+	var character := Characters.current
+	var title: String = GameData.classes[character.class].name if skills.subclass == "" else skills.subclass_page.name
+	$Interface/CharacterName.text = "%s, %s" % [character.name, title]
+	$Interface/Hud/StatWindow.rename_class(title)
+
+
 func _mark_givers() -> void:
 	for npc: Npc in _npcs:
-		npc.mark(quests.wants_player(npc.id))
+		npc.mark(_has_something_for_player(npc))
 
 
 ## Writes where an exit leads.
@@ -257,6 +283,7 @@ func _die() -> void:
 	player.die()
 	Sounds.play("death")
 	flasks.stop()
+	heartbeat.stop()
 	_holding = false
 	_going_to = null
 	_picking_up = null
@@ -522,15 +549,15 @@ func _add_npc(npc_id: String, at: Vector2) -> void:
 		npc.gamble_shop = GambleShop.new(GameData.trade, GameData.items, inventory, stats, roller)
 	map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
 	objects.add_child(npc)
-	npc.mark(quests.wants_player(npc_id))
+	npc.mark(_has_something_for_player(npc))
 	_npcs.append(npc)
 
 
 func _show_help() -> void:
 	$Interface/Help.text = "Click or hold the left mouse button to walk. Click an enemy to attack it. %s: big map. %s: quests." % [Settings.key_name("map_overlay"), Settings.key_name("quest_journal")]
 	if GameData.game.get("test_keys", false):
-		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon. %s takes half of your life and mana.\n%s drops random items of your level, with Shift of level %d." % [
-				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_half_life"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
+		$Interface/Help.text += "\nTest only: %s gives a level, with Shift level %d. %s shows every weapon. %s halves life and mana.\n%s drops random items of your level, with Shift of level %d." % [
+				Settings.key_name("test_level_up"), skills.subclass_level(), Settings.key_name("test_weapons"), Settings.key_name("test_half_life"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
 
 
 ## Images stand on their tile: the bottom of the image is the tile's front corner.
@@ -708,7 +735,7 @@ func _on_use_asked(use: String, item: Dictionary) -> void:
 			player.add_child(FloatingText.new("No skill points to take back", -112.0))
 			return
 		$Interface/Hud.question.ask("Take back all %d spent skill points? This uses up the scroll." % skills.spent_points(), func() -> void:
-			if skills.reset(false):
+			if skills.reset():
 				inventory.use_up(item))
 
 
@@ -778,6 +805,7 @@ func _process(delta: float) -> void:
 	target_bar.show_monster(watched)
 	if player.is_dead():
 		return
+	_advance_heartbeat(delta)
 	_pick_up_gold()
 	for exit: Dictionary in _area.get("exits", []):
 		if _box_of(exit).has_point(player.grid_position):
@@ -803,21 +831,75 @@ func target_under(point: Vector2) -> Target:
 	return found
 
 
-## Walks up to what is at a point and attacks it. Returns false, and does nothing, when nothing is there.
-func _attack_at(point: Vector2) -> bool:
+## Walks up to what is at a point and attacks it, with a skill if one is given.
+## Returns false, and does nothing, when nothing is there.
+func _attack_at(point: Vector2, skill := "") -> bool:
 	var target := target_under(point)
-	if target == null or player.is_dead():
+	return target != null and use_skill_on(target, skill)
+
+
+## The same for something the character already knows of. "" is a normal attack.
+func use_skill_on(target: Target, skill: String) -> bool:
+	if player.is_dead():
+		return false
+	if skill != "" and not _has_melee_weapon():
+		player.add_child(FloatingText.new("Needs a melee weapon", -112.0))
 		return false
 	_holding = false
 	_going_to = null
 	_picking_up = null
-	player.attack(target)
+	player.attack(target, skill)
 	return true
 
 
+## Bare hands count too, but nothing that shoots or is thrown.
+func _has_melee_weapon() -> bool:
+	return not inventory.held_weapon().has("projectile") and not inventory.held_weapon(true).has("projectile")
+
+
+## Whether something can be done with what is bound to a button: the attack, or a skill that already works.
+func _is_attack(what: String) -> bool:
+	return what == SkillBinds.ATTACK or skills.skills.get(what, {}).has("strike")
+
+
+static func _skill_of(what: String) -> String:
+	return "" if what == SkillBinds.ATTACK else what
+
+
+## The numbers of a skill at its present level.
+func strike_numbers(skill: String) -> Dictionary:
+	return SkillNumbers.strike(skills.skills[skill].strike, maxi(1, skills.level_of(skill)), stats)
+
+
+func _advance_heartbeat(delta: float) -> void:
+	for i: int in heartbeat.advance(delta):
+		_pulse()
+
+
+## Everything in the circle is hurt by a part of the weapon's damage. A pulse can't miss, but doesn't go through walls.
+func _pulse() -> void:
+	var numbers := heartbeat.numbers
+	var at := player.grid_position
+	shadows.add_child(FrostPulse.new(at, numbers.radius))
+	# Those that die leave the list.
+	for target: Target in targets.duplicate():
+		if target.is_dead() or target.distance_from(at) > numbers.radius or not map.can_hit_across(at, target.grid_position):
+			continue
+		var critical := stats.roll_critical(heartbeat.left_hand)
+		var damages := SkillNumbers.converted(stats.roll_damages(critical, heartbeat.left_hand), numbers.convert)
+		var damage := CharacterStats.round_by_chance(target.damage_from(damages) * numbers.damage / 100.0)
+		target.take_hit(maxi(1, damage), at, critical)
+		_maybe_chill(target, numbers.chill)
+
+
+func _maybe_chill(target: Target, chill: Dictionary) -> void:
+	if target is Monster and randf() * 100.0 < chill.chance:
+		target.chill(chill.slow, chill.seconds)
+
+
 ## The same for the cursor, unless it is on a window.
-func attack_under_cursor() -> bool:
-	return get_viewport().gui_get_hovered_control() == null and _attack_at(get_global_mouse_position())
+func attack_under_cursor(skill := "") -> bool:
+	return get_viewport().gui_get_hovered_control() == null and _attack_at(get_global_mouse_position(), skill)
 
 
 ## Call this when the button or key that attacks goes up.
@@ -830,16 +912,24 @@ func _on_player_struck(target: Target) -> void:
 	var weapon := inventory.held_weapon(left)
 	var critical := false
 	var damage := 0
+	# The weapon may have been changed during the swing.
+	var strike := strike_numbers(player.swing_skill) if player.swing_skill != "" and _has_melee_weapon() else {}
 	Sounds.play("swing")
 	# Without damage it shows as a miss.
-	if not target is Monster or randf() * 100.0 < Defence.chance_to_hit(stats.accuracy(), target.about.evasion):
+	if not target is Monster or randf() * 100.0 < Defence.chance_to_hit(stats.accuracy(strike.get("attack_rating", 0)), target.about.evasion):
 		critical = stats.roll_critical(left)
-		damage = stats.roll_damage(critical, left)
+		var damages := stats.roll_damages(critical, left)
+		if not strike.is_empty():
+			damages = SkillNumbers.converted(damages, strike.convert)
+			heartbeat.start(strike, left)
+		damage = CharacterStats.round_by_chance(target.damage_from(damages))
 		stats.gain_on_hit()
 	if weapon.has("projectile"):
 		objects.add_child(Projectile.new(weapon, player.grid_position, target, damage, critical))
 	else:
 		target.take_hit(damage, player.grid_position, critical)
+		if damage > 0 and not strike.is_empty():
+			_maybe_chill(target, strike.chill)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -869,13 +959,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				player.cancel_attack()
 				player.walk_to(_picking_up.grid_position)
 				return
-			if binds.at("left") == SkillBinds.ATTACK and _attack_at(point):
+			if _is_attack(binds.at("left")) and _attack_at(point, _skill_of(binds.at("left"))):
 				_holding = false
 				return
 			_held_for = 0.0
 			player.go_to(point)
 	elif event.is_action_pressed("test_level_up") and GameData.game.get("test_keys", false):
 		stats.add_xp(stats.xp_to_next_level())
+		while event is InputEventWithModifiers and event.shift_pressed and stats.level < skills.subclass_level():
+			stats.add_xp(stats.xp_to_next_level())
 	elif event.is_action_pressed("town_portal"):
 		_use_portal_scroll()
 	elif event.is_action_pressed("test_drop_items") and GameData.game.get("test_keys", false):
@@ -895,12 +987,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_slot_used(_slot: String, what: String) -> void:
-	if what == SkillBinds.ATTACK:
-		attack_under_cursor()
+	if _is_attack(what):
+		attack_under_cursor(_skill_of(what))
 
 
 func _on_slot_released(_slot: String, what: String) -> void:
-	if what == SkillBinds.ATTACK:
+	if _is_attack(what):
 		release_attack()
 
 
@@ -932,6 +1024,7 @@ func _on_inventory_changed() -> void:
 func _on_progressed() -> void:
 	# A new level can put a charm to work.
 	_wear()
+	_mark_givers()
 	Characters.save_progress(Characters.current.id, stats.to_save())
 
 

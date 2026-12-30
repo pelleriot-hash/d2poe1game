@@ -35,8 +35,9 @@ func _ready() -> void:
 	npc_menu.topic_chosen.connect(_show_text)
 	npc_menu.trade_chosen.connect(_open_trade)
 	npc_menu.gamble_chosen.connect(_open_gamble)
-	npc_menu.reset_chosen.connect(_ask_reset)
 	npc_menu.closed.connect(stop_talking)
+	npc_menu.subclass_chosen.connect(_ask_subclass)
+	npc_menu.subclass_refused.connect(func() -> void: _show_text("You are not ready to choose your path. Return to me at level %d." % skills.subclass_level()))
 	npc_text.closed.connect(_close_text)
 	trade_view.close_pressed.connect(stop_talking)
 	trade_view.question.connect(question.ask)
@@ -137,17 +138,40 @@ func setup_test_weapons(types: Dictionary) -> void:
 
 
 ## Shows the skills of a character, and what is bound.
-func setup_skills(tree: SkillTree, binds: SkillBinds) -> void:
+func setup_skills(tree: SkillTree, binds: SkillBinds, class_data: Dictionary) -> void:
 	skills = tree
+	npc_menu.skills = tree
+	npc_menu.subclasses = class_data.get("subclasses", {})
 	skill_bar.setup(binds)
 	skill_picker.setup(binds, skill_bar)
-	$SkillWindow/View.setup(tree)
+	$SkillWindow/View.setup(tree, class_data.name)
+	$SkillWindow/View.page_changed.connect(_dress_skill_window)
 	var refresh := func() -> void:
 		$SkillWindow/View.queue_redraw()
+		_dress_skill_window()
 		$Bar.point_out("Skills", tree.can_learn_any())
 	tree.changed.connect(refresh)
 	stats.progressed.connect(refresh)
 	refresh.call()
+
+
+## The page of a subclass can have a window of its own look.
+func _dress_skill_window() -> void:
+	var own: bool = $SkillWindow/View.page == 1 and skills.subclass_look.has("panel")
+	var panel: StyleBox = load(skills.subclass_look.panel) if own else inventory_window.get_theme_stylebox("panel")
+	if skill_window.get_theme_stylebox("panel") != panel:
+		skill_window.add_theme_stylebox_override("panel", panel)
+
+
+func _ask_subclass(id: String) -> void:
+	var about: Dictionary = npc_menu.subclasses[id]
+	question.ask("Become %s? %s This choice is permanent." % [_with_article(about.name), about.description], func() -> void:
+		skills.choose_subclass(id, about.name)
+		npc_menu.reopen())
+
+
+static func _with_article(title: String) -> String:
+	return ("an " if title.left(1).to_lower() in ["a", "e", "i", "o", "u"] else "a ") + title
 
 
 func _process(_delta: float) -> void:
@@ -219,26 +243,10 @@ func _close_text() -> void:
 ## The reward of a quest: skill points and stat points all come back, once.
 func _ask_full_reset(quests: Quests) -> void:
 	question.ask("Take back all skill points and stat points? This uses up your character reset.", func() -> void:
-		skills.take_all_back()
+		skills.reset()
 		stats.take_points_back()
 		quests.use_reset()
 		npc_menu.reopen())
-
-
-## Someone offers to take back all skill points, which they do only a few times for each character.
-func _ask_reset() -> void:
-	var left := skills.free_resets_left()
-	if left == 0:
-		_show_text("I can't take back your skill points any more. Only a rare scroll can do that now.")
-	elif skills.spent_points() == 0:
-		_show_text("You have no skill points to take back. I can do it %s for you." % _times(left))
-	else:
-		question.ask("Take back all %d spent skill points? This can be done %s for this character." % [skills.spent_points(), _times(left)],
-				skills.reset.bind(true))
-
-
-static func _times(left: int) -> String:
-	return "one more time" if left == 1 else "%d more times" % left
 
 
 func _open_trade() -> void:

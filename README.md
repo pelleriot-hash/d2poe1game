@@ -10,13 +10,14 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 2. Click **Import**, go to this folder, pick `project.godot`, and confirm.
 3. When the editor opens, press **F5** (or the play button at the top right).
 
-Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. C opens the stat window. I opens the inventory. T opens the skills. J opens the quest journal. Esc opens the menu, which pauses the game.
+Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. C opens the stat window. I opens the inventory. T opens the skills, with your class and your subclass as two tabs at the top. J opens the quest journal. Esc opens the menu, which pauses the game.
 Click an item on the ground to pick it up. To put a gem or Axiom in a socket, click it and then the item. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
-Click a person to walk up and talk to them. Nicklas sells weapons and armour. Lucy sells flasks, scrolls and magic items, and resets skills.
+Click a person to walk up and talk to them. Nicklas sells weapons and armour. Lucy sells flasks, scrolls and magic items, and does the character reset that a quest gives.
 Click a waypoint to walk to it and travel to another one you have found. B uses a Scroll of Town Portal, or the book, which opens a portal to the camp and back.
-People with a ! above their head have a quest for you, or are waiting for you to report back. Choose the quest in their menu to take it or hand it in.
+The Lorekeeper lets you choose a subclass from level 30. To try that at once, Shift with L takes you to level 30.
+People with a ! above their head have a quest for you, are waiting for you to report back, or have a subclass for you to choose. Choose the quest in their menu to take it or hand it in.
 Click the training dummy to walk up and hit it once, or hold the button to keep hitting.
 
 Click the stash, the large chest near the fire in the camp, to keep items and gold there. Drag items between it and the inventory,
@@ -49,7 +50,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/sockets.json` | Sockets, gems, Axioms and Axiomatic Manifestations. See [docs/sockets.md](docs/sockets.md) |
 | `data/sounds.json` | Which sounds and music play when, and how loud. Where they come from is in [docs/sounds.md](docs/sounds.md) |
 | `data/inventory.json` | Bag, charm inventory and stash size, the most gold the stash holds (`stash_gold`), equipment slots, and the multiplier of each attack speed |
-| `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
+| `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill. `subclasses` has the skills and the look of the window of each subclass |
 | `data/monster_ranks.json` | Magic, rare and unique monsters: how often they come, how much stronger they are, what more they drop, their powers, and the named uniques |
 | `data/quests.json` | Quests: who gives each one, what it asks (`goal`: the area to `clear` of monsters), what the giver says, the `rewards` (`xp`, `gold`, `skill_points` and `resets`, a reset of all skill and stat points), and the quests that have to be done first (`after`) |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
@@ -76,15 +77,19 @@ Only items of type `charm` go in the charm inventory.
 An item's `price` is what a merchant asks for it. Merchants pay `sell_fraction` of that (0.25 is a quarter), at most
 `highest_sell_price`. An item without a `price` can't be bought or sold. A character carries up to `gold_per_level` gold per level.
 In an area, `npcs` lists who stands where: `{ "id": "merchant_1", "at": [6.5, 10.5] }`, in tiles, where .5 is the middle of a tile.
-A person without `stock` has no Trade button. One with `"gambles": true` has a Gamble button, with odds and prices under `gamble` in `trade.json`. One with `"sells_everything": true` is a test vendor with every item in the game, for free, in every rarity. Merchants get their starting goods back each time you enter the game.
+A person without `stock` has no Trade button. One with `"chooses_subclass": true` offers the subclasses. Every town needs one. One with `"gambles": true` has a Gamble button, with odds and prices under `gamble` in `trade.json`. One with `"sells_everything": true` is a test vendor with every item in the game, for free, in every rarity. Merchants get their starting goods back each time you enter the game.
 Changed starting items only apply to characters whose inventory was never changed.
 In `skills.json`, `at` is a skill's place in its tab, column first, then row, counted from 0. `after` lists the
 skills an arrow comes from, which must be higher up in the same tab. `icon` is optional, such as `"res://assets/skills/name.png"`.
 The `tabs` at the top say which tabs hold active skills and which hold passives, for every class. Passives can't be put
-on the skill bar. A class that isn't in the file gets empty tabs. `free_resets` is how often a character can take back all skill points
-for free, from anyone with `"resets_skills": true` in `npcs.json`. Each level gives `points_per_level` skill points, and a skill takes up to `max_points`.
+on the skill bar. A class that isn't in the file gets empty tabs. Spent points come back only with the `resets` a quest gives,
+from anyone with `"resets_character": true` in `npcs.json`. Each level gives `points_per_level` skill points, and a skill takes up to `max_points`.
 `row_levels` is the character level each row needs, from the top. Every point already in a skill raises that by one.
-An arrow means that the skill above has to be learned first. Learned skills can be put on the skill bar, but don't do anything yet. A skill without an `icon` shows its initials there.
+An arrow means that the skill above has to be learned first. Learned skills can be put on the skill bar, but only those with a `strike` do anything yet: for now Frozen Heartbeat. A skill without an `icon` shows its initials there.
+`subclass_level` is when a subclass can be chosen, and `subclass_row_levels` are the levels its rows need. Its `look` has the window (`panel`) and colours.
+In a `strike`, `attack_rating` is in percent: it starts at `first`, the next level adds `step`, and each one after that `growth` more than the one before.
+`convert` turns part of one type of damage into another. In `pulse`, `seconds` is how long the pulses go on, `radius` is in tiles, and `every` (the pause in seconds)
+and `damage` (percent of weapon damage) have the numbers for level 1 and level 20. Higher levels go on in the same way. `chill` slows by `slow` percent.
 A class with `"hidden": true` is not offered for new characters, but existing characters keep it.
 Keep the ids (such as `northborn` or `short_sword`) once characters use them; change `name` instead.
 If a file has a mistake, the main menu says which file and where.
