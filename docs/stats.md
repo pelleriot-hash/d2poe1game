@@ -40,7 +40,7 @@ These rules are first guesses.
 ## Still open
 
 - What charisma unlocks: events, tasks, options and factions
-- Whether 1-2 is right for bare hands, and the damage and speed of the two-handed axe
+- Whether 1-2 is right for bare hands
 - The player's own accuracy
 - Critical hits. In Path of Exile 1, evasion can also turn a critical hit into a normal one.
 - What armour does
