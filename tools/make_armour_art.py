@@ -136,9 +136,7 @@ def surface(name):
 def slots():
     """The slot and size in the bag of every piece."""
     types = json.load(open(os.path.join(HERE, "..", "data", "armour.json")))["types"]
-    found = {id: (t["type"], t["size"]) for t in types.values() for id in t["pieces"]}
-    found["blacksmiths_pride"] = ("chest", [2, 3])      # unique items with pictures of their own
-    return found
+    return {id: (t["type"], t["size"]) for t in types.values() for id in t["pieces"]}
 
 
 def laid_out(p, slot):
