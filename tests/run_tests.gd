@@ -21,6 +21,7 @@ func _initialize() -> void:
 	item_tests.run(self, data)
 	load("res://tests/socket_tests.gd").new().run(self, data)
 	load("res://tests/sound_tests.gd").new().run(self)
+	load("res://tests/gamble_tests.gd").new().run(self, data)
 	await load("res://tests/camp_tests.gd").new().run(self, data, characters)
 	await load("res://tests/menu_tests.gd").new().run(self, data, characters)
 	await load("res://tests/wild_tests.gd").new().run(self, data, characters)
@@ -1466,7 +1467,7 @@ func check_talking(area: Node) -> void:
 	await process_frame
 	await click_npc(area._npcs[1])
 	await wait_for(menu)
-	check(choices(menu) == ["Talk", "Trade", "Reset skills", "Cancel"], "Lucy also resets skills")
+	check(choices(menu) == ["Talk", "Trade", "Gamble", "Reset skills", "Cancel"], "Lucy also gambles and resets skills")
 	var saved: Dictionary = area.skills.to_save()
 	area.skills.restore({})
 	await choose(menu, "Reset skills")

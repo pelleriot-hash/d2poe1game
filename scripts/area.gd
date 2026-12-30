@@ -149,13 +149,16 @@ func _ready() -> void:
 	menu_box.move_child(opacity, $Interface/PauseMenu/Center/Box/Leave.get_index())
 
 
-func _add_monster(id: String, at: Vector2) -> void:
+func _add_monster(id: String, at: Vector2, entry: Dictionary = {}) -> void:
 	var monster := Monster.new(GameData.monsters[id], at)
 	monster.kind = id
 	monster.setup(map, player, monsters)
 	monster.struck.connect(_on_monster_struck)
 	monster.died.connect(_on_monster_died)
 	monster.woke.connect(_on_monster_woke)
+	if entry.has("rank"):
+		var named: Dictionary = GameData.monster_ranks.uniques.get(entry.get("unique", ""), {})
+		monster.promote(entry.rank, named.get("powers", entry.get("powers", [])), GameData.monster_ranks, named.get("name", ""))
 	objects.add_child(monster)
 	monsters.append(monster)
 	targets.append(monster)
@@ -231,7 +234,12 @@ func _on_monster_struck(monster: Monster) -> void:
 		return
 	var result := defence.receive_attack(monster.about.accuracy, Time.get_ticks_msec() / 1000.0)
 	if result == Defence.HIT:
-		hurt_player(monster.roll_damage(), monster.about.damage_kind)
+		var before := stats.life
+		var damage := monster.roll_damage()
+		hurt_player(damage, monster.about.damage_kind)
+		for element: String in monster.extra_damage:
+			hurt_player(damage * 0.5, element)
+		monster.heal(roundi((before - stats.life) * monster.leech))
 	else:
 		player.add_child(FloatingText.new(RESULTS[result], -112.0))
 
@@ -273,27 +281,34 @@ func _die() -> void:
 func _on_monster_died(monster: Monster) -> void:
 	monsters.erase(monster)
 	targets.erase(monster)
-	flasks.gain_from_kill("normal")
+	flasks.gain_from_kill(monster.rank)
 	quests.killed(monster.kind, area_id)
 	# What lies on the ground is under everyone's feet.
 	monster.reparent.call_deferred(shadows)
 	var about := monster.about
 	var level := stats.level
-	stats.gain_xp(int(about.xp))
+	var bonus := monster.bonus
+	stats.gain_xp(roundi(about.xp * bonus.get("xp", 1.0)))
 	if stats.level > level:
 		_level_up()
 	# A ghost can die inside a wall, where nobody could get at what it leaves.
 	var at := monster.grid_position
 	if not map.fits(at):
 		at = player.grid_position
-	if randf() * 100.0 < about.gold_chance:
-		var amount := randf_range(about.gold[0], about.gold[1]) * (1.0 + stats.total("gold_find") / 100.0)
+	if not bonus.is_empty() or randf() * 100.0 < about.gold_chance:
+		var amount: float = randf_range(about.gold[0], about.gold[1]) * bonus.get("gold", 1.0) * (1.0 + stats.total("gold_find") / 100.0)
 		var pile := GoldPile.new(maxi(1, roundi(amount)), at)
 		objects.add_child(pile)
 		gold_piles.append(pile)
 		Sounds.play("gold_drop")
-	if randf() * 100.0 < about.item_chance:
-		drop_item(roller.drop(int(about.level), stats.total("magic_find")), at)
+	var magic_find: float = stats.total("magic_find") + bonus.get("magic_find", 0.0)
+	for i: int in int(bonus.get("items", 0)):
+		if i == 0:
+			drop_item(roller.drop_at_least(int(about.level), magic_find, bonus.first_item), at)
+		else:
+			drop_item(roller.drop(int(about.level), magic_find), at)
+	if randf() * 100.0 < about.item_chance * bonus.get("item_chance", 1.0):
+		drop_item(roller.drop(int(about.level), magic_find), at)
 
 
 func _pick_up_gold() -> void:
@@ -445,7 +460,7 @@ func _build(area: Dictionary) -> void:
 			continue
 		_add_npc(npc.id, Vector2(npc.at[0], npc.at[1]))
 	for entry: Dictionary in area.get("monsters", []):
-		_add_monster(entry.id, Vector2(entry.at[0], entry.at[1]))
+		_add_monster(entry.id, Vector2(entry.at[0], entry.at[1]), entry)
 	for exit: Dictionary in area.get("exits", []):
 		_name_exit(exit)
 
@@ -510,6 +525,8 @@ func _add_npc(npc_id: String, at: Vector2) -> void:
 		# New modifiers every time the game is entered, to suit the character's level.
 		for id: String in data.get("magic_stock", []):
 			npc.shop.display(roller.roll(id, stats.level, "magic"))
+	if data.get("gambles", false):
+		npc.gamble_shop = GambleShop.new(GameData.trade, GameData.items, inventory, stats, roller)
 	map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
 	objects.add_child(npc)
 	npc.mark(quests.wants_player(npc_id))

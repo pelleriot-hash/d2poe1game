@@ -1,0 +1,25 @@
+{
+	"magic_pack_chance": 25,
+	"rare_pack_chance": 15,
+	"ranks": {
+		"magic": { "color": "#7f86ff", "tint": "#a9b4ff", "scale": 1.05, "life": 1.8, "damage": 1.1, "xp": 2.5, "gold": 1.5, "powers": 1, "items": 0, "item_chance": 3.0, "magic_find": 100 },
+		"rare": { "color": "#ffff64", "tint": "#ffe58a", "scale": 1.2, "life": 4.0, "damage": 1.2, "xp": 6.0, "gold": 3.0, "powers": 2, "items": 2, "item_chance": 1.0, "magic_find": 250, "first_item": "magic" },
+		"unique": { "color": "#c7b377", "tint": "#ffb46a", "scale": 1.35, "life": 7.0, "damage": 1.4, "xp": 12.0, "gold": 6.0, "powers": 0, "items": 3, "item_chance": 1.0, "magic_find": 500, "first_item": "rare" }
+	},
+	"powers": {
+		"swift": { "name": "Swift", "speed": 1.35, "attacks_per_second": 1.25 },
+		"strong": { "name": "Extra Strong", "damage": 1.5 },
+		"hardy": { "name": "Hardy", "life": 1.6 },
+		"deadeye": { "name": "Deadly Aim", "accuracy": 2.5 },
+		"elusive": { "name": "Elusive", "evasion_added": 350 },
+		"burning": { "name": "Fire Enchanted", "extra": "fire" },
+		"freezing": { "name": "Cold Enchanted", "extra": "cold" },
+		"charged": { "name": "Lightning Enchanted", "extra": "lightning" },
+		"vampiric": { "name": "Vampiric", "leech": 3.0 }
+	},
+	"uniques": {
+		"gravewarden": { "name": "Ulric the Gravewarden", "monster": "shambling_corpse", "powers": ["hardy", "strong", "vampiric"] },
+		"first_cantor": { "name": "The Pale Cantor", "monster": "ghost", "powers": ["freezing", "swift", "elusive"] },
+		"bonelord": { "name": "Harrow of the Long Bones", "monster": "skeleton", "powers": ["swift", "burning", "deadeye"] }
+	}
+}

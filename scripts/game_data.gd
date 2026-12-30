@@ -41,6 +41,8 @@ var sockets: Dictionary = {}
 var monsters: Dictionary = {}
 ## Hand-made pieces that random areas are built around.
 var places: Dictionary = {}
+## The powers and loot of magic, rare and unique monsters.
+var monster_ranks: Dictionary = {}
 ## The quests: who gives them, what they ask and what they give. See scripts/quests.gd.
 var quests: Dictionary = {}
 var errors: PackedStringArray = []
@@ -62,6 +64,7 @@ func _init() -> void:
 	sockets = _load_json("res://data/sockets.json")
 	monsters = _load_json("res://data/monsters.json")
 	places = _load_json("res://data/places.json")
+	monster_ranks = _load_json("res://data/monster_ranks.json")
 	skills = _load_json("res://data/skills.json")
 	npcs = _load_json("res://data/npcs.json")
 	trade = _load_json("res://data/trade.json")
@@ -92,13 +95,14 @@ func _init() -> void:
 	if errors.is_empty():
 		errors = validate_stock(npcs, trade, items) + validate_modifiers(modifiers, uniques, items) \
 				+ validate_monsters(monsters) + validate_wilds(areas, places, monsters, objects) \
+				+ validate_ranks(monster_ranks, monsters) \
 				+ Quests.validate(quests, npcs, areas, monsters)
 
 
 ## An area, ready to be entered. A random one is new with every call.
 func make_area(id: String) -> Dictionary:
 	var area: Dictionary = areas[id]
-	return Wilds.make(area, places, objects) if area.has("random") else area
+	return Wilds.make(area, places, objects, randi(), monster_ranks) if area.has("random") else area
 
 
 func _load_json(path: String) -> Dictionary:
@@ -461,6 +465,12 @@ static func validate_trade(rules: Dictionary, inventory_: Dictionary) -> PackedS
 			or test_shop.grid[1] < bag[1] or not test_shop.get("cell_pixels") is float or test_shop.cell_pixels <= 0:
 		found.append("trade.json: \"test_shop\" needs a \"grid\" at least as large as the bag, and \"cell_pixels\" above 0.")
 	var types: Array = inventory_.slots.values().map(func(slot: Dictionary) -> String: return slot.accepts) + OTHER_TYPES
+	var gamble: Variant = rules.get("gamble")
+	if not gamble is Dictionary or not gamble.get("price") is float or gamble.price < 1 or not gamble.get("price_per_level") is float \
+			or gamble.price_per_level < 0 or not gamble.get("price_factor") is Dictionary or not gamble.get("types") is Array \
+			or not gamble.get("odds") is Dictionary or not gamble.odds.keys().all(func(rarity: String) -> bool: return rarity in ["magic", "rare", "unique"]) \
+			or not gamble.odds.values().any(func(odds: Variant) -> bool: return odds is float and odds > 0):
+		found.append("trade.json: \"gamble\" needs \"price\", \"price_per_level\", \"price_factor\", \"types\" and \"odds\" for magic, rare or unique.")
 	if not rules.get("tabs") is Array or rules.tabs.is_empty():
 		found.append("trade.json: \"tabs\" must be a [ ] list.")
 		return found
@@ -495,6 +505,8 @@ static func validate_npcs(npcs_: Dictionary, areas_: Dictionary) -> PackedString
 			found.append("%s: \"magic_stock\" must be a [ ] list of item ids." % where)
 		if not npc.get("sells_everything", false) is bool:
 			found.append("%s needs \"sells_everything\" to be true or false." % where)
+		if not npc.get("gambles", false) is bool:
+			found.append("%s needs \"gambles\" to be true or false." % where)
 		if not npc.get("resets_skills", false) is bool:
 			found.append("%s needs \"resets_skills\" to be true or false." % where)
 	for area_id: String in areas_:
@@ -536,6 +548,19 @@ static func validate_stock(npcs_: Dictionary, rules: Dictionary, items_: Diction
 				found.append("%s, but no tab in trade.json has the type %s." % [where, items_[item].type])
 			elif items_[item].size[0] > rules.grid[0] or items_[item].size[1] > rules.grid[1]:
 				found.append("%s, which is too big for the \"grid\" in trade.json." % where)
+	return found
+
+
+static func validate_ranks(ranks_: Dictionary, monsters_: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = []
+	var powers: Dictionary = ranks_.get("powers", {})
+	for id: String in ["magic", "rare", "unique"]:
+		if not ranks_.get("ranks", {}).get(id, {}).has_all(["color", "tint", "scale", "life", "damage", "xp", "gold", "powers", "items", "item_chance", "magic_find"]):
+			found.append("monster_ranks.json: the rank \"%s\" is missing or incomplete." % id)
+	for id: String in ranks_.get("uniques", {}):
+		var about: Dictionary = ranks_.uniques[id]
+		if not about.has("name") or not monsters_.has(about.get("monster")) or about.get("powers", []).is_empty() or not powers.has_all(about.powers):
+			found.append("monster_ranks.json: %s needs a \"name\", a \"monster\" from monsters.json and \"powers\" from the list." % id)
 	return found
 
 

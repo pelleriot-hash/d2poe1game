@@ -242,6 +242,8 @@ func _get_tooltip(at: Vector2) -> String:
 	_pointed = item
 	var cost := "Cost: %d gold" % shop.price(item) if shop.price(item) > 0 else "Free"
 	var text := "%s\n%s" % [shop.inventory.describe(item), cost]
+	if shop is GambleShop:
+		text += "\nWhat you get is a surprise"
 	if shop.inventory.data(item).has("stand_in"):
 		text += "\nIts own picture isn't made yet"
 	return text
@@ -276,7 +278,11 @@ func _draw() -> void:
 	for i: int in choices.size():
 		_draw_button(choice_rect(i), choices[i].text, choices[i].on, PRESSED_COLOR, mouse, choices[i].color)
 	_draw_goods(mouse)
-	draw_string(font, Vector2(0, grid_rect().end.y + 22), message, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, InventoryView.GOLD_COLOR)
+	# Smaller when it is too long for the window, as the name of an item can be.
+	var letters := 15
+	while letters > 10 and font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > size.x:
+		letters -= 1
+	draw_string(font, Vector2(0, grid_rect().end.y + 22), message, HORIZONTAL_ALIGNMENT_CENTER, size.x, letters, InventoryView.GOLD_COLOR)
 	for i: int in BUTTONS.size():
 		_draw_button(button_rect(i), BUTTONS[i], i + 1 == mode, PRESSED_COLOR, mouse)
 
