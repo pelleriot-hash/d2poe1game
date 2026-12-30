@@ -33,9 +33,12 @@ func setup(fire: Dictionary, at: Vector2, front: float) -> void:
 		_flame.material = glowing()
 		_flame.offset.y = -_flame.texture.get_height() / 2.0 + 6.0
 		_flame.position = middle
+		# A wider or smaller opening can have the same flame, larger or smaller.
+		var size: float = fire.get("scale", 1.0)
+		_flame.scale = Vector2.ONE * size
 		add_child(_flame)
 		if fire.get("sparks", true):
-			_add_sparks(middle, _flame.texture.get_height() / 128.0)
+			_add_sparks(middle, _flame.texture.get_height() / 128.0 * size)
 
 
 static func glowing() -> CanvasItemMaterial:
