@@ -57,6 +57,15 @@ func setup_stash(inventory: Inventory, gold_per_level: int) -> void:
 	stash_view.gold_per_level = gold_per_level
 
 
+## The map lies under everything else here, so open windows cover it.
+func setup_map(area: Node) -> void:
+	var map := Minimap.new()
+	map.name = "Map"
+	add_child(map)
+	move_child(map, 0)
+	map.setup(area)
+
+
 ## The window of the waypoints, at the left like the stat window.
 func setup_waypoints(waypoints: Waypoints) -> void:
 	waypoint_window = PanelContainer.new()

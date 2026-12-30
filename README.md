@@ -10,7 +10,7 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 2. Click **Import**, go to this folder, pick `project.godot`, and confirm.
 3. When the editor opens, press **F5** (or the play button at the top right).
 
-Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
+Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
 Click an item on the ground to pick it up. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
