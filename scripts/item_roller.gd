@@ -1,6 +1,6 @@
 class_name ItemRoller
 extends RefCounted
-## Makes the items that drop. First the rarity is rolled, then which item it is, then its modifiers.
+## Makes the items that drop. Some are scrolls or books. For the others, first the rarity is rolled, then which item it is, then its modifiers.
 ## The chances are in data/modifiers.json. A modifier can only roll the tiers its item level allows, and
 ## better tiers have a lower weight, so they are rarer.
 
@@ -17,7 +17,18 @@ func _init(items: Dictionary, rules: Dictionary, uniques: Dictionary) -> void:
 
 
 ## A random item from something of this level. Magic find is in percent.
+## Everything better than normal has to be identified first.
 func drop(level: int, magic_find := 0.0) -> Dictionary:
+	for id: String in _items:
+		if random.randf() * 100.0 < _items[id].get("drop_chance", 0.0):
+			return { "id": id }
+	var item := _drop_gear(level, magic_find)
+	if item.has("rarity"):
+		item.unidentified = true
+	return item
+
+
+func _drop_gear(level: int, magic_find: float) -> Dictionary:
 	var rarity := roll_rarity(magic_find)
 	if rarity == "unique":
 		var chances := {}
@@ -39,9 +50,9 @@ func roll_rarity(magic_find := 0.0) -> String:
 	return pick(chances)
 
 
-## An item with random modifiers. Normal ones have none.
+## An item with random modifiers. Normal ones have none, nor do things such as scrolls.
 func roll(id: String, level: int, rarity: String) -> Dictionary:
-	if rarity == ItemModifiers.NORMAL:
+	if rarity == ItemModifiers.NORMAL or _items[id].has("use"):
 		return { "id": id }
 	var about: Dictionary = _rules.rarities[rarity]
 	var item := { "id": id, "rarity": rarity, "level": level, "mods": [] }
@@ -121,7 +132,7 @@ static func kinds_of(about: Dictionary) -> Array[String]:
 func _pick_base(level: int) -> String:
 	var types := {}
 	for id: String in _items:
-		if _items[id].get("requires", {}).get("level", 1) <= level:
+		if not _items[id].has("use") and _items[id].get("requires", {}).get("level", 1) <= level:
 			types.get_or_add(_items[id].get("type_name", _items[id].type), []).append(id)
 	var chosen: Array = types.values()[random.randi() % types.size()]
 	return chosen[random.randi() % chosen.size()]
