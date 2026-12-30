@@ -11,7 +11,10 @@ import math
 import numpy as np
 from character_parts import to_blender
 from character_rig import INDEX, SIDES, apply, bake, mix, solve
+import northborn
 from class_models import CLASSES
+
+CLASSES["northborn"] = northborn.northborn      # rebuilt on a real human body; the others follow
 
 V = np.array
 STEP_DISTANCE = 0.62                       # tiles that the steps of "selected" cover; the feet stay at the origin

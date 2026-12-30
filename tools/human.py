@@ -1,0 +1,191 @@
+"""Real human bodies for the characters: anatomy, faces and skin from MakeHuman, which is public domain (CC0).
+
+body(...) mixes MakeHuman's shapes into one person, lets the arms hang, closes the hands, and returns the
+mesh with its joints and with how it follows the bones of character_rig.py. Units as there.
+"""
+import gzip, json, math, os
+import numpy as np
+from character_rig import BONES, INDEX, SIDES, frame, unit
+from clay import rotation
+
+V = np.array
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art_sources", "human")
+_cache = {}
+
+
+def base():
+    """MakeHuman's base mesh: points, faces with their texture points, and its groups."""
+    if "base" not in _cache:
+        v, vt, f, ft, g, name = [], [], [], [], [], None
+        for line in open(os.path.join(DATA, "3dobjs", "base.obj")):
+            q = line.split()
+            if not q:
+                continue
+            if q[0] == "v":
+                v.append([float(a) for a in q[1:4]])
+            elif q[0] == "vt":
+                vt.append([float(a) for a in q[1:3]])
+            elif q[0] == "g":
+                name = q[1]
+            elif q[0] == "f":
+                c = [a.split("/") for a in q[1:5]]
+                f.append([int(a[0]) - 1 for a in c])
+                ft.append([int(a[1]) - 1 for a in c])
+                g.append(name)
+        _cache["base"] = V(v), V(vt), V(f), V(ft), V(g)
+    return _cache["base"]
+
+
+def target(name):
+    """How far each point moves for one of MakeHuman's shapes."""
+    if name not in _cache:
+        d = np.zeros_like(base()[0])
+        with gzip.open(os.path.join(DATA, "targets", name + ".target.gz"), "rt") as f:
+            for line in f:
+                q = line.split()
+                if len(q) == 4 and q[0] != "#":
+                    d[int(q[0])] = [float(a) for a in q[1:]]
+        _cache[name] = d
+    return _cache[name]
+
+
+def segment(bone):
+    """Which part of our skeleton a MakeHuman bone belongs to, with fingers and collar bones on their own."""
+    name, _, side = bone.partition(".")
+    for start, part in (("clavicle", "clav"), ("shoulder", "clav"), ("upperarm", "uarm"), ("lowerarm", "farm"), ("wrist", "hand"), ("metacarpal", "hand"),
+                        ("upperleg", "thigh"), ("lowerleg", "shin"), ("foot", "foot"), ("toe", "foot")):
+        if name.startswith(start):
+            return part + side
+    if name.startswith("finger"):
+        return name + side
+    if name.startswith(("root", "pelvis", "spine05", "spine04")):
+        return "pelvis"
+    if name.startswith("spine03"):
+        return "spine"
+    if name.startswith(("spine", "breast")):
+        return "chest"
+    return "neck" if name.startswith("neck") else "head"
+
+
+def follow():
+    """The segments, and how much every point follows each."""
+    if "follow" not in _cache:
+        w = json.load(open(os.path.join(DATA, "rigs", "standard", "weights.default.json")))["weights"]
+        names = sorted({segment(b) for b in w})
+        out = np.zeros((len(base()[0]), len(names)))
+        for bone, pairs in w.items():
+            for i, x in pairs:
+                out[int(i), names.index(segment(bone))] += x
+        _cache["follow"] = names, out / np.maximum(out.sum(1, keepdims=True), 1e-9)
+    return _cache["follow"]
+
+
+ARM = {"uarm": unit((.058, .017, -.163)), "farm": unit((.037, -.026, -.150)), "hand": unit((.012, -.010, -.060))}     # how an arm hangs
+FIST = {1: (28, 30, 34), 2: (72, 88, 48), 3: (76, 90, 50), 4: (80, 90, 50), 5: (84, 88, 50)}
+LOOSE = {1: (4, 8, 8), 2: (12, 18, 10), 3: (18, 24, 14), 4: (22, 28, 16), 5: (26, 30, 18)}
+
+
+def body(shapes, height=1.15, fingers=FIST):
+    """shapes: how much of each of MakeHuman's shapes. Returns p, uv, faces and texture faces of all of the mesh,
+    its groups, the joints, and the weights for BONES."""
+    v, uv, f, ft, g = base()
+    p = v + sum(a * target(n) for n, a in shapes.items())
+    p = np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)
+    skin = np.unique(f[g == "body"])
+    low, high = p[skin, 2].min(), p[skin, 2].max()
+    size = height / (high - low)
+    p = (p - [0, 0, low]) * size
+    cube = lambda n: p[np.unique(f[g == "joint-" + n])].mean(0)
+    names, w = follow()
+    p[:, 1] -= cube("pelvis")[1]
+    out, turns = p, {}
+    j = {"pelvis": cube("pelvis"), "spine": cube("spine-3"), "chest": cube("spine-2"), "neck": cube("neck"), "head": cube("head"), "crown": V([0, cube("head")[1], height])}
+    m = np.tile(np.eye(4), (len(names), 1, 1))
+
+    def put(name, r, start, end):
+        if name in names:
+            t = np.eye(4)
+            t[:3, :3], t[:3, 3] = r, end - r @ start
+            m[names.index(name)] = t
+    for s, k in SIDES.items():
+        q = lambda n: cube(s.lower() + "-" + n)
+        a = [q("shoulder"), q("elbow"), q("hand"), q("finger-3-1")]
+        new, r = [a[0]], None
+        for i, part in enumerate(("uarm", "farm", "hand")):
+            old, way = unit(a[i + 1] - a[i]), ARM[part] * [k, 1, 1]
+            r = frame(way, V([0, 1.0, 0])) @ frame(old, V([0, 1.0, 0])).T      # turned around the axis that runs forward
+            put(part + s, r, a[i], new[-1])
+            new.append(new[-1] + r @ (a[i + 1] - a[i]))
+        # The collar bone gives way halfway, so that the shoulder keeps its shape.
+        hand_r, hand_from, hand_to = r, a[2], new[2]
+        for d in range(1, 6):
+            turn, start, at = hand_r, None, None
+            knuckles = [q("finger-%d-%d" % (d, i)) for i in range(1, 5)]
+            at = hand_to + hand_r @ (knuckles[0] - hand_from)
+            for i in range(3):
+                bend = math.radians(fingers[d][i])
+                if d == 1:
+                    axis = unit((k * .25, .55, .80)) * k
+                else:
+                    axis = unit((0, 1.0, .0)) * k
+                x, y, z = axis
+                kx = V([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+                turn = (np.eye(3) + math.sin(bend) * kx + (1 - math.cos(bend)) * kx @ kx) @ turn
+                put("finger%d-%d%s" % (d, i + 1, s), turn, knuckles[i], at)
+                at = at + turn @ (knuckles[i + 1] - knuckles[i])
+        j["shoulder" + s], j["elbow" + s], j["wrist" + s] = new[:3]
+        palm = new[2] + (new[3] - new[2]) * .92
+        j["palm" + s] = palm + V([-k * .022, 0, 0])
+        for n, c in (("hip", "upper-leg"), ("knee", "knee"), ("ankle", "ankle"), ("toe", "foot-2")):
+            j[n + s] = q(c)
+    h = np.concatenate([p, np.ones((len(p), 1))], 1)
+    out = np.einsum("ni,ijk,nk->nj", w, m[:, :3], h)
+    ours = np.zeros((len(p), len(BONES)))
+    for i, n in enumerate(names):
+        b = "hand" + n[-1] if n.startswith("finger") else "chest" if n.startswith("clav") else n
+        ours[:, INDEX[b]] += w[:, i]
+    where = lambda n: out[np.unique(f[g == "joint-" + n])].mean(0)
+    marks = {k: where(n) for k, n in (("eyeL", "l-eye"), ("eyeR", "r-eye"), ("mouth", "mouth"), ("jaw", "jaw"), ("head", "head"))}
+    return dict(p=out, uv=uv, f=f, ft=ft, g=g, j=j, w=ours, size=size, marks=marks)
+
+
+def tidy(d, keep=("body",)):
+    """Only the faces of the groups in keep."""
+    on = np.isin(d["g"], keep)
+    used, back = np.unique(d["f"][on], return_inverse=True)
+    return d["p"][used], back.reshape(-1, 4), d["w"][used], d["uv"][d["ft"][on]], used
+
+
+def proxy(path, d):
+    """Something from MakeHuman's library that sits on the body, such as eyes: p, faces, texture point per corner, w."""
+    refs, sizes, obj, on = [], {}, None, False
+    for line in open(path):
+        q = line.split()
+        if not q or q[0] == "#":
+            continue
+        if q[0] == "obj_file":
+            obj = q[1]
+        elif q[0].endswith("_scale"):
+            sizes["xyz".index(q[0][0])] = (int(q[1]), int(q[2]), float(q[3]))
+        elif q[0] == "verts":
+            on = True
+        elif on and q[0].lstrip("-").isdigit():
+            refs.append([float(a) for a in q] if len(q) == 9 else [float(q[0])] * 3 + [1, 0, 0, 0, 0, 0])
+        elif on and q[0] in ("weights", "delete_verts", "material"):
+            on = False
+    r = V(refs)
+    i, w, off = r[:, :3].astype(int), r[:, 3:6], r[:, 6:]
+    p, ax = d["p"], {0: 0, 1: 2, 2: 1}                    # their x, y, z are our x, z, -y
+    s = [abs(p[a][ax[k]] - p[b][ax[k]]) / c for k, (a, b, c) in sorted(sizes.items())]
+    q = (p[i] * w[..., None]).sum(1) + np.stack([off[:, 0] * s[0], -off[:, 2] * s[2], off[:, 1] * s[1]], 1)
+    uv, f, ft = [], [], []
+    for line in open(os.path.join(os.path.dirname(path), obj)):
+        a = line.split()
+        if a and a[0] == "vt":
+            uv.append([float(x) for x in a[1:3]])
+        elif a and a[0] == "f":
+            c = [x.split("/") for x in a[1:5]]
+            c = c + c[-1:] if len(c) == 3 else c
+            f.append([int(x[0]) - 1 for x in c])
+            ft.append([int(x[1]) - 1 for x in c])
+    return q, V(f), V(uv)[V(ft)], (d["w"][i] * w[..., None]).sum(1)
