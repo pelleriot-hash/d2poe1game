@@ -4,6 +4,8 @@
 		"type": "weapon",
 		"weapon_class": "axe",
 		"two_handed": true,
+		"damage": [6, 11],
+		"attack_speed": "fast",
 		"requires": { "strength": 20 },
 		"size": [2, 8],
 		"price": 400,
