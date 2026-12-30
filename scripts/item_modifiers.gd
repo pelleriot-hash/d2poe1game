@@ -6,6 +6,7 @@ extends RefCounted
 ## - "level": the item level, which decided how good its modifiers could be
 ## - "mods": a list of { "id", "tier", "values" }. Tier 1 is the best. Those of a unique item have only "values".
 ## - "name" for a rare item, and "unique" for a unique one: its id in uniques.json.
+## - "unidentified", until a scroll reveals its modifiers. Until then they do nothing.
 ## An item without these is a normal one.
 
 const NORMAL := "normal"
@@ -45,6 +46,10 @@ func color(item: Dictionary) -> Color:
 	return Color(rarity(item).get("color", "#ffffff"))
 
 
+func is_unidentified(item: Dictionary) -> bool:
+	return item.has("unidentified")
+
+
 func is_normal(item: Dictionary) -> bool:
 	return item.get("rarity", NORMAL) == NORMAL
 
@@ -52,6 +57,8 @@ func is_normal(item: Dictionary) -> bool:
 ## Each modifier of an item as { "gives", "values", "tier" }, with tier 0 when it has none.
 func modifiers(item: Dictionary) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
+	if is_unidentified(item):
+		return found
 	var mods: Array = item.get("mods", [])
 	for i: int in mods.size():
 		var gives: Array = uniques[item.unique].modifiers[i].gives if item.has("unique") else rules.modifiers[mods[i].id].gives
@@ -120,6 +127,8 @@ func weapon(item: Dictionary, about: Dictionary) -> Dictionary:
 
 ## The character level an item asks for because of its modifiers.
 func level_needed(item: Dictionary) -> int:
+	if is_unidentified(item):
+		return 1
 	if item.has("unique"):
 		return int(uniques[item.unique].level)
 	var highest := 1
@@ -131,6 +140,8 @@ func level_needed(item: Dictionary) -> int:
 
 ## The name in the colour of its rarity, such as "Cruel Great Axe of Haste".
 func title(item: Dictionary, base_name: String) -> String:
+	if is_unidentified(item):
+		return base_name
 	if item.has("unique"):
 		return uniques[item.unique].name
 	if item.has("name"):
