@@ -14,7 +14,8 @@ const BONUSES: Array[String] = ["armour", "dodge", "evasion", "magical_shield", 
 const PLAIN_BONUSES: Array[String] = ["armour", "evasion", "magical_shield"]
 ## What only the modifiers of items give, with their texts in modifiers.json.
 const ITEM_BONUSES: Array[String] = ["life", "mana", "life_on_hit", "life_on_kill", "life_steal", "current_life_damage", "no_healing", "mana_on_hit", "accuracy",
-		"critical_damage", "attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels", "area_of_effect", "death_save"]
+		"critical_damage", "attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels", "area_of_effect", "death_save",
+		"extra_projectiles", "split", "pierce", "chain", "projectile_speed"]
 ## How long nothing can hurt the character after being saved from death.
 const DEATH_SAVE_GRACE := 1.0
 ## How many percent heavy armour slows its wearer. Only items have it.

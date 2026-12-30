@@ -200,7 +200,13 @@ func _pick_base(level: int) -> String:
 	for type: String in types:
 		weights[type] = _items[types[type][0]].get("drop_weight", 1.0)
 	var chosen: Array = types[pick(weights)]
-	return chosen[random.randi() % chosen.size()]
+	# Some of a kind are rarer than the others: "drop_share" says how likely each is beside them.
+	if not chosen.any(func(id: String) -> bool: return _items[id].has("drop_share")):
+		return chosen[random.randi() % chosen.size()]
+	var shares := {}
+	for id: String in chosen:
+		shares[id] = _items[id].get("drop_share", 1.0)
+	return pick(shares)
 
 
 func _roll_modifier(mod: String, level: int) -> Dictionary:
