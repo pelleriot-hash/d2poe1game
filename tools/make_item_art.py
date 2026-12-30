@@ -149,6 +149,28 @@ SLOTS = {
 }
 
 
+def jewellery():
+    """Stand-ins until the real pictures: the shape of the empty slot, made solid and given a colour."""
+    for name, shape, color, w, h in (("shield", "shield", WOOD, 128, 192), ("back", "back", RED, 128, 192),
+                                     ("ring", "ring", BRASS, 64, 64), ("amulet", "amulet", BRASS, 64, 64),
+                                     ("knucklebone_charm", "trinket", PARCHMENT, 64, 64),
+                                     ("antler_charm", "trinket", PARCHMENT, 64, 128),
+                                     ("effigy_charm", "trinket", PARCHMENT, 64, 192)):
+        sw, sh, layers = SLOTS[shape]
+        im = Image.new("L", (w * SS, h * SS))
+        d = ImageDraw.Draw(im)
+        scale = min(w / sw, h / sh) * 0.92
+        sx, sy = scale, scale
+        if name.endswith("charm"):
+            sx, sy = w / sw * 0.92, h / sh * 0.92
+        for on, shapes in layers:
+            for kind, points in shapes:
+                getattr(d, kind)([((w / 2 + (x - sw / 2) * sx) * SS, (h / 2 + (y - sh / 2) * sy) * SS) for x, y in points], fill=255 * on)
+        p = Picture(w, h)
+        p.part(np.array(im) > 0, color, 7, 0.2)
+        p.save(name + ".png")
+
+
 def slots():
     for name, (w, h, layers) in SLOTS.items():
         im = Image.new("L", (w * 4, h * 4))
@@ -167,3 +189,4 @@ if __name__ == "__main__":
     tunic()
     slots()
     scrolls_and_books()
+    jewellery()

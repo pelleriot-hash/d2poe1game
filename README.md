@@ -38,9 +38,9 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/game.json` | Game title, movement speed, how even it looks in all directions (`even_speed`), how far bare hands reach (`attack_reach`, in tiles), camera zoom (lower shows more), starting area, `damage_numbers` (whether hits show their damage), `test_keys` (set to `false` to turn off the L key that gives a level the G key that shows every weapon, and the admin vendor) |
 | `data/classes.json` | Classes: name, description, sprite, colour tint, life before vitality (`base_life`, optional), life per vitality, mana per energy, starting attributes, starting equipment and bag, subclasses |
 | `data/stats.json` | XP and stat points per level, the highest level, what dying costs, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
-| `data/items.json` | Items that aren't weapons: name, type, size in the bag, icon |
+| `data/items.json` | Scrolls, books, rings, amulets and charms: name, type, size in the bag, icon |
 | `data/weapons.json` | The weapon types and every weapon: damage, attack speed, reach and what it requires. See [docs/weapons.md](docs/weapons.md) |
-| `data/armour.json` | Armour: 24 types, each with 5 pieces: name, class, defences and what they require. See [docs/armour.md](docs/armour.md) |
+| `data/armour.json` | Armour, shields and cloaks: 32 types, each with 5 pieces: name, class, defences and what they require. See [docs/armour.md](docs/armour.md) |
 | `data/flasks.json` | Life and mana flasks: what they recover, their charges, and how many charges a kill gives. See [docs/flasks.md](docs/flasks.md) |
 | `data/modifiers.json` | Rarities with their colours and chances, and every random modifier with its tiers. Explained in [docs/items.md](docs/items.md) |
 | `data/uniques.json` | Unique items and their modifiers |

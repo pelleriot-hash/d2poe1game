@@ -336,7 +336,7 @@ func identify(item: Dictionary) -> bool:
 	return true
 
 
-## What all worn items add together, such as { "armour": 5 }.
+## What all worn items and the charms add together, such as { "armour": 5 }.
 func worn_sum(ignored_slots: Array[String] = []) -> Dictionary:
 	var sum := {}
 	for slot: String in equipped:
@@ -345,7 +345,20 @@ func worn_sum(ignored_slots: Array[String] = []) -> Dictionary:
 		var adds := modifiers.adds(equipped[slot], data(equipped[slot]))
 		for id: String in adds:
 			sum[id] = sum.get(id, 0) + int(adds[id])
+	for entry: Dictionary in grids.charms:
+		if not _charm_works(entry.item):
+			continue
+		var adds := modifiers.adds(entry.item, data(entry.item))
+		for id: String in adds:
+			sum[id] = sum.get(id, 0) + int(adds[id])
 	return sum
+
+
+## A charm does nothing until it is identified and the character has its level.
+func _charm_works(item: Dictionary) -> bool:
+	if modifiers.is_unidentified(item):
+		return false
+	return item.has(AdminShop.ANY_LEVEL) or stats == null or stats.level >= requirements(item).get(LEVEL, 1)
 
 
 ## The class, damage and speed of the worn weapon with its modifiers, as CharacterStats.wear takes them.
@@ -446,9 +459,14 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 			add.call("Movement speed: -%d%%" % adds[id])
 			continue
 		var percent := id in CharacterStats.BONUSES and not id in CharacterStats.PLAIN_BONUSES
-		# What isn't a defence has its own line among the modifiers.
+		# What isn't a defence has its own line among the modifiers. An item's own says it the same way.
+		if not id in ItemModifiers.DEFENCES and modifiers.rules.get("effects", {}).has(id):
+			add.call(modifiers.rules.effects[id].format([int(adds[id])]))
+			continue
 		var number: int = given[id] if id in ItemModifiers.DEFENCES else int(adds[id])
 		add.call("%s: %d%s" % [id.capitalize(), number, "%" if percent else ""], number != int(adds[id]))
+	if about.type == "charm":
+		add.call(about.about)
 	var needs := requirements(item)
 	for id: String in needs:
 		add.call("Requires level %d" % needs[id] if id == LEVEL else "Requires %d %s" % [needs[id], id])
