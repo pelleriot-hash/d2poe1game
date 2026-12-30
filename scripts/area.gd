@@ -141,7 +141,7 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 	npc.setup(data, at)
 	npc.face(player.grid_position)
 	if data.get("sells_everything", false):
-		npc.shop = AdminShop.new(GameData.trade, GameData.items, inventory, stats)
+		npc.shop = AdminShop.new(GameData.trade, GameData.items, inventory, stats, roller)
 	elif data.has("stock"):
 		npc.shop = Shop.new(GameData.trade, data.stock, inventory, stats)
 	map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
