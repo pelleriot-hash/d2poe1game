@@ -152,5 +152,22 @@
 	"cellar_stairs": {"image": "res://assets/camp/cellar_stairs.png", "space": [-0.9, -0.9, 0.9, 0.9], "solid": [[-0.9, -0.9, 0.9, 0.9]]},
 	"cellar_door": {"low": true, "image": "res://assets/camp/cellar_door.png", "space": [-0.98, -1.2, 0.98, 1.0], "solid": [[-0.98, -1.2, -0.74, 1.0], [0.74, -1.2, 0.98, 1.0], [-0.98, -1.2, 0.98, -0.95]]},
 	"sarcophagus": {"low": true, "image": "res://assets/camp/sarcophagus.png", "space": [-0.5, -0.9, 0.5, 0.9], "solid": [[-0.48, -0.88, 0.48, 0.88]]},
-	"cathedral_tower": {"image": "res://assets/camp/cathedral_tower.png", "space": [-1.2, -1.2, 1.2, 1.2], "solid": [[-1.15, -1.15, 1.15, 1.15]]}
+	"cathedral_tower": {"image": "res://assets/camp/cathedral_tower.png", "space": [-1.2, -1.2, 1.2, 1.2], "solid": [[-1.15, -1.15, 1.15, 1.15]]},
+	"crypt_wall_x1": {"image": "res://assets/camp/crypt_wall_x1.png", "space": [0, -0.15, 2, 0.15], "solid": [[0, -0.15, 2, 0.15]]},
+	"crypt_wall_x2": {"image": "res://assets/camp/crypt_wall_x2.png", "space": [0, -0.15, 2, 0.15], "solid": [[0, -0.15, 2, 0.15]]},
+	"crypt_wall_y1": {"image": "res://assets/camp/crypt_wall_y1.png", "space": [-0.15, 0, 0.15, 2], "solid": [[-0.15, 0, 0.15, 2]]},
+	"crypt_wall_y2": {"image": "res://assets/camp/crypt_wall_y2.png", "space": [-0.15, 0, 0.15, 2], "solid": [[-0.15, 0, 0.15, 2]]},
+	"crypt_gate_y": {"image": "res://assets/camp/crypt_gate_y.png", "space": [-0.15, 0, 0.15, 2], "solid": [[-0.15, 0, 0.15, 2]]},
+	"crypt_floor1": {"image": "res://assets/camp/crypt_floor1.png", "flat": true, "space": [0, 0, 2, 2]},
+	"crypt_floor2": {"image": "res://assets/camp/crypt_floor2.png", "flat": true, "space": [0, 0, 2, 2]},
+	"crypt_circle": {"image": "res://assets/camp/crypt_circle.png", "flat": true, "space": [-1.8, -1.8, 1.8, 1.8]},
+	"crypt_pillar": {"image": "res://assets/camp/crypt_pillar.png", "space": [-0.4, -0.4, 0.4, 0.4], "solid": [[-0.39, -0.39, 0.39, 0.39]]},
+	"crypt_candles": {"image": "res://assets/camp/crypt_candles.png", "low": true, "space": [-0.25, -0.25, 0.25, 0.25], "solid": [[-0.2, -0.2, 0.2, 0.2]], "fire": {"height": 1.3, "light": 5.0, "color": "#e8a878", "strength": 0.3}},
+	"crypt_wax": {"image": "res://assets/camp/crypt_wax.png", "flat": true, "space": [-0.3, -0.3, 0.3, 0.3], "fire": {"height": 0.2, "light": 2.6, "color": "#e8a070", "strength": 0.3}},
+	"crypt_lantern": {"image": "res://assets/camp/crypt_lantern.png", "space": [-0.2, -0.2, 0.2, 0.2], "fire": {"height": 1.8, "light": 6.0, "color": "#e6b088", "strength": 0.34}},
+	"crypt_shrine": {"image": "res://assets/camp/crypt_shrine.png", "space": [-0.9, -0.15, 0.9, 0.3], "solid": [[-0.9, -0.15, 0.9, 0.3]]},
+	"crypt_altar": {"image": "res://assets/camp/crypt_altar.png", "low": true, "space": [-0.95, -0.46, 0.95, 0.46], "solid": [[-0.93, -0.45, 0.93, 0.45]]},
+	"crypt_skulls": {"image": "res://assets/camp/crypt_skulls.png", "space": [-0.4, -0.4, 0.4, 0.4]},
+	"crypt_low_x": {"image": "res://assets/camp/crypt_low_x.png", "low": true, "space": [0, -0.15, 2, 0.15], "solid": [[0, -0.15, 2, 0.15]]},
+	"crypt_low_y": {"image": "res://assets/camp/crypt_low_y.png", "low": true, "space": [-0.15, 0, 0.15, 2], "solid": [[-0.15, 0, 0.15, 2]]}
 }
