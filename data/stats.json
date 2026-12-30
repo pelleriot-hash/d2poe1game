@@ -10,11 +10,13 @@
 		"charisma": { "xp_gain": 0.1, "quest_rewards": 0.2 },
 		"wisdom": { "buff_effect": 0.5, "debuff_effect": 0.5 }
 	},
-	"caps": { "dodge": 75, "block": 75, "spell_block": 75 },
+	"caps": { "dodge": 75, "block": 75, "spell_block": 75, "damage_reduction": 90 },
+	"defence_per_damage": 5,
 	"starting_bonuses": {
 		"armour": 0,
 		"dodge": 0,
 		"evasion": 0,
+		"magical_shield": 0,
 		"block": 0,
 		"spell_block": 0,
 		"fire_resistance": 0,

@@ -11,10 +11,12 @@ var targets: Dictionary = {}
 var stats: Dictionary = {}
 ## The equipment slots, the size of the bag and charm inventory, and the weapon speeds.
 var inventory: Dictionary = {}
-## Everything that can be carried, with the weapons from weapons.json included.
+## Everything that can be carried, with the weapons from weapons.json and the armour from armour.json included.
 var items: Dictionary = {}
 ## The weapon types, and which kinds of bonuses each can get. The weapons in it are in `items` too.
 var weapons: Dictionary = {}
+## The kinds of armour for each slot, in the same way.
+var armour: Dictionary = {}
 ## The skill tabs of each class, and how large a tab is.
 var skills: Dictionary = {}
 ## The people in the areas: name, look, what they say and what they sell.
@@ -35,6 +37,7 @@ func _init() -> void:
 	inventory = _load_json("res://data/inventory.json")
 	items = _load_json("res://data/items.json")
 	weapons = _load_json("res://data/weapons.json")
+	armour = _load_json("res://data/armour.json")
 	skills = _load_json("res://data/skills.json")
 	npcs = _load_json("res://data/npcs.json")
 	trade = _load_json("res://data/trade.json")
@@ -43,6 +46,9 @@ func _init() -> void:
 		errors = validate_objects(objects, areas) + Weapons.validate(weapons, items)
 	if errors.is_empty():
 		items.merge(Weapons.items_of(weapons))
+		errors = Armour.validate(armour, items)
+	if errors.is_empty():
+		items.merge(Armour.items_of(armour))
 		for area: Variant in areas.values():
 			if area is Dictionary and area.has("objects"):
 				area.solids = Scenery.solids_of(area, objects)
@@ -170,7 +176,8 @@ static func _is_box(value: Variant) -> bool:
 static func validate_stats(stats_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
 	_check_whole_numbers(found, "stats.json", stats_, ["xp_per_level", "points_per_level"], 1)
-	_check_whole_numbers(found, "stats.json, \"caps\"", stats_.get("caps"), ["dodge", "block", "spell_block"])
+	_check_whole_numbers(found, "stats.json, \"caps\"", stats_.get("caps"), ["dodge", "block", "spell_block", "damage_reduction"])
+	_check_whole_numbers(found, "stats.json", stats_, ["defence_per_damage"], 1)
 	if not stats_.get("base_attacks_per_second") is float or stats_.base_attacks_per_second <= 0:
 		found.append("stats.json: \"base_attacks_per_second\" must be a number above 0.")
 	if not _are_numbers(stats_.get("bare_hands_damage"), 0, true) or stats_.bare_hands_damage[0] > stats_.bare_hands_damage[1]:
@@ -246,7 +253,12 @@ static func validate_inventory(rules: Dictionary, items_: Dictionary) -> PackedS
 
 
 static func _check_item(found: PackedStringArray, id: String, item: Variant, rules: Dictionary, types: Array) -> void:
-	var where := "%s: %s" % ["weapons.json" if item is Dictionary and item.has("weapon_type") else "items.json", id]
+	var file := "items.json"
+	if item is Dictionary and item.has("weapon_type"):
+		file = "weapons.json"
+	elif item is Dictionary and item.has("armour_type"):
+		file = "armour.json"
+	var where := "%s: %s" % [file, id]
 	if not item is Dictionary:
 		found.append("%s must be a { } block." % where)
 		return

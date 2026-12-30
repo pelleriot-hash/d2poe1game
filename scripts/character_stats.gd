@@ -7,11 +7,11 @@ extends RefCounted
 signal progressed
 
 const ATTRIBUTES: Array[String] = ["strength", "dexterity", "vitality", "energy", "charisma", "intelligence", "wisdom"]
-const BONUSES: Array[String] = ["armour", "dodge", "evasion", "block", "spell_block",
+const BONUSES: Array[String] = ["armour", "dodge", "evasion", "magical_shield", "block", "spell_block",
 		"fire_resistance", "cold_resistance", "lightning_resistance",
 		"magic_resistance", "gold_find", "magic_find"]
 ## The bonuses that are plain numbers. The others are percentages.
-const PLAIN_BONUSES: Array[String] = ["armour", "evasion"]
+const PLAIN_BONUSES: Array[String] = ["armour", "evasion", "magical_shield"]
 ## How many percent heavy armour slows its wearer. Only items have it.
 const MOVE_PENALTY := "move_penalty"
 ## What "per_point" in stats.json can raise, and how the stat window says it.
@@ -128,6 +128,15 @@ func _base_damage() -> Array:
 
 func _damage_multiplier() -> float:
 	return multiplier(weapon.get("damage_from", "physical_damage"))
+
+
+## How many percent armour takes off a hit of physical damage, or magical shield off a hit of fire, cold
+## or lightning. As in Path of Exile 1, small hits are weakened more than big ones.
+func damage_reduction(defence: String, damage_of_hit: float) -> float:
+	var points := maxf(0.0, total(defence))
+	if points == 0.0:
+		return 0.0
+	return minf(100.0 * points / (points + _rules.defence_per_damage * maxf(0.0, damage_of_hit)), _rules.caps.damage_reduction)
 
 
 func attacks_per_second() -> float:
