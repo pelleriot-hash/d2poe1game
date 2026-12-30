@@ -35,6 +35,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/stats.json` | XP and stat points per level, what each attribute point gives (`per_point`), limits (`caps`), starting armour, block, resistances and other bonuses |
 | `data/items.json` | Items that aren't weapons: name, type, size in the bag, icon |
 | `data/weapons.json` | The weapon types and every weapon: damage, attack speed, reach and what it requires. See [docs/weapons.md](docs/weapons.md) |
+| `data/armour.json` | Armour: 24 types, each with 5 pieces: name, class, defences and what they require. See [docs/armour.md](docs/armour.md) |
 | `data/modifiers.json` | Rarities with their colours and chances, and every random modifier with its tiers. Explained in [docs/items.md](docs/items.md) |
 | `data/uniques.json` | Unique items and their modifiers |
 | `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
@@ -113,6 +114,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   shows the Short Sword or the Great Axe instead. There is one for the inventory and two for the hand, `_walk` and `_attack`,
   which are drawn over the character's sheets and have the same frames. All three must show the same weapon, so
   `tools/make_weapon_art.py` makes them from one Blender model.
+- **Armour:** save a piece's inventory picture in `assets/armour` under its id from `armour.json`, and the game finds it.
+  Until then it shows the faint shape of the slot.
 - **Main menu background:** `assets/main_menu/background.jpg`. To change it, save another picture over it with the same
   name. Any size works, but 3440 x 1440 is best. It fills the screen: a 16:9 screen cuts off the left and right
   eighth, so keep what matters away from the sides, and the middle calm for the menu.

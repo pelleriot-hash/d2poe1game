@@ -122,7 +122,7 @@ func _pick_base(level: int) -> String:
 	var types := {}
 	for id: String in _items:
 		if _items[id].get("requires", {}).get("level", 1) <= level:
-			types.get_or_add(_items[id].get("weapon_type", _items[id].type), []).append(id)
+			types.get_or_add(_items[id].get("type_name", _items[id].type), []).append(id)
 	var chosen: Array = types.values()[random.randi() % types.size()]
 	return chosen[random.randi() % chosen.size()]
 
