@@ -2,6 +2,7 @@ extends SceneTree
 ## Run with: godot --headless --path . -s res://tests/run_tests.gd
 
 var failed := 0
+var item_tests: RefCounted = load("res://tests/item_tests.gd").new()
 
 
 func _initialize() -> void:
@@ -15,6 +16,7 @@ func _initialize() -> void:
 	settings.reset_keys()
 
 	check(data.errors.is_empty(), "shipped data has no problems: %s" % data.errors)
+	item_tests.run(self, data)
 	await load("res://tests/camp_tests.gd").new().run(self, data, characters)
 	# The other tests walk around in the plain test area.
 	data.game.starting_area = "test_area"
@@ -506,10 +508,15 @@ func check_interface(data: Node, characters: Node) -> void:
 	await check_bar(area)
 	check_following(area.player)
 	check_attack_rules(area)
+	# Critical hits would now and then do more than the damage range.
+	var critical: float = data.stats.critical_chance
+	data.stats.critical_chance = 0.0
 	await check_attack_clicks(area)
 	var weapon_tests: RefCounted = load("res://tests/weapon_tests.gd").new()
 	await weapon_tests.check_attacks(self, area, data)
 	await weapon_tests.check_window(self, area, data)
+	data.stats.critical_chance = critical
+	await item_tests.check_in_area(self, area)
 	await press_key(KEY_ESCAPE)
 	check(not window.visible and not paused, "Esc closes the stat window first")
 	await press_key(KEY_C)
