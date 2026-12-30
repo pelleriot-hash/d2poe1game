@@ -17,7 +17,7 @@ const EMPTY := -1
 const LEVEL := "level"
 const SHIELD := "shield"
 ## What scrolls and books do.
-const USES: Array[String] = ["identify", "town_portal"]
+const USES: Array[String] = ["identify", "town_portal", "reset_skills"]
 const UNIDENTIFIED_COLOR := Color(0.9, 0.3, 0.24)
 const TEXT_COLOR := Color(0.86, 0.83, 0.76)
 const MODIFIED_COLOR := Color(0.56, 0.62, 1.0)

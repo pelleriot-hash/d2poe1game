@@ -24,7 +24,8 @@
 		"tint": "#a898b8",
 		"talk": {
 			"Topic 1": "Placeholder text. Townsperson 1 has nothing to trade. You decide who this is."
-		}
+		},
+		"resets_skills": true
 	},
 	"admin_vendor": {
 		"name": "Admin Vendor (test)",
