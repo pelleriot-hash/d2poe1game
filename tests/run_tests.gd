@@ -18,6 +18,7 @@ func _initialize() -> void:
 	check(data.errors.is_empty(), "shipped data has no problems: %s" % data.errors)
 	item_tests.run(self, data)
 	await load("res://tests/camp_tests.gd").new().run(self, data, characters)
+	await load("res://tests/menu_tests.gd").new().run(self, data, characters)
 	await load("res://tests/wild_tests.gd").new().run(self, data, characters)
 	# The other tests walk around in the plain test area.
 	data.game.starting_area = "test_area"
