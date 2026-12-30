@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsqmfc7aifal"
-path="res://.godot/imported/globe_glass.png-87b996fd6cd54e030e7c57b8247e5ef8.ctex"
+uid="uid://c7g4bwq87bc6f"
+path="res://.godot/imported/waypoint_glow.png-da2dd88096af1c9626f1b5c099d353b9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/globe_glass.png"
-dest_files=["res://.godot/imported/globe_glass.png-87b996fd6cd54e030e7c57b8247e5ef8.ctex"]
+source_file="res://assets/camp/waypoint_glow.png"
+dest_files=["res://.godot/imported/waypoint_glow.png-da2dd88096af1c9626f1b5c099d353b9.ctex"]
 
 [params]
 

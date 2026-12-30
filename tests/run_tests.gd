@@ -120,6 +120,7 @@ func _initialize() -> void:
 	check_settings(settings)
 	await check_interface(data, characters)
 	await stash_tests.check_window(self, data, characters)
+	await load("res://tests/travel_tests.gd").new().run(self, data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
 	var point := Vector2(3.2, 7.9)
@@ -571,7 +572,7 @@ func check_settings(settings: Node) -> void:
 	check(absf(db_to_linear(AudioServer.get_bus_volume_db(music)) - 0.5) < 0.001, "half volume is half as strong")
 	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Speech")) and not AudioServer.is_bus_mute(music), "volume 0 is silent")
 
-	check(settings.set_key("inventory", KEY_B) == "" and settings.key_name("inventory") == "B", "a free key can be chosen")
+	check(settings.set_key("inventory", KEY_N) == "" and settings.key_name("inventory") == "N", "a free key can be chosen")
 	check(settings.set_key("skill_q", KEY_T) == "skill_window" and settings.key_name("skill_window") == "Q", "a key in use swaps the two actions")
 	check(settings.set_key("skill_w", -MOUSE_BUTTON_XBUTTON1) == "" and settings.key_name("skill_w") == "Mouse 4", "extra mouse buttons can be used")
 	settings.set_key("skill_e", KEY_ESCAPE)

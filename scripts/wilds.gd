@@ -116,7 +116,10 @@ static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chos
 	made.solids.append_array(Scenery.solids_of(made, objects))
 	made.walls = Scenery.solids_of(made, objects, true)
 	var map := AreaMap.new(made)
-	if not _place_packs(made, rules, map, random, open, taken, arrive):
+	# No monsters wait right beside the waypoint, for whoever arrives by it.
+	var quiet := taken.duplicate()
+	quiet.append(Rect2(waypoint, Vector2.ZERO).grow(3.0))
+	if not _place_packs(made, rules, map, random, open, quiet, arrive):
 		return {}
 	# Everything that matters must be within reach.
 	for ground: Rect2 in taken:
