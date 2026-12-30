@@ -311,7 +311,11 @@ func _process(delta: float) -> void:
 			stop()
 			face(_target.grid_position - grid_position)
 			if _recovery > 0.0:
-				time_left = maxf(0.0, time_left - _recovery)
+				var pause := minf(_recovery, time_left)
+				time_left -= pause
+				# Rounding could leave a tiny rest that never runs out.
+				_recovery = 0.0 if pause == _recovery else _recovery - pause
+				continue
 			else:
 				_swing = 0.0
 				_swing_seconds = 1.0 / attacks_per_second
