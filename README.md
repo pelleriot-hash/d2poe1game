@@ -47,6 +47,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
 | `data/objects.json` | Things that stand in an area, such as tents: picture, solid space and fire |
+| `data/menu.json` | Where the campfire's pictures belong. Made by `tools/make_menu_art.py`, so don't change it by hand |
 | `data/targets.json` | Things that can be attacked, for now the training dummy: name, image, shadow and how much ground it takes up (`size`, in tiles) |
 | `data/npcs.json` | People: name, look, what they say about each topic, and the items a merchant sells |
 | `data/trade.json` | Starting gold, how much gold can be carried, what merchants pay, and the tabs and size of their window |
@@ -143,6 +144,9 @@ and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
+`tools/make_menu_art.py` renders the campfire where characters are created, and the classes standing around it.
+It poses the figures of `tools/characters.py`: `idle` by the fire, `selected` stepping forward, and `hold` in front.
+A new class needs a place in `PLACES` there. Until it has pictures, it is a button on that screen.
 `tools/make_bottom_bar.py` sculpts and renders the bottom bar with the demon and the angel, who are in `tools/globe_figures.py`.
 
 `tools/make_trade_art.py` draws the two cursors for buying and selling.
