@@ -82,7 +82,7 @@ def surface(name):
     spots = noise(16, 6)
     fine = noise(grain * (2.2 if shiny else 1.6), 5)
     base = mix(1.0, base, mix(fit(fine, .35, .65, 0, 1), (.80,) * 3 if shiny else (.55,) * 3, (1.12,) * 3 if shiny else (1.40,) * 3), "MULTIPLY")
-    base = mix(1.0, base, mix(fit(spots, .35, .65, 0, 1), (.72, .70, .68), (1.12, 1.12, 1.12)), "MULTIPLY")
+    base = mix(1.0, base, mix(fit(spots, .35, .65, 0, 1), (.84, .82, .80) if shiny else (.72, .70, .68), (1.08, 1.08, 1.08) if shiny else (1.12, 1.12, 1.12)), "MULTIPLY")
     close = node("AmbientOcclusion", samples=4)
     close.inputs["Distance"].default_value = .022
     open_ = close.outputs["AO"]
@@ -154,7 +154,7 @@ def laid_out(p, slot):
     if slot == "boots":
         return np.stack([p[:, 0] * 1.0 + k * .006, p[:, 1], p[:, 2]], 1)
     if slot == "shoulders":
-        return p
+        return np.stack([p[:, 0] - k * .020, p[:, 1], p[:, 2]], 1)
     return p
 
 

@@ -198,7 +198,7 @@ def bowl(b, mat, edge, size=(.45, .54, .47), round_=1.0, tall=0.0, sharp=2.0, fl
 
 
 def head_at(x, y, z):
-    return FACE + V([x, y, z]) * HEAD
+    return FACE + np.stack(np.broadcast_arrays(x, y, z), -1).astype(float) * HEAD
 
 
 def opening(wide=52, brow=.17, low=-.50, back=None):
