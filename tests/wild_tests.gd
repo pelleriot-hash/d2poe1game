@@ -71,7 +71,7 @@ func check_ranks(tests: SceneTree, data: Node) -> void:
 	var monster := Monster.new(data.monsters.skeleton, Vector2.ZERO)
 	var plain := monster.max_life
 	monster.promote("rare", ["strong", "burning"], data.monster_ranks)
-	tests.check(monster.max_life == plain * 4 and monster.extra_damage.size() == 1 and data.monsters.skeleton.damage == [1.0, 2.0], "a rare monster is stronger, and its kind stays as it was")
+	tests.check(monster.max_life == roundi(plain * data.monster_ranks.ranks.rare.life) and monster.extra_damage.size() == 1 and data.monsters.skeleton.damage == [1.0, 2.0], "a rare monster is stronger, and its kind stays as it was")
 	monster.free()
 	var roller := ItemRoller.new(data.items, data.modifiers, data.uniques)
 	var good := true
