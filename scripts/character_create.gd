@@ -1,53 +1,72 @@
 extends Control
+## A new character: the classes stand around a campfire, and the chosen one steps into the light.
 
-const TURN_SECONDS := 0.35
+const HINT := "Choose your class"
 
 var _class_id := ""
-var _turning := 0.0
+var _starting: Array[String] = GameData.starting_classes(GameData.classes)
 
-@onready var class_buttons: HBoxContainer = $Center/Box/Classes
-@onready var preview: Sprite2D = $Center/Box/PreviewSpace/Preview
-@onready var name_box: LineEdit = $Center/Box/Name
-@onready var create: Button = $Center/Box/Buttons/Create
+@onready var campfire: Campfire = $Campfire
+@onready var heading: Label = $Heading
+@onready var description: Label = $Description
+@onready var name_box: LineEdit = $Naming/Name
+@onready var problem: Label = $Naming/Problem
+@onready var create: Button = $Create
+
+
+func _init() -> void:
+	tree_entered.connect(func() -> void: $Campfire.class_ids = _starting)
 
 
 func _ready() -> void:
 	name_box.max_length = Characters.NAME_MAX
-	var group := ButtonGroup.new()
-	var starting: Array[String] = GameData.starting_classes(GameData.classes)
-	for id: String in starting:
-		var button := Button.new()
-		button.text = GameData.classes[id].name
-		button.toggle_mode = true
-		button.button_group = group
-		button.custom_minimum_size = Vector2(170, 48)
-		button.pressed.connect(_choose.bind(id))
-		class_buttons.add_child(button)
-	class_buttons.get_child(0).button_pressed = true
-	_choose(starting[0])
-	name_box.grab_focus()
-	_update()
-
-
-func _process(delta: float) -> void:
-	_turning += delta
-	preview.frame_coords = Vector2i(0, int(_turning / TURN_SECONDS) % Player.ROWS)
+	campfire.picked.connect(_choose)
+	# A class without pictures can still be chosen, by its name.
+	for id: String in _starting:
+		if not Campfire.has_figure(id):
+			var button := Button.new()
+			button.text = GameData.classes[id].name
+			button.pressed.connect(_choose.bind(id))
+			$Others.add_child(button)
+	_choose("")
 
 
 func _choose(id: String) -> void:
 	_class_id = id
-	var data: Dictionary = GameData.classes[id]
-	$Center/Box/Description.text = data.description
-	preview.texture = load(data.sprite)
-	preview.hframes = Player.COLUMNS
-	preview.vframes = Player.ROWS
-	preview.modulate = Color.from_string(data.tint, Color.WHITE)
+	campfire.select(id)
+	heading.text = GameData.classes[id].name if id != "" else HINT
+	description.text = GameData.classes[id].description if id != "" else ""
+	$Naming.visible = id != ""
+	if id != "":
+		name_box.grab_focus()
+	for text: Label in [heading, description]:
+		text.modulate.a = 0.0
+		create_tween().tween_property(text, "modulate:a", 1.0, 0.5)
+	_update()
 
 
 func _update() -> void:
-	var problem := Characters.name_problem(name_box.text)
-	create.disabled = problem != ""
-	$Center/Box/Problem.text = problem if name_box.text != "" else ""
+	var wrong := Characters.name_problem(name_box.text)
+	create.disabled = wrong != "" or _class_id == ""
+	problem.text = wrong if name_box.text != "" else ""
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_on_back_pressed()
+	elif name_box.text == "" and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
+		# The arrow keys walk along the classes, until a name is being written.
+		get_viewport().set_input_as_handled()
+		var order := _starting.duplicate()
+		order.sort_custom(func(a: String, b: String) -> bool: return _place(a) < _place(b))
+		var way := 1 if event.is_action_pressed("ui_right") else -1
+		var next := order.find(_class_id) + way if _class_id != "" else (0 if way == 1 else -1)
+		_choose(order[posmod(next, order.size())])
+
+
+func _place(id: String) -> float:
+	return GameData.menu.figures[id].idle.at[0] if Campfire.has_figure(id) else INF
 
 
 func _on_name_text_changed(_text: String) -> void:
@@ -62,7 +81,7 @@ func _on_name_text_submitted(_text: String) -> void:
 func _on_create_pressed() -> void:
 	var character := Characters.create(name_box.text, _class_id)
 	if character.is_empty():
-		$Center/Box/Problem.text = "The character could not be saved."
+		problem.text = "The character could not be saved."
 		return
 	Characters.current = character
 	get_tree().change_scene_to_file("res://scenes/area.tscn")
