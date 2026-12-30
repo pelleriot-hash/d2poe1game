@@ -81,11 +81,15 @@ func _show_sheets(attacking: bool) -> void:
 	if _held.get("two_handed", false):
 		body = "two_handed_" + body
 	_show_sheet(sprite, _class[body], attacking)
-	# The bodies of the classes differ, so a class can have its own pictures of a weapon.
-	var pictures: Dictionary = _held.get("in_hand", {})
-	pictures = _class.get("in_hand", {}).get(GameData.items.find_key(_held), pictures)
-	_show_sheet(weapon, pictures.get("attack" if attacking else "walk", ""), attacking)
+	_show_sheet(weapon, _weapon_sheet(_held.get("in_hand", {}).get("attack" if attacking else "walk", "")), attacking)
 	weapon.frame_coords = sprite.frame_coords
+
+
+## The bodies of the classes hide different parts of a weapon, so a class can have its own
+## picture of it: a file with the same name, next to the pictures of the body.
+func _weapon_sheet(path: String) -> String:
+	var own: String = _class.sprite.get_base_dir().path_join(path.get_file())
+	return own if path != "" and ResourceLoader.exists(own) else path
 
 
 static func _show_sheet(layer: Sprite2D, path: String, attacking: bool) -> void:

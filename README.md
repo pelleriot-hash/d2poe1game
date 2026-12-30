@@ -112,8 +112,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   name. Any size works, but 3440 x 1440 is best. It fills the screen: a 16:9 screen cuts off the left and right
   eighth, so keep what matters away from the sides, and the middle calm for the menu.
 
-- **Per class:** each class has its own sheets in `assets/characters`. `in_hand` in `classes.json` can hold a class's own pictures of
-  a weapon, by item id, because the bodies hide different parts of it.
+- **Per class:** each class has its own sheets in `assets/characters`. The bodies hide different parts of a weapon, so the class's
+  own picture of it lies there too, with the same file name as in `assets/weapons`.
 
 `tools/make_characters.py` renders the five classes and the weapons in their hands. Give it names to make only those, such as
 `python make_characters.py mystic one_handed`. `class_models.py` has the models, `character_parts.py` the materials, cloth and hair,
