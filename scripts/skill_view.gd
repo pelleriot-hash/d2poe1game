@@ -143,7 +143,7 @@ func _draw() -> void:
 	var skills: Dictionary = tree.tabs[open_tab].skills
 	for id: String in skills:
 		for before: String in skills[id].get("after", []):
-			_draw_path(skill_rect(before), skill_rect(id), PATH_COLOR if tree.rank(before) > 0 else PATH_COLOR.darkened(0.45))
+			_draw_path(path(before, id), PATH_COLOR if tree.rank(before) > 0 else PATH_COLOR.darkened(0.45))
 	for id: String in skills:
 		_draw_skill(id)
 
@@ -193,13 +193,33 @@ func _draw_skill(id: String) -> void:
 
 
 ## An arrow down from one skill to the next, turning just above the lower one.
-func _draw_path(from: Rect2, to: Rect2, color: Color) -> void:
-	var start := Vector2(from.get_center().x, from.end.y)
-	var end := Vector2(to.get_center().x, to.position.y - 1.0)
-	var turn := end.y - (CELL - ICON) * 0.62
-	var points := PackedVector2Array([start, end + Vector2(0, -6)])
-	if start.x != end.x:
-		points = [start, Vector2(start.x, turn), Vector2(end.x, turn), end + Vector2(0, -6)]
+## The line from one skill of the open tab down to another, which ends at the arrow's tip. It keeps clear of the
+## skills in between: it goes down below the first skill, or else above the second, or else between two columns.
+func path(before: String, id: String) -> PackedVector2Array:
+	var from: Array = tree.tabs[open_tab].skills[before].at
+	var to: Array = tree.tabs[open_tab].skills[id].at
+	var start := Vector2(skill_rect(before).get_center().x, skill_rect(before).end.y)
+	var end := Vector2(skill_rect(id).get_center().x, skill_rect(id).position.y - 1.0)
+	var low := end.y - (CELL - ICON) * 0.62
+	var high: float = low - (to[1] - from[1] - 1) * CELL
+	if _is_clear(from[0], from[1], to[1]):
+		return [start, end] if from[0] == to[0] else [start, Vector2(start.x, low), Vector2(end.x, low), end]
+	if from[0] != to[0] and _is_clear(to[0], from[1], to[1]):
+		return [start, Vector2(start.x, high), Vector2(end.x, high), end]
+	var side := 1.0 if to[0] > from[0] or from[0] == 0 else -1.0
+	var lane := start.x + side * CELL / 2.0
+	return [start, Vector2(start.x, high), Vector2(lane, high), Vector2(lane, low), Vector2(end.x, low), end]
+
+
+## Whether no skill of the open tab is in a column between two rows.
+func _is_clear(column: int, above: int, below: int) -> bool:
+	return not tree.tabs[open_tab].skills.values().any(
+			func(skill: Dictionary) -> bool: return skill.at[0] == column and skill.at[1] > above and skill.at[1] < below)
+
+
+func _draw_path(points: PackedVector2Array, color: Color) -> void:
+	var end := points[-1]
+	points[-1] = end + Vector2(0, -6)
 	draw_polyline(points, Color.BLACK, 6.0)
 	draw_colored_polygon([end + Vector2(-8, -10), end + Vector2(8, -10), end + Vector2(0, 1)], Color.BLACK)
 	draw_polyline(points, color, 3.0)

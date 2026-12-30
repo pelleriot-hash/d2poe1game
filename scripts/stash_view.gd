@@ -20,6 +20,8 @@ var gold_per_level := 0
 func setup(new_inventory: Inventory) -> void:
 	inventory = new_inventory
 	inventory.changed.connect(queue_redraw)
+	inventory.reading_changed.connect(queue_redraw)
+	visibility_changed.connect(func() -> void: inventory.read({}))
 	inventory.stats.progressed.connect(queue_redraw)
 	_cell = inventory.rules.cell_pixels
 	quick_to = "bag"

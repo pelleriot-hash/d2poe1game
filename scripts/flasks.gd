@@ -233,9 +233,9 @@ static func validate(rules: Dictionary, other_items: Dictionary) -> PackedString
 			continue
 		for id: String in kinds[kind].flasks:
 			var about: Variant = kinds[kind].flasks[id]
-			if not about is Dictionary or not ["recovers", "seconds", "charges", "use"].all(func(key: String) -> bool: return above.call(about.get(key))):
-				found.append("flasks.json: %s needs \"recovers\", \"seconds\", \"charges\" and \"use\", all above 0." % id)
-			elif about.use > about.charges:
+			if not about is Dictionary or not ["recovers", "seconds", "charges", "per_drink"].all(func(key: String) -> bool: return above.call(about.get(key))):
+				found.append("flasks.json: %s needs \"recovers\", \"seconds\", \"charges\" and \"per_drink\", all above 0." % id)
+			elif about.per_drink > about.charges:
 				found.append("flasks.json: %s uses more charges than it holds." % id)
 			if id in ids or other_items.has(id):
 				found.append("flasks.json: %s: there is already an item with this id." % id)

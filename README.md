@@ -11,7 +11,7 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 3. When the editor opens, press **F5** (or the play button at the top right).
 
 Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
-Click an item on the ground to pick it up. To try out drops, H drops six random items of your level, and Shift with H six of level 80.
+Click an item on the ground to pick it up. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
 Click a person to walk up and talk to them.

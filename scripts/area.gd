@@ -89,6 +89,7 @@ func _ready() -> void:
 	stats.restore(Characters.load_progress(character.id))
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
+	$Interface/Hud/InventoryWindow/View.use_asked.connect(_on_use_asked)
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
 	$Interface/Hud/Bar/FlaskBar.setup(flasks, inventory)
 	$Interface/Hud.setup_stash(inventory, int(GameData.trade.gold_per_level))
@@ -237,6 +238,12 @@ func drop_item(item: Dictionary, near: Vector2) -> void:
 	GroundItem.spread_names(on_ground)
 
 
+## A scroll or book that does something in the world was right-clicked.
+func _on_use_asked(use: String, _item: Dictionary) -> void:
+	if use == "town_portal":
+		player.add_child(FloatingText.new("Portals don't work yet", -112.0))
+
+
 func _remove_from_ground(dropped: GroundItem) -> void:
 	on_ground.erase(dropped)
 	if _picking_up == dropped:
@@ -373,6 +380,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var level := TEST_TOP_LEVEL if event is InputEventWithModifiers and event.shift_pressed else stats.level
 		for i: int in TEST_DROPS:
 			drop_item(roller.drop(level, stats.total("magic_find")), player.grid_position)
+		drop_item({ "id": "identification_scroll", "count": TEST_DROPS }, player.grid_position)
 	elif event.is_action_pressed("test_hurt") and GameData.game.get("test_keys", false):
 		stats.life = maxi(1, stats.life / 2)
 		stats.mana /= 2

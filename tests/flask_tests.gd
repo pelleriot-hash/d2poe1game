@@ -9,7 +9,7 @@ func check_data(tests: SceneTree, data: Node) -> void:
 	check.call(Flasks.validate(data.flasks, {}).is_empty(), "the flask file has no problems")
 	check.call(not Flasks.validate({}, {}).is_empty(), "an empty flask file is reported, not a crash")
 	var odd: Dictionary = data.flasks.duplicate(true)
-	odd.kinds.life.flasks.small_life_flask.use = 50.0
+	odd.kinds.life.flasks.small_life_flask.per_drink = 50.0
 	odd.kinds.mana.flasks.small_mana_flask.erase("seconds")
 	odd.starting.flask_1 = "beer"
 	check.call(Flasks.validate(odd, {}).size() == 3, "a flask that can't be drunk, one without a time and an unknown first one are reported")

@@ -6,6 +6,8 @@ extends RefCounted
 ## An item is a Dictionary with the "id" it has in those files.
 
 signal changed
+## Started or stopped choosing an item to identify.
+signal reading_changed
 
 ## The stash is not carried: it stands in town, and what is in it stays there when the character dies.
 const GRIDS: Array[String] = ["bag", "charms", "stash"]
@@ -14,6 +16,9 @@ const EMPTY := -1
 ## What "requires" can ask for besides attributes.
 const LEVEL := "level"
 const SHIELD := "shield"
+## What scrolls and books do.
+const USES: Array[String] = ["identify", "town_portal"]
+const UNIDENTIFIED_COLOR := Color(0.9, 0.3, 0.24)
 const TEXT_COLOR := Color(0.86, 0.83, 0.76)
 const MODIFIED_COLOR := Color(0.56, 0.62, 1.0)
 const QUIET_COLOR := Color(0.55, 0.52, 0.47)
@@ -25,6 +30,8 @@ var grids: Dictionary[String, Array] = { "bag": [], "charms": [], "stash": [] }
 var equipped: Dictionary[String, Dictionary] = {}
 ## The item on the cursor, or empty.
 var held: Dictionary = {}
+## The scroll or book being read while the player chooses what to identify, or empty.
+var reading: Dictionary = {}
 ## The gold the character carries.
 var gold := 0
 ## Whether the character was given its first flasks. See Flasks.
@@ -121,7 +128,7 @@ func meets_requirements(item: Dictionary, ignored_slots: Array[String] = []) -> 
 
 
 func can_wear(slot: String, item: Dictionary) -> bool:
-	return slot_accepts(slot, item) and meets_requirements(item, _leaving(slot, item))
+	return slot_accepts(slot, item) and not modifiers.is_unidentified(item) and meets_requirements(item, _leaving(slot, item))
 
 
 ## The worn items that come off when this one goes in a slot, the one in that slot first.
@@ -146,6 +153,11 @@ func click_grid(grid: String, at: Vector2i) -> bool:
 		var swap := placing(held, grid, at)
 		if swap == REFUSED:
 			return false
+		if swap != EMPTY and _fill(grids[grid][swap].item, held) > 0:
+			if count(held) == 0:
+				_hold_swapped({})
+			changed.emit()
+			return true
 		var next: Dictionary = {} if swap == EMPTY else grids[grid].pop_at(swap).item
 		held.erase("charges") # Only worn flasks have them.
 		grids[grid].append({ "item": held, "at": at })
@@ -196,8 +208,12 @@ func put_away() -> bool:
 
 
 ## Puts a new item in the bag and changes the gold, or returns false if there is no room.
+## Of scrolls, part can still have gone into books and other stacks. The item is what is left then.
 func add(item: Dictionary, gold_change: int) -> bool:
+	var before := count(item)
 	if not _put_in_bag(item):
+		if count(item) != before:
+			changed.emit()
 		return false
 	gold += gold_change
 	changed.emit()
@@ -205,8 +221,13 @@ func add(item: Dictionary, gold_change: int) -> bool:
 
 
 ## Moves an item to the first free place in another grid. Returns false if there is no room.
+## Of scrolls, part can still have gone into books and other stacks there.
 func move(from: String, index: int, to: String) -> bool:
-	if not _put_in(to, grids[from][index].item):
+	var item: Dictionary = grids[from][index].item
+	var before := count(item)
+	if not _put_in(to, item):
+		if count(item) != before:
+			changed.emit()
 		return false
 	grids[from].remove_at(index)
 	changed.emit()
@@ -257,6 +278,58 @@ func take_held(gold_change: int) -> void:
 	_hold_swapped({})
 	gold += gold_change
 	changed.emit()
+
+
+## How many scrolls there are in a stack or a book. Everything else counts as one.
+func count(item: Dictionary) -> int:
+	return int(item.get("count", data(item).get("starts_with", 1)))
+
+
+## Moves as many scrolls as fit into a stack of the same ones or their book. Returns how many.
+func _fill(into: Dictionary, scrolls: Dictionary) -> int:
+	var about := data(into)
+	if data(scrolls).type != "scroll" or about.get("filled_with", into.id) != scrolls.id:
+		return 0
+	var moved := clampi(int(about.holds) - count(into), 0, count(scrolls))
+	if moved > 0:
+		into.count = count(into) + moved
+		scrolls.count = count(scrolls) - moved
+	return moved
+
+
+## A book or stack in the bag for one of the USES with scrolls left, or empty. Books come last, so loose scrolls go first.
+func find_usable(use: String) -> Dictionary:
+	var found: Dictionary = {}
+	for entry: Dictionary in grids.bag:
+		if data(entry.item).get("use") == use and count(entry.item) > 0 and (found.is_empty() or data(found).type == "book"):
+			found = entry.item
+	return found
+
+
+## Takes one scroll from a stack or book in the bag or stash. An empty book stays.
+func use_up(item: Dictionary) -> void:
+	item.count = count(item) - 1
+	if item.count <= 0 and data(item).type == "scroll":
+		for grid: String in GRIDS:
+			grids[grid] = grids[grid].filter(func(entry: Dictionary) -> bool: return not is_same(entry.item, item))
+	changed.emit()
+
+
+## Starts choosing what to identify with a scroll or book, or stops with an empty one.
+func read(item: Dictionary) -> void:
+	reading = item
+	reading_changed.emit()
+
+
+## Identifies an item with the scroll or book being read. Returns whether there was anything to reveal.
+func identify(item: Dictionary) -> bool:
+	var scroll := reading
+	read({})
+	if scroll.is_empty() or count(scroll) == 0 or not modifiers.is_unidentified(item):
+		return false
+	item.erase("unidentified")
+	use_up(scroll)
+	return true
 
 
 ## What all worn items add together, such as { "armour": 5 }.
@@ -317,7 +390,8 @@ func two_handed_slot() -> String:
 
 ## The name of an item, with what its modifiers make of it.
 func title(item: Dictionary) -> String:
-	return modifiers.title(item, data(item).name)
+	var amount := " (%d)" % count(item) if data(item).type == "scroll" and count(item) > 1 else ""
+	return modifiers.title(item, data(item).name) + amount
 
 
 ## The colour of its rarity.
@@ -337,7 +411,8 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 	# Numbers that modifiers made better are blue.
 	var add := func(text: String, better := false) -> void:
 		lines.append({ "text": text, "color": MODIFIED_COLOR if better else TEXT_COLOR })
-	if item.has("name") or item.has("unique"):
+	var hidden := modifiers.is_unidentified(item)
+	if not hidden and (item.has("name") or item.has("unique")):
 		lines.append({ "text": about.name, "color": color(item) })
 	if about.has("weapon_class"):
 		add.call(_kind_of(about))
@@ -345,6 +420,11 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		add.call(about.type_name)
 	if about.has("flask"):
 		_describe_flask(item, about, add)
+	if about.has("use"):
+		add.call(about.about)
+		add.call("Right-click it, then click an item" if about.use == "identify" else "Right-click to use it")
+		if about.type == "book":
+			add.call("Holds %d of %d scrolls" % [count(item), about.holds])
 	var weapon := modifiers.weapon(item, about)
 	if about.has("damage"):
 		add.call("Damage: %d-%d" % weapon.damage, weapon.damage[0] != int(about.damage[0]) or weapon.damage[1] != int(about.damage[1]))
@@ -368,11 +448,13 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 	var needs := requirements(item)
 	for id: String in needs:
 		add.call("Requires level %d" % needs[id] if id == LEVEL else "Requires %d %s" % [needs[id], id])
-	if item.has(AdminShop.ANY_LEVEL):
+	if item.has(AdminShop.ANY_LEVEL) and not about.has("use"):
 		add.call("Test item: can be worn anyway")
 	for line: Dictionary in modifiers.lines(item):
 		lines.append(line.merged({ "color": MODIFIED_COLOR }))
-	if item.has("unique"):
+	if hidden:
+		lines.append({ "text": "Unidentified", "color": UNIDENTIFIED_COLOR })
+	elif item.has("unique"):
 		lines.append({ "text": modifiers.uniques[item.unique].get("about", ""), "color": QUIET_COLOR })
 	if item.has("level"):
 		lines.append({ "text": "%s item, level %d" % [modifiers.rarity(item).name, item.level], "color": QUIET_COLOR })
@@ -384,7 +466,7 @@ func _describe_flask(item: Dictionary, about: Dictionary, add: Callable) -> void
 	var flask := modifiers.flask(item, about)
 	add.call("Recovers %d %s" % [flask.recovers, flask.kind], flask.recovers != int(about.recovers))
 	add.call("Over %s seconds" % String.num(flask.seconds, 1).trim_suffix(".0"), flask.seconds < about.seconds)
-	add.call("A drink uses %d of %d charges" % [flask.use, flask.charges], flask.use != int(about.use) or flask.charges != int(about.charges))
+	add.call("A drink uses %d of %d charges" % [flask.use, flask.charges], flask.use != int(about.per_drink) or flask.charges != int(about.charges))
 	if item.has("charges"):
 		add.call("Has %d charges" % item.charges)
 
@@ -505,6 +587,14 @@ func _put_in_bag(item: Dictionary) -> bool:
 
 
 func _put_in(grid: String, item: Dictionary) -> bool:
+	if data(item).type == "scroll":
+		# Books first, then stacks.
+		for type: String in ["book", "scroll"]:
+			for entry: Dictionary in grids[grid]:
+				if data(entry.item).type == type:
+					_fill(entry.item, item)
+		if count(item) == 0:
+			return true
 	for x: int in size(grid).x:
 		for y: int in size(grid).y:
 			if placing(item, grid, Vector2i(x, y)) == EMPTY:
