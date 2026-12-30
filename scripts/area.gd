@@ -76,6 +76,7 @@ var _weather: Node2D
 
 
 func _ready() -> void:
+	DamageNumber.numbers = GameData.game.get("damage_numbers", false)
 	waypoints.restore(Characters.load_waypoints(Characters.current.id))
 	var character := Characters.current
 	player.struck.connect(_on_player_struck)
@@ -187,12 +188,13 @@ func hurt_player(damage: float, kind: String) -> void:
 	if player.is_dead():
 		return
 	var lost := defence.damage_taken({ kind: damage })
-	var number := DamageNumber.new(lost, -112.0)
-	if lost > 0:
-		number.add_theme_color_override("font_color", Color("9fc4e0") if kind == "cold" else Color("d8452e"))
-	else:
-		number.text = "0"
-	player.add_child(number)
+	if DamageNumber.numbers:
+		var number := DamageNumber.new(lost, -112.0)
+		if lost > 0:
+			number.add_theme_color_override("font_color", Color("9fc4e0") if kind == "cold" else Color("d8452e"))
+		else:
+			number.text = "0"
+		player.add_child(number)
 	stats.life = maxi(0, stats.life - lost)
 	if stats.life == 0:
 		_die()
@@ -446,6 +448,9 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 		npc.shop = AdminShop.new(GameData.trade, GameData.items, inventory, stats, roller)
 	elif data.has("stock"):
 		npc.shop = Shop.new(GameData.trade, data.stock, inventory, stats)
+		# New modifiers every time the game is entered, to suit the character's level.
+		for id: String in data.get("magic_stock", []):
+			npc.shop.display(roller.roll(id, stats.level, "magic"))
 	map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
 	objects.add_child(npc)
 	_npcs.append(npc)

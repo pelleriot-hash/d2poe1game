@@ -211,7 +211,7 @@ static func _is_box(value: Variant) -> bool:
 
 static func validate_stats(stats_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
-	_check_whole_numbers(found, "stats.json", stats_, ["xp_per_level", "points_per_level"], 1)
+	_check_whole_numbers(found, "stats.json", stats_, ["xp_per_level", "points_per_level", "max_level"], 1)
 	_check_whole_numbers(found, "stats.json, \"caps\"", stats_.get("caps"), ["dodge", "block", "spell_block", "damage_reduction"])
 	_check_whole_numbers(found, "stats.json", stats_, ["defence_per_damage"], 1)
 	_check_whole_numbers(found, "stats.json", stats_, ["critical_chance", "critical_damage", "accuracy", "accuracy_per_level"])
@@ -481,6 +481,8 @@ static func validate_npcs(npcs_: Dictionary, areas_: Dictionary) -> PackedString
 			found.append("%s: \"talk\" must be a { } block of topics, each with a text." % where)
 		if not npc.get("stock", []) is Array:
 			found.append("%s: \"stock\" must be a [ ] list of item ids." % where)
+		if not npc.get("magic_stock", []) is Array:
+			found.append("%s: \"magic_stock\" must be a [ ] list of item ids." % where)
 		if not npc.get("sells_everything", false) is bool:
 			found.append("%s needs \"sells_everything\" to be true or false." % where)
 		if not npc.get("resets_skills", false) is bool:
@@ -514,7 +516,7 @@ static func validate_npcs(npcs_: Dictionary, areas_: Dictionary) -> PackedString
 static func validate_stock(npcs_: Dictionary, rules: Dictionary, items_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
 	for id: String in npcs_:
-		for item: Variant in npcs_[id].get("stock", []):
+		for item: Variant in npcs_[id].get("stock", []) + npcs_[id].get("magic_stock", []):
 			var where := "npcs.json: %s sells %s" % [id, item]
 			if not items_.has(item):
 				found.append("%s, which is not in items.json." % where)

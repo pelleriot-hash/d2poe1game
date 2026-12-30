@@ -30,7 +30,7 @@ An unidentified item shows its normal name in the colour of its rarity, and noth
 worn. Right-click a scroll or book and then click the item. Right-click again to stop. The admin vendor's goods are always identified.
 
 Scrolls stack up to 20. A book holds 20 scrolls of its kind, takes up 1 x 2 spaces and is bought with 5 in it. Scrolls that are picked up or
-bought go into a book in the bag first, then onto a stack. An empty book stays and can be filled again. Merchant 1 sells all four
+bought go into a book in the bag first, then onto a stack. An empty book stays and can be filled again. Lucy sells all four
 and never runs out. The prices, the 5 scrolls and the chances to drop (`drop_chance`, in percent) are first guesses, in `data/items.json`.
 
 The Skill Reset Scroll takes back all spent skill points, see [classes.md](classes.md). It is rare, and no merchant sells it.

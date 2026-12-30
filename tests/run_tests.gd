@@ -22,6 +22,9 @@ func _initialize() -> void:
 	await load("res://tests/wild_tests.gd").new().run(self, data, characters)
 	# The other tests walk around in the plain test area.
 	data.game.starting_area = "test_area"
+	# Many checks count hits by their numbers, so they are switched on here.
+	check(not data.game.damage_numbers, "no damage numbers are shown")
+	data.game.damage_numbers = true
 
 	var broken: Dictionary = data.areas.duplicate(true)
 	broken.test_area.start = [0.0, 0.0]
@@ -1267,6 +1270,7 @@ func check_trade(data: Node) -> void:
 	check(data.validate_npcs(data.npcs, odd).size() == 3, "people in a wall, on the start or not in the file are reported")
 	odd = data.npcs.duplicate(true)
 	odd.merchant_1.stock = ["nothing", "short_sword"]
+	odd.merchant_2.magic_stock = ["nothing"]
 	var unpriced: Dictionary = data.items.duplicate(true)
 	unpriced.short_sword.erase("price")
 	check(data.validate_stock(odd, data.trade, unpriced).size() == 3, "goods that don't exist or have no price are reported")
@@ -1365,7 +1369,9 @@ func check_talking(area: Node) -> void:
 	var before: int = bag.grids.bag.size()
 	var worn: Dictionary = bag.equipped.duplicate(true)
 	var goods: int = trade.shop.tabs[1].size()
-	check(bag.gold == 500 and trade.open_tab == 1, "trading starts with 500 gold, on the first tab with goods")
+	check(bag.gold == 500 and trade.open_tab == 0, "trading starts with 500 gold, on the first tab with goods")
+	await press_at(origin + trade.tab_rect(1).get_center())
+	check(trade.open_tab == 1, "Nicklas has weapons on the second tab")
 	var sword: Vector2 = origin + trade.goods_rect(trade.shop.tabs[1][0]).get_center()
 	await press_at(sword)
 	check(hud.question.visible and bag.gold == 500, "clicking goods asks first")
@@ -1422,9 +1428,9 @@ func check_talking(area: Node) -> void:
 	area.player.grid_position = Vector2(11.5, 13.5)
 	await process_frame
 	await process_frame
-	await click_npc(area._npcs[2])
+	await click_npc(area._npcs[1])
 	await wait_for(menu)
-	check(choices(menu) == ["Talk", "Reset skills", "Cancel"], "someone without goods can't be traded with")
+	check(choices(menu) == ["Talk", "Trade", "Reset skills", "Cancel"], "Lucy also resets skills")
 	var saved: Dictionary = area.skills.to_save()
 	area.skills.restore({})
 	await choose(menu, "Reset skills")
@@ -1447,7 +1453,7 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 	var hud: Control = area.get_node("Interface/Hud")
 	var trade: Control = hud.trade_view
 	var bag: RefCounted = area.inventory
-	var npc: Node2D = area._npcs[3]
+	var npc: Node2D = area._npcs[2]
 	area.player.stop()
 	area.player.grid_position = Vector2(9.5, 3.6)
 	await process_frame
