@@ -14,7 +14,9 @@ const BONUSES: Array[String] = ["armour", "dodge", "evasion", "magical_shield", 
 const PLAIN_BONUSES: Array[String] = ["armour", "evasion", "magical_shield"]
 ## What only the modifiers of items give, with their texts in modifiers.json.
 const ITEM_BONUSES: Array[String] = ["life", "mana", "life_on_hit", "life_on_kill", "life_steal", "current_life_damage", "no_healing", "mana_on_hit", "accuracy",
-		"critical_damage", "attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels", "area_of_effect"]
+		"critical_damage", "attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels", "area_of_effect", "death_save"]
+## How long nothing can hurt the character after being saved from death.
+const DEATH_SAVE_GRACE := 1.0
 ## How many percent heavy armour slows its wearer. Only items have it.
 const MOVE_PENALTY := "move_penalty"
 ## What fighting with a weapon in each hand gives, in percent. "dual_wield" in stats.json has it for
@@ -54,6 +56,9 @@ var weapon: Dictionary = {}
 var left_weapon: Dictionary = {}
 var life := 0
 var mana := 0
+## Seconds until an item can save from death again, and until the character can be hurt after it did.
+var death_save_left := 0.0
+var death_save_grace := 0.0
 var _class: Dictionary
 var _rules: Dictionary
 ## The part of an XP bonus that was too small to be a whole point yet.
@@ -351,13 +356,32 @@ func take_points_back() -> void:
 	progressed.emit()
 
 
+## Turns a killing blow into 1 life left, if something worn does that and has had its rest. Returns whether it did.
+func save_from_death() -> bool:
+	var rest := total("death_save")
+	if rest <= 0 or death_save_left > 0.0:
+		return false
+	life = 1
+	death_save_left = rest
+	death_save_grace = DEATH_SAVE_GRACE
+	return true
+
+
+func advance_death_save(delta: float) -> void:
+	death_save_left = maxf(0.0, death_save_left - delta)
+	death_save_grace = maxf(0.0, death_save_grace - delta)
+
+
 func to_save() -> Dictionary:
-	return { "level": level, "xp": xp, "spent": spent }
+	# Kept, so that leaving the game doesn't ready it again.
+	return { "level": level, "xp": xp, "spent": spent, "death_save_left": death_save_left }
 
 
 ## Loads what `to_save` made. Anything that makes no sense counts as nothing.
 func restore(saved: Dictionary) -> void:
 	level = clampi(_whole(saved.get("level")), 1, int(_rules.max_level))
+	var left: Variant = saved.get("death_save_left")
+	death_save_left = maxf(0.0, left) if left is float else 0.0
 	xp = 0 if at_max_level() else clampi(_whole(saved.get("xp")), 0, level * int(_rules.xp_per_level) - 1)
 	var points: Variant = saved.get("spent")
 	for id: String in ATTRIBUTES:

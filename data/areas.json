@@ -968,7 +968,7 @@
 			{"id": "skeleton", "at": [32, 11]},
 			{"id": "skeleton", "at": [33.1, 11.6]},
 			{"id": "skeleton", "at": [31.0, 11.5]},
-			{"id": "skeleton", "at": [34.5, 8.5], "rank": "boss", "name": "The Bone Sexton", "powers": []}
+			{"id": "skeleton", "at": [34.5, 8.5], "rank": "boss", "name": "The Bone Sexton", "powers": [], "drops": {"second_toll": 10}}
 		]
 	}
 }

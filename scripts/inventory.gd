@@ -59,8 +59,12 @@ func size(grid: String) -> Vector2i:
 	return Vector2i(rules[grid][0], rules[grid][1])
 
 
+## What data/items.json says about an item. A unique item can have a picture of its own.
 func data(item: Dictionary) -> Dictionary:
-	return _items[item.id]
+	var icon: String = modifiers.uniques.get(item.get("unique", ""), {}).get("icon", "")
+	if icon == "":
+		return _items[item.id]
+	return _items[item.id].merged({ "icon": icon }, true)
 
 
 func item_size(item: Dictionary) -> Vector2i:
@@ -529,6 +533,9 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		add.call("Test item: can be worn anyway")
 	for line: Dictionary in modifiers.lines(item):
 		lines.append(line.merged({ "color": MODIFIED_COLOR }))
+	if not hidden and stats != null and stats.death_save_left > 0.0 and modifiers.effects(item).has("death_save"):
+		var left := ceili(stats.death_save_left)
+		lines.append({ "text": "Ready again in %d:%02d" % [left / 60, left % 60], "color": QUIET_COLOR })
 	if hidden:
 		lines.append({ "text": "Unidentified", "color": UNIDENTIFIED_COLOR })
 	elif item.has("unique"):

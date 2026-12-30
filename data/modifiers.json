@@ -7,6 +7,7 @@
 		"legendary": {"name": "Legendary", "color": "#d24bff", "chance": 0, "price": 20}
 	},
 	"effects": {
+		"death_save": "A killing blow leaves you at 1 life instead, once every {0} seconds",
 		"local_physical": "{0}% increased physical damage",
 		"local_attack_speed": "{0}% increased attack speed",
 		"local_critical_chance": "{0}% increased critical hit chance",
