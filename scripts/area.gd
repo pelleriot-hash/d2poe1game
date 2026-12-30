@@ -22,6 +22,10 @@ const RESULTS: Dictionary[int, String] = { Defence.EVADED: "Evaded", Defence.DOD
 ## How near a monster has to be to hear another one wake up, in tiles.
 const HEARING := 4.0
 
+## A quiver gives no more extra arrows or bolts than this, each this far to the side of the one before.
+const MOST_EXTRA_PROJECTILES := 6
+const FAN_DEGREES := 11.0
+
 var map: AreaMap
 var stats: CharacterStats
 var inventory: Inventory
@@ -965,6 +969,10 @@ func _attack_at(point: Vector2, skill := "") -> bool:
 func use_skill_on(target: Target, skill: String) -> bool:
 	if player.is_dead():
 		return false
+	if inventory.needs_ammunition():
+		var missing: String = "arrows" if inventory.held_weapon().projectile == "arrow" else "bolts"
+		player.add_child(FloatingText.new("No %s: wear a quiver" % missing, -112.0))
+		return false
 	if skill != "" and not _has_melee_weapon():
 		player.add_child(FloatingText.new("Needs a melee weapon", -112.0))
 		return false
@@ -1033,32 +1041,65 @@ func release_attack() -> void:
 func _on_player_struck(target: Target) -> void:
 	var left := player.left_swing
 	var weapon := inventory.held_weapon(left)
-	var critical := false
-	var damage := 0
+	# The quiver may have been taken off during the swing.
+	if inventory.needs_ammunition():
+		return
 	# The weapon may have been changed during the swing.
 	var strike := strike_numbers(player.swing_skill) if player.swing_skill != "" and _has_melee_weapon() else {}
 	Sounds.play("swing")
-	# Without damage it shows as a miss.
-	if not target is Monster or randf() * 100.0 < Defence.chance_to_hit(stats.accuracy(strike.get("attack_rating", 0)),
-			target.about.evasion, stats.level, int(target.about.level)):
-		critical = stats.roll_critical(left)
-		var damages := stats.roll_damages(critical, left)
-		if not strike.is_empty():
-			damages = SkillNumbers.converted(damages, strike.convert)
-			heartbeat.start(strike, left)
-		damage = CharacterStats.round_by_chance(target.damage_from(damages))
-		stats.gain_on_hit()
-		if target is Monster:
-			damage += stats.current_life_damage(target.life)
-			stats.steal_life(mini(damage, target.life))
-			if stats.no_healing_seconds() > 0:
-				target.stop_healing(stats.no_healing_seconds())
+	var hit := _roll_hit(target, left, strike)
 	if weapon.has("projectile"):
-		objects.add_child(Projectile.new(weapon, player.grid_position, target, damage, critical))
+		_shoot(weapon, target, hit, left)
 	else:
-		target.take_hit(damage, player.grid_position, critical)
-		if damage > 0 and not strike.is_empty():
+		target.take_hit(hit.damage, player.grid_position, hit.critical)
+		if hit.damage > 0 and not strike.is_empty():
 			_maybe_chill(target, strike.chill)
+
+
+## Rolls one attack on a target: its "damage", 0 for a miss, and whether it is "critical".
+func _roll_hit(target: Target, left: bool, strike: Dictionary) -> Dictionary:
+	# Without damage it shows as a miss.
+	if target is Monster and randf() * 100.0 >= Defence.chance_to_hit(stats.accuracy(strike.get("attack_rating", 0)),
+			target.about.evasion, stats.level, int(target.about.level)):
+		return { "damage": 0, "critical": false }
+	var critical := stats.roll_critical(left)
+	var damages := stats.roll_damages(critical, left)
+	if not strike.is_empty():
+		damages = SkillNumbers.converted(damages, strike.convert)
+		heartbeat.start(strike, left)
+	var damage := CharacterStats.round_by_chance(target.damage_from(damages))
+	stats.gain_on_hit()
+	if target is Monster:
+		damage += stats.current_life_damage(target.life)
+		stats.steal_life(mini(damage, target.life))
+		if stats.no_healing_seconds() > 0:
+			target.stop_healing(stats.no_healing_seconds())
+	return { "damage": damage, "critical": critical }
+
+
+## Sends off what the weapon shoots or throws. A quiver can make arrows and bolts many, or go on after a hit.
+func _shoot(weapon: Dictionary, target: Target, hit: Dictionary, left: bool) -> void:
+	var from := player.grid_position
+	if not weapon.projectile in Inventory.AMMUNITION:
+		objects.add_child(Projectile.new(weapon, from, target, hit.damage, hit.critical))
+		return
+	var faster: float = 1.0 + stats.worn.get("projectile_speed", 0) / 100.0
+	var shot := weapon.merged({ "projectile_speed": weapon.projectile_speed * faster }, true)
+	var others := func() -> Array[Target]: return targets
+	var strike_other := func(other: Target, origin: Vector2) -> void:
+		var rolled := _roll_hit(other, left, {})
+		other.take_hit(rolled.damage, origin, rolled.critical)
+	var first := Projectile.new(shot, from, target, hit.damage, hit.critical)
+	first.goes_on(stats.worn, others, strike_other, map)
+	objects.add_child(first)
+	# The extra ones fan out to both sides of the first.
+	var aim := (target.grid_position - from).normalized()
+	for i: int in mini(int(stats.worn.get("extra_projectiles", 0)), MOST_EXTRA_PROJECTILES):
+		var turned := deg_to_rad(FAN_DEGREES) * (i / 2 + 1) * (1.0 if i % 2 == 0 else -1.0)
+		var more := Projectile.new(shot, from, null, 0)
+		more.goes_on(stats.worn, others, strike_other, map)
+		more.fly(aim.rotated(turned), float(weapon.reach) + 1.0)
+		objects.add_child(more)
 
 
 func _unhandled_input(event: InputEvent) -> void:

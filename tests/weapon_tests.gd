@@ -216,6 +216,10 @@ func check_attacks(tests: SceneTree, area: Node, data: Node) -> void:
 	for type: String in data.weapons.types:
 		var id: String = data.weapons.types[type].weapons.keys()[-1]
 		area.inventory.equipped["weapon"] = { "id": id }
+		area.inventory.equipped.erase("shield")
+		# Bows and crossbows shoot only with their quiver.
+		if data.items[id].get("projectile", "") in Inventory.AMMUNITION:
+			area.inventory.equipped["shield"] = { "id": "quiver_of_arrows" if data.items[id].projectile == "arrow" else "bolt_case" }
 		area.stats.wear({}, area.inventory.worn_weapon())
 		area._on_stats_changed()
 		_clear(area)
@@ -241,6 +245,7 @@ func check_attacks(tests: SceneTree, area: Node, data: Node) -> void:
 		await _tests.process_frame
 	player.cancel_attack()
 	_clear(area)
+	check_ammunition(tests, area, data)
 	area.inventory.equipped.clear()
 	area.inventory.equipped.merge(worn)
 	area.inventory.changed.emit()
@@ -280,7 +285,7 @@ func check_window(tests: SceneTree, area: Node, data: Node) -> void:
 	bag.try_out("short_bow")
 	window.show_page(TestWeapons.OTHER)
 	window.show_type("quiver")
-	_check(window._cards.get_child_count() == 10, "the second page has the five quivers and the five bolt cases")
+	_check(window._cards.get_child_count() == 16, "the second page has the eight quivers and the eight bolt cases")
 	bag.try_out("quiver_of_arrows")
 	_check(bag.equipped.weapon.id == "short_bow" and bag.equipped.shield.id == "quiver_of_arrows", "a quiver goes beside a bow")
 	bag.try_out("light_crossbow")
@@ -357,3 +362,67 @@ func _clear(area: Node) -> void:
 
 func _check(passed: bool, what: String) -> void:
 	_tests.check(passed, what)
+
+
+## Bows and crossbows need their quiver, which adds to the damage.
+func check_ammunition(tests: SceneTree, area: Node, data: Node) -> void:
+	_tests = tests
+	var bag: Inventory = area.inventory
+	var target: Target = area.targets[0]
+	bag.equipped.clear()
+	bag.equipped["weapon"] = { "id": "short_bow" }
+	var bare: Array = bag.worn_weapon().damage
+	_check(bag.needs_ammunition() and not area.use_skill_on(target, ""), "a bow without arrows does not shoot")
+	bag.equipped["shield"] = { "id": "bolt_case" }
+	_check(bag.needs_ammunition(), "bolts are no use to a bow")
+	bag.equipped["shield"] = { "id": "quiver_of_arrows" }
+	_check(not bag.needs_ammunition() and int(bag.worn_weapon().damage[0]) == int(bare[0]) + 1 and int(bag.worn_weapon().damage[1]) == int(bare[1]) + 2, "flint arrows add their damage")
+	bag.equipped["shield"] = { "id": "meteoric_quiver" }
+	_check(bag.worn_weapon().elements.fire == [5, 11], "meteor iron arrows burn")
+	bag.equipped["weapon"] = { "id": "short_sword" }
+	bag.equipped.erase("shield")
+	_check(not bag.needs_ammunition(), "a sword needs no arrows")
+
+	var roller := ItemRoller.new(data.items, data.modifiers, data.uniques, data.sockets)
+	var stats: Array = roller.possible_modifiers("quiver_of_arrows", 80)
+	for id: String in ["quiver_extra_projectiles", "quiver_pierce", "quiver_split", "quiver_chain", "quiver_speed"]:
+		_check(stats.has(id) and not roller.possible_modifiers("short_bow", 80).has(id), "%s is found on quivers only" % id)
+
+	check_flights(area, data)
+	area.inventory.changed.emit()
+
+
+## Arrows that pierce, jump and split, in an open room with three in a row and one to the side.
+func check_flights(area: Node, data: Node) -> void:
+	var map := AreaMap.new({ "map": ["..........", "..........", "..........", "..........", ".........."], "tiles": { ".": {} } })
+	var row: Array[Target] = []
+	for at: Vector2 in [Vector2(3, 1.5), Vector2(4.5, 1.5), Vector2(6, 1.5), Vector2(4, 3.5)]:
+		row.append(Target.new(data.targets.values()[0], at))
+	var shot := { "projectile": "arrow", "projectile_speed": 10.0 }
+	var expected := [[{}, [0]], [{ "pierce": 1 }, [0, 1]], [{ "pierce": 2 }, [0, 1, 2]], [{ "chain": 2 }, [0, 1, 2]]]
+	for case: Array in expected:
+		var hit := _fly(area, map, row, shot, case[0])
+		_check(hit == case[1], "an arrow with %s hits %s" % [case[0], hit])
+	var split := _fly(area, map, row, shot, { "split": 3 })
+	_check(split.size() > 1 and split[0] == 0 and split.count(0) == 1, "a split arrow goes on to hit others %s" % [split])
+	for target: Target in row:
+		target.free()
+
+
+## Shoots at the first of the row and returns which were hit, in order.
+func _fly(area: Node, map: AreaMap, row: Array[Target], shot: Dictionary, worn: Dictionary) -> Array:
+	var hit := []
+	var holder := Node2D.new()
+	area.add_child(holder)
+	var others := func() -> Array[Target]: return row
+	var strike := func(other: Target, _origin: Vector2) -> void: hit.append(row.find(other))
+	var arrow := Projectile.new(shot, Vector2(1, 1.5), row[0], -1)
+	arrow._damage = -1
+	arrow.goes_on(worn, others, strike, map)
+	holder.add_child(arrow)
+	for i: int in 200:
+		for flying: Node in holder.get_children():
+			if not flying.is_queued_for_deletion():
+				flying._process(1.0 / 60.0)
+	holder.free()
+	return hit
