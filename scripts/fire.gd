@@ -1,10 +1,10 @@
 class_name Fire
 extends Node2D
-## A flame, its sparks and its flickering light. The settings are the "fire" block in data/objects.json.
+## A flame, its sparks and its soft, slowly wavering light. The settings are the "fire" block in data/objects.json.
 
-const FRAMES := 16
-const FRAMES_PER_SECOND := 14.0
-const LIGHT: Texture2D = preload("res://assets/camp/light.png")
+const FRAMES := 32
+const FRAMES_PER_SECOND := 18.0
+const LIGHT: Texture2D = preload("res://assets/camp/firelight.png")
 
 var _light := PointLight2D.new()
 var _flame: Sprite2D
@@ -42,7 +42,7 @@ static func _glowing() -> CanvasItemMaterial:
 func _add_sparks(from: Vector2, size: float) -> void:
 	var sparks := CPUParticles2D.new()
 	sparks.position = from - Vector2(0, 30.0 * size)
-	sparks.amount = maxi(3, int(9 * size))
+	sparks.amount = maxi(2, int(6 * size))
 	sparks.lifetime = 1.6
 	sparks.preprocess = 2.0
 	sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
@@ -53,10 +53,10 @@ func _add_sparks(from: Vector2, size: float) -> void:
 	sparks.initial_velocity_min = 20.0
 	sparks.initial_velocity_max = 60.0 * maxf(size, 0.6)
 	sparks.scale_amount_min = 1.0
-	sparks.scale_amount_max = 2.2
+	sparks.scale_amount_max = 1.6
 	var fade := Gradient.new()
-	fade.set_color(0, Color(1.0, 0.75, 0.3))
-	fade.set_color(1, Color(0.8, 0.15, 0.0, 0.0))
+	fade.set_color(0, Color(0.95, 0.5, 0.16, 0.9))
+	fade.set_color(1, Color(0.6, 0.1, 0.0, 0.0))
 	sparks.color_ramp = fade
 	sparks.material = _glowing()
 	add_child(sparks)
@@ -66,5 +66,5 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _flame != null:
 		_flame.frame = int(_time * FRAMES_PER_SECOND) % FRAMES
-	var flicker := sin(_time * 9.0) * 0.4 + sin(_time * 14.7 + 1.0) * 0.35 + sin(_time * 23.0 + 2.0) * 0.25
-	_light.energy = _strength * (1.0 + 0.09 * flicker)
+	var wave := sin(_time * 2.3) * 0.5 + sin(_time * 4.1 + 1.0) * 0.3 + sin(_time * 7.3 + 2.0) * 0.2
+	_light.energy = _strength * (1.0 + 0.05 * wave)

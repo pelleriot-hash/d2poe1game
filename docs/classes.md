@@ -16,7 +16,7 @@ The first starting class.
 | **Runebound** | A rune-oriented seer and mage, based on Nordic lore and related to Odin, rune magic and so on. |
 
 Starting attributes: 20 strength, 18 dexterity, 20 vitality, 10 energy, 12 charisma, 12 intelligence, 15 wisdom.
-Each point of vitality gives 4 life and each point of energy gives 3 mana.
+Each point of vitality gives 5 life and each point of energy gives 3 mana.
 
 Each class has five skill tabs, opened with T. For now they hold numbered placeholders in `data/skills.json`.
 
@@ -41,14 +41,14 @@ The second starting class.
 | **Aristocrat** | Authority / Influence | Leadership. Wealth and resources. Retainers and servants. Political influence. Prestige and command. |
 | **Duelist** | Precision / Finesse | Rapier and swordsmanship. Critical strikes. Parrying and counterattacks. Evasion and agility. One-on-one combat mastery. |
 
-WB will define the exact stats and abilities later.
-Until then every attribute is 10, and each point of vitality gives 3 life and each point of energy 3 mana.
-These numbers are placeholders, not decisions. The Nobleman starts with no items, and the five skill tabs are empty.
+WB will define the abilities later.
+Starting attributes: 15 strength, 22 dexterity, 14 vitality, 12 energy, 20 charisma, 15 intelligence, 16 wisdom.
+Each point of vitality gives 3 life and each point of energy gives 3 mana.
+The Nobleman starts with no items, and the five skill tabs are empty.
 
 ### Still open
 
 - The Nobleman's own description, look and lore
-- Starting attributes, and life and mana per point
 - Starting equipment
 - The names of the five skill tabs, and the skills in them
 - How retainers and servants work: whether they fight, and how many there can be
@@ -75,13 +75,13 @@ The pictures in the screenshot show the Ascetic as a shaven-headed monk praying 
 the Crusader in ornate silver and gold plate with a glowing sword and a sun shield, and the Priest in
 white and gold vestments, surrounded by golden light.
 
-Until WB decides, every attribute is 10, and each point of vitality gives 3 life and each point of energy 3 mana.
-These numbers are placeholders, not decisions. The Acolyte starts with no items, and the five skill tabs are empty.
+Starting attributes: 15 strength, 15 dexterity, 15 vitality, 15 energy, 15 charisma, 15 intelligence, 15 wisdom.
+Each point of vitality gives 4 life and each point of energy gives 3 mana.
+The Acolyte starts with no items, and the five skill tabs are empty.
 
 ### Still open
 
 - The Acolyte's own description, look and lore, including which god or faith it follows
-- Starting attributes, and life and mana per point
 - Starting equipment
 - The names of the five skill tabs, and the skills in them
 - What unarmed combat and bodily enhancement do, and which subclass has them
@@ -104,14 +104,14 @@ The pictures in WB's screenshot show the Sorceress as a red-haired woman in a ho
 in one hand and lightning in the other, and the Necromancer as a dark-haired woman in black robes with a bone shoulder
 piece, a skull-topped staff and green magic, surrounded by skeletons.
 
-Until WB decides, every attribute is 10, and each point of vitality gives 3 life and each point of energy 3 mana.
-These numbers are placeholders, not decisions. The Mystic starts with no items, and the five skill tabs are empty.
+Starting attributes: 12 strength, 14 dexterity, 12 vitality, 25 energy, 15 charisma, 25 intelligence, 25 wisdom.
+The Mystic starts with 50 life: 26 of its own, and 2 for each point of vitality. Each point of energy gives 6 mana.
+The Mystic starts with no items, and the five skill tabs are empty.
 
 ### Still open
 
 - Whether there is a third subclass, and what it is
 - The Mystic's own description, look and lore
-- Starting attributes, and life and mana per point
 - Starting equipment
 - The names of the five skill tabs, and the skills in them
 - Which elements the Sorceress uses (the picture shows fire and lightning)
@@ -134,13 +134,13 @@ The pictures in it show the Assassin as a masked, hooded figure in dark leather 
 each hand, the Gambler as a hooded woman in dark robes and gold amulets over a glowing ring of tarot cards, and the
 Saboteur as a hooded figure in rough, dark clothes, crouching to place a device beside glowing orange runes.
 
-Until WB decides, every attribute is 10, and each point of vitality gives 3 life and each point of energy 3 mana.
-These numbers are placeholders, not decisions. The Outcast starts with no items, and the five skill tabs are empty.
+Starting attributes: 15 strength, 30 dexterity, 15 vitality, 10 energy, 15 charisma, 16 intelligence, 12 wisdom.
+Each point of vitality gives 3 life and each point of energy gives 3 mana.
+The Outcast starts with no items, and the five skill tabs are empty.
 
 ### Still open
 
 - The Outcast's own description, look and lore, including what they were cast out from
-- Starting attributes, and life and mana per point
 - Starting equipment
 - The names of the five skill tabs, and the skills in them
 - How fighting with two daggers works, as there is one weapon slot and one shield slot
