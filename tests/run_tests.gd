@@ -922,6 +922,13 @@ func check_map(area: Node) -> void:
 		check(not map.has_seen(far), "and not what they haven't been near")
 		map.reveal(far)
 		check(map.has_seen(far) and map.has_seen(here), "which is added when they get there, and the rest stays")
+	var zoom: int = map.zoom
+	map.zoom_by(100)
+	check(map.zoom == map.ZOOMS.size() - 1, "the map zooms in no further than it can")
+	map.zoom_by(-100)
+	check(map.zoom == 0, "and out no further either")
+	map.zoom = zoom
+	check(map._buttons.zoom_in.visible and map._frame.visible != map.overlay, "the frame and its buttons are there")
 	var settings: Node = root.get_node("Settings")
 	var opacity: float = settings.map_opacity
 	settings.map_opacity = 0.8
