@@ -153,10 +153,12 @@ func _add_label(parent: Control, place: Rect2, font_size: int, color: Color) -> 
 
 func _make_button(attribute: String) -> Button:
 	var button := Button.new()
-	button.text = "+"
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 23)
-	button.add_theme_color_override("font_color", NAME_COLOR)
+	# The plus is drawn, so that it can be large without making the button taller.
+	button.draw.connect(func() -> void:
+		var middle := button.size / 2.0
+		button.draw_rect(Rect2(middle - Vector2(6, 1.5), Vector2(12, 3)), NAME_COLOR)
+		button.draw_rect(Rect2(middle - Vector2(1.5, 6), Vector2(3, 12)), NAME_COLOR))
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		var look := StyleBoxFlat.new()
 		look.bg_color = Color(0.45, 0.12, 0.06) if state == "hover" else Color(0.26, 0.05, 0.03)
