@@ -33,7 +33,8 @@ flip_h = true
 
 [node name="Camera" type="Camera2D" parent="Objects/Player"]
 
-[node name="Light" type="PointLight2D" parent="Objects/Player"]
+[node name="Light" type="PointLight2D" parent="Objects/Player" groups=["lamps"]]
+enabled = false
 visible = false
 color = Color(0.86, 0.9, 1, 1)
 energy = 0.34

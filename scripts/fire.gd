@@ -25,12 +25,16 @@ func setup(fire: Dictionary, at: Vector2, front: float) -> void:
 		_light.texture_scale = fire.light * 2.0 * AreaMap.TILE.x / LIGHT.get_width()
 		_light.color = Color(fire.color)
 		_light.position = Vector2(0, -front)
+		# The LightLayer draws it.
+		_light.enabled = false
+		_light.add_to_group("lamps")
 		add_child(_light)
 	if fire.has("image"):
 		_flame = Sprite2D.new()
 		_flame.texture = load(fire.image)
 		_flame.hframes = FRAMES
 		_flame.material = glowing()
+		_flame.add_to_group("unlit")
 		_flame.offset.y = -_flame.texture.get_height() / 2.0 + 6.0
 		_flame.position = middle
 		# A wider or smaller opening can have the same flame, larger or smaller.
@@ -67,6 +71,8 @@ func _add_sparks(from: Vector2, size: float) -> void:
 	fade.set_color(1, Color(0.6, 0.1, 0.0, 0.0))
 	sparks.color_ramp = fade
 	sparks.material = glowing()
+	# Too small and quick to copy into the light picture, so they are drawn above it.
+	sparks.z_index = LightLayer.Z + 1
 	add_child(sparks)
 
 
