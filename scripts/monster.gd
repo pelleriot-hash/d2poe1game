@@ -120,6 +120,7 @@ func take_hit(damage: int, from: Vector2, critical := false) -> void:
 		if life == 0:
 			_die(from)
 			return
+		Sounds.monster(kind, "hurt")
 		if damage >= max_life * FLINCH_FROM:
 			_flinch = FLINCH_SECONDS
 			if state == ATTACKING and _attack < HIT_AT:
@@ -142,6 +143,7 @@ func wake() -> void:
 	if state == WAITING and not prey.is_dead():
 		state = HUNTING
 		_route.clear()
+		Sounds.monster(kind, "wake")
 		woke.emit(self)
 
 
@@ -150,6 +152,7 @@ func _die(from: Vector2) -> void:
 	_age = 0.0
 	_face(from - grid_position)
 	_show_sheet("die")
+	Sounds.monster(kind, "die")
 	died.emit(self)
 
 

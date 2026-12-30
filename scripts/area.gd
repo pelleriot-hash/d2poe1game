@@ -74,6 +74,7 @@ var _weather: Node2D
 @onready var objects: Node2D = $Objects
 @onready var player: Player = $Objects/Player
 @onready var pause_menu: Control = $Interface/PauseMenu
+var _gold_heard := 0
 
 
 func _ready() -> void:
@@ -95,6 +96,7 @@ func _ready() -> void:
 		inventory.restore(saved)
 	flasks = Flasks.new(GameData.flasks, inventory, stats, false)
 	flasks.changed.connect(_wear)
+	_gold_heard = inventory.gold
 	inventory.changed.connect(_on_inventory_changed)
 	defence = Defence.new(stats)
 	_enter(GameData.game.starting_area)
@@ -162,6 +164,7 @@ func _add_monster(id: String, at: Vector2) -> void:
 func _level_up() -> void:
 	stats.life = stats.max_life()
 	stats.mana = stats.max_mana()
+	Sounds.play("level_up")
 	player.add_child(FloatingText.new("Level %d" % stats.level, -128.0))
 
 
@@ -169,6 +172,7 @@ func _on_quest_progressed(id: String) -> void:
 	var text: String = "%s: %d / %d" % [quests.data[id].name, quests.count(id), quests.goal(id)]
 	if quests.state(id) == Quests.READY:
 		text = "Return to %s" % GameData.npcs[quests.data[id].giver].name
+	Sounds.play("quest")
 	player.add_child(FloatingText.new(text, -148.0))
 
 
@@ -245,6 +249,8 @@ func hurt_player(damage: float, kind: String) -> void:
 			number.text = "0"
 		player.add_child(number)
 	stats.life = maxi(0, stats.life - lost)
+	if lost > 0 and stats.life > 0:
+		Sounds.play("hurt")
 	if stats.life == 0:
 		_die()
 
@@ -252,6 +258,7 @@ func hurt_player(damage: float, kind: String) -> void:
 ## The cost is paid at once, so leaving the game doesn't avoid it. See "death" in stats.json.
 func _die() -> void:
 	player.die()
+	Sounds.play("death")
 	flasks.stop()
 	_holding = false
 	_going_to = null
@@ -284,6 +291,7 @@ func _on_monster_died(monster: Monster) -> void:
 		var pile := GoldPile.new(maxi(1, roundi(amount)), at)
 		objects.add_child(pile)
 		gold_piles.append(pile)
+		Sounds.play("gold_drop")
 	if randf() * 100.0 < about.item_chance:
 		drop_item(roller.drop(int(about.level), stats.total("magic_find")), at)
 
@@ -377,6 +385,7 @@ func _enter(id: String, arrive_at := Vector2.INF) -> void:
 	player.get_node("Light").visible = _area.has("darkness")
 	player.get_node("Camera").reset_smoothing()
 	$Interface/AreaName.text = _area.name
+	Sounds.place("camp" if _area.get("town", false) else "wild")
 	flasks.in_town = _area.get("town", false)
 	# A town is safe: whoever gets there is whole again, with full flasks.
 	if flasks.in_town:
@@ -551,6 +560,7 @@ func _use(spot: TravelSpot) -> void:
 	if spot is Waypoint:
 		if waypoints.find(area_id):
 			spot.light_up(true)
+			Sounds.play("waypoint")
 		$Interface/Hud.open_waypoints(area_id)
 	elif spot is TownPortal:
 		_go_through_portal()
@@ -559,6 +569,7 @@ func _use(spot: TravelSpot) -> void:
 func _on_waypoint_chosen(to: String) -> void:
 	if to == area_id or not waypoints.is_found(to):
 		return
+	Sounds.play("portal")
 	travel(to)
 	if _waypoint != null:
 		player.arrive(_waypoint.grid_position)
@@ -582,6 +593,7 @@ func open_portal() -> bool:
 	_portal = { "from": area_id, "at": TownPortal.spot_near(map, player.grid_position), "town": _nearest_town() }
 	_show_portal_end()
 	_portal_end.open_slowly()
+	Sounds.play("portal_open")
 	return true
 
 
@@ -603,6 +615,7 @@ func _portal_in_town() -> Vector2:
 
 ## To town and back. Whoever comes back closes the portal behind them.
 func _go_through_portal() -> void:
+	Sounds.play("portal")
 	if area_id == _portal.from:
 		travel(_portal.town)
 		player.arrive(_portal_end.grid_position)
@@ -666,6 +679,10 @@ func drop_item(item: Dictionary, near: Vector2) -> void:
 	var dropped := GroundItem.new(item, at, inventory.title(item), inventory.color(item), load(inventory.data(item).icon))
 	objects.add_child(dropped)
 	on_ground.append(dropped)
+	if inventory.data(item).type in ["gem", "rune"]:
+		Sounds.play("drop_gem")
+	else:
+		Sounds.play("drop_rare" if item.get("rarity") in ["rare", "unique"] else "drop")
 	if on_ground.size() > MOST_ON_GROUND:
 		_remove_from_ground(on_ground[0])
 	GroundItem.spread_names(on_ground)
@@ -717,6 +734,7 @@ func _reach_for_item() -> void:
 		player.stop()
 		if inventory.add(_picking_up.item, 0):
 			_remove_from_ground(_picking_up)
+			Sounds.play("pickup")
 		else:
 			player.add_child(FloatingText.new("No room in the bag", -112.0))
 		_picking_up = null
@@ -802,6 +820,7 @@ func _on_player_struck(target: Target) -> void:
 	var weapon := inventory.held_weapon(left)
 	var critical := false
 	var damage := 0
+	Sounds.play("swing")
 	# Without damage it shows as a miss.
 	if not target is Monster or randf() * 100.0 < Defence.chance_to_hit(stats.accuracy(), target.about.evasion):
 		critical = stats.roll_critical(left)
@@ -891,6 +910,10 @@ func _wear() -> void:
 
 
 func _on_inventory_changed() -> void:
+	# Coins are heard whenever the gold carried changes, whether picked up, paid or earned.
+	if inventory.gold != _gold_heard and not player.is_dead():
+		Sounds.play("gold")
+	_gold_heard = inventory.gold
 	flasks.check_worn()
 	_wear()
 	Characters.save_inventory(Characters.current.id, inventory.to_save())

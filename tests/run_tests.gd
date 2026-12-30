@@ -2,11 +2,13 @@ extends SceneTree
 ## Run with: godot --headless --path . -s res://tests/run_tests.gd
 
 var failed := 0
-var item_tests: RefCounted = load("res://tests/item_tests.gd").new()
+## Loaded once the game runs: the scripts it pulls in name the autoloads, such as Sounds.
+var item_tests: RefCounted
 
 
 func _initialize() -> void:
 	await process_frame
+	item_tests = load("res://tests/item_tests.gd").new()
 	var data: Node = root.get_node("GameData")
 	var characters: Node = root.get_node("Characters")
 
@@ -18,6 +20,7 @@ func _initialize() -> void:
 	check(data.errors.is_empty(), "shipped data has no problems: %s" % data.errors)
 	item_tests.run(self, data)
 	load("res://tests/socket_tests.gd").new().run(self, data)
+	load("res://tests/sound_tests.gd").new().run(self)
 	await load("res://tests/camp_tests.gd").new().run(self, data, characters)
 	await load("res://tests/menu_tests.gd").new().run(self, data, characters)
 	await load("res://tests/wild_tests.gd").new().run(self, data, characters)
