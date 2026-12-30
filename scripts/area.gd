@@ -18,6 +18,7 @@ var stats: CharacterStats
 var inventory: Inventory
 var targets: Array[Target] = []
 var skills: SkillTree
+var flasks: Flasks
 var binds: SkillBinds
 ## Other players would not wait, so a multiplayer game has to turn this off.
 var menu_pauses := true
@@ -76,12 +77,15 @@ func _ready() -> void:
 		inventory.start_with(GameData.classes[character.class])
 	else:
 		inventory.restore(saved)
+	flasks = Flasks.new(GameData.flasks, inventory, stats, area.get("town", false))
+	flasks.changed.connect(_wear)
 	inventory.changed.connect(_on_inventory_changed)
 	stats.wear(inventory.worn_sum(), inventory.worn_weapon())
 	stats.restore(Characters.load_progress(character.id))
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
+	$Interface/Hud/Bar/FlaskBar.setup(flasks, inventory)
 	if GameData.game.get("test_keys", false):
 		$Interface/Hud.setup_test_weapons(GameData.weapons.types)
 	skills = SkillTree.new(GameData.skills, character.class, stats)
@@ -152,8 +156,8 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 func _show_help() -> void:
 	$Interface/Help.text = "Click or hold the left mouse button to walk. Click the training dummy to attack it."
 	if GameData.game.get("test_keys", false):
-		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon.\n%s drops random items of your level, with Shift of level %d." % [
-				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
+		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon. %s takes half of your life and mana.\n%s drops random items of your level, with Shift of level %d." % [
+				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_hurt"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
 
 
 ## Images stand on their tile: the bottom of the image is the tile's front corner.
@@ -234,6 +238,7 @@ func _reach_for_item() -> void:
 
 
 func _process(delta: float) -> void:
+	flasks.advance(delta)
 	for scenery: Scenery in _scenery:
 		scenery.uncover(player.position, delta)
 	var mouse := get_global_mouse_position()
@@ -331,6 +336,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		var level := TEST_TOP_LEVEL if event is InputEventWithModifiers and event.shift_pressed else stats.level
 		for i: int in TEST_DROPS:
 			drop_item(roller.drop(level, stats.total("magic_find")), player.grid_position)
+	elif event.is_action_pressed("test_hurt") and GameData.game.get("test_keys", false):
+		stats.life = maxi(1, stats.life / 2)
+		stats.mana /= 2
 	elif event.is_action_pressed("ui_cancel"):
 		_set_menu_open(not pause_menu.visible)
 
@@ -345,9 +353,19 @@ func _on_slot_released(_slot: String, what: String) -> void:
 		release_attack()
 
 
-func _on_inventory_changed() -> void:
-	stats.wear(inventory.worn_sum(), inventory.worn_weapon())
+## Counts everything that is worn, and what the working flasks add.
+func _wear() -> void:
+	var sum := inventory.worn_sum()
+	var more := flasks.adds()
+	for id: String in more:
+		sum[id] = sum.get(id, 0) + more[id]
+	stats.wear(sum, inventory.worn_weapon())
 	_on_stats_changed()
+
+
+func _on_inventory_changed() -> void:
+	flasks.check_worn()
+	_wear()
 	Characters.save_inventory(Characters.current.id, inventory.to_save())
 
 

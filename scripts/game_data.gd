@@ -17,6 +17,8 @@ var items: Dictionary = {}
 var weapons: Dictionary = {}
 ## The kinds of armour for each slot, in the same way.
 var armour: Dictionary = {}
+## The life and mana flasks, and how they are refilled.
+var flasks: Dictionary = {}
 ## The skill tabs of each class, and how large a tab is.
 var skills: Dictionary = {}
 ## The people in the areas: name, look, what they say and what they sell.
@@ -41,6 +43,7 @@ func _init() -> void:
 	items = _load_json("res://data/items.json")
 	weapons = _load_json("res://data/weapons.json")
 	armour = _load_json("res://data/armour.json")
+	flasks = _load_json("res://data/flasks.json")
 	modifiers = _load_json("res://data/modifiers.json")
 	uniques = _load_json("res://data/uniques.json")
 	skills = _load_json("res://data/skills.json")
@@ -54,6 +57,9 @@ func _init() -> void:
 		errors = Armour.validate(armour, items)
 	if errors.is_empty():
 		items.merge(Armour.items_of(armour))
+		errors = Flasks.validate(flasks, items)
+	if errors.is_empty():
+		items.merge(Flasks.items_of(flasks))
 		for area: Variant in areas.values():
 			if area is Dictionary and area.has("objects"):
 				area.solids = Scenery.solids_of(area, objects)
@@ -264,6 +270,8 @@ static func _check_item(found: PackedStringArray, id: String, item: Variant, rul
 		file = "weapons.json"
 	elif item is Dictionary and item.has("armour_type"):
 		file = "armour.json"
+	elif item is Dictionary and item.has("flask"):
+		file = "flasks.json"
 	var where := "%s: %s" % [file, id]
 	if not item is Dictionary:
 		found.append("%s must be a { } block." % where)

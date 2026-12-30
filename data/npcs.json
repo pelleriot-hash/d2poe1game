@@ -16,7 +16,7 @@
 		"talk": {
 			"Topic 1": "Placeholder text. You decide what Merchant 2 says here."
 		},
-		"stock": ["peasant_tunic", "peasant_tunic", "short_sword"]
+		"stock": ["peasant_tunic", "peasant_tunic", "short_sword", "small_life_flask", "small_life_flask", "small_mana_flask", "small_mana_flask"]
 	},
 	"townsperson_1": {
 		"name": "Townsperson 1",

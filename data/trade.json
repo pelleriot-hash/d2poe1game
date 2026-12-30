@@ -8,6 +8,6 @@
 	"tabs": [
 		{ "name": "Armour", "types": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back"] },
 		{ "name": "Weapons", "types": ["weapon"] },
-		{ "name": "Misc", "types": ["amulet", "ring", "trinket", "charm"] }
+		{ "name": "Misc", "types": ["amulet", "ring", "trinket", "charm", "flask"] }
 	]
 }

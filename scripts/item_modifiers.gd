@@ -13,7 +13,11 @@ const NORMAL := "normal"
 const DEFENCES := ["armour", "evasion", "magical_shield"]
 ## Effects on the numbers of the item itself, instead of on the character.
 const LOCAL := ["local_physical", "local_attack_speed", "local_critical_chance", "local_armour", "local_evasion", "local_magical_shield",
-		"added_physical", "added_fire", "added_cold", "added_lightning"]
+		"added_physical", "added_fire", "added_cold", "added_lightning",
+		"flask_recovers", "flask_faster", "flask_instant", "flask_charges", "flask_use", "flask_gain",
+		"working_move_speed", "working_attack_speed", "working_armour", "working_evasion", "working_elemental_resistances"]
+## Effects with this in front go to the character, but only while a flask works.
+const WHILE_WORKING := "working_"
 const ELEMENTS := ["fire", "cold", "lightning"]
 ## Effects that stand for several stats.
 const TOGETHER := {
@@ -116,6 +120,33 @@ func weapon(item: Dictionary, about: Dictionary) -> Dictionary:
 		if all.has("added_" + element):
 			found.elements[element] = all["added_" + element]
 	return found
+
+
+## What a flask does with its modifiers: the "kind" it recovers (life or mana), how much it "recovers" in how many "seconds",
+## the "charges" it holds and the ones that a drink will "use", and in percent what is "instant" and the "gain" from kills.
+func flask(item: Dictionary, about: Dictionary) -> Dictionary:
+	var all := effects(item)
+	return {
+		"kind": about.flask,
+		"recovers": roundi(about.recovers * (1.0 + all.get("flask_recovers", [0])[0] / 100.0)),
+		"seconds": about.seconds / (1.0 + all.get("flask_faster", [0])[0] / 100.0),
+		"charges": int(about.charges) + all.get("flask_charges", [0])[0],
+		"use": maxi(1, roundi(about.use * (1.0 - all.get("flask_use", [0])[0] / 100.0))),
+		"instant": all.get("flask_instant", [0])[0],
+		"gain": all.get("flask_gain", [0])[0],
+	}
+
+
+## What a flask gives the character while it works, such as { "move_speed": 10 }.
+func while_working(item: Dictionary) -> Dictionary:
+	var sum := {}
+	var all := effects(item)
+	for effect: String in all:
+		if effect.begins_with(WHILE_WORKING):
+			var gives := effect.trim_prefix(WHILE_WORKING)
+			for stat: String in TOGETHER.get(gives, [gives]):
+				sum[stat] = sum.get(stat, 0) + all[effect][0]
+	return sum
 
 
 ## The character level an item asks for because of its modifiers.

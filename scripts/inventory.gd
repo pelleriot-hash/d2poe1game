@@ -2,7 +2,7 @@ class_name Inventory
 extends RefCounted
 ## What a character carries and wears, and the rules for moving it around.
 ## The layout is in data/inventory.json, the items are in data/items.json, the
-## weapons in data/weapons.json and the armour in data/armour.json.
+## weapons in data/weapons.json, the armour in data/armour.json and the flasks in data/flasks.json.
 ## An item is a Dictionary with the "id" it has in those files.
 
 signal changed
@@ -24,6 +24,8 @@ var equipped: Dictionary[String, Dictionary] = {}
 ## The item on the cursor, or empty.
 var held: Dictionary = {}
 var gold := 0
+## Whether the character was given its first flasks. See Flasks.
+var got_flasks := false
 ## Saved items that have no place now, for example because the data files changed. Tried again on every load.
 var lost: Array = []
 var rules: Dictionary
@@ -135,6 +137,7 @@ func click_grid(grid: String, at: Vector2i) -> bool:
 		if swap == REFUSED:
 			return false
 		var next: Dictionary = {} if swap == EMPTY else grids[grid].pop_at(swap).item
+		held.erase("charges") # Only worn flasks have them.
 		grids[grid].append({ "item": held, "at": at })
 		_hold_swapped(next)
 	changed.emit()
@@ -297,6 +300,8 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		add.call(_kind_of(about))
 	elif about.has("armour_class"):
 		add.call(about.type_name)
+	if about.has("flask"):
+		_describe_flask(item, about, add)
 	var weapon := modifiers.weapon(item, about)
 	if about.has("damage"):
 		add.call("Damage: %d-%d" % weapon.damage, weapon.damage[0] != int(about.damage[0]) or weapon.damage[1] != int(about.damage[1]))
@@ -331,6 +336,16 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 	return lines
 
 
+## What drinking from a flask does.
+func _describe_flask(item: Dictionary, about: Dictionary, add: Callable) -> void:
+	var flask := modifiers.flask(item, about)
+	add.call("Recovers %d %s" % [flask.recovers, flask.kind], flask.recovers != int(about.recovers))
+	add.call("Over %s seconds" % String.num(flask.seconds, 1), flask.seconds < about.seconds)
+	add.call("A drink uses %d of %d charges" % [flask.use, flask.charges], flask.use != int(about.use) or flask.charges != int(about.charges))
+	if item.has("charges"):
+		add.call("Has %d charges" % item.charges)
+
+
 ## Such as "Two-handed axe", "Bow, two-handed" or "Sceptre (mace class)".
 static func _kind_of(about: Dictionary) -> String:
 	var hands := "two-handed" if about.get("two_handed", false) else "one-handed"
@@ -350,7 +365,7 @@ func start_with(class_data: Dictionary) -> void:
 
 
 func to_save() -> Dictionary:
-	var saved := { "equipped": equipped, "held": held, "lost": lost, "gold": gold }
+	var saved := { "equipped": equipped, "held": held, "lost": lost, "gold": gold, "got_flasks": got_flasks }
 	for grid: String in GRIDS:
 		saved[grid] = grids[grid].map(func(entry: Dictionary) -> Dictionary:
 			return { "item": entry.item, "at": [entry.at.x, entry.at.y] })
@@ -362,6 +377,7 @@ func restore(saved: Dictionary) -> void:
 	# Characters from before there was gold keep what the inventory was given.
 	if saved.get("gold") is float:
 		gold = maxi(0, int(saved.gold))
+	got_flasks = is_same(saved.get("got_flasks"), true)
 	saved = _cleaned(saved)
 	var homeless: Array = []
 	for grid: String in GRIDS:
@@ -432,6 +448,7 @@ func _put_in_bag(item: Dictionary) -> bool:
 	for x: int in size("bag").x:
 		for y: int in size("bag").y:
 			if placing(item, "bag", Vector2i(x, y)) == EMPTY:
+				item.erase("charges")
 				grids.bag.append({ "item": item, "at": Vector2i(x, y) })
 				return true
 	return false
