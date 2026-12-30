@@ -85,6 +85,23 @@ func setup(area_map: AreaMap, player: Player, everyone: Array[Monster]) -> void:
 	others = everyone
 
 
+## An area can hold stronger monsters than monsters.json describes: each level above the first adds
+## what "per_level" in monster_ranks.json says. Call this before `promote`.
+func scale_to(level: int, ranks: Dictionary) -> void:
+	var above := level - 1
+	if above <= 0:
+		return
+	var per: Dictionary = ranks.per_level
+	about = about.duplicate(true)
+	max_life = roundi(max_life * (1.0 + per.life * above))
+	life = max_life
+	var damage_times: float = 1.0 + per.damage * above
+	about.damage = [about.damage[0] * damage_times, about.damage[1] * damage_times]
+	about.accuracy *= 1.0 + per.accuracy * above
+	about.xp *= 1.0 + per.xp * above
+	about.level = level
+
+
 ## Makes it stronger than others of its kind. Call this once, before the fight.
 func promote(new_rank: String, chosen: Array, ranks: Dictionary, own_name := "") -> void:
 	rank = new_rank
@@ -160,7 +177,8 @@ func highlight(pointed_at: bool) -> void:
 
 
 func roll_damage() -> int:
-	return randi_range(int(about.damage[0]), int(about.damage[1]))
+	# Parts of a point count by chance, so that small numbers can still be tuned finely.
+	return maxi(1, CharacterStats.round_by_chance(randf_range(about.damage[0] - 0.5, about.damage[1] + 0.5)))
 
 
 ## Resistances, in percent, take their part off each type of damage.

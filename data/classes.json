@@ -43,6 +43,7 @@
 		"two_handed_sprite": "res://assets/characters/nobleman/two_handed_walk.png",
 		"two_handed_attack_sprite": "res://assets/characters/nobleman/two_handed_attack.png",
 		"tint": "#ffffff",
+		"base_life": 38,
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
 		"attributes": {
@@ -74,6 +75,7 @@
 		"two_handed_sprite": "res://assets/characters/acolyte/two_handed_walk.png",
 		"two_handed_attack_sprite": "res://assets/characters/acolyte/two_handed_attack.png",
 		"tint": "#ffffff",
+		"base_life": 25,
 		"life_per_vitality": 4,
 		"mana_per_energy": 3,
 		"attributes": {
@@ -141,6 +143,7 @@
 		"two_handed_sprite": "res://assets/characters/outcast/two_handed_walk.png",
 		"two_handed_attack_sprite": "res://assets/characters/outcast/two_handed_attack.png",
 		"tint": "#ffffff",
+		"base_life": 35,
 		"life_per_vitality": 3,
 		"mana_per_energy": 3,
 		"dual_wield": { "attack_speed": 5, "damage": 5, "block": 0 },
