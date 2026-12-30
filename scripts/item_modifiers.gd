@@ -22,7 +22,7 @@ const WHILE_WORKING := "working_"
 const ELEMENTS := ["fire", "cold", "lightning"]
 ## Effects that stand for several stats.
 const TOGETHER := {
-	"all_attributes": ["strength", "dexterity", "vitality", "energy", "charisma", "intelligence", "wisdom"],
+	"all_attributes": ["strength", "dexterity", "charisma", "intelligence", "wisdom", "vitality", "energy"],
 	"elemental_resistances": ["fire_resistance", "cold_resistance", "lightning_resistance"],
 }
 ## An item asks for this part of the level of its best modifier.
@@ -47,14 +47,10 @@ func manifestation(item: Dictionary) -> String:
 	return Sockets.manifestation_of(sockets, item)
 
 
-## The two colours of the light around an item with a manifestation that glows, or empty.
-func glow(item: Dictionary) -> Array[Color]:
-	var colors: Array[Color] = []
+## The effect of an item's manifestation, as ItemGlow takes it, or empty.
+func effect_of(item: Dictionary) -> Dictionary:
 	var made := manifestation(item)
-	if made != "":
-		for color: String in sockets.manifestations[made].get("glow", []):
-			colors.append(Color(color))
-	return colors
+	return {} if made == "" else sockets.manifestations[made].get("effect", {})
 
 
 ## The name of the gem or axiom with this id.

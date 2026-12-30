@@ -151,7 +151,7 @@
 			"armour": {"gives": ["block"], "values": [4]}
 		}
 	},
-	"manifestation_color": "#59d3c2",
+	"manifestation_color": "#d6a243",
 	"manifestations": {
 		"duality": {
 			"name": "Duality",
@@ -161,8 +161,8 @@
 			"gives": ["local_physical", "life_steal", "life_on_hit", "current_life_damage", "no_healing"],
 			"values": [60, 3, 4, 2, 5],
 			"sample": "two_handed_axe",
-			"glow": ["#ff3b4e", "#7dffb0"]
+			"effect": {"kind": "embers", "colors": ["#8c2b32", "#b7a67e"]}
 		},
-		"bastion": {"name": "Bastion", "axioms": ["ordo", "vinculum"], "on": ["chest"], "gives": ["life", "armour", "block"], "values": [30, 35, 5], "sample": "peasant_tunic"}
+		"bastion": {"name": "Bastion", "axioms": ["ordo", "vinculum"], "on": ["chest"], "gives": ["life", "armour", "block"], "values": [30, 35, 5], "sample": "peasant_tunic", "effect": {"kind": "sheen", "colors": ["#9a8660", "#77828c"]}}
 	}
 }

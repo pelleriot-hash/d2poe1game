@@ -441,12 +441,10 @@ func _item_in_hand(left: bool) -> Dictionary:
 	return {}
 
 
-## The light around the weapon in a hand, as two colours, or empty.
-func held_glow(left := false) -> Array[Color]:
+## The effect of the weapon in a hand, or empty.
+func held_effect(left := false) -> Dictionary:
 	var item := _item_in_hand(left)
-	# An empty hand has no item to ask about.
-	var none: Array[Color] = []
-	return none if item.is_empty() else modifiers.glow(item)
+	return {} if item.is_empty() else modifiers.effect_of(item)
 
 
 ## The slot of a worn two-handed weapon, or "".
@@ -481,8 +479,12 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 	var add := func(text: String, better := false) -> void:
 		lines.append({ "text": text, "color": MODIFIED_COLOR if better else TEXT_COLOR })
 	var hidden := modifiers.is_unidentified(item)
-	if not hidden and (item.has("name") or item.has("unique") or modifiers.manifestation(item) != ""):
-		lines.append({ "text": about.name, "color": color(item) })
+	var made := modifiers.manifestation(item)
+	if not hidden and (item.has("name") or item.has("unique") or made != ""):
+		lines.append({ "text": about.name, "color": QUIET_COLOR if made != "" else color(item) })
+	if made != "":
+		# The Axioms that make it, in the order they sit in.
+		lines.append({ "text": "'%s'" % " · ".join(item.inserts.map(modifiers.insert_name)), "color": color(item) })
 	if about.has("weapon_class"):
 		add.call(_kind_of(about))
 	elif about.has("armour_class"):
@@ -521,17 +523,13 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		add.call(about.about)
 	if Sockets.is_insert(about):
 		_describe_insert(about, add)
-	if item.has("sockets"):
-		var inside: Array = item.get("inserts", []).map(modifiers.insert_name)
-		for i: int in int(item.sockets) - inside.size():
-			inside.append("empty")
-		add.call("Sockets: " + ", ".join(inside))
 	var needs := requirements(item)
 	for id: String in needs:
-		add.call("Requires level %d" % needs[id] if id == LEVEL else "Requires %d %s" % [needs[id], id])
+		var text: String = "Requires level %d" % needs[id] if id == LEVEL else "Requires %d %s" % [needs[id], id]
+		lines.append({ "text": text, "color": TEXT_COLOR if _meets(item, id, needs[id]) else UNIDENTIFIED_COLOR })
 	if item.has(AdminShop.ANY_LEVEL) and not about.has("use"):
 		add.call("Test item: can be worn anyway")
-	for line: Dictionary in modifiers.lines(item):
+	for line: Dictionary in _modifier_lines(item):
 		lines.append(line.merged({ "color": MODIFIED_COLOR }))
 	if not hidden and stats != null and stats.death_save_left > 0.0 and modifiers.effects(item).has("death_save"):
 		var left := ceili(stats.death_save_left)
@@ -540,11 +538,36 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		lines.append({ "text": "Unidentified", "color": UNIDENTIFIED_COLOR })
 	elif item.has("unique"):
 		lines.append({ "text": modifiers.uniques[item.unique].get("about", ""), "color": QUIET_COLOR })
-	if modifiers.manifestation(item) != "":
+	if item.has("sockets"):
+		var filled: int = item.get("inserts", []).size()
+		var count := int(item.sockets)
+		lines.append({ "text": "Socketed (%d)" % count if filled == count else "Socketed (%d of %d filled)" % [filled, count], "color": MODIFIED_COLOR })
+	if made != "":
 		lines.append({ "text": "Axiomatic Manifestation", "color": QUIET_COLOR })
 	if item.has("level"):
 		lines.append({ "text": "%s item, level %d" % [modifiers.rarity(item).name, item.level], "color": QUIET_COLOR })
 	return lines
+
+
+## The lines of an item's modifiers. In a normal item with something in its sockets, the same kind
+## of bonus from several of them is one line with the sum.
+func _modifier_lines(item: Dictionary) -> Array[Dictionary]:
+	if item.has("mods") or not item.has("inserts"):
+		return modifiers.lines(item)
+	var found: Array[Dictionary] = []
+	var sums := modifiers.effects(item)
+	for effect: String in sums:
+		found.append({ "text": modifiers.rules.effects[effect].format(sums[effect].map(func(value: float) -> int: return int(value))), "tier": 0 })
+	return found
+
+
+## Whether the character has enough for one of an item's requirements.
+func _meets(item: Dictionary, id: String, needed: int) -> bool:
+	if stats == null or item.has(AdminShop.ANY_LEVEL):
+		return true
+	if id == LEVEL:
+		return stats.level >= needed
+	return stats.attributes[id] + stats.spent[id] + worn_sum().get(id, 0) >= needed
 
 
 ## What a gem or axiom gives in each kind of item.

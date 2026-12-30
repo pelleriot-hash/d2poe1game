@@ -43,8 +43,8 @@ The right Axioms in a **normal** item with exactly that many sockets, in the ord
 
 | Manifestation | Axioms | In | Gives on top |
 |---------------|--------|----|--------------|
-| Duality | Mortis and Vitae, either way round | a weapon | 60% physical damage, 3% life steal, 4 life per hit, 2% of the enemy's current life as damage, and hit enemies regain no life for 5 seconds. It glows |
-| Bastion | Ordo, then Vinculum | body armour | life, armour, block |
+| Duality | Mortis and Vitae, either way round | a weapon | 60% physical damage, 3% life steal, 4 life per hit, 2% of the enemy's current life as damage, and hit enemies regain no life for 5 seconds. Its effect: a faint red and bone rim, with a few embers rising |
+| Bastion | Ordo, then Vinculum | body armour | life, armour, block. Its effect: a band of dull gold light that now and then passes over it |
 
 WB designed Duality. Its numbers are first guesses. Enemies don't regenerate yet, so for now "no life regained" only stops the
 ones that take life with their blows.
