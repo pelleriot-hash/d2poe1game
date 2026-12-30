@@ -37,6 +37,7 @@ func check_data(tests: SceneTree, data: Node) -> void:
 	_check(bag.describe({ "id": "linen_robe" }).begins_with("Linen Robe\nMagical light chest armour\nMagical Shield: 16\n"), "a robe shows its class and magical shield")
 	_check(bag.describe({ "id": "peasant_tunic" }).contains("\nLight chest armour\n") and data.items.peasant_tunic.adds.armour == 5, "the tunic is light armour and keeps its 5 armour")
 	_check_defence(data)
+	_check_rolls(data)
 
 
 func _check_type(data: Node, type: Dictionary, kind: String, slot: String, names: Dictionary) -> void:
@@ -89,6 +90,18 @@ func _check_defence(data: Node) -> void:
 	_check(defence.damage_taken({ "cold": 40 }) == 10 and defence.damage_taken({ "magic": 10 }) == 7, "resistances come on top of magical shield")
 	stats.wear({ "fire_resistance": 150 })
 	_check(defence.damage_taken({ "fire": 10 }) == 0, "too much resistance never heals")
+
+
+## Every kind only rolls more of the defences it has.
+func _check_rolls(data: Node) -> void:
+	var roller := ItemRoller.new(data.items, data.modifiers, data.uniques)
+	var rolls := func(id: String, modifier: String) -> bool: return modifier in roller.possible_modifiers(id, 80)
+	_check(rolls.call("dreadplate", "armour_percent") and not rolls.call("dreadplate", "evasion") and not rolls.call("dreadplate", "magical_shield"), "heavy armour rolls armour only")
+	_check(rolls.call("linen_robe", "magical_shield") and rolls.call("linen_robe", "magical_shield_percent"), "robes roll magical shield")
+	var rolled := { "id": "linen_robe", "rarity": "magic", "level": 80, "mods": [
+			{ "id": "magical_shield", "tier": 9, "values": [4] }, { "id": "magical_shield_percent", "tier": 1, "values": [100] }] }
+	var worn := ItemModifiers.new(data.modifiers, data.uniques).adds(rolled, data.items.linen_robe)
+	_check(worn.magical_shield == 40, "16 magical shield, 4 more and 100%% increased is 40: %s" % worn)
 
 
 func _check(passed: bool, what: String) -> void:

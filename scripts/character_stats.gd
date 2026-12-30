@@ -12,6 +12,9 @@ const BONUSES: Array[String] = ["armour", "dodge", "evasion", "magical_shield", 
 		"magic_resistance", "gold_find", "magic_find"]
 ## The bonuses that are plain numbers. The others are percentages.
 const PLAIN_BONUSES: Array[String] = ["armour", "evasion", "magical_shield"]
+## What only the modifiers of items give, with their texts in modifiers.json.
+const ITEM_BONUSES: Array[String] = ["life", "mana", "life_on_hit", "mana_on_hit", "accuracy", "critical_damage",
+		"attack_speed", "spell_damage", "buff_effect", "debuff_effect", "move_speed", "skill_levels"]
 ## How many percent heavy armour slows its wearer. Only items have it.
 const MOVE_PENALTY := "move_penalty"
 ## What "per_point" in stats.json can raise, and how the stat window says it.
@@ -40,6 +43,8 @@ var bonuses: Dictionary[String, int] = {}
 ## What worn items add, by attribute or bonus id. Set it with `wear`.
 var worn: Dictionary = {}
 ## The worn weapon: { "class", "damage": [lowest, highest], "speed", "damage_from" }, or empty.
+## Modifiers can add "elements", the lowest and highest damage by element, and "critical", how many percent
+## its chance of a critical hit goes up.
 ## "damage_from" is the effect that raises its damage, when that isn't physical damage.
 var weapon: Dictionary = {}
 var life := 0
@@ -78,7 +83,8 @@ func total(id: String) -> float:
 
 ## How many percent the attributes together give to one of the EFFECTS.
 func effect(id: String) -> float:
-	var sum := 0.0
+	# Items give some effects directly. Those in BONUSES are counted in `total`.
+	var sum := float(worn.get(id, 0)) if id in ITEM_BONUSES else 0.0
 	for attribute: String in _rules.per_point:
 		sum += total(attribute) * _rules.per_point[attribute].get(id, 0.0)
 	return sum
@@ -99,27 +105,59 @@ func wear(sum: Dictionary, new_weapon: Dictionary = {}) -> void:
 
 
 func max_life() -> int:
-	return int(_class.get("base_life", 0) + total("vitality") * _class.life_per_vitality)
+	return int(_class.get("base_life", 0) + total("vitality") * _class.life_per_vitality) + int(worn.get("life", 0))
 
 
 func max_mana() -> int:
-	return int(total("energy") * _class.mana_per_energy)
+	return int(total("energy") * _class.mana_per_energy) + int(worn.get("mana", 0))
 
 
 ## The lowest and highest damage of one attack. Without a weapon that has damage, that of bare hands.
 func damage() -> Vector2:
 	var base := _base_damage()
-	return Vector2(base[0], base[1]) * _damage_multiplier()
+	var sum := Vector2(base[0], base[1]) * _damage_multiplier()
+	for element: Array in weapon.get("elements", {}).values():
+		sum += Vector2(element[0], element[1])
+	return sum
 
 
 ## The damage of one hit. Every whole number of the weapon is equally likely. What bonuses
 ## make of it is rounded up or down by chance: 5.5 is 5 half of the time and 6 the other
 ## half. That way even a tiny bonus counts.
-func roll_damage() -> int:
+func roll_damage(critical := false) -> int:
 	var base := _base_damage()
 	var exact := randi_range(int(base[0]), int(base[1])) * _damage_multiplier()
+	for element: Array in weapon.get("elements", {}).values():
+		exact += randi_range(int(element[0]), int(element[1]))
+	if critical:
+		exact *= critical_multiplier()
 	# The tiny extra keeps a result like 2.9999999 from ever being 2.
 	return int(exact + 0.000001 + randf() * 0.999999)
+
+
+## The chance of a critical hit, in percent.
+func critical_chance() -> float:
+	return minf(_rules.critical_chance * (1.0 + weapon.get("critical", 0) / 100.0), 100.0)
+
+
+## What the damage of a critical hit is multiplied with.
+func critical_multiplier() -> float:
+	return (_rules.critical_damage + int(worn.get("critical_damage", 0))) / 100.0
+
+
+func roll_critical() -> bool:
+	return randf() * 100.0 < critical_chance()
+
+
+## The attack rating, to weigh against the evasion of an enemy with Defence.chance_to_hit.
+func accuracy() -> int:
+	return int(_rules.accuracy + _rules.accuracy_per_level * (level - 1)) + int(worn.get("accuracy", 0))
+
+
+## Call this for every attack that hits something.
+func gain_on_hit() -> void:
+	life = mini(life + int(worn.get("life_on_hit", 0)), max_life())
+	mana = mini(mana + int(worn.get("mana_on_hit", 0)), max_mana())
 
 
 func _base_damage() -> Array:
@@ -156,10 +194,10 @@ func debuff_multiplier() -> float:
 	return multiplier("debuff_effect")
 
 
-## What walking speed is multiplied with: 1, or less in heavy armour.
+## What walking speed is multiplied with: 1, less in heavy armour, more with movement speed on items.
 func move_multiplier() -> float:
 	var kept := maxf(0.0, 1.0 - effect("less_move_penalty") / 100.0)
-	return 1.0 - clampf(int(worn.get(MOVE_PENALTY, 0)) * kept, 0.0, 90.0) / 100.0
+	return (1.0 - clampf(int(worn.get(MOVE_PENALTY, 0)) * kept, 0.0, 90.0) / 100.0) * (1.0 + int(worn.get("move_speed", 0)) / 100.0)
 
 
 func quest_reward(amount: int) -> int:

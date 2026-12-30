@@ -11,6 +11,7 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 3. When the editor opens, press **F5** (or the play button at the top right).
 
 Click or hold the left mouse button to walk. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
+Click an item on the ground to pick it up. To try out drops, H drops six random items of your level, and Shift with H six of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
 Click a person to walk up and talk to them.
@@ -35,6 +36,8 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/items.json` | Items that aren't weapons: name, type, size in the bag, icon |
 | `data/weapons.json` | The weapon types and every weapon: damage, attack speed, reach and what it requires. See [docs/weapons.md](docs/weapons.md) |
 | `data/armour.json` | Armour: 24 types, each with 5 pieces: name, class, defences and what they require. See [docs/armour.md](docs/armour.md) |
+| `data/modifiers.json` | Rarities with their colours and chances, and every random modifier with its tiers. Explained in [docs/items.md](docs/items.md) |
+| `data/uniques.json` | Unique items and their modifiers |
 | `data/inventory.json` | Bag and charm inventory size, equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |

@@ -1,0 +1,69 @@
+# Item rarities and modifiers
+
+WB asked for this in December 2026: rarities like in Diablo 2 and Path of Exile, and random modifiers with tiers that
+work mostly like in Path of Exile 1. The numbers, names and chances are first guesses. They are all in
+`data/modifiers.json`, and unique items are in `data/uniques.json`.
+
+| Rarity | Colour | Modifiers | Of 1000 drops |
+|--------|--------|-----------|---------------|
+| Normal | white | none | 600 |
+| Magic | blue | 1 or 2: at most one prefix and one suffix | 290 |
+| Rare | yellow | 4 to 6: at most three prefixes and three suffixes | 95 |
+| Unique | beige, as in Diablo 2 | up to 6, always the same ones, but each still rolls in a range | 15 |
+| Legendary | bright purple | WB will design these later | 0 |
+
+Magic find makes everything better than normal more likely.
+
+## Decided by WB
+
+- Magic items have up to 2 modifiers, rare and unique ones up to 6.
+- Tiers are a ladder: a higher tier is stronger and rarer. A kind of modifier can have fewer than 10 tiers.
+- Modifiers on a weapon change the weapon itself: 100% increased physical damage makes 10-20 into 20-40.
+- Weapons can roll physical damage, physical damage with attack speed, attack speed and attack rating.
+
+## How a drop is rolled
+
+1. The rarity, from the `chance` numbers. A unique then picks one from `uniques.json` that fits the level. If none does, the
+   item becomes rare.
+2. The item. Every weapon type and every kind of armour is equally likely, then every grade that the level allows.
+3. How many modifiers, and which. `common` says how often a modifier appears compared to the others.
+4. The tier of each. Tier 1 is the best. Every tier has the item level it needs and a `weight`: for physical damage, tier 10
+   has 1000 and tier 1 has 24.
+5. The number, evenly within the range of the tier.
+
+The item level is that of what dropped it. The best tiers need 60 to 80. An item asks for a character level of 80% of the level of its
+best modifier, or for what the item itself requires if that is more.
+
+## What modifiers do
+
+- **On the item itself:** physical damage, added fire, cold and lightning damage, attack speed and critical hit chance on weapons,
+  and the percentages of armour, evasion and magical shield. Added damage counts before percentages, and percentages add up.
+- Fire, cold and lightning damage is not raised by strength. For now it is simply added to the damage.
+- **Attack rating** is accuracy. A character has 100, and 10 more for each level. It does nothing until there are enemies with evasion.
+- **Critical hits** happen 5% of the time and do 150% damage. "50% increased" chance makes 5% into 7.5%.
+- "More levels of all skills" does nothing until skills work.
+- A modifier with `needs`, such as `"armour"`, only appears on items that have that.
+- Magic items are named after their modifiers, which is what `names` is for: the first is for the worst tiers and the last
+  for the best. Rare items get two random words from `rare_names`.
+
+## Changing things
+
+A modifier in `modifiers.json` names in `on` where it can appear: a type of item such as `ring` or `boots`, or a kind of bonus from
+`can_roll` of a weapon type (`attack`, `spell`, `support`, `skill_types`). `attack_two_handed` and so on are only for weapons for one or
+two hands. `spell_armour` is armour that can roll `spell`. `rolls` has the lowest and highest number for everything in `gives`,
+two of them for "Adds {0} to {1}". Put the tiers in order, the best first.
+
+A unique item names the normal item it is made from (`item`), its `level`, how `common` it is among uniques, and its `modifiers`.
+"Test Blade" is only there to try them out. Items that characters already have keep their numbers when tiers change. If a modifier is
+removed, it disappears from them.
+
+## Still open
+
+- The real unique items, and what makes legendary ones special
+- Rings, amulets, shields, cloaks and so on have their modifiers ready, but those items don't exist yet
+- Charms and trinkets have no modifiers yet
+
+## In the code
+
+`scripts/item_roller.gd` rolls, `scripts/item_modifiers.gd` says what an item's modifiers mean, and `drop_item` in `scripts/area.gd`
+puts an item on the ground. A drop is `drop_item(roller.drop(level, magic_find), where)`.

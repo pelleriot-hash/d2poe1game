@@ -1,0 +1,922 @@
+{
+	"rarities": {
+		"normal": {"name": "Normal", "color": "#ffffff", "chance": 600, "price": 1},
+		"magic": {"name": "Magic", "color": "#7f86ff", "chance": 290, "price": 2, "modifiers": {"1": 1, "2": 1}, "most_of_a_kind": 1},
+		"rare": {"name": "Rare", "color": "#ffff64", "chance": 95, "price": 4, "modifiers": {"4": 8, "5": 3, "6": 1}, "most_of_a_kind": 3},
+		"unique": {"name": "Unique", "color": "#c7b377", "chance": 15, "price": 8},
+		"legendary": {"name": "Legendary", "color": "#d24bff", "chance": 0, "price": 20}
+	},
+	"effects": {
+		"local_physical": "{0}% increased physical damage",
+		"local_attack_speed": "{0}% increased attack speed",
+		"local_critical_chance": "{0}% increased critical hit chance",
+		"local_armour": "{0}% increased armour",
+		"local_evasion": "{0}% increased evasion",
+		"local_magical_shield": "{0}% increased magical shield",
+		"added_physical": "Adds {0} to {1} physical damage",
+		"added_fire": "Adds {0} to {1} fire damage",
+		"added_cold": "Adds {0} to {1} cold damage",
+		"added_lightning": "Adds {0} to {1} lightning damage",
+		"accuracy": "+{0} to attack rating",
+		"critical_damage": "+{0}% to critical hit damage",
+		"attack_speed": "{0}% increased attack speed",
+		"spell_damage": "{0}% increased spell damage",
+		"skill_levels": "+{0} to the level of all skills",
+		"buff_effect": "{0}% increased effect of your buffs",
+		"debuff_effect": "{0}% increased effect of your curses and debuffs",
+		"life": "+{0} to life",
+		"mana": "+{0} to mana",
+		"life_on_hit": "+{0} life for each hit",
+		"mana_on_hit": "+{0} mana for each hit",
+		"move_speed": "{0}% increased movement speed",
+		"armour": "+{0} to armour",
+		"evasion": "+{0} to evasion",
+		"magical_shield": "+{0} to magical shield",
+		"dodge": "+{0}% chance to dodge",
+		"block": "+{0}% chance to block",
+		"spell_block": "+{0}% chance to block spells",
+		"fire_resistance": "+{0}% to fire resistance",
+		"cold_resistance": "+{0}% to cold resistance",
+		"lightning_resistance": "+{0}% to lightning resistance",
+		"elemental_resistances": "+{0}% to fire, cold and lightning resistance",
+		"magic_resistance": "+{0}% to magic resistance",
+		"gold_find": "{0}% more gold found",
+		"magic_find": "{0}% better chance of magic items",
+		"all_attributes": "+{0} to all attributes",
+		"strength": "+{0} to strength",
+		"dexterity": "+{0} to dexterity",
+		"vitality": "+{0} to vitality",
+		"energy": "+{0} to energy",
+		"charisma": "+{0} to charisma",
+		"intelligence": "+{0} to intelligence",
+		"wisdom": "+{0} to wisdom"
+	},
+	"rare_names": {
+		"first": ["Doom", "Grim", "Blood", "Raven", "Wolf", "Storm", "Frost", "Bone", "Dread", "Ash", "Iron", "Rune", "Gloom", "Skull", "Winter", "Corpse", "Hell", "Night", "Serpent", "Wrath", "Sorrow", "Blight", "Oath", "Grave"],
+		"last": {
+			"other": ["Shell", "Ward", "Hide", "Veil", "Guard", "Mantle", "Husk", "Shroud", "Binding", "Aegis"],
+			"sword": ["Edge", "Fang", "Bite", "Song", "Thirst", "Razor", "Needle", "Slicer"],
+			"axe": ["Cleaver", "Bite", "Hew", "Splitter", "Reaver", "Edge", "Sunder", "Fell"],
+			"mace": ["Crusher", "Knell", "Fist", "Breaker", "Pounder", "Toll", "Brand", "Ruin"],
+			"polearm": ["Reach", "Scythe", "Gutter", "Sweep", "Talon", "Hook", "Spire"],
+			"spear": ["Barb", "Spike", "Lance", "Thorn", "Goad", "Skewer", "Impaler"],
+			"bow": ["Flight", "String", "Horn", "Whisper", "Arc", "Wing", "Hail"],
+			"crossbow": ["Bolt", "Latch", "Hail", "Nock", "Thunder", "Stinger", "Volley"],
+			"throwing": ["Flight", "Sting", "Glance", "Whirl", "Fang", "Barb", "Flurry"],
+			"staff": ["Call", "Spire", "Pillar", "Branch", "Song", "Weaver", "Root"],
+			"wand": ["Whisper", "Spark", "Finger", "Chant", "Twig", "Spell", "Gaze"],
+			"ring": ["Loop", "Coil", "Band", "Circle", "Knot", "Grip", "Whorl"],
+			"amulet": ["Pendant", "Heart", "Eye", "Charm", "Locket", "Collar", "Torc"]
+		}
+	},
+	"modifiers": {
+		"physical": {
+			"kind": "prefix",
+			"on": ["attack"],
+			"needs": "damage",
+			"gives": ["local_physical"],
+			"common": 100,
+			"names": ["Heavy", "Serrated", "Vicious", "Cruel", "Merciless"],
+			"tiers": [
+				{ "level": 78, "weight": 24, "rolls": [[170, 185]] },
+				{ "level": 70, "weight": 36, "rolls": [[150, 169]] },
+				{ "level": 62, "weight": 55, "rolls": [[130, 149]] },
+				{ "level": 53, "weight": 83, "rolls": [[110, 129]] },
+				{ "level": 45, "weight": 125, "rolls": [[90, 109]] },
+				{ "level": 37, "weight": 190, "rolls": [[75, 89]] },
+				{ "level": 28, "weight": 287, "rolls": [[60, 74]] },
+				{ "level": 19, "weight": 436, "rolls": [[45, 59]] },
+				{ "level": 11, "weight": 660, "rolls": [[30, 44]] },
+				{ "level": 1, "weight": 1000, "rolls": [[20, 29]] }
+			]
+		},
+		"physical_speed": {
+			"kind": "prefix",
+			"on": ["attack"],
+			"needs": "damage",
+			"gives": ["local_physical", "local_attack_speed"],
+			"common": 70,
+			"names": ["Eager", "Frenzied", "Bloodthirsty"],
+			"tiers": [
+				{ "level": 76, "weight": 83, "rolls": [[56, 65], [9, 10]] },
+				{ "level": 65, "weight": 125, "rolls": [[48, 55], [8, 8]] },
+				{ "level": 54, "weight": 190, "rolls": [[40, 47], [7, 7]] },
+				{ "level": 42, "weight": 287, "rolls": [[32, 39], [6, 6]] },
+				{ "level": 31, "weight": 436, "rolls": [[24, 31], [5, 5]] },
+				{ "level": 19, "weight": 660, "rolls": [[16, 23], [4, 4]] },
+				{ "level": 6, "weight": 1000, "rolls": [[10, 15], [3, 3]] }
+			]
+		},
+		"physical_accuracy": {
+			"kind": "prefix",
+			"on": ["attack"],
+			"needs": "damage",
+			"gives": ["local_physical", "accuracy"],
+			"common": 70,
+			"names": ["Hunter's", "Reaver's", "Conqueror's"],
+			"tiers": [
+				{ "level": 75, "weight": 55, "rolls": [[66, 75], [180, 220]] },
+				{ "level": 65, "weight": 83, "rolls": [[58, 65], [145, 179]] },
+				{ "level": 55, "weight": 125, "rolls": [[50, 57], [110, 144]] },
+				{ "level": 45, "weight": 190, "rolls": [[42, 49], [80, 109]] },
+				{ "level": 35, "weight": 287, "rolls": [[34, 41], [55, 79]] },
+				{ "level": 25, "weight": 436, "rolls": [[26, 33], [35, 54]] },
+				{ "level": 14, "weight": 660, "rolls": [[18, 25], [20, 34]] },
+				{ "level": 3, "weight": 1000, "rolls": [[12, 17], [10, 19]] }
+			]
+		},
+		"added_physical": {
+			"kind": "prefix",
+			"on": ["attack_one_handed"],
+			"needs": "damage",
+			"gives": ["added_physical"],
+			"common": 100,
+			"names": ["Glinting", "Polished", "Honed", "Razor-sharp", "Flaring"],
+			"tiers": [
+				{ "level": 77, "weight": 36, "rolls": [[11, 16], [22, 28]] },
+				{ "level": 68, "weight": 55, "rolls": [[10, 14], [19, 24]] },
+				{ "level": 59, "weight": 83, "rolls": [[8, 11], [16, 20]] },
+				{ "level": 50, "weight": 125, "rolls": [[6, 9], [13, 16]] },
+				{ "level": 40, "weight": 190, "rolls": [[5, 7], [10, 13]] },
+				{ "level": 31, "weight": 287, "rolls": [[4, 5], [7, 10]] },
+				{ "level": 21, "weight": 436, "rolls": [[2, 3], [5, 7]] },
+				{ "level": 12, "weight": 660, "rolls": [[1, 2], [3, 4]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 1], [2, 3]] }
+			]
+		},
+		"added_physical_two_handed": {
+			"kind": "prefix",
+			"on": ["attack_two_handed"],
+			"needs": "damage",
+			"gives": ["added_physical"],
+			"common": 100,
+			"names": ["Glinting", "Polished", "Honed", "Razor-sharp", "Flaring"],
+			"tiers": [
+				{ "level": 77, "weight": 36, "rolls": [[20, 29], [40, 50]] },
+				{ "level": 68, "weight": 55, "rolls": [[17, 24], [34, 43]] },
+				{ "level": 59, "weight": 83, "rolls": [[14, 20], [28, 36]] },
+				{ "level": 50, "weight": 125, "rolls": [[12, 16], [23, 29]] },
+				{ "level": 40, "weight": 190, "rolls": [[9, 13], [18, 22]] },
+				{ "level": 31, "weight": 287, "rolls": [[7, 9], [13, 17]] },
+				{ "level": 21, "weight": 436, "rolls": [[5, 6], [9, 12]] },
+				{ "level": 12, "weight": 660, "rolls": [[3, 4], [6, 7]] },
+				{ "level": 1, "weight": 1000, "rolls": [[2, 2], [4, 4]] }
+			]
+		},
+		"added_fire": {
+			"kind": "prefix",
+			"on": ["attack_one_handed"],
+			"needs": "damage",
+			"gives": ["added_fire"],
+			"common": 60,
+			"names": ["Heated", "Smouldering", "Blazing", "Infernal"],
+			"tiers": [
+				{ "level": 75, "weight": 55, "rolls": [[26, 37], [49, 63]] },
+				{ "level": 65, "weight": 83, "rolls": [[22, 30], [41, 52]] },
+				{ "level": 55, "weight": 125, "rolls": [[17, 24], [33, 41]] },
+				{ "level": 44, "weight": 190, "rolls": [[13, 18], [25, 32]] },
+				{ "level": 34, "weight": 287, "rolls": [[9, 13], [18, 23]] },
+				{ "level": 24, "weight": 436, "rolls": [[6, 8], [12, 15]] },
+				{ "level": 13, "weight": 660, "rolls": [[3, 4], [7, 9]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2], [4, 4]] }
+			]
+		},
+		"added_fire_two_handed": {
+			"kind": "prefix",
+			"on": ["attack_two_handed"],
+			"needs": "damage",
+			"gives": ["added_fire"],
+			"common": 60,
+			"names": ["Heated", "Smouldering", "Blazing", "Infernal"],
+			"tiers": [
+				{ "level": 75, "weight": 55, "rolls": [[48, 67], [90, 114]] },
+				{ "level": 65, "weight": 83, "rolls": [[39, 55], [74, 94]] },
+				{ "level": 55, "weight": 125, "rolls": [[31, 44], [59, 75]] },
+				{ "level": 44, "weight": 190, "rolls": [[24, 33], [45, 58]] },
+				{ "level": 34, "weight": 287, "rolls": [[17, 24], [33, 42]] },
+				{ "level": 24, "weight": 436, "rolls": [[11, 15], [22, 27]] },
+				{ "level": 13, "weight": 660, "rolls": [[6, 8], [12, 16]] },
+				{ "level": 1, "weight": 1000, "rolls": [[2, 3], [6, 8]] }
+			]
+		},
+		"added_cold": {
+			"kind": "prefix",
+			"on": ["attack_one_handed"],
+			"needs": "damage",
+			"gives": ["added_cold"],
+			"common": 60,
+			"names": ["Chilled", "Frosted", "Glacial", "Winter-bound"],
+			"tiers": [
+				{ "level": 75, "weight": 55, "rolls": [[23, 32], [44, 56]] },
+				{ "level": 65, "weight": 83, "rolls": [[19, 26], [36, 46]] },
+				{ "level": 55, "weight": 125, "rolls": [[15, 21], [29, 37]] },
+				{ "level": 44, "weight": 190, "rolls": [[11, 16], [22, 28]] },
+				{ "level": 34, "weight": 287, "rolls": [[8, 11], [16, 21]] },
+				{ "level": 24, "weight": 436, "rolls": [[5, 7], [11, 14]] },
+				{ "level": 13, "weight": 660, "rolls": [[3, 4], [6, 8]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2], [3, 4]] }
+			]
+		},
+		"added_cold_two_handed": {
+			"kind": "prefix",
+			"on": ["attack_two_handed"],
+			"needs": "damage",
+			"gives": ["added_cold"],
+			"common": 60,
+			"names": ["Chilled", "Frosted", "Glacial", "Winter-bound"],
+			"tiers": [
+				{ "level": 75, "weight": 55, "rolls": [[41, 57], [79, 101]] },
+				{ "level": 65, "weight": 83, "rolls": [[34, 47], [65, 83]] },
+				{ "level": 55, "weight": 125, "rolls": [[27, 38], [52, 66]] },
+				{ "level": 44, "weight": 190, "rolls": [[21, 29], [40, 51]] },
+				{ "level": 34, "weight": 287, "rolls": [[15, 21], [29, 37]] },
+				{ "level": 24, "weight": 436, "rolls": [[10, 13], [19, 24]] },
+				{ "level": 13, "weight": 660, "rolls": [[5, 7], [11, 14]] },
+				{ "level": 1, "weight": 1000, "rolls": [[2, 3], [5, 7]] }
+			]
+		},
+		"added_lightning": {
+			"kind": "prefix",
+			"on": ["attack_one_handed"],
+			"needs": "damage",
+			"gives": ["added_lightning"],
+			"common": 60,
+			"names": ["Humming", "Crackling", "Thundering", "Storm-called"],
+			"tiers": [
+				{ "level": 75, "weight": 55, "rolls": [[4, 6], [81, 103]] },
+				{ "level": 65, "weight": 83, "rolls": [[3, 5], [67, 85]] },
+				{ "level": 55, "weight": 125, "rolls": [[3, 4], [53, 68]] },
+				{ "level": 44, "weight": 190, "rolls": [[2, 3], [41, 52]] },
+				{ "level": 34, "weight": 287, "rolls": [[2, 3], [29, 37]] },
+				{ "level": 24, "weight": 436, "rolls": [[1, 2], [19, 24]] },
+				{ "level": 13, "weight": 660, "rolls": [[1, 1], [11, 14]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 1], [5, 7]] }
+			]
+		},
+		"added_lightning_two_handed": {
+			"kind": "prefix",
+			"on": ["attack_two_handed"],
+			"needs": "damage",
+			"gives": ["added_lightning"],
+			"common": 60,
+			"names": ["Humming", "Crackling", "Thundering", "Storm-called"],
+			"tiers": [
+				{ "level": 75, "weight": 55, "rolls": [[7, 10], [148, 188]] },
+				{ "level": 65, "weight": 83, "rolls": [[6, 9], [122, 155]] },
+				{ "level": 55, "weight": 125, "rolls": [[5, 7], [97, 124]] },
+				{ "level": 44, "weight": 190, "rolls": [[4, 5], [75, 95]] },
+				{ "level": 34, "weight": 287, "rolls": [[3, 4], [54, 68]] },
+				{ "level": 24, "weight": 436, "rolls": [[2, 3], [35, 45]] },
+				{ "level": 13, "weight": 660, "rolls": [[1, 2], [20, 25]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 1], [10, 12]] }
+			]
+		},
+		"spell_damage": {
+			"kind": "prefix",
+			"on": ["spell_one_handed"],
+			"gives": ["spell_damage"],
+			"common": 100,
+			"names": ["Apprentice's", "Adept's", "Seer's", "Archmage's"],
+			"tiers": [
+				{ "level": 78, "weight": 24, "rolls": [[90, 105]] },
+				{ "level": 70, "weight": 36, "rolls": [[78, 89]] },
+				{ "level": 62, "weight": 55, "rolls": [[66, 77]] },
+				{ "level": 53, "weight": 83, "rolls": [[55, 65]] },
+				{ "level": 45, "weight": 125, "rolls": [[45, 54]] },
+				{ "level": 37, "weight": 190, "rolls": [[36, 44]] },
+				{ "level": 28, "weight": 287, "rolls": [[28, 35]] },
+				{ "level": 19, "weight": 436, "rolls": [[20, 27]] },
+				{ "level": 11, "weight": 660, "rolls": [[14, 19]] },
+				{ "level": 1, "weight": 1000, "rolls": [[8, 13]] }
+			]
+		},
+		"spell_damage_two_handed": {
+			"kind": "prefix",
+			"on": ["spell_two_handed"],
+			"gives": ["spell_damage"],
+			"common": 100,
+			"names": ["Apprentice's", "Adept's", "Seer's", "Archmage's"],
+			"tiers": [
+				{ "level": 78, "weight": 24, "rolls": [[135, 158]] },
+				{ "level": 70, "weight": 36, "rolls": [[117, 134]] },
+				{ "level": 62, "weight": 55, "rolls": [[99, 116]] },
+				{ "level": 53, "weight": 83, "rolls": [[83, 98]] },
+				{ "level": 45, "weight": 125, "rolls": [[68, 82]] },
+				{ "level": 37, "weight": 190, "rolls": [[54, 67]] },
+				{ "level": 28, "weight": 287, "rolls": [[42, 53]] },
+				{ "level": 19, "weight": 436, "rolls": [[30, 41]] },
+				{ "level": 11, "weight": 660, "rolls": [[21, 29]] },
+				{ "level": 1, "weight": 1000, "rolls": [[12, 20]] }
+			]
+		},
+		"spell_damage_mana": {
+			"kind": "prefix",
+			"on": ["spell"],
+			"gives": ["spell_damage", "mana"],
+			"common": 70,
+			"names": ["Dreaming", "Awakened", "Enlightened"],
+			"tiers": [
+				{ "level": 70, "weight": 125, "rolls": [[36, 45], [29, 37]] },
+				{ "level": 57, "weight": 190, "rolls": [[28, 35], [22, 28]] },
+				{ "level": 45, "weight": 287, "rolls": [[21, 27], [16, 21]] },
+				{ "level": 32, "weight": 436, "rolls": [[15, 20], [11, 15]] },
+				{ "level": 18, "weight": 660, "rolls": [[10, 14], [7, 10]] },
+				{ "level": 4, "weight": 1000, "rolls": [[5, 9], [4, 6]] }
+			]
+		},
+		"skill_levels": {
+			"kind": "prefix",
+			"on": ["skill_types"],
+			"gives": ["skill_levels"],
+			"common": 60,
+			"names": ["Learned", "Masterful", "Exalted"],
+			"tiers": [
+				{ "level": 72, "weight": 90, "rolls": [[3, 3]] },
+				{ "level": 42, "weight": 300, "rolls": [[2, 2]] },
+				{ "level": 10, "weight": 1000, "rolls": [[1, 1]] }
+			]
+		},
+		"buff_effect": {
+			"kind": "prefix",
+			"on": ["support"],
+			"gives": ["buff_effect"],
+			"common": 100,
+			"names": ["Blessed", "Hallowed", "Sanctified"],
+			"tiers": [
+				{ "level": 72, "weight": 125, "rolls": [[28, 35]] },
+				{ "level": 58, "weight": 190, "rolls": [[22, 27]] },
+				{ "level": 45, "weight": 287, "rolls": [[17, 21]] },
+				{ "level": 31, "weight": 436, "rolls": [[12, 16]] },
+				{ "level": 16, "weight": 660, "rolls": [[8, 11]] },
+				{ "level": 1, "weight": 1000, "rolls": [[4, 7]] }
+			]
+		},
+		"debuff_effect": {
+			"kind": "prefix",
+			"on": ["support"],
+			"gives": ["debuff_effect"],
+			"common": 100,
+			"names": ["Hexed", "Cursed", "Damning"],
+			"tiers": [
+				{ "level": 72, "weight": 125, "rolls": [[28, 35]] },
+				{ "level": 58, "weight": 190, "rolls": [[22, 27]] },
+				{ "level": 45, "weight": 287, "rolls": [[17, 21]] },
+				{ "level": 31, "weight": 436, "rolls": [[12, 16]] },
+				{ "level": 16, "weight": 660, "rolls": [[8, 11]] },
+				{ "level": 1, "weight": 1000, "rolls": [[4, 7]] }
+			]
+		},
+		"attack_speed": {
+			"kind": "suffix",
+			"on": ["attack"],
+			"gives": ["local_attack_speed"],
+			"common": 100,
+			"names": ["of Ease", "of Haste", "of Fury", "of the Whirlwind"],
+			"tiers": [
+				{ "level": 77, "weight": 47, "rolls": [[22, 25]] },
+				{ "level": 65, "weight": 78, "rolls": [[19, 21]] },
+				{ "level": 53, "weight": 130, "rolls": [[16, 18]] },
+				{ "level": 40, "weight": 216, "rolls": [[13, 15]] },
+				{ "level": 28, "weight": 360, "rolls": [[10, 12]] },
+				{ "level": 15, "weight": 600, "rolls": [[7, 9]] },
+				{ "level": 1, "weight": 1000, "rolls": [[4, 6]] }
+			]
+		},
+		"accuracy": {
+			"kind": "suffix",
+			"on": ["attack", "gloves", "ring", "amulet", "helmet"],
+			"gives": ["accuracy"],
+			"common": 100,
+			"names": ["of Aim", "of the Marksman", "of the Falcon", "of the Unerring"],
+			"tiers": [
+				{ "level": 78, "weight": 36, "rolls": [[335, 400]] },
+				{ "level": 69, "weight": 55, "rolls": [[270, 334]] },
+				{ "level": 60, "weight": 83, "rolls": [[210, 269]] },
+				{ "level": 50, "weight": 125, "rolls": [[160, 209]] },
+				{ "level": 41, "weight": 190, "rolls": [[115, 159]] },
+				{ "level": 31, "weight": 287, "rolls": [[75, 114]] },
+				{ "level": 22, "weight": 436, "rolls": [[45, 74]] },
+				{ "level": 12, "weight": 660, "rolls": [[25, 44]] },
+				{ "level": 1, "weight": 1000, "rolls": [[10, 24]] }
+			]
+		},
+		"critical_chance": {
+			"kind": "suffix",
+			"on": ["attack"],
+			"gives": ["local_critical_chance"],
+			"common": 80,
+			"names": ["of Needling", "of Piercing", "of Rupture", "of Slaughter"],
+			"tiers": [
+				{ "level": 74, "weight": 125, "rolls": [[35, 40]] },
+				{ "level": 60, "weight": 190, "rolls": [[30, 34]] },
+				{ "level": 46, "weight": 287, "rolls": [[25, 29]] },
+				{ "level": 32, "weight": 436, "rolls": [[20, 24]] },
+				{ "level": 17, "weight": 660, "rolls": [[15, 19]] },
+				{ "level": 1, "weight": 1000, "rolls": [[10, 14]] }
+			]
+		},
+		"critical_damage": {
+			"kind": "suffix",
+			"on": ["attack", "amulet"],
+			"gives": ["critical_damage"],
+			"common": 80,
+			"names": ["of Ire", "of Rage", "of Ruin", "of Destruction"],
+			"tiers": [
+				{ "level": 74, "weight": 125, "rolls": [[33, 38]] },
+				{ "level": 60, "weight": 190, "rolls": [[28, 32]] },
+				{ "level": 46, "weight": 287, "rolls": [[23, 27]] },
+				{ "level": 32, "weight": 436, "rolls": [[18, 22]] },
+				{ "level": 17, "weight": 660, "rolls": [[13, 17]] },
+				{ "level": 1, "weight": 1000, "rolls": [[8, 12]] }
+			]
+		},
+		"life_on_hit": {
+			"kind": "suffix",
+			"on": ["attack", "gloves", "ring"],
+			"gives": ["life_on_hit"],
+			"common": 60,
+			"names": ["of Thirst", "of the Leech", "of the Vampire"],
+			"tiers": [
+				{ "level": 66, "weight": 190, "rolls": [[7, 10]] },
+				{ "level": 50, "weight": 287, "rolls": [[5, 6]] },
+				{ "level": 35, "weight": 436, "rolls": [[3, 4]] },
+				{ "level": 18, "weight": 660, "rolls": [[2, 2]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 1]] }
+			]
+		},
+		"mana_on_hit": {
+			"kind": "suffix",
+			"on": ["attack", "ring"],
+			"gives": ["mana_on_hit"],
+			"common": 40,
+			"names": ["of Sipping", "of Draining", "of Devouring"],
+			"tiers": [
+				{ "level": 60, "weight": 287, "rolls": [[4, 6]] },
+				{ "level": 41, "weight": 436, "rolls": [[3, 3]] },
+				{ "level": 22, "weight": 660, "rolls": [[2, 2]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 1]] }
+			]
+		},
+		"armour": {
+			"kind": "prefix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back"],
+			"needs": "armour",
+			"gives": ["armour"],
+			"common": 100,
+			"names": ["Studded", "Ribbed", "Plated", "Fortified", "Impregnable"],
+			"tiers": [
+				{ "level": 76, "weight": 36, "rolls": [[95, 120]] },
+				{ "level": 67, "weight": 55, "rolls": [[73, 94]] },
+				{ "level": 58, "weight": 83, "rolls": [[57, 72]] },
+				{ "level": 49, "weight": 125, "rolls": [[43, 56]] },
+				{ "level": 40, "weight": 190, "rolls": [[31, 42]] },
+				{ "level": 31, "weight": 287, "rolls": [[21, 30]] },
+				{ "level": 21, "weight": 436, "rolls": [[13, 20]] },
+				{ "level": 11, "weight": 660, "rolls": [[7, 12]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 6]] }
+			]
+		},
+		"armour_percent": {
+			"kind": "prefix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back"],
+			"needs": "armour",
+			"gives": ["local_armour"],
+			"common": 100,
+			"names": ["Reinforced", "Layered", "Girded", "Unbreakable"],
+			"tiers": [
+				{ "level": 74, "weight": 83, "rolls": [[86, 100]] },
+				{ "level": 62, "weight": 125, "rolls": [[72, 85]] },
+				{ "level": 51, "weight": 190, "rolls": [[58, 71]] },
+				{ "level": 39, "weight": 287, "rolls": [[45, 57]] },
+				{ "level": 27, "weight": 436, "rolls": [[32, 44]] },
+				{ "level": 14, "weight": 660, "rolls": [[20, 31]] },
+				{ "level": 1, "weight": 1000, "rolls": [[10, 19]] }
+			]
+		},
+		"evasion": {
+			"kind": "prefix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back"],
+			"needs": "evasion",
+			"gives": ["evasion"],
+			"common": 100,
+			"names": ["Agile", "Fleet", "Blurred", "Phantom's"],
+			"tiers": [
+				{ "level": 76, "weight": 36, "rolls": [[95, 120]] },
+				{ "level": 67, "weight": 55, "rolls": [[73, 94]] },
+				{ "level": 58, "weight": 83, "rolls": [[57, 72]] },
+				{ "level": 49, "weight": 125, "rolls": [[43, 56]] },
+				{ "level": 40, "weight": 190, "rolls": [[31, 42]] },
+				{ "level": 31, "weight": 287, "rolls": [[21, 30]] },
+				{ "level": 21, "weight": 436, "rolls": [[13, 20]] },
+				{ "level": 11, "weight": 660, "rolls": [[7, 12]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 6]] }
+			]
+		},
+		"evasion_percent": {
+			"kind": "prefix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back"],
+			"needs": "evasion",
+			"gives": ["local_evasion"],
+			"common": 100,
+			"names": ["Shaded", "Ghostly", "Vaporous", "Illusory"],
+			"tiers": [
+				{ "level": 74, "weight": 83, "rolls": [[86, 100]] },
+				{ "level": 62, "weight": 125, "rolls": [[72, 85]] },
+				{ "level": 51, "weight": 190, "rolls": [[58, 71]] },
+				{ "level": 39, "weight": 287, "rolls": [[45, 57]] },
+				{ "level": 27, "weight": 436, "rolls": [[32, 44]] },
+				{ "level": 14, "weight": 660, "rolls": [[20, 31]] },
+				{ "level": 1, "weight": 1000, "rolls": [[10, 19]] }
+			]
+		},
+		"magical_shield": {
+			"kind": "prefix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back"],
+			"needs": "magical_shield",
+			"gives": ["magical_shield"],
+			"common": 100,
+			"names": ["Glimmering", "Warded", "Consecrated", "Spellbound"],
+			"tiers": [
+				{ "level": 76, "weight": 36, "rolls": [[95, 120]] },
+				{ "level": 67, "weight": 55, "rolls": [[73, 94]] },
+				{ "level": 58, "weight": 83, "rolls": [[57, 72]] },
+				{ "level": 49, "weight": 125, "rolls": [[43, 56]] },
+				{ "level": 40, "weight": 190, "rolls": [[31, 42]] },
+				{ "level": 31, "weight": 287, "rolls": [[21, 30]] },
+				{ "level": 21, "weight": 436, "rolls": [[13, 20]] },
+				{ "level": 11, "weight": 660, "rolls": [[7, 12]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 6]] }
+			]
+		},
+		"magical_shield_percent": {
+			"kind": "prefix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back"],
+			"needs": "magical_shield",
+			"gives": ["local_magical_shield"],
+			"common": 100,
+			"names": ["Shimmering", "Glowing", "Luminous", "Radiant"],
+			"tiers": [
+				{ "level": 74, "weight": 83, "rolls": [[86, 100]] },
+				{ "level": 62, "weight": 125, "rolls": [[72, 85]] },
+				{ "level": 51, "weight": 190, "rolls": [[58, 71]] },
+				{ "level": 39, "weight": 287, "rolls": [[45, 57]] },
+				{ "level": 27, "weight": 436, "rolls": [[32, 44]] },
+				{ "level": 14, "weight": 660, "rolls": [[20, 31]] },
+				{ "level": 1, "weight": 1000, "rolls": [[10, 19]] }
+			]
+		},
+		"life": {
+			"kind": "prefix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet"],
+			"gives": ["life"],
+			"common": 130,
+			"names": ["Hale", "Sturdy", "Stalwart", "Vigorous", "Titan's"],
+			"tiers": [
+				{ "level": 78, "weight": 24, "rolls": [[90, 100]] },
+				{ "level": 70, "weight": 36, "rolls": [[80, 89]] },
+				{ "level": 62, "weight": 55, "rolls": [[70, 79]] },
+				{ "level": 53, "weight": 83, "rolls": [[59, 69]] },
+				{ "level": 45, "weight": 125, "rolls": [[48, 58]] },
+				{ "level": 37, "weight": 190, "rolls": [[37, 47]] },
+				{ "level": 28, "weight": 287, "rolls": [[27, 36]] },
+				{ "level": 19, "weight": 436, "rolls": [[18, 26]] },
+				{ "level": 11, "weight": 660, "rolls": [[10, 17]] },
+				{ "level": 1, "weight": 1000, "rolls": [[4, 9]] }
+			]
+		},
+		"mana": {
+			"kind": "prefix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "back", "ring", "amulet", "spell", "support", "spell_armour"],
+			"gives": ["mana"],
+			"common": 100,
+			"names": ["Cobalt", "Azure", "Sapphire", "Gentian"],
+			"tiers": [
+				{ "level": 75, "weight": 55, "rolls": [[57, 68]] },
+				{ "level": 65, "weight": 83, "rolls": [[47, 56]] },
+				{ "level": 55, "weight": 125, "rolls": [[38, 46]] },
+				{ "level": 44, "weight": 190, "rolls": [[29, 37]] },
+				{ "level": 34, "weight": 287, "rolls": [[21, 28]] },
+				{ "level": 24, "weight": 436, "rolls": [[14, 20]] },
+				{ "level": 13, "weight": 660, "rolls": [[8, 13]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 7]] }
+			]
+		},
+		"move_speed": {
+			"kind": "prefix",
+			"on": ["boots"],
+			"gives": ["move_speed"],
+			"common": 120,
+			"names": ["Runner's", "Stallion's", "Gazelle's", "Windborne"],
+			"tiers": [
+				{ "level": 80, "weight": 125, "rolls": [[30, 30]] },
+				{ "level": 65, "weight": 190, "rolls": [[25, 25]] },
+				{ "level": 50, "weight": 287, "rolls": [[20, 20]] },
+				{ "level": 34, "weight": 436, "rolls": [[15, 15]] },
+				{ "level": 18, "weight": 660, "rolls": [[10, 10]] },
+				{ "level": 1, "weight": 1000, "rolls": [[5, 5]] }
+			]
+		},
+		"spell_damage_jewellery": {
+			"kind": "prefix",
+			"on": ["amulet", "spell_armour"],
+			"gives": ["spell_damage"],
+			"common": 60,
+			"names": ["Apprentice's", "Seer's", "Archmage's"],
+			"tiers": [
+				{ "level": 70, "weight": 190, "rolls": [[23, 30]] },
+				{ "level": 53, "weight": 287, "rolls": [[18, 22]] },
+				{ "level": 37, "weight": 436, "rolls": [[13, 17]] },
+				{ "level": 19, "weight": 660, "rolls": [[8, 12]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 7]] }
+			]
+		},
+		"strength": {
+			"kind": "suffix",
+			"on": ["attack", "belt", "chest", "shoulders", "gloves", "shield", "ring", "amulet"],
+			"gives": ["strength"],
+			"common": 60,
+			"names": ["of the Ox", "of the Bear", "of the Giant", "of the Titan"],
+			"tiers": [
+				{ "level": 78, "weight": 55, "rolls": [[30, 36]] },
+				{ "level": 68, "weight": 83, "rolls": [[24, 29]] },
+				{ "level": 57, "weight": 125, "rolls": [[19, 23]] },
+				{ "level": 46, "weight": 190, "rolls": [[14, 18]] },
+				{ "level": 35, "weight": 287, "rolls": [[10, 13]] },
+				{ "level": 24, "weight": 436, "rolls": [[6, 9]] },
+				{ "level": 13, "weight": 660, "rolls": [[3, 5]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"dexterity": {
+			"kind": "suffix",
+			"on": ["attack", "boots", "gloves", "chest", "back", "ring", "amulet"],
+			"gives": ["dexterity"],
+			"common": 60,
+			"names": ["of the Lynx", "of the Fox", "of the Panther", "of the Wind"],
+			"tiers": [
+				{ "level": 78, "weight": 55, "rolls": [[30, 36]] },
+				{ "level": 68, "weight": 83, "rolls": [[24, 29]] },
+				{ "level": 57, "weight": 125, "rolls": [[19, 23]] },
+				{ "level": 46, "weight": 190, "rolls": [[14, 18]] },
+				{ "level": 35, "weight": 287, "rolls": [[10, 13]] },
+				{ "level": 24, "weight": 436, "rolls": [[6, 9]] },
+				{ "level": 13, "weight": 660, "rolls": [[3, 5]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"vitality": {
+			"kind": "suffix",
+			"on": ["belt", "chest", "shoulders", "shield", "helmet", "ring", "amulet"],
+			"gives": ["vitality"],
+			"common": 60,
+			"names": ["of the Boar", "of the Elk", "of the Mammoth", "of the World Tree"],
+			"tiers": [
+				{ "level": 78, "weight": 55, "rolls": [[30, 36]] },
+				{ "level": 68, "weight": 83, "rolls": [[24, 29]] },
+				{ "level": 57, "weight": 125, "rolls": [[19, 23]] },
+				{ "level": 46, "weight": 190, "rolls": [[14, 18]] },
+				{ "level": 35, "weight": 287, "rolls": [[10, 13]] },
+				{ "level": 24, "weight": 436, "rolls": [[6, 9]] },
+				{ "level": 13, "weight": 660, "rolls": [[3, 5]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"energy": {
+			"kind": "suffix",
+			"on": ["spell", "spell_armour", "support", "helmet", "chest", "back", "ring", "amulet"],
+			"gives": ["energy"],
+			"common": 60,
+			"names": ["of the Spring", "of the Well", "of the Deep", "of the Endless Sea"],
+			"tiers": [
+				{ "level": 78, "weight": 55, "rolls": [[30, 36]] },
+				{ "level": 68, "weight": 83, "rolls": [[24, 29]] },
+				{ "level": 57, "weight": 125, "rolls": [[19, 23]] },
+				{ "level": 46, "weight": 190, "rolls": [[14, 18]] },
+				{ "level": 35, "weight": 287, "rolls": [[10, 13]] },
+				{ "level": 24, "weight": 436, "rolls": [[6, 9]] },
+				{ "level": 13, "weight": 660, "rolls": [[3, 5]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"intelligence": {
+			"kind": "suffix",
+			"on": ["spell", "spell_armour", "skill_types", "helmet", "back", "ring", "amulet"],
+			"gives": ["intelligence"],
+			"common": 60,
+			"names": ["of the Pupil", "of the Scholar", "of the Sage", "of the Raven"],
+			"tiers": [
+				{ "level": 78, "weight": 55, "rolls": [[30, 36]] },
+				{ "level": 68, "weight": 83, "rolls": [[24, 29]] },
+				{ "level": 57, "weight": 125, "rolls": [[19, 23]] },
+				{ "level": 46, "weight": 190, "rolls": [[14, 18]] },
+				{ "level": 35, "weight": 287, "rolls": [[10, 13]] },
+				{ "level": 24, "weight": 436, "rolls": [[6, 9]] },
+				{ "level": 13, "weight": 660, "rolls": [[3, 5]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"wisdom": {
+			"kind": "suffix",
+			"on": ["support", "helmet", "shoulders", "back", "ring", "amulet"],
+			"gives": ["wisdom"],
+			"common": 60,
+			"names": ["of the Owl", "of the Elder", "of the Oracle", "of the Norns"],
+			"tiers": [
+				{ "level": 78, "weight": 55, "rolls": [[30, 36]] },
+				{ "level": 68, "weight": 83, "rolls": [[24, 29]] },
+				{ "level": 57, "weight": 125, "rolls": [[19, 23]] },
+				{ "level": 46, "weight": 190, "rolls": [[14, 18]] },
+				{ "level": 35, "weight": 287, "rolls": [[10, 13]] },
+				{ "level": 24, "weight": 436, "rolls": [[6, 9]] },
+				{ "level": 13, "weight": 660, "rolls": [[3, 5]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"charisma": {
+			"kind": "suffix",
+			"on": ["helmet", "ring", "amulet"],
+			"gives": ["charisma"],
+			"common": 30,
+			"names": ["of Charm", "of the Envoy", "of the King"],
+			"tiers": [
+				{ "level": 72, "weight": 190, "rolls": [[13, 18]] },
+				{ "level": 55, "weight": 287, "rolls": [[9, 12]] },
+				{ "level": 38, "weight": 436, "rolls": [[6, 8]] },
+				{ "level": 20, "weight": 660, "rolls": [[3, 5]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"all_attributes": {
+			"kind": "suffix",
+			"on": ["amulet"],
+			"gives": ["all_attributes"],
+			"common": 30,
+			"names": ["of the Clouds", "of the Stars", "of the Heavens"],
+			"tiers": [
+				{ "level": 78, "weight": 190, "rolls": [[12, 16]] },
+				{ "level": 60, "weight": 287, "rolls": [[8, 11]] },
+				{ "level": 41, "weight": 436, "rolls": [[5, 7]] },
+				{ "level": 22, "weight": 660, "rolls": [[3, 4]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 2]] }
+			]
+		},
+		"fire_resistance": {
+			"kind": "suffix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet"],
+			"gives": ["fire_resistance"],
+			"common": 100,
+			"names": ["of Embers", "of the Hearth", "of the Furnace", "of the Volcano"],
+			"tiers": [
+				{ "level": 74, "weight": 83, "rolls": [[42, 46]] },
+				{ "level": 62, "weight": 125, "rolls": [[36, 41]] },
+				{ "level": 51, "weight": 190, "rolls": [[30, 35]] },
+				{ "level": 39, "weight": 287, "rolls": [[24, 29]] },
+				{ "level": 27, "weight": 436, "rolls": [[18, 23]] },
+				{ "level": 14, "weight": 660, "rolls": [[12, 17]] },
+				{ "level": 1, "weight": 1000, "rolls": [[6, 11]] }
+			]
+		},
+		"cold_resistance": {
+			"kind": "suffix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet"],
+			"gives": ["cold_resistance"],
+			"common": 100,
+			"names": ["of the Hare", "of the Seal", "of the White Bear", "of the Ice"],
+			"tiers": [
+				{ "level": 74, "weight": 83, "rolls": [[42, 46]] },
+				{ "level": 62, "weight": 125, "rolls": [[36, 41]] },
+				{ "level": 51, "weight": 190, "rolls": [[30, 35]] },
+				{ "level": 39, "weight": 287, "rolls": [[24, 29]] },
+				{ "level": 27, "weight": 436, "rolls": [[18, 23]] },
+				{ "level": 14, "weight": 660, "rolls": [[12, 17]] },
+				{ "level": 1, "weight": 1000, "rolls": [[6, 11]] }
+			]
+		},
+		"lightning_resistance": {
+			"kind": "suffix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet"],
+			"gives": ["lightning_resistance"],
+			"common": 100,
+			"names": ["of Clouds", "of the Squall", "of the Storm", "of Thunder"],
+			"tiers": [
+				{ "level": 74, "weight": 83, "rolls": [[42, 46]] },
+				{ "level": 62, "weight": 125, "rolls": [[36, 41]] },
+				{ "level": 51, "weight": 190, "rolls": [[30, 35]] },
+				{ "level": 39, "weight": 287, "rolls": [[24, 29]] },
+				{ "level": 27, "weight": 436, "rolls": [[18, 23]] },
+				{ "level": 14, "weight": 660, "rolls": [[12, 17]] },
+				{ "level": 1, "weight": 1000, "rolls": [[6, 11]] }
+			]
+		},
+		"magic_resistance": {
+			"kind": "suffix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back", "ring", "amulet"],
+			"gives": ["magic_resistance"],
+			"common": 60,
+			"names": ["of Warding", "of Banishing", "of Nullity"],
+			"tiers": [
+				{ "level": 72, "weight": 190, "rolls": [[25, 30]] },
+				{ "level": 55, "weight": 287, "rolls": [[20, 24]] },
+				{ "level": 38, "weight": 436, "rolls": [[15, 19]] },
+				{ "level": 20, "weight": 660, "rolls": [[10, 14]] },
+				{ "level": 1, "weight": 1000, "rolls": [[5, 9]] }
+			]
+		},
+		"elemental_resistances": {
+			"kind": "suffix",
+			"on": ["shield", "ring", "amulet"],
+			"gives": ["elemental_resistances"],
+			"common": 30,
+			"names": ["of the Prism", "of the Rainbow", "of the Aurora"],
+			"tiers": [
+				{ "level": 76, "weight": 190, "rolls": [[15, 18]] },
+				{ "level": 58, "weight": 287, "rolls": [[12, 14]] },
+				{ "level": 40, "weight": 436, "rolls": [[9, 11]] },
+				{ "level": 21, "weight": 660, "rolls": [[6, 8]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 5]] }
+			]
+		},
+		"dodge": {
+			"kind": "suffix",
+			"on": ["chest", "back", "boots"],
+			"gives": ["dodge"],
+			"common": 40,
+			"names": ["of Slipping", "of Mist", "of the Unseen"],
+			"tiers": [
+				{ "level": 70, "weight": 287, "rolls": [[5, 7]] },
+				{ "level": 48, "weight": 436, "rolls": [[3, 4]] },
+				{ "level": 25, "weight": 660, "rolls": [[2, 2]] },
+				{ "level": 1, "weight": 1000, "rolls": [[1, 1]] }
+			]
+		},
+		"block": {
+			"kind": "suffix",
+			"on": ["shield"],
+			"gives": ["block"],
+			"common": 100,
+			"names": ["of the Guard", "of the Bulwark", "of the Bastion"],
+			"tiers": [
+				{ "level": 70, "weight": 190, "rolls": [[10, 13]] },
+				{ "level": 53, "weight": 287, "rolls": [[8, 9]] },
+				{ "level": 37, "weight": 436, "rolls": [[6, 7]] },
+				{ "level": 19, "weight": 660, "rolls": [[4, 5]] },
+				{ "level": 1, "weight": 1000, "rolls": [[2, 3]] }
+			]
+		},
+		"spell_block": {
+			"kind": "suffix",
+			"on": ["shield"],
+			"gives": ["spell_block"],
+			"common": 60,
+			"names": ["of Shielding", "of Deflection", "of Denial"],
+			"tiers": [
+				{ "level": 72, "weight": 190, "rolls": [[10, 13]] },
+				{ "level": 55, "weight": 287, "rolls": [[8, 9]] },
+				{ "level": 38, "weight": 436, "rolls": [[6, 7]] },
+				{ "level": 20, "weight": 660, "rolls": [[4, 5]] },
+				{ "level": 1, "weight": 1000, "rolls": [[2, 3]] }
+			]
+		},
+		"attack_speed_gear": {
+			"kind": "suffix",
+			"on": ["gloves", "ring"],
+			"gives": ["attack_speed"],
+			"common": 60,
+			"names": ["of Ease", "of Haste", "of Fury"],
+			"tiers": [
+				{ "level": 68, "weight": 287, "rolls": [[9, 12]] },
+				{ "level": 47, "weight": 436, "rolls": [[7, 8]] },
+				{ "level": 25, "weight": 660, "rolls": [[5, 6]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 4]] }
+			]
+		},
+		"gold_find": {
+			"kind": "suffix",
+			"on": ["helmet", "gloves", "belt", "boots", "ring", "amulet"],
+			"gives": ["gold_find"],
+			"common": 60,
+			"names": ["of the Beggar", "of the Merchant", "of the Dragon"],
+			"tiers": [
+				{ "level": 64, "weight": 190, "rolls": [[35, 45]] },
+				{ "level": 49, "weight": 287, "rolls": [[26, 34]] },
+				{ "level": 34, "weight": 436, "rolls": [[18, 25]] },
+				{ "level": 18, "weight": 660, "rolls": [[11, 17]] },
+				{ "level": 1, "weight": 1000, "rolls": [[5, 10]] }
+			]
+		},
+		"magic_find": {
+			"kind": "suffix",
+			"on": ["helmet", "gloves", "boots", "ring", "amulet"],
+			"gives": ["magic_find"],
+			"common": 40,
+			"names": ["of Luck", "of Fortune", "of Plunder"],
+			"tiers": [
+				{ "level": 70, "weight": 190, "rolls": [[22, 28]] },
+				{ "level": 53, "weight": 287, "rolls": [[17, 21]] },
+				{ "level": 37, "weight": 436, "rolls": [[12, 16]] },
+				{ "level": 19, "weight": 660, "rolls": [[7, 11]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 6]] }
+			]
+		}
+	}
+}
