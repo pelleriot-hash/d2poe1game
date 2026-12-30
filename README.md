@@ -10,12 +10,13 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 2. Click **Import**, go to this folder, pick `project.godot`, and confirm.
 3. When the editor opens, press **F5** (or the play button at the top right).
 
-Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. C opens the stat window. I opens the inventory. T opens the skills. Esc opens the menu, which pauses the game.
+Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. C opens the stat window. I opens the inventory. T opens the skills. O opens the quest log. Esc opens the menu, which pauses the game.
 Click an item on the ground to pick it up. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
 Click a person to walk up and talk to them. Nicklas sells weapons and armour. Lucy sells flasks, scrolls and magic items, and resets skills.
 Click a waypoint to walk to it and travel to another one you have found. B uses a Scroll of Town Portal, or the book, which opens a portal to the camp and back.
+People with a ! above their head have a quest for you, or are waiting for you to report back. Choose the quest in their menu to take it or hand it in.
 Click the training dummy to walk up and hit it once, or hold the button to keep hitting.
 
 Click the stash, the large chest near the fire in the camp, to keep items and gold there. Drag items between it and the inventory,
@@ -46,6 +47,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/uniques.json` | Unique items and their modifiers |
 | `data/inventory.json` | Bag, charm inventory and stash size, the most gold the stash holds (`stash_gold`), equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
+| `data/quests.json` | Quests: who gives each one, what it asks (`goal`: how many `kill`s, in which `area`, and which `monster` if only one kind counts), what the giver says, the `rewards` in XP and gold, and the quests that have to be done first (`after`) |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
 | `data/objects.json` | Things that stand in an area, such as tents: picture, solid space and fire |
 | `data/menu.json` | Where the campfire's pictures belong. Made by `tools/make_menu_art.py`, so don't change it by hand |

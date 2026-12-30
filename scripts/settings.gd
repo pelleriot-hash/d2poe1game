@@ -31,6 +31,7 @@ const KEY_ACTIONS := {
 	"stat_window": "Stat window",
 	"inventory": "Inventory",
 	"skill_window": "Skill window",
+	"quest_log": "Quest log",
 	"town_portal": "Town portal",
 	"map_overlay": "Map over screen",
 	"test_level_up": "Gain a level (test)",

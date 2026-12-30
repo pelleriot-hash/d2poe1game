@@ -10,6 +10,7 @@ Anything marked undecided is WB's to define, so don't fill it in.
 - One act for now, with more later.
 - The first boss is undecided.
 - Quests work as in Diablo 2: people in camp give them, a quest log keeps track, and each act has about six.
+  The quest log and the way quests work are built, with one test quest, The Restless Dead, whose name and texts are placeholders.
 
 ## People in camp
 

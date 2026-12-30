@@ -39,6 +39,8 @@ var uniques: Dictionary = {}
 var monsters: Dictionary = {}
 ## Hand-made pieces that random areas are built around.
 var places: Dictionary = {}
+## The quests: who gives them, what they ask and what they give. See scripts/quests.gd.
+var quests: Dictionary = {}
 var errors: PackedStringArray = []
 
 
@@ -62,6 +64,7 @@ func _init() -> void:
 	trade = _load_json("res://data/trade.json")
 	objects = _load_json("res://data/objects.json")
 	menu = _load_json("res://data/menu.json")
+	quests = _load_json("res://data/quests.json")
 	if errors.is_empty():
 		errors = validate_objects(objects, areas) + Weapons.validate(weapons, items)
 	if errors.is_empty():
@@ -82,7 +85,8 @@ func _init() -> void:
 				+ validate_trade(trade, inventory) + validate_npcs(npcs, areas)
 	if errors.is_empty():
 		errors = validate_stock(npcs, trade, items) + validate_modifiers(modifiers, uniques, items) \
-				+ validate_monsters(monsters) + validate_wilds(areas, places, monsters, objects)
+				+ validate_monsters(monsters) + validate_wilds(areas, places, monsters, objects) \
+				+ Quests.validate(quests, npcs, areas, monsters)
 
 
 ## An area, ready to be entered. A random one is new with every call.
