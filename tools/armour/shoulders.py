@@ -21,7 +21,7 @@ def clasp(b, mat, size=.022, z=.935, paint=None, gem=None):
 def yoke(b, mat="leather", paint=None, z=.925):
     """A strap that joins two pads across the chest and back, so that they read as one thing."""
     for k in (1, -1):
-        b.band([V((.128, -.066 * k, z)), V((0, -.118 * k + (.012 if k < 0 else 0), z - .025 * (k > 0))), V((-.128, -.066 * k, z))], .014, .005, mat, ["chest"], count=60, paint=paint)
+        b.band([V((.128, -.066 * k, z)), V((0, -.118 * k + (.012 if k < 0 else 0), z - .025 * (k > 0))), V((-.128, -.066 * k, z))], .028, .007, mat, ["chest"], count=60, paint=paint)
 
 
 def caps(b, mat, size, paint=None, plates=1, reach=.30, rim=.003, **more):
