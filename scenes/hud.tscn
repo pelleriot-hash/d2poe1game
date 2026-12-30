@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://scripts/npc_menu.gd" id="10"]
 [ext_resource type="Script" path="res://scripts/npc_text.gd" id="11"]
 [ext_resource type="Script" path="res://scripts/question.gd" id="12"]
+[ext_resource type="Script" path="res://scripts/stash_view.gd" id="stash_view"]
+[ext_resource type="Script" path="res://scripts/amount_question.gd" id="amount_question"]
 
 [node name="Hud" type="Control"]
 texture_filter = 2
@@ -43,6 +45,14 @@ theme_override_styles/panel = ExtResource("4")
 [node name="View" type="Control" parent="TradeWindow"]
 texture_filter = 4
 script = ExtResource("9")
+
+[node name="StashWindow" type="PanelContainer" parent="."]
+visible = false
+theme_override_styles/panel = ExtResource("4")
+
+[node name="View" type="Control" parent="StashWindow"]
+texture_filter = 4
+script = ExtResource("stash_view")
 
 [node name="InventoryWindow" type="PanelContainer" parent="."]
 visible = false
@@ -150,5 +160,53 @@ focus_mode = 0
 theme_override_font_sizes/font_size = 18
 text = "No"
 
+[node name="AmountQuestion" type="Control" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("amount_question")
+
+[node name="Center" type="CenterContainer" parent="AmountQuestion"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="AmountQuestion/Center"]
+theme_override_styles/panel = ExtResource("4")
+
+[node name="Box" type="VBoxContainer" parent="AmountQuestion/Center/Panel"]
+theme_override_constants/separation = 14
+
+[node name="Text" type="Label" parent="AmountQuestion/Center/Panel/Box"]
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="Amount" type="LineEdit" parent="AmountQuestion/Center/Panel/Box"]
+custom_minimum_size = Vector2(220, 36)
+theme_override_font_sizes/font_size = 18
+alignment = 1
+max_length = 9
+context_menu_enabled = false
+
+[node name="Answers" type="HBoxContainer" parent="AmountQuestion/Center/Panel/Box"]
+alignment = 1
+theme_override_constants/separation = 24
+
+[node name="Yes" type="Button" parent="AmountQuestion/Center/Panel/Box/Answers"]
+custom_minimum_size = Vector2(90, 36)
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "OK"
+
+[node name="No" type="Button" parent="AmountQuestion/Center/Panel/Box/Answers"]
+custom_minimum_size = Vector2(90, 36)
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "Cancel"
+
 [connection signal="pressed" from="Question/Center/Panel/Box/Answers/Yes" to="Question" method="_on_yes_pressed"]
 [connection signal="pressed" from="Question/Center/Panel/Box/Answers/No" to="Question" method="_on_no_pressed"]
+[connection signal="pressed" from="AmountQuestion/Center/Panel/Box/Answers/Yes" to="AmountQuestion" method="_on_yes_pressed"]
+[connection signal="pressed" from="AmountQuestion/Center/Panel/Box/Answers/No" to="AmountQuestion" method="_on_no_pressed"]

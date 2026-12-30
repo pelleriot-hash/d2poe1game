@@ -24,6 +24,8 @@ var inventory: Inventory
 var shop: Shop
 ## Whether a normal click sells, because the Sell button is on.
 var selling := false
+## The grid that Ctrl and click moves an item to, or "" when there is none.
+var quick_to := ""
 var _cell := 28.0
 var _slots_size := Vector2.ZERO
 var _picked_at := Vector2.INF
@@ -44,6 +46,16 @@ func setup(new_inventory: Inventory) -> void:
 	var charms := Vector2(inventory.size("charms")) * _cell
 	custom_minimum_size = Vector2(maxf(maxf(_slots_size.x, bag.x), charms.x), _slots_size.y + GAP + bag.y + GAP + charms.y)
 	queue_redraw()
+
+
+## The grids this window shows.
+func shown_grids() -> Array[String]:
+	return ["bag", "charms"]
+
+
+## The equipment slots this window shows.
+func shown_slots() -> Array:
+	return inventory.rules.slots.keys()
 
 
 func slot_rect(id: String) -> Rect2:
@@ -81,6 +93,13 @@ func _gui_input(event: InputEvent) -> void:
 				sell_clicked.emit(grid, index, event.is_command_or_control_pressed())
 			accept_event()
 			return
+		if quick_to != "" and inventory.held.is_empty() and event.is_command_or_control_pressed():
+			var grid := _grid_under(event.position)
+			var index := inventory.item_at(grid, _space_under(grid, event.position)) if grid != "" else Inventory.EMPTY
+			if index != Inventory.EMPTY:
+				inventory.move(grid, index, quick_to)
+			accept_event()
+			return
 		var was_empty := inventory.held.is_empty()
 		_click(event.position)
 		_picked_at = event.position if was_empty and not inventory.held.is_empty() else Vector2.INF
@@ -93,6 +112,11 @@ func _gui_input(event: InputEvent) -> void:
 	accept_event()
 
 
+## An item was dragged here from another window and let go.
+func drop(at: Vector2) -> void:
+	_click(at - global_position)
+
+
 func _click(at: Vector2) -> void:
 	var slot := _slot_under(at)
 	var grid := _grid_under(at)
@@ -103,14 +127,14 @@ func _click(at: Vector2) -> void:
 
 
 func _slot_under(at: Vector2) -> String:
-	for id: String in inventory.rules.slots:
+	for id: String in shown_slots():
 		if slot_rect(id).has_point(at):
 			return id
 	return ""
 
 
 func _grid_under(at: Vector2) -> String:
-	for grid: String in Inventory.GRIDS:
+	for grid: String in shown_grids():
 		if grid_rect(grid).has_point(at):
 			return grid
 	return ""
@@ -162,9 +186,9 @@ static func back_color(inventory_: Inventory, item: Dictionary) -> Color:
 func _draw() -> void:
 	if inventory == null:
 		return
-	for id: String in inventory.rules.slots:
+	for id: String in shown_slots():
 		_draw_slot(id)
-	for grid: String in Inventory.GRIDS:
+	for grid: String in shown_grids():
 		_draw_grid(grid)
 	var charms := grid_rect("charms")
 	draw_string(get_theme_default_font(), Vector2(0, charms.get_center().y + 5), "Charms",
@@ -172,7 +196,9 @@ func _draw() -> void:
 	draw_string(get_theme_default_font(), Vector2(charms.end.x + GAP, charms.get_center().y + 5), "Gold: %d" % inventory.gold,
 			HORIZONTAL_ALIGNMENT_LEFT, size.x - charms.end.x - GAP, 15, GOLD_COLOR)
 	if not inventory.held.is_empty():
-		_draw_held(get_local_mouse_position())
+		_draw_target(get_local_mouse_position())
+		var area := Vector2(inventory.item_size(inventory.held)) * _cell
+		_draw_icon(inventory.held, Rect2(get_local_mouse_position() - area / 2.0, area))
 
 
 func _draw_slot(id: String) -> void:
@@ -212,7 +238,7 @@ func _draw_grid(grid: String) -> void:
 
 
 ## Shows where the held item would go, green if it can and red if it can't.
-func _draw_held(mouse: Vector2) -> void:
+func _draw_target(mouse: Vector2) -> void:
 	var held := inventory.held
 	var slot := _slot_under(mouse)
 	var grid := _grid_under(mouse)
@@ -222,8 +248,6 @@ func _draw_held(mouse: Vector2) -> void:
 		var at := _space_under(grid, mouse)
 		var target := _spaces_rect(grid, at, held).intersection(grid_rect(grid))
 		draw_rect(target, NO_COLOR if inventory.placing(held, grid, at) == Inventory.REFUSED else YES_COLOR)
-	var area := Vector2(inventory.item_size(held)) * _cell
-	_draw_icon(held, Rect2(mouse - area / 2.0, area))
 
 
 func _spaces_rect(grid: String, at: Vector2i, item: Dictionary) -> Rect2:

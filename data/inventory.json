@@ -2,6 +2,8 @@
 	"cell_pixels": 28,
 	"bag": [12, 8],
 	"charms": [3, 3],
+	"stash": [12, 16],
+	"stash_gold": 2500000,
 	"attack_speeds": {
 		"very_slow": { "name": "Very slow", "multiplier": 0.7 },
 		"slow": { "name": "Slow", "multiplier": 0.85 },
