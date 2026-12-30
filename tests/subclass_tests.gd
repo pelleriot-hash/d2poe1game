@@ -271,7 +271,8 @@ func _check_fight(area: Node) -> void:
 	area.heartbeat.stop()
 	area.inventory.equipped["weapon"] = { "id": "yew_wand" }
 	area.inventory.changed.emit()
-	_check(not area.use_skill_on(near, SKILL), "it needs a melee weapon")
+	_check(area.use_skill_on(near, SKILL) and area.player._skill == "", "it needs a melee weapon, and a normal attack is made without one")
+	player.cancel_attack()
 	area.inventory.equipped["weapon"] = { "id": "short_sword" }
 	area.inventory.changed.emit()
 	_check(area.use_skill_on(near, SKILL), "and works with one again")
