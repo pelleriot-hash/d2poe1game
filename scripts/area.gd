@@ -77,7 +77,7 @@ func _ready() -> void:
 	else:
 		inventory.restore(saved)
 	inventory.changed.connect(_on_inventory_changed)
-	stats.wear(inventory.worn_sum(), inventory.worn_weapon())
+	stats.wear(inventory.worn_sum(), inventory.worn_weapon(), inventory.worn_weapon(true))
 	stats.restore(Characters.load_progress(character.id))
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
@@ -290,9 +290,10 @@ func release_attack() -> void:
 
 
 func _on_player_struck(target: Target) -> void:
-	var weapon := inventory.held_weapon()
-	var critical := stats.roll_critical()
-	var damage := stats.roll_damage(critical)
+	var left := player.left_swing
+	var weapon := inventory.held_weapon(left)
+	var critical := stats.roll_critical(left)
+	var damage := stats.roll_damage(critical, left)
 	stats.gain_on_hit()
 	if weapon.has("projectile"):
 		objects.add_child(Projectile.new(weapon, player.grid_position, target, damage, critical))
@@ -346,7 +347,7 @@ func _on_slot_released(_slot: String, what: String) -> void:
 
 
 func _on_inventory_changed() -> void:
-	stats.wear(inventory.worn_sum(), inventory.worn_weapon())
+	stats.wear(inventory.worn_sum(), inventory.worn_weapon(), inventory.worn_weapon(true))
 	_on_stats_changed()
 	Characters.save_inventory(Characters.current.id, inventory.to_save())
 
@@ -359,7 +360,7 @@ func _on_progressed() -> void:
 func _on_stats_changed() -> void:
 	player.speed = GameData.game.walk_speed * stats.move_multiplier()
 	player.attacks_per_second = stats.attacks_per_second()
-	player.hold_weapon(inventory.held_weapon())
+	player.hold_weapon(inventory.held_weapon(), inventory.held_weapon(true))
 
 
 func _notification(what: int) -> void:

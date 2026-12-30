@@ -123,6 +123,8 @@ static func validate(game_: Dictionary, classes_: Dictionary, areas_: Dictionary
 		_check_whole_numbers(found, "classes.json: %s" % id, entry, ["life_per_vitality", "mana_per_energy"], 1)
 		if entry.has("base_life"):
 			_check_whole_numbers(found, "classes.json: %s" % id, entry, ["base_life"])
+		if entry.has("dual_wield"):
+			_check_whole_numbers(found, "classes.json: %s, \"dual_wield\"" % id, entry.dual_wield, CharacterStats.DUAL_WIELD)
 		_check_subclasses(found, "classes.json: " + id, entry.get("subclasses", {}))
 	for id: String in areas_:
 		if areas_[id] is Dictionary:
@@ -188,6 +190,7 @@ static func validate_stats(stats_: Dictionary) -> PackedStringArray:
 		found.append("stats.json: \"base_attacks_per_second\" must be a number above 0.")
 	if not _are_numbers(stats_.get("bare_hands_damage"), 0, true) or stats_.bare_hands_damage[0] > stats_.bare_hands_damage[1]:
 		found.append("stats.json: \"bare_hands_damage\" must be the lowest and highest damage, like [1, 2].")
+	_check_whole_numbers(found, "stats.json, \"dual_wield\"", stats_.get("dual_wield"), CharacterStats.DUAL_WIELD)
 	var per_point: Variant = stats_.get("per_point")
 	if not per_point is Dictionary:
 		found.append("stats.json: \"per_point\" must be a { } block.")
@@ -327,7 +330,7 @@ static func validate_starting_items(classes_: Dictionary, rules: Dictionary, ite
 			found.append("classes.json: %s: \"starting_equipment\" must be a { } block and \"starting_bag\" a [ ] list." % id)
 			continue
 		for slot: String in worn:
-			if not rules.slots.has(slot) or not items_.has(worn[slot]) or items_[worn[slot]].type != rules.slots[slot].accepts:
+			if not rules.slots.has(slot) or not items_.has(worn[slot]) or not Inventory.fits_slot(rules.slots[slot], items_[worn[slot]]):
 				found.append("classes.json: %s can't start with %s in the slot %s." % [id, worn[slot], slot])
 		for item: Variant in bag:
 			if not items_.has(item):

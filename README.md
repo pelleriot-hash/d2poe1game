@@ -53,7 +53,8 @@ An item with `"adds": { "move_penalty": 10 }` slows its wearer by 10%, before st
 In a map, each symbol is one tile. A tile type with an `object` blocks the way.
 `targets` in an area lists what stands there to be attacked: an `id` from `targets.json` and `at`, a position in tiles.
 `object_size` is how much of the tile it takes up: 1 is the whole tile, 0.5 is half as wide.
-An item's `type` decides where it can be worn: it must match what a slot in `inventory.json` `accepts`.
+An item's `type` decides where it can be worn: it must match what a slot in `inventory.json` `accepts`. One-handed weapons also go in the shield slot.
+`dual_wield` in `stats.json` is what fighting with two weapons gives everyone, in percent. A class can have its own on top.
 `size` and all bag sizes are width first, then height. `adds` is what a worn item gives, such as
 `{ "armour": 5 }`, using the ids in `stats.json` and the attributes. `requires` is what the character needs to wear it, such as `{ "strength": 20 }`.
 In `weapons.json`, everything a type says goes for all its weapons, and a weapon can say something else for itself, such as another `size`.

@@ -155,12 +155,20 @@ Starting attributes: 15 strength, 30 dexterity, 15 vitality, 10 energy, 15 chari
 Each point of vitality gives 3 life and each point of energy gives 3 mana.
 The Outcast starts with no items, and the five skill tabs are empty.
 
+Every class can fight with a weapon in each hand (see [stats.md](stats.md)). WB wants the Outcast to have a minor bonus
+for it and the Assassin really strong ones on top. The numbers are first guesses:
+
+| Who | Attack speed | Damage | Block | More |
+|-----|--------------|--------|-------|------|
+| Outcast, in the game now (`dual_wield` in `data/classes.json`) | +5% | +5% | | |
+| Assassin, on top of that, once subclasses exist | +15% | +25% | +5% | +50% chance of a critical hit, and every fourth attack strikes with both weapons at once |
+
 ### Still open
 
 - The Outcast's own description, look and lore, including what they were cast out from
 - Starting equipment
 - The names of the three active skill tabs, and the skills in all five
-- How fighting with two daggers works, as there is one weapon slot and one shield slot
+- The real numbers of the Assassin's bonuses with two weapons, and when they start, as subclasses can't be chosen yet
 - What tarot cards and dice do, and how much is left to chance
 - How traps and mines work: how many there can be, and what sets them off
 - How the Assassin and the Duelist differ, as both have critical strikes, precision and evasion

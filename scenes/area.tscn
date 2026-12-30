@@ -27,6 +27,10 @@ script = ExtResource("2")
 
 [node name="Weapon" type="Sprite2D" parent="Objects/Player"]
 
+[node name="LeftWeapon" type="Sprite2D" parent="Objects/Player"]
+visible = false
+flip_h = true
+
 [node name="Camera" type="Camera2D" parent="Objects/Player"]
 
 [node name="Light" type="PointLight2D" parent="Objects/Player"]
