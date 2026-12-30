@@ -95,7 +95,7 @@ func damage_taken(damages: Dictionary) -> int:
 ## Armour only weakens physical damage and magical shield only the elements. Resistances come on top.
 func reduce(damage: float, type: String) -> float:
 	if type == "physical":
-		return damage * (1.0 - _stats.damage_reduction("armour", damage) / 100.0)
+		return damage * (1.0 - _stats.damage_reduction("armour", damage) / 100.0) * (1.0 - _stats.temper_reduction() / 100.0)
 	var left := damage
 	if type in ELEMENTS:
 		left *= 1.0 - _stats.damage_reduction("magical_shield", damage) / 100.0

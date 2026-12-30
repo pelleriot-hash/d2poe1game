@@ -7,6 +7,7 @@
 		"legendary": {"name": "Legendary", "color": "#d24bff", "chance": 0, "price": 20}
 	},
 	"effects": {
+		"temper": "Tempered Resolve: Taking physical damage grants a stack of Temper, increasing flat physical reduction by {0}% for 3 seconds. Maximum 5 stacks of Temper.",
 		"death_save": "A killing blow leaves you at 1 life instead, once every {0} seconds",
 		"local_physical": "{0}% increased physical damage",
 		"local_attack_speed": "{0}% increased attack speed",
