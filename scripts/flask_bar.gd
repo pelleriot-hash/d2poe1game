@@ -19,7 +19,8 @@ var _hovered := ""
 var _pointed := {}
 ## What was drawn last, to draw again only when something changed.
 var _drawn: Array = []
-var _pictures: Dictionary[String, Texture2D] = {}
+## Pictures without the empty space around the flask, so that each fills its slot and its level is right.
+var _pictures: Dictionary[String, AtlasTexture] = {}
 
 
 func setup(new_flasks: Flasks, new_inventory: Inventory) -> void:
@@ -105,6 +106,15 @@ func _draw() -> void:
 		_draw_slot(slot, slot_rect(slot))
 
 
+func _picture(path: String) -> AtlasTexture:
+	if not _pictures.has(path):
+		var picture := AtlasTexture.new()
+		picture.atlas = load(path)
+		picture.region = picture.atlas.get_image().get_used_rect()
+		_pictures[path] = picture
+	return _pictures[path]
+
+
 func _draw_slot(slot: String, rect: Rect2) -> void:
 	var item := flasks.at(slot)
 	draw_rect(rect, SPACE_COLOR)
@@ -113,9 +123,8 @@ func _draw_slot(slot: String, rect: Rect2) -> void:
 			draw_rect(rect, InventoryView.back_color(inventory, item))
 		var about := flasks.numbers(item)
 		var charges: float = item.get("charges", 0.0)
-		var path: String = inventory.data(item).icon
-		var picture: Texture2D = _pictures.get_or_add(path, load(path))
-		var place := InventoryView.fitted(picture, rect.grow(-2.0))
+		var picture := _picture(inventory.data(item).icon)
+		var place := InventoryView.fitted(picture, rect.grow(-3.0))
 		draw_texture_rect(picture, place, false, EMPTY_TINT)
 		var part := clampf(charges / about.charges, 0.0, 1.0)
 		var whole := picture.get_size()

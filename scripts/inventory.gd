@@ -353,7 +353,7 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 func _describe_flask(item: Dictionary, about: Dictionary, add: Callable) -> void:
 	var flask := modifiers.flask(item, about)
 	add.call("Recovers %d %s" % [flask.recovers, flask.kind], flask.recovers != int(about.recovers))
-	add.call("Over %s seconds" % String.num(flask.seconds, 1), flask.seconds < about.seconds)
+	add.call("Over %s seconds" % String.num(flask.seconds, 1).trim_suffix(".0"), flask.seconds < about.seconds)
 	add.call("A drink uses %d of %d charges" % [flask.use, flask.charges], flask.use != int(about.use) or flask.charges != int(about.charges))
 	if item.has("charges"):
 		add.call("Has %d charges" % item.charges)
