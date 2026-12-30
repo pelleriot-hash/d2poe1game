@@ -37,4 +37,11 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var line := Vector2(0, (SIZE.y + font.get_ascent(18) - font.get_descent(18)) / 2.0)
 	draw_string_outline(font, line, _monster.title, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 18, 5, Color.BLACK)
-	draw_string(font, line, _monster.title, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 18)
+	var color := Color(_monster.bonus.get("color", "#ffffff"))
+	draw_string(font, line, _monster.title, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 18, color)
+	if _monster.powers.is_empty():
+		return
+	var below := Vector2(-SIZE.x / 2.0, SIZE.y + 18.0)
+	var text := ", ".join(_monster.powers)
+	draw_string_outline(font, below, text, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x * 2.0, 15, 5, Color.BLACK)
+	draw_string(font, below, text, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x * 2.0, 15, color)

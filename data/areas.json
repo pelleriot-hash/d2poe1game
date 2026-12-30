@@ -577,8 +577,8 @@
 			"back_to": "camp",
 			"places": ["graveyard", "gallows_hill"],
 			"last_place": "abbey",
-			"packs": 9,
-			"pack_size": [2, 4],
+			"packs": 7,
+			"pack_size": [5, 10],
 			"monsters": { "shambling_corpse": 5, "skeleton": 5, "ghost": 2 },
 			"edge": { "pine": 5, "dead_tree1": 6, "dead_tree2": 6, "tree1": 1, "bush": 1 },
 			"scatter": {

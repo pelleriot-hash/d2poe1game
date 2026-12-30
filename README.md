@@ -48,6 +48,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/sockets.json` | Sockets, gems, runes and vows. See [docs/sockets.md](docs/sockets.md) |
 | `data/inventory.json` | Bag, charm inventory and stash size, the most gold the stash holds (`stash_gold`), equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill |
+| `data/monster_ranks.json` | Magic, rare and unique monsters: how often they come, how much stronger they are, what more they drop, their powers, and the named uniques |
 | `data/quests.json` | Quests: who gives each one, what it asks (`goal`: how many `kill`s, in which `area`, and which `monster` if only one kind counts), what the giver says, the `rewards` in XP and gold, and the quests that have to be done first (`after`) |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
 | `data/objects.json` | Things that stand in an area, such as tents: picture, solid space and fire |
