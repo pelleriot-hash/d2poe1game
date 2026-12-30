@@ -15,6 +15,8 @@ var id := ""
 var grid_position: Vector2
 ## What they sell, or null if they don't trade.
 var shop: Shop
+## Goods to gamble on, or null.
+var gamble_shop: GambleShop
 var _sprite := Sprite2D.new()
 var _name := Label.new()
 var _mark := Label.new()

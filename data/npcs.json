@@ -18,7 +18,8 @@
 		},
 		"stock": ["small_life_flask", "small_life_flask", "small_mana_flask", "small_mana_flask", "identification_scroll", "town_portal_scroll", "identification_book", "town_portal_book"],
 		"magic_stock": ["yew_wand", "willow_wand", "gnarled_staff", "iron_ring", "ruby_ring", "amber_amulet", "knucklebone_charm"],
-		"resets_skills": true
+		"resets_skills": true,
+		"gambles": true
 	},
 	"admin_vendor": {
 		"name": "Admin Vendor (test)",

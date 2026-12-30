@@ -4,6 +4,7 @@ extends PanelContainer
 
 signal topic_chosen(text: String)
 signal trade_chosen
+signal gamble_chosen
 signal reset_chosen
 signal closed
 signal quest_chosen(id: String)
@@ -43,6 +44,8 @@ func _show_main() -> void:
 		_add_choice("Talk", _show_topics)
 	if npc.shop != null:
 		_add_choice("Trade", trade_chosen.emit)
+	if npc.gamble_shop != null:
+		_add_choice("Gamble", gamble_chosen.emit)
 	if npc.data.get("resets_skills", false):
 		_add_choice("Reset skills", reset_chosen.emit)
 	_add_choice("Cancel", closed.emit)

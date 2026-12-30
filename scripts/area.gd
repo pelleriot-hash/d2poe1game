@@ -501,6 +501,8 @@ func _add_npc(npc_id: String, at: Vector2) -> void:
 		# New modifiers every time the game is entered, to suit the character's level.
 		for id: String in data.get("magic_stock", []):
 			npc.shop.display(roller.roll(id, stats.level, "magic"))
+	if data.get("gambles", false):
+		npc.gamble_shop = GambleShop.new(GameData.trade, GameData.items, inventory, stats, roller)
 	map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
 	objects.add_child(npc)
 	npc.mark(quests.wants_player(npc_id))
