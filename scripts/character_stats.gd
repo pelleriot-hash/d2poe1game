@@ -6,7 +6,7 @@ extends RefCounted
 ## The level, XP or spent points changed.
 signal progressed
 
-const ATTRIBUTES: Array[String] = ["strength", "dexterity", "vitality", "energy", "charisma", "intelligence", "wisdom"]
+const ATTRIBUTES: Array[String] = ["strength", "dexterity", "charisma", "intelligence", "wisdom", "vitality", "energy"]
 const BONUSES: Array[String] = ["armour", "dodge", "evasion", "magical_shield", "block", "spell_block",
 		"fire_resistance", "cold_resistance", "lightning_resistance",
 		"magic_resistance", "gold_find", "magic_find"]

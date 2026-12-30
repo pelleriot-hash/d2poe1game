@@ -71,7 +71,6 @@
 	},
 	"iron_ring": {
 		"name": "Iron Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 150,
@@ -81,7 +80,6 @@
 	},
 	"bone_ring": {
 		"name": "Bone Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 200,
@@ -91,7 +89,6 @@
 	},
 	"moonstone_ring": {
 		"name": "Moonstone Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 200,
@@ -101,7 +98,6 @@
 	},
 	"ruby_ring": {
 		"name": "Ruby Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 400,
@@ -112,7 +108,6 @@
 	},
 	"sapphire_ring": {
 		"name": "Sapphire Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 400,
@@ -123,7 +118,6 @@
 	},
 	"topaz_ring": {
 		"name": "Topaz Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 400,
@@ -134,7 +128,6 @@
 	},
 	"amethyst_ring": {
 		"name": "Amethyst Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 700,
@@ -145,7 +138,6 @@
 	},
 	"gold_ring": {
 		"name": "Gold Ring",
-		"about": "A ring.",
 		"type": "ring",
 		"size": [1, 1],
 		"price": 900,
@@ -156,7 +148,6 @@
 	},
 	"amber_amulet": {
 		"name": "Amber Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 400,
@@ -167,7 +158,6 @@
 	},
 	"jade_amulet": {
 		"name": "Jade Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 400,
@@ -178,7 +168,6 @@
 	},
 	"garnet_amulet": {
 		"name": "Garnet Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 400,
@@ -189,7 +178,6 @@
 	},
 	"moon_amulet": {
 		"name": "Moon Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 400,
@@ -200,7 +188,6 @@
 	},
 	"lapis_amulet": {
 		"name": "Lapis Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 400,
@@ -211,7 +198,6 @@
 	},
 	"silver_amulet": {
 		"name": "Silver Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 700,
@@ -222,7 +208,6 @@
 	},
 	"elder_amulet": {
 		"name": "Elder Amulet",
-		"about": "An amulet.",
 		"type": "amulet",
 		"size": [1, 1],
 		"price": 700,
@@ -266,7 +251,7 @@
 	},
 	"quiver_of_arrows": {
 		"name": "Quiver of Arrows",
-		"about": "Plain hide and ash arrows. Arrows for a bow, that never run out.",
+		"about": "Arrows for a bow, that never run out.",
 		"type": "quiver",
 		"type_name": "Arrow quiver",
 		"ammo": "bow",
@@ -278,7 +263,7 @@
 	},
 	"hunters_quiver": {
 		"name": "Hunter's Quiver",
-		"about": "Oiled leather with grey goose flights. Arrows for a bow, that never run out.",
+		"about": "Arrows for a bow, that never run out.",
 		"type": "quiver",
 		"type_name": "Arrow quiver",
 		"ammo": "bow",
@@ -291,7 +276,7 @@
 	},
 	"bone_quiver": {
 		"name": "Bone Quiver",
-		"about": "Bound in ribs, with horn-tipped arrows. Arrows for a bow, that never run out.",
+		"about": "Arrows for a bow, that never run out.",
 		"type": "quiver",
 		"type_name": "Arrow quiver",
 		"ammo": "bow",
@@ -304,7 +289,7 @@
 	},
 	"raven_quiver": {
 		"name": "Raven Quiver",
-		"about": "Black leather and raven feathers. Arrows for a bow, that never run out.",
+		"about": "Arrows for a bow, that never run out.",
 		"type": "quiver",
 		"type_name": "Arrow quiver",
 		"ammo": "bow",
@@ -317,7 +302,7 @@
 	},
 	"reliquary_quiver": {
 		"name": "Reliquary Quiver",
-		"about": "Silver bands over red velvet and blessed arrows. Arrows for a bow, that never run out.",
+		"about": "Arrows for a bow, that never run out.",
 		"type": "quiver",
 		"type_name": "Arrow quiver",
 		"ammo": "bow",
@@ -330,7 +315,7 @@
 	},
 	"bolt_case": {
 		"name": "Bolt Case",
-		"about": "A squat leather case of short bolts. Bolts for a crossbow, that never run out.",
+		"about": "Bolts for a crossbow, that never run out.",
 		"type": "quiver",
 		"type_name": "Bolt quiver",
 		"ammo": "crossbow",
@@ -342,7 +327,7 @@
 	},
 	"soldiers_bolt_case": {
 		"name": "Soldier's Bolt Case",
-		"about": "Army issue, with iron corners. Bolts for a crossbow, that never run out.",
+		"about": "Bolts for a crossbow, that never run out.",
 		"type": "quiver",
 		"type_name": "Bolt quiver",
 		"ammo": "crossbow",
@@ -355,7 +340,7 @@
 	},
 	"iron_bolt_case": {
 		"name": "Iron Bolt Case",
-		"about": "Riveted iron full of heavy bolts. Bolts for a crossbow, that never run out.",
+		"about": "Bolts for a crossbow, that never run out.",
 		"type": "quiver",
 		"type_name": "Bolt quiver",
 		"ammo": "crossbow",
@@ -368,7 +353,7 @@
 	},
 	"gargoyle_bolt_case": {
 		"name": "Gargoyle Bolt Case",
-		"about": "Grey stone face over black bolts. Bolts for a crossbow, that never run out.",
+		"about": "Bolts for a crossbow, that never run out.",
 		"type": "quiver",
 		"type_name": "Bolt quiver",
 		"ammo": "crossbow",
@@ -381,7 +366,7 @@
 	},
 	"inquisitors_bolt_case": {
 		"name": "Inquisitor's Bolt Case",
-		"about": "Dark steel marked with a silver cross. Bolts for a crossbow, that never run out.",
+		"about": "Bolts for a crossbow, that never run out.",
 		"type": "quiver",
 		"type_name": "Bolt quiver",
 		"ammo": "crossbow",
