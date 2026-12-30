@@ -2,7 +2,8 @@
 
 What WB has decided so far. Anything under "Still open" is WB's to define, so don't fill it in.
 
-A character starts as a base class and chooses a subclass later in the game.
+A character starts as a base class and earns a subclass later in the game, by finishing a hard trial: a special dungeon,
+as in Path of Exile. WB decided this in December 2026, and nothing of it is built yet.
 The names and short descriptions the game uses are in `data/classes.json`. The descriptions are the taglines from WB's concept art.
 
 **Gender:** each class has one gender, and it never changes, whatever subclass is chosen.
@@ -47,15 +48,17 @@ and an antler staff, the Viking a bearded axe and a round shield, and the Runebo
 Starting attributes: 20 strength, 18 dexterity, 20 vitality, 10 energy, 12 charisma, 12 intelligence, 15 wisdom.
 Each point of vitality gives 5 life and each point of energy gives 3 mana.
 
-For now the five skill tabs hold numbered placeholders in `data/skills.json`.
+The three active skill tabs are Weapons, Frost and Runes, which WB chose in December 2026.
+The five tabs hold 50 drafted skills in `data/skills.json`, with names, descriptions, rows and arrows. They are placeholders:
+WB wants them in for now and will redesign them later. They can be learned, but do nothing yet, so don't build what they do.
 
 ### Still open
 
 - The Northborn's own lore
 - What is different about the Jökul Warden's mechanics, and its part in the lore
-- When and how a character chooses a subclass
+- What the trial for a subclass is like, and when it opens
 - Weapon classes
-- The names of the three active skill tabs, and the skills in all five
+- The final skills in all five tabs
 - The skills of the subclasses, in a window of their own
 - What armour does
 - The real numbers in `data/stats.json`, which are placeholders
