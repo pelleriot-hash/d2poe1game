@@ -2153,6 +2153,51 @@ def wayside_cross(n):
 PIECES["cottage_side"] = lambda n: cottage(n, turned=True)
 
 
+@piece
+def smithy_roof_top(n):
+    """The whole roof of Nicklas's workshop. It is drawn over everything inside, and fades when the character walks in.
+    The spot is (17.9, 7.1) of the camp: the walls run from x -3.75 to 3.75 and from y -2.6 to 2.5 around it."""
+    m = Model(121)
+    x0, x1, back, front, ridge = -3.95, 3.95, -2.75, 2.72, -0.1
+    low_back, low_front, top = 2.5, 2.3, 3.75
+    for edge, low in ((back, low_back), (front, low_front)):
+        rows = 12
+        s = 1 if edge > ridge else -1
+        tilt = -s * math.degrees(math.atan2(top - low, abs(edge - ridge)))
+        for row in range(rows):
+            t = (row + 0.5) / rows
+            y, z = edge + (ridge - edge) * t, low + (top - low) * t + 0.03
+            x = x0 - 0.08 * (row % 2)
+            while x < x1:
+                w = m.r.uniform(0.18, 0.3)
+                m.box((x + w / 2, y + m.r.uniform(-0.015, 0.015), z + m.r.uniform(-0.01, 0.014)), (w - 0.016, 0.34, 0.038),
+                      "shingle", (tilt, 0, m.r.uniform(-3, 3)), tone=m.r.uniform(0.5, 1.15))
+                x += w
+        m.add([(x0 + 0.05, edge, low - 0.05), (x1 - 0.05, edge, low - 0.05), (x1 - 0.05, ridge, top - 0.05),
+               (x0 + 0.05, ridge, top - 0.05)], [[0, 1, 2, 3]], "char", None, 0.9, False)
+        for x in (x0, x1):
+            m.log((x, edge, low), (x, ridge, top + 0.08), 0.07, mat="wood")
+        m.log((x0, edge - s * 0.12, low - 0.04), (x1, edge - s * 0.12, low - 0.04), 0.075, mat="wood")
+    m.log((x0 - 0.1, ridge, top + 0.1), (x1 + 0.1, ridge, top + 0.1), 0.095, mat="wood")
+    for x in (x0 + 0.25, x1 - 0.25):                     # the gable ends, boarded, with a tie beam
+        for k in range(10):
+            z = 2.38 + k * 0.13
+            t = (z + 0.07 - 2.38) / (top - 2.38)
+            a, b = back + (ridge - back) * t + 0.1, front + (ridge - front) * t - 0.1
+            if b - a > 0.15:
+                m.box((x, (a + b) / 2, z), (0.07, b - a, 0.12), "plank", tone=m.r.uniform(0.6, 1.1))
+        m.log((x, back + 0.15, 2.32), (x, front - 0.2, 2.3), 0.07, mat="wood")
+        m.log((x + 0.04, ridge, 2.32), (x + 0.04, ridge, top), 0.055, mat="wood")
+    cx, cy = -2.2, -1.5                                  # the forge's chimney comes out through the roof
+    for k in range(8):
+        z = 2.75 + k * 0.19
+        for dx, dy, sx, sy in ((0, 0.24, 0.66, 0.18), (0, -0.24, 0.66, 0.18), (0.24, 0, 0.18, 0.3), (-0.24, 0, 0.18, 0.3)):
+            m.box((cx + dx, cy + dy, z), (sx, sy, 0.18), "hearth", jitter=0.014, tone=m.r.uniform(0.55, 0.95), bevel=0.03)
+    m.box((cx, cy, 4.27), (0.82, 0.82, 0.08), "hearth", tone=0.7, bevel=0.025)
+    m.box((cx, cy, 4.3), (0.4, 0.4, 0.04), "dark")
+    render(n, m, shadow=False)
+
+
 # ---------------------------------------------------------------- fire
 
 @piece

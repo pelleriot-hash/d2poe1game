@@ -95,5 +95,18 @@ func check_fading(tests: SceneTree, camp: Dictionary, data: Node, characters: No
 	for i: int in 60:
 		stable.uncover(AreaMap.to_screen(area.town_offset() + Vector2(34.4, 13.4)), 0.05)
 	tests.check(roof.modulate.a == 1.0, "and is solid again when the character is in front")
+	var smithy: Scenery
+	var placed: Vector2
+	for i: int in camp.objects.size():
+		if camp.objects[i].id == "smithy_top":
+			smithy = area._scenery[i]
+			placed = Vector2(camp.objects[i].at[0], camp.objects[i].at[1]) + area.town_offset()
+	var top: Node2D = smithy._pieces[-1].node
+	for i: int in 60:
+		smithy.uncover(AreaMap.to_screen(placed), 0.05)
+	tests.check(top.modulate.a < 0.2, "the smithy's roof turns see-through when the character walks in")
+	for i: int in 60:
+		smithy.uncover(AreaMap.to_screen(placed + Vector2(0, 5)), 0.05)
+	tests.check(top.modulate.a == 1.0, "and is solid again outside")
 	area.queue_free()
 	await tests.process_frame

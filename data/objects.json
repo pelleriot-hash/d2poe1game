@@ -69,6 +69,7 @@
 	"clothesline": { "low": true, "image": "res://assets/camp/clothesline.png", "space": [-1.25, -0.15, 1.25, 0.45], "solid": [[-1.22, -0.1, -0.98, 0.1], [0.98, -0.1, 1.2, 0.1], [0.75, 0.15, 1.15, 0.5]] },
 	"garden": { "low": true, "image": "res://assets/camp/garden.png", "space": [-1.4, -1.0, 1.4, 1.0], "solid": [[-1.38, -0.98, 1.38, 0.98]] },
 	"wayside_cross": { "image": "res://assets/camp/wayside_cross.png", "space": [-0.6, -0.55, 0.6, 0.55], "solid": [[-0.45, -0.4, 0.45, 0.4]], "fire": { "height": 0.35, "light": 3.0, "color": "#f2b070", "strength": 0.22 } },
+	"smithy_top": { "parts": [{ "image": "res://assets/camp/smithy_roof_top.png", "sort": "front" }], "space": [-3.75, -2.6, 3.75, 2.55], "indoors": [-3.65, -2.3, 3.7, 2.6] },
 	"hammer_banner": { "image": "res://assets/camp/hammer_banner.png", "space": [-0.25, -0.2, 0.25, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]] },
 	"mystic_tent": {
 		"parts": [

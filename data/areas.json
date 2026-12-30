@@ -197,6 +197,7 @@
 			{ "id": "wayside_cross", "at": [12.3, 16] },
 			{ "id": "garden", "at": [13.6, 20.2] },
 			{ "id": "clothesline", "at": [24.9, 21.4] },
+			{ "id": "smithy_top", "at": [17.9, 7.1] },
 			{ "id": "furnace", "at": [15.7, 6.1] },
 			{ "id": "spear_rack", "at": [20.5, 5.1] },
 						{ "id": "hammer_banner", "at": [22.3, 9.5] },
