@@ -68,6 +68,9 @@ func rarity(item: Dictionary) -> Dictionary:
 
 
 func color(item: Dictionary) -> Color:
+	# Axioms are a class of their own, outside the rarities.
+	if _inserts.get(item.get("id"), {}).get("type") == "axiom":
+		return Color(sockets.axiom_color)
 	if manifestation(item) != "":
 		return Color(sockets.manifestation_color)
 	return Color(rarity(item).get("color", "#ffffff"))
@@ -244,6 +247,9 @@ func lines(item: Dictionary) -> Array[Dictionary]:
 func clean(item: Dictionary) -> Dictionary:
 	if item.has("sockets") or item.has("inserts"):
 		item = _clean_sockets(item)
+	# Gems and Axioms have no rarity. Some could get one from the test vendor before.
+	if item.has("rarity") and _inserts.has(item.id):
+		return { "id": item.id }
 	if not item.has("rarity"):
 		return item
 	var good := item.duplicate(true)

@@ -63,6 +63,10 @@ func run(tests: SceneTree, data: Node) -> void:
 
 	var roller := ItemRoller.new(items, data.modifiers, data.uniques, data.sockets)
 	roller.random.seed = 11
+	var vitae := { "id": "vitae_axiom" }
+	check.call(roller.roll("vitae_axiom", 80, "rare") == vitae and roller.roll("vitae_axiom", 80, "magic") == vitae, "an Axiom never gets a rarity")
+	check.call(modifiers.clean({ "id": "vitae_axiom", "rarity": "rare", "name": "Grim Bite", "mods": [] }) == vitae, "an Axiom saved with a rarity loses it")
+	check.call(bag.title(vitae) == "Vitae" and bag.color(vitae) == Color(data.sockets.axiom_color), "an Axiom has its name and a colour of its own")
 	var socketed := 0
 	var inserts := 0
 	var fine := true

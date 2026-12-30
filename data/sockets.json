@@ -151,6 +151,7 @@
 			"armour": {"gives": ["block"], "values": [4]}
 		}
 	},
+	"axiom_color": "#e8743b",
 	"manifestation_color": "#d6a243",
 	"manifestations": {
 		"duality": {

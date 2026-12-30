@@ -6,7 +6,8 @@ combinations are first proposals.
 
 ## The Axioms
 
-The Latin word is the name. All are equally rare for now.
+The Latin word is the name. All are equally rare for now. Axioms are a class of their own: they are never normal, magic or rare,
+and their names have their own orange colour.
 
 | Axiom | Concept | Possible gameplay association | In a weapon now | In armour and shields now |
 |-------|---------|-------------------------------|-----------------|---------------------------|
