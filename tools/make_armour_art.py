@@ -13,10 +13,11 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get("ARMOUR_OUT") or os.path.join(HERE, "..", "assets", "armour")
-CELL = 96                                 # pixels per space in the bag
-LARGER, SAMPLES = (1, 10) if "draft" in sys.argv else (2, 24)
-# From where each slot is seen: degrees to the side and above. Light comes from the upper left.
-VIEWS = {"helmet": (-24, 10), "shoulders": (0, 16), "chest": (0, 8), "gloves": (0, 4), "belt": (0, 24), "boots": (-30, 16)}
+CELL = 64                                 # pixels per space in the bag
+LARGER, SAMPLES = (2, 10) if "draft" in sys.argv else (3, 24)
+# How each slot lies in the bag: turned to the side, tilted to be seen from above and leaning, in degrees.
+VIEWS = {"helmet": (-30, 16, 6), "shoulders": (-18, 22, 4), "chest": (-24, 14, 5), "gloves": (-14, 12, 6), "belt": (-20, 28, 6), "boots": (-36, 20, 4)}
+STRETCH = 1.2                             # taller than wide, as the weapons are drawn
 
 
 def surface(name):
@@ -160,7 +161,7 @@ def laid_out(p, slot):
 def picture(id, zoom=1, threads=1):
     """Makes one picture. zoom above 1 makes a large one to look at, without the hard edges of the game."""
     import bpy
-    from mathutils import Vector
+    from mathutils import Matrix, Vector
     from armour import PIECES
     from character_parts import Builder, to_blender
     from item_look import finish, lights
@@ -180,24 +181,29 @@ def picture(id, zoom=1, threads=1):
     meshes = [(laid_out(m[0], slot), *m[1:]) for m in b.posed(bones, [c["sim"].shape() for c in b.cloths], ("openL", "openR"))]
     for o, m in zip(to_blender(meshes, id), meshes):
         o.data.materials[0] = surface(m[3])
-    side, up = (math.radians(x) for x in VIEWS[slot])
-    back = np.array([math.sin(side) * math.cos(up), -math.cos(side) * math.cos(up), math.sin(up)])
-    right = np.array([math.cos(side), math.sin(side), 0])
-    top = np.cross(back, right) * -1
-    top = top if top[2] > 0 else -top
+    # As the weapons lie in the bag: leaning, turned a little, seen from slightly above, with perspective.
+    yaw, tilt, lean = (math.radians(x) for x in VIEWS[slot])
+    turn = np.array(Matrix.Rotation(-lean, 3, "Y") @ Matrix.Rotation(tilt, 3, "X") @ Matrix.Rotation(yaw, 3, "Z"))
     every = np.concatenate([m[0] for m in meshes])
-    x, y = every @ right, every @ top
+    middle = turn @ ((every.min(0) + every.max(0)) / 2)
+    q = every @ turn.T - middle
+    for o in bpy.context.scene.collection.objects:
+        if o.type == "MESH":
+            o.matrix_world = Matrix.Translation(Vector(-middle)) @ Matrix(turn.tolist()).to_4x4()
     w, h = size[0] * CELL, size[1] * CELL
-    unit = min((w - 8) / np.ptp(x), (h - 8) / np.ptp(y))
-    middle = right * (x.max() + x.min()) / 2 + top * (y.max() + y.min()) / 2
-    from mathutils import Matrix
+    far = 4.5 * np.ptp(q[:, 2])
+    seen = q[:, ::2] / (q[:, 1:2] + far)
+    low, high = seen.min(0), seen.max(0)
+    step = max((high[0] - low[0]) / (w * .95), (high[1] - low[1]) / (h / STRETCH * .95))
     cam = s.camera
-    cam.matrix_world = Matrix((Vector(right), Vector(top), Vector(back))).transposed().to_4x4()
-    cam.location = Vector(middle + back * 20)
-    cam.data.ortho_scale, cam.data.clip_end = max(w, h) / unit, 100
+    cam.data.type, cam.data.sensor_fit, cam.data.sensor_width = "PERSP", "HORIZONTAL", 36
+    cam.data.lens = 36 / (step * w)
+    cam.data.shift_x, cam.data.shift_y = (low + high) / 2 / (step * w)
+    cam.location, cam.rotation_euler = (0, -far, 0), (math.pi / 2, 0, 0)
+    cam.data.clip_end = 100
     s.cycles.max_bounces, s.cycles.use_denoising = 4, True
-    lights(s, middle, 1)
-    s.render.resolution_x, s.render.resolution_y = w * LARGER * zoom, h * LARGER * zoom
+    lights(s, (0, 0, 0), 1)
+    s.render.resolution_x, s.render.resolution_y = w * LARGER * zoom, round(h * LARGER * zoom / STRETCH)
     s.render.filepath = os.path.join(tempfile.gettempdir(), "armour_%d.png" % os.getpid())
     bpy.ops.render.render(write_still=True)
     os.makedirs(OUT, exist_ok=True)
