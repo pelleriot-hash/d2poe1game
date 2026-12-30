@@ -5,6 +5,8 @@ extends Node2D
 const CLICK_SECONDS := 0.12
 ## How near someone the character has to be to talk, in tiles.
 const TALK_DISTANCE := 1.0
+## How near the edge of a stash the character has to be to open it, in tiles.
+const STASH_DISTANCE := 0.5
 
 var map: AreaMap
 var stats: CharacterStats
@@ -17,8 +19,11 @@ var _holding := false
 var _held_for := 0.0
 var _npcs: Array[Npc] = []
 var _scenery: Array[Scenery] = []
-## The person the character is walking to, to talk.
-var _going_to: Npc
+var _stashes: Array[StashChest] = []
+## The person or the stash the character is walking to.
+var _going_to: Node2D
+## The stash that was opened last.
+var _opened: StashChest
 
 @onready var floor_layer: Node2D = $Floor
 ## Shadows and things lying flat: above the ground, but under everything that stands.
@@ -70,6 +75,8 @@ func _ready() -> void:
 	stats.progressed.connect(_on_progressed)
 	_on_stats_changed()
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
+	$Interface/Hud.setup_stash(inventory, int(GameData.trade.gold_per_level))
+	$Interface/Hud.stash_window.visibility_changed.connect(_on_stash_window_changed)
 	if GameData.game.get("test_keys", false):
 		$Interface/Hud.setup_test_weapons(GameData.weapons.types)
 	binds = SkillBinds.new(SkillView.tabs_of(GameData.skills, character.class))
@@ -104,7 +111,13 @@ func _add_surroundings(area: Dictionary) -> void:
 		var at := Vector2(placed.at[0], placed.at[1])
 		var scenery := Scenery.new()
 		scenery.setup(thing, at, floor_layer, shadows)
-		objects.add_child(scenery)
+		if thing.get("stash", false):
+			var chest := StashChest.new()
+			chest.setup(thing, at, scenery)
+			objects.add_child(chest)
+			_stashes.append(chest)
+		else:
+			objects.add_child(scenery)
 		_scenery.append(scenery)
 		if thing.has("fire"):
 			var fire := Fire.new()
@@ -158,9 +171,26 @@ func npc_under(point: Vector2) -> Npc:
 	return found
 
 
-## Starts talking once the character is near enough.
+## The stash under the cursor, or null.
+func stash_under(point: Vector2) -> StashChest:
+	for chest: StashChest in _stashes:
+		if chest.is_under(point):
+			return chest
+	return null
+
+
+## Starts talking, or opens the stash, once the character is near enough.
 func _approach() -> void:
-	if player.grid_position.distance_to(_going_to.grid_position) <= TALK_DISTANCE:
+	if _going_to is StashChest:
+		if _going_to.distance_from(player.grid_position) <= STASH_DISTANCE:
+			player.stop()
+			player.face(_going_to.grid_position - player.grid_position)
+			_opened = _going_to
+			$Interface/Hud.open_stash()
+			_going_to = null
+		elif not player.is_walking():
+			_going_to = null
+	elif player.grid_position.distance_to(_going_to.grid_position) <= TALK_DISTANCE:
 		player.stop()
 		player.face(_going_to.grid_position - player.grid_position)
 		_going_to.face(player.grid_position)
@@ -178,7 +208,10 @@ func _process(delta: float) -> void:
 	var pointed := npc_under(mouse) if on_ground else null
 	for npc: Npc in _npcs:
 		npc.highlight(npc == pointed)
-	var pointed_target := target_under(mouse) if on_ground and pointed == null else null
+	var pointed_stash := stash_under(mouse) if on_ground and pointed == null else null
+	for chest: StashChest in _stashes:
+		chest.highlight(chest == pointed_stash)
+	var pointed_target := target_under(mouse) if on_ground and pointed == null and pointed_stash == null else null
 	for target: Target in targets:
 		target.highlight(target == pointed_target)
 	if _going_to != null:
@@ -237,10 +270,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			$Interface/Hud.stop_talking()
 			var point: Vector2 = make_input_local(event).position
 			_going_to = npc_under(point)
+			if _going_to == null:
+				_going_to = stash_under(point)
 			if _going_to != null:
 				_holding = false
 				player.cancel_attack()
-				player.walk_to(_going_to.grid_position)
+				player.walk_to(_going_to.spot_beside(map, player.grid_position) if _going_to is StashChest else _going_to.grid_position)
 				return
 			if binds.at("left") == SkillBinds.ATTACK and _attack_at(point):
 				_holding = false
@@ -261,6 +296,11 @@ func _on_slot_used(_slot: String, what: String) -> void:
 func _on_slot_released(_slot: String, what: String) -> void:
 	if what == SkillBinds.ATTACK:
 		release_attack()
+
+
+func _on_stash_window_changed() -> void:
+	if _opened != null:
+		_opened.set_open($Interface/Hud.stash_window.visible)
 
 
 func _on_inventory_changed() -> void:

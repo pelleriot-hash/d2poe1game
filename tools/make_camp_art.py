@@ -340,6 +340,7 @@ MATERIALS = {
     "thatch": ("#1a140c", "#4a3c27", "#6d5a3b", (9, 9), 0.2, 0.95, 0.10, 0),
     "iron": ("#0c0d0f", "#33363a", "#7a7e83", (9, 9), 0.35, 0.45, 0, 0),
     "steel": ("#2b2f34", "#7d858c", "#c3c9cc", (12, 12), 0.2, 0.3, 0, 0),
+    "gold": ("#1d1406", "#6a4c1c", "#a98440", (20, 20), 0.3, 0.4, 0, 0),
     "clay": ("#21130c", "#553423", "#784f36", (6, 6), 0.3, 0.7, 0, 0),
     "bone": ("#3c3629", "#6f6652", "#958c74", (9, 9), 0.3, 0.7, 0, 0),
     "ash": ("#0c0a09", "#2b2825", "#5d5853", (14, 14), 0.8, 1.0, 0, 0),
@@ -371,12 +372,12 @@ def material(name):
     shader = n["Principled BSDF"]
     shader.inputs["Roughness"].default_value = rough
     shader.inputs["Specular IOR Level"].default_value = 0.25
-    if name in ("iron", "steel"):
+    if name in ("iron", "steel", "gold"):
         shader.inputs["Metallic"].default_value = 0.7
     uv, place = n.new("ShaderNodeUVMap"), n.new("ShaderNodeMapping")
     place.inputs["Scale"].default_value = (grain[0], grain[1], 1)
     source = uv.outputs[0]
-    if name in ("stone", "block", "dirt", "soil", "ash", "ember", "water", "clay", "bone", "iron", "steel"):
+    if name in ("stone", "block", "dirt", "soil", "ash", "ember", "water", "clay", "bone", "iron", "steel", "gold"):
         source = n.new("ShaderNodeNewGeometry").outputs["Position"]
         place.inputs["Scale"].default_value = (grain[0],) * 3
     link(source, place.inputs[0])
@@ -1527,6 +1528,91 @@ def chest(n):
             m.box(c, (0.06, 0.02, np.linalg.norm(d) + 0.02), "iron", (math.degrees(math.atan2(-d[1], d[2])), 0, 0))
     m.box((0, 0.262, 0.31), (0.13, 0.03, 0.14), "steel", tone=0.9)
     render(n, m)
+
+
+def stash_chest(lid_turn):
+    """The chest where a character keeps things: large, iron-bound, on two beams. lid_turn is how far it is open, in degrees."""
+    L, W, base, H, rise = 1.2, 0.68, 0.09, 0.50, 0.21      # H is where the lid starts
+    m = Model(61)
+    for x in (-0.42, 0.42):
+        m.log((x, -W / 2 - 0.07, 0.05), (x, W / 2 + 0.07, 0.05), 0.055, mat="greywood")
+    x, y = L / 2, W / 2
+    m.planks((-x, y, base), (L, 0, 0), (0, 0, H - base), 3)
+    m.planks((x, -y, base), (-L, 0, 0), (0, 0, H - base), 3)
+    m.planks((x, y, base), (0, -W, 0), (0, 0, H - base), 3)
+    m.planks((-x, -y, base), (0, W, 0), (0, 0, H - base), 3)
+    m.box((0, 0, base), (L, W, 0.03), "plank")
+
+    def nails(points, model):
+        for q in points:
+            model.stone(q, 0.017, "steel", 0.05, 0.5)
+    for sx in (-1, 1):
+        for sy in (-1, 1):                                  # iron corners
+            m.box((sx * (x - 0.05), sy * (y + 0.026), (base + H) / 2), (0.14, 0.02, H - base + 0.03), "iron")
+            m.box((sx * (x + 0.026), sy * (y - 0.05), (base + H) / 2), (0.02, 0.14, H - base + 0.03), "iron")
+    for z in (base + 0.035, H - 0.035):                     # and a band around the foot and the rim
+        for s in (-1, 1):
+            m.box((0, s * (y + 0.028), z), (L + 0.07, 0.022, 0.06), "iron")
+            m.box((s * (x + 0.028), 0, z), (0.022, W + 0.07, 0.06), "iron")
+    for bx in (-0.27, 0.27):
+        m.box((bx, y + 0.028, (base + H) / 2), (0.075, 0.022, H - base), "iron")
+        nails([(bx, y + 0.045, z) for z in (0.13, 0.22, 0.31, 0.40, 0.465)], m)
+    nails([(s * (x - 0.05), y + 0.042, z) for s in (-1, 1) for z in (0.13, 0.22, 0.31, 0.40, 0.465)], m)
+    nails([(x + 0.042, s * (y - 0.05), z) for s in (-1, 1) for z in (0.13, 0.22, 0.31, 0.40, 0.465)], m)
+    for s in (-1, 1):                                       # a ring to carry it by on both ends
+        m.box((s * (x + 0.035), 0, 0.36), (0.03, 0.13, 0.06), "iron")
+        m.ring((s * (x + 0.062), 0, 0.29), (1, 0, 0), 0.075, 0.013, "steel", tone=0.7)
+    m.box((0, y + 0.04, 0.385), (0.19, 0.03, 0.2), "iron", tone=1.3)
+    m.box((0, y + 0.058, 0.365), (0.035, 0.012, 0.07), "dark")
+    nails([(sx * 0.075, y + 0.058, z) for sx in (-1, 1) for z in (0.31, 0.46)], m)
+
+    lid = Model(62)
+    arch = lambda a, r=0.0: (-np.cos(a) * (y + 0.012 + r), H + 0.012 + np.sin(a) * (rise + r))
+    for k in range(8):                                      # boards along the arch
+        a0, a1 = np.pi * (k + 0.04) / 8, np.pi * (k + 0.96) / 8
+        (y0, z0), (y1, z1) = arch(a0), arch(a1)
+        lid.planks((-x - 0.015, y0, z0), (L + 0.03, 0, 0), (0, y1 - y0, z1 - z0), 1, thick=0.03)
+    lid.sheet(lambda u, v: np.stack([(u - 0.5) * L, *arch(v * np.pi, 0.004)], -1), 2, 20, "plank", 0.25)   # no light between them
+    ang = np.linspace(0, np.pi, 13)
+    for s in (-1, 1):
+        for depth in (0.0, 0.03):
+            rim = [(s * (x + 0.005 - depth), *arch(a, -0.005)) for a in ang]
+            lid.add([(s * (x + 0.005 - depth), 0, H + 0.012)] + rim, [[0, i, i + 1, i + 1] for i in range(1, 13)], "plank",
+                    [(q[1] * 3, q[2]) for q in [(0, 0, H)] + rim], 0.85, False)
+    for bx in (-x + 0.03, -0.27, 0.27, x - 0.03):           # bands over the lid
+        for a0, a1 in zip(ang, ang[1:]):
+            (y0, z0), (y1, z1) = arch(a0, 0.022), arch(a1, 0.022)
+            lid.box((bx, (y0 + y1) / 2, (z0 + z1) / 2), (0.08, math.hypot(y1 - y0, z1 - z0) + 0.012, 0.02), "iron",
+                    (math.degrees(math.atan2(z1 - z0, y1 - y0)), 0, 0))
+        nails([(bx, *arch(a, 0.036)) for a in ang[1:-1:2]], lid)
+    lid.box((0, y + 0.03, H + 0.035), (L + 0.06, 0.022, 0.05), "iron")
+    lid.box((0, y + 0.062, H - 0.015), (0.08, 0.024, 0.15), "steel", tone=0.62)
+    turn = turn3(0, 0, math.radians(lid_turn))
+    hinge = V([0, -y - 0.02, H + 0.01])
+    for p, f, uv, t, mat, smooth in lid.parts:
+        m.parts.append(((p - hinge) @ turn.T + hinge, f, uv, t, mat, smooth))
+    if lid_turn:                                            # what it holds
+        r = m.r
+        m.box((0, 0, 0.3), (L - 0.05, W - 0.05, 0.02), "dark")
+        m.drape((-0.36, -0.02, 0.29), (0.2, 0.2, 0.1), "sack")
+        m.log((0.0, -0.2, 0.36), (0.5, -0.2, 0.36), 0.06, mat="red", ends="red")
+        m.log((0.06, -0.08, 0.34), (0.52, -0.1, 0.34), 0.05, mat="hide", ends="hide")
+        for _ in range(170):
+            d, a = abs(r.normal(0, 0.11)), r.uniform(0, 2 * np.pi)
+            at = V([0.2 + d * math.cos(a) * 1.7, 0.13 + d * math.sin(a) * 0.7, 0.33 + 0.09 * math.exp(-(d / 0.11) ** 2)])
+            if abs(at[0]) < x - 0.05 and abs(at[1]) < y - 0.05:
+                m.box(at, (0.045, 0.045, 0.01), "gold", tuple(r.uniform(-35, 35, 3)), 0.002, r.uniform(0.6, 1.4), 0.004)
+    return m
+
+
+@piece
+def stash(n):
+    render(n, stash_chest(0))
+
+
+@piece
+def stash_open(n):
+    render(n, stash_chest(104), shadow=False)                # it keeps the shadow of the closed one
 
 
 @piece

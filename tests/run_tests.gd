@@ -87,10 +87,13 @@ func _initialize() -> void:
 	var weapon_tests: RefCounted = load("res://tests/weapon_tests.gd").new()
 	weapon_tests.check_data(self, data)
 	check_trade(data)
+	var stash_tests: RefCounted = load("res://tests/stash_tests.gd").new()
+	stash_tests.check_rules(self, data)
 	check_skills(data)
 	check_binds(data)
 	check_settings(settings)
 	await check_interface(data, characters)
+	await stash_tests.check_window(self, data, characters)
 
 	var map: RefCounted = load("res://scripts/area_map.gd").new(data.areas.test_area)
 	var point := Vector2(3.2, 7.9)
