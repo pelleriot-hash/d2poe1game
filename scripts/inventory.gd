@@ -2,7 +2,7 @@ class_name Inventory
 extends RefCounted
 ## What a character carries and wears, and the rules for moving it around.
 ## The layout is in data/inventory.json, the items are in data/items.json, the
-## weapons in data/weapons.json and the armour in data/armour.json.
+## weapons in data/weapons.json, the armour in data/armour.json and the flasks in data/flasks.json.
 ## An item is a Dictionary with the "id" it has in those files.
 
 signal changed
@@ -17,7 +17,7 @@ const EMPTY := -1
 const LEVEL := "level"
 const SHIELD := "shield"
 ## What scrolls and books do.
-const USES: Array[String] = ["identify", "town_portal"]
+const USES: Array[String] = ["identify", "town_portal", "reset_skills"]
 const UNIDENTIFIED_COLOR := Color(0.9, 0.3, 0.24)
 const TEXT_COLOR := Color(0.86, 0.83, 0.76)
 const MODIFIED_COLOR := Color(0.56, 0.62, 1.0)
@@ -34,6 +34,8 @@ var held: Dictionary = {}
 var reading: Dictionary = {}
 ## The gold the character carries.
 var gold := 0
+## Whether the character was given its first flasks. See Flasks.
+var got_flasks := false
 var stash_gold := 0
 ## Saved items that have no place now, for example because the data files changed. Tried again on every load.
 var lost: Array = []
@@ -157,6 +159,7 @@ func click_grid(grid: String, at: Vector2i) -> bool:
 			changed.emit()
 			return true
 		var next: Dictionary = {} if swap == EMPTY else grids[grid].pop_at(swap).item
+		held.erase("charges") # Only worn flasks have them.
 		grids[grid].append({ "item": held, "at": at })
 		_hold_swapped(next)
 	changed.emit()
@@ -206,6 +209,7 @@ func put_away() -> bool:
 
 ## Puts a new item in the bag and changes the gold, or returns false if there is no room.
 ## Of scrolls, part can still have gone into books and other stacks. The item is what is left then.
+## What the character can't pay with carried gold comes out of the stash.
 func add(item: Dictionary, gold_change: int) -> bool:
 	var before := count(item)
 	if not _put_in_bag(item):
@@ -213,6 +217,9 @@ func add(item: Dictionary, gold_change: int) -> bool:
 			changed.emit()
 		return false
 	gold += gold_change
+	if gold < 0:
+		stash_gold += gold
+		gold = 0
 	changed.emit()
 	return true
 
@@ -415,6 +422,8 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		add.call(_kind_of(about))
 	elif about.has("armour_class"):
 		add.call(about.type_name)
+	if about.has("flask"):
+		_describe_flask(item, about, add)
 	if about.has("use"):
 		add.call(about.about)
 		add.call("Right-click it, then click an item" if about.use == "identify" else "Right-click to use it")
@@ -456,6 +465,16 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 	return lines
 
 
+## What drinking from a flask does.
+func _describe_flask(item: Dictionary, about: Dictionary, add: Callable) -> void:
+	var flask := modifiers.flask(item, about)
+	add.call("Recovers %d %s" % [flask.recovers, flask.kind], flask.recovers != int(about.recovers))
+	add.call("Over %s seconds" % String.num(flask.seconds, 1).trim_suffix(".0"), flask.seconds < about.seconds)
+	add.call("A drink uses %d of %d charges" % [flask.use, flask.charges], flask.use != int(about.per_drink) or flask.charges != int(about.charges))
+	if item.has("charges"):
+		add.call("Has %d charges" % item.charges)
+
+
 ## Such as "Two-handed axe", "Bow, two-handed" or "Sceptre (mace class)".
 static func _kind_of(about: Dictionary) -> String:
 	var hands := "two-handed" if about.get("two_handed", false) else "one-handed"
@@ -475,7 +494,10 @@ func start_with(class_data: Dictionary) -> void:
 
 
 func to_save() -> Dictionary:
-	var saved := { "equipped": equipped, "held": held, "lost": lost, "gold": gold, "stash_gold": stash_gold }
+	var saved := {
+		"equipped": equipped, "held": held, "lost": lost,
+		"gold": gold, "stash_gold": stash_gold, "got_flasks": got_flasks,
+	}
 	for grid: String in GRIDS:
 		saved[grid] = grids[grid].map(func(entry: Dictionary) -> Dictionary:
 			return { "item": entry.item, "at": [entry.at.x, entry.at.y] })
@@ -487,6 +509,7 @@ func restore(saved: Dictionary) -> void:
 	# Characters from before there was gold keep what the inventory was given.
 	if saved.get("gold") is float:
 		gold = maxi(0, int(saved.gold))
+	got_flasks = is_same(saved.get("got_flasks"), true)
 	if saved.get("stash_gold") is float:
 		stash_gold = maxi(0, int(saved.stash_gold))
 	saved = _cleaned(saved)
@@ -579,6 +602,7 @@ func _put_in(grid: String, item: Dictionary) -> bool:
 	for x: int in size(grid).x:
 		for y: int in size(grid).y:
 			if placing(item, grid, Vector2i(x, y)) == EMPTY:
+				item.erase("charges")
 				grids[grid].append({ "item": item, "at": Vector2i(x, y) })
 				return true
 	return false

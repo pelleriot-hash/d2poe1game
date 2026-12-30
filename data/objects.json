@@ -87,5 +87,26 @@
 	"tall_grass2": { "image": "res://assets/camp/tall_grass2.png", "space": [-0.1, -0.1, 0.1, 0.1] },
 
 	"waypoint": { "image": "res://assets/camp/waypoint.png", "flat": true, "space": [-1.1, -1.1, 1.1, 1.1] },
-	"waypoint_bowl": { "low": true, "image": "res://assets/camp/waypoint_bowl.png", "space": [-0.17, -0.17, 0.17, 0.17], "solid": [[-0.17, -0.17, 0.17, 0.17]] }
+	"waypoint_bowl": { "low": true, "image": "res://assets/camp/waypoint_bowl.png", "space": [-0.17, -0.17, 0.17, 0.17], "solid": [[-0.17, -0.17, 0.17, 0.17]] },
+	"grave_round": { "low": true, "image": "res://assets/camp/grave_round.png", "space": [-0.12, -0.24, 0.12, 0.24], "solid": [[-0.12, -0.24, 0.12, 0.24]] },
+	"grave_cross": { "low": true, "image": "res://assets/camp/grave_cross.png", "space": [-0.12, -0.24, 0.12, 0.24], "solid": [[-0.12, -0.24, 0.12, 0.24]] },
+	"grave_broken": { "low": true, "image": "res://assets/camp/grave_broken.png", "space": [-0.12, -0.24, 0.12, 0.24], "solid": [[-0.12, -0.24, 0.12, 0.24]] },
+	"grave_wood": { "low": true, "image": "res://assets/camp/grave_wood.png", "space": [-0.12, -0.24, 0.12, 0.24], "solid": [[-0.12, -0.24, 0.12, 0.24]] },
+	"open_grave": { "low": true, "image": "res://assets/camp/open_grave.png", "flat": true, "space": [-0.6, -0.4, 0.6, 0.4], "solid": [[-0.46, -0.22, 0.46, 0.2]] },
+	"bones": { "image": "res://assets/camp/bones.png", "flat": true, "space": [-0.4, -0.4, 0.4, 0.4] },
+	"crypt": { "image": "res://assets/camp/crypt.png", "space": [-1.05, -0.86, 1.05, 0.86], "solid": [[-1.12, -0.93, 1.12, 0.93]] },
+	"ruin_x1": { "image": "res://assets/camp/ruin_x1.png", "space": [0, -0.2, 2, 0.2], "solid": [[-0.05, -0.2, 2.05, 0.2]] },
+	"ruin_x2": { "image": "res://assets/camp/ruin_x2.png", "space": [0, -0.2, 2, 0.2], "solid": [[-0.05, -0.2, 2.05, 0.2]] },
+	"ruin_x3": { "low": true, "image": "res://assets/camp/ruin_x3.png", "space": [0, -0.2, 2, 0.2], "solid": [[-0.05, -0.2, 2.05, 0.2]] },
+	"ruin_window_x": { "image": "res://assets/camp/ruin_window_x.png", "space": [0, -0.2, 2, 0.2], "solid": [[-0.05, -0.2, 2.05, 0.2]] },
+	"ruin_y1": { "image": "res://assets/camp/ruin_y1.png", "space": [-0.2, 0, 0.2, 2], "solid": [[-0.2, -0.05, 0.2, 2.05]] },
+	"ruin_y2": { "image": "res://assets/camp/ruin_y2.png", "space": [-0.2, 0, 0.2, 2], "solid": [[-0.2, -0.05, 0.2, 2.05]] },
+	"ruin_y3": { "low": true, "image": "res://assets/camp/ruin_y3.png", "space": [-0.2, 0, 0.2, 2], "solid": [[-0.2, -0.05, 0.2, 2.05]] },
+	"ruin_window_y": { "image": "res://assets/camp/ruin_window_y.png", "space": [-0.2, 0, 0.2, 2], "solid": [[-0.2, -0.05, 0.2, 2.05]] },
+	"ruin_pillar": { "image": "res://assets/camp/ruin_pillar.png", "space": [-0.3, -0.3, 0.3, 0.3], "solid": [[-0.3, -0.3, 0.3, 0.3]] },
+	"gallows": { "image": "res://assets/camp/gallows.png", "space": [-0.12, -0.45, 0.12, 0.45], "solid": [[-0.12, -0.45, 0.12, 0.45]] },
+	"iron_fence_x1": { "low": true, "image": "res://assets/camp/iron_fence_x1.png", "space": [0, -0.1, 2, 0.1], "solid": [[-0.05, -0.1, 2.05, 0.1]] },
+	"iron_fence_x2": { "low": true, "image": "res://assets/camp/iron_fence_x2.png", "space": [0, -0.1, 2, 0.1], "solid": [[-0.05, -0.1, 2.05, 0.1]] },
+	"iron_fence_y1": { "low": true, "image": "res://assets/camp/iron_fence_y1.png", "space": [-0.1, 0, 0.1, 2], "solid": [[-0.1, -0.05, 0.1, 2.05]] },
+	"iron_fence_y2": { "low": true, "image": "res://assets/camp/iron_fence_y2.png", "space": [-0.1, 0, 0.1, 2], "solid": [[-0.1, -0.05, 0.1, 2.05]] }
 }

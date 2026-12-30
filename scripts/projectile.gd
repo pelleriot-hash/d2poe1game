@@ -48,7 +48,7 @@ func _init(weapon: Dictionary, from: Vector2, target: Target, damage: int, criti
 
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(_target):
+	if not is_instance_valid(_target) or _target.is_dead():
 		queue_free()
 		return
 	_age += delta

@@ -38,10 +38,14 @@ func _add_row(action: String) -> void:
 	title.text = Settings.KEY_ACTIONS[action]
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(170, 40)
+	button.custom_minimum_size = Vector2(140, 40)
 	button.pressed.connect(_wait_for_key.bind(action))
 	buttons[action] = button
-	var grid: Control = $Center/Box/Columns/Slots if action.begins_with("skill_") and action != "skill_window" else $Center/Box/Columns/Others
+	var grid: Control = $Center/Box/Columns/Others
+	if action.begins_with("skill_") and action != "skill_window":
+		grid = $Center/Box/Columns/Slots
+	elif action.begins_with("flask_"):
+		grid = $Center/Box/Columns/Flasks
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_child(title)
 	grid.add_child(button)

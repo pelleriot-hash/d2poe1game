@@ -20,6 +20,8 @@ var items: Dictionary = {}
 var weapons: Dictionary = {}
 ## The kinds of armour for each slot, in the same way.
 var armour: Dictionary = {}
+## The life and mana flasks, and how they are refilled.
+var flasks: Dictionary = {}
 ## The skill tabs of each class, and how large a tab is.
 var skills: Dictionary = {}
 ## The people in the areas: name, look, what they say and what they sell.
@@ -31,6 +33,10 @@ var objects: Dictionary = {}
 ## Rarities, and the random modifiers of items with their tiers.
 var modifiers: Dictionary = {}
 var uniques: Dictionary = {}
+## The enemies: what they can do, what they leave and how they look.
+var monsters: Dictionary = {}
+## Hand-made pieces that random areas are built around.
+var places: Dictionary = {}
 var errors: PackedStringArray = []
 
 
@@ -44,8 +50,11 @@ func _init() -> void:
 	items = _load_json("res://data/items.json")
 	weapons = _load_json("res://data/weapons.json")
 	armour = _load_json("res://data/armour.json")
+	flasks = _load_json("res://data/flasks.json")
 	modifiers = _load_json("res://data/modifiers.json")
 	uniques = _load_json("res://data/uniques.json")
+	monsters = _load_json("res://data/monsters.json")
+	places = _load_json("res://data/places.json")
 	skills = _load_json("res://data/skills.json")
 	npcs = _load_json("res://data/npcs.json")
 	trade = _load_json("res://data/trade.json")
@@ -57,6 +66,9 @@ func _init() -> void:
 		errors = Armour.validate(armour, items)
 	if errors.is_empty():
 		items.merge(Armour.items_of(armour))
+		errors = Flasks.validate(flasks, items)
+	if errors.is_empty():
+		items.merge(Flasks.items_of(flasks))
 		for area: Variant in areas.values():
 			if area is Dictionary and area.has("objects"):
 				area.solids = Scenery.solids_of(area, objects)
@@ -66,7 +78,14 @@ func _init() -> void:
 		errors = validate_starting_items(classes, inventory, items) + validate_skills(skills, classes) \
 				+ validate_trade(trade, inventory) + validate_npcs(npcs, areas)
 	if errors.is_empty():
-		errors = validate_stock(npcs, trade, items) + validate_modifiers(modifiers, uniques, items)
+		errors = validate_stock(npcs, trade, items) + validate_modifiers(modifiers, uniques, items) \
+				+ validate_monsters(monsters) + validate_wilds(areas, places, monsters, objects)
+
+
+## An area, ready to be entered. A random one is new with every call.
+func make_area(id: String) -> Dictionary:
+	var area: Dictionary = areas[id]
+	return Wilds.make(area, places, objects) if area.has("random") else area
 
 
 func _load_json(path: String) -> Dictionary:
@@ -275,6 +294,8 @@ static func _check_item(found: PackedStringArray, id: String, item: Variant, rul
 		file = "weapons.json"
 	elif item is Dictionary and item.has("armour_type"):
 		file = "armour.json"
+	elif item is Dictionary and item.has("flask"):
+		file = "flasks.json"
 	var where := "%s: %s" % [file, id]
 	if not item is Dictionary:
 		found.append("%s must be a { } block." % where)
@@ -355,6 +376,7 @@ static func validate_starting_items(classes_: Dictionary, rules: Dictionary, ite
 static func validate_skills(rules: Dictionary, classes_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
 	_check_whole_numbers(found, "skills.json", rules, ["columns", "rows", "points_per_level", "max_points"], 1)
+	_check_whole_numbers(found, "skills.json", rules, ["free_resets"], 0)
 	if not rules.get("classes") is Dictionary:
 		found.append("skills.json: \"classes\" must be a { } block.")
 	if not rules.get("tabs") is Array or rules.tabs.is_empty() or not rules.tabs.all(func(tab: Variant) -> bool:
@@ -458,6 +480,8 @@ static func validate_npcs(npcs_: Dictionary, areas_: Dictionary) -> PackedString
 			found.append("%s: \"stock\" must be a [ ] list of item ids." % where)
 		if not npc.get("sells_everything", false) is bool:
 			found.append("%s needs \"sells_everything\" to be true or false." % where)
+		if not npc.get("resets_skills", false) is bool:
+			found.append("%s needs \"resets_skills\" to be true or false." % where)
 	for area_id: String in areas_:
 		var area: Variant = areas_[area_id]
 		if not area is Dictionary or not area.has("npcs"):
@@ -498,6 +522,83 @@ static func validate_stock(npcs_: Dictionary, rules: Dictionary, items_: Diction
 			elif items_[item].size[0] > rules.grid[0] or items_[item].size[1] > rules.grid[1]:
 				found.append("%s, which is too big for the \"grid\" in trade.json." % where)
 	return found
+
+
+static func validate_monsters(monsters_: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for id: String in monsters_:
+		var where := "monsters.json: " + id
+		var about: Variant = monsters_[id]
+		if not about is Dictionary or not about.get("name") is String or not about.get("damage_kind") in ["physical", "fire", "cold", "lightning", "magic"]:
+			found.append("%s needs a \"name\", and a \"damage_kind\": physical, fire, cold, lightning or magic." % where)
+			continue
+		for key: String in ["level", "attacks_per_second", "reach", "size", "speed", "sight", "stride", "accuracy"]:
+			if not _is_above(about.get(key), 0):
+				found.append("%s: \"%s\" must be a number above 0." % [where, key])
+		_check_whole_numbers(found, where, about, ["evasion", "xp", "gold_chance", "item_chance"])
+		for key: String in ["life", "damage", "gold"]:
+			if not _are_numbers(about.get(key), 1 if key == "life" else 0, true) or about[key][0] > about[key][1]:
+				found.append("%s: \"%s\" must be the lowest and highest number, like [4, 8]." % [where, key])
+		for key: String in ["through_walls", "leaves_body"]:
+			if not about.get(key, false) is bool:
+				found.append("%s: \"%s\" must be true or false." % [where, key])
+		for sheet: String in ["walk", "attack", "die"]:
+			var picture: Variant = about.sheets.get(sheet) if about.get("sheets") is Dictionary else null
+			if not picture is Dictionary or not _is_above(picture.get("columns"), 1) or not picture.get("feet") is float:
+				found.append("%s: \"sheets\" needs \"%s\" with an \"image\", \"columns\" and \"feet\"." % [where, sheet])
+			else:
+				_check_image(found, where, picture.get("image"))
+	return found
+
+
+## Checks the exits of all areas, the monsters in them, and what random areas are made of.
+static func validate_wilds(areas_: Dictionary, places_: Dictionary, monsters_: Dictionary, objects_: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for id: String in places_:
+		var place: Variant = places_[id]
+		if not place is Dictionary or not _are_numbers(place.get("size"), 1) or not place.get("objects") is Array or not place.get("dirt", []) is Array:
+			found.append("places.json: %s needs a \"size\", like [12, 10], and \"objects\"." % id)
+			continue
+		_check_placed(found, "places.json: %s, \"objects\"" % id, place.objects, objects_)
+		_check_placed(found, "places.json: %s, \"monsters\"" % id, place.get("monsters", []), monsters_)
+		if not place.get("dirt", []).all(_is_box):
+			found.append("places.json: %s: \"dirt\" must be boxes, like [[2, 0, 4, 9]]." % id)
+	for id: String in areas_:
+		var area: Variant = areas_[id]
+		if not area is Dictionary:
+			continue
+		var where := "areas.json: " + id
+		_check_placed(found, where + ", \"monsters\"", area.get("monsters", []), monsters_)
+		if not area.get("mist", 0.0) is float:
+			found.append("%s: \"mist\" must be a number, 0 to 1." % where)
+		for exit: Variant in area.get("exits", []) if area.get("exits", []) is Array else [null]:
+			if not exit is Dictionary or not areas_.has(exit.get("to")) or not _is_box(exit.get("box")) or not _are_numbers(exit.get("arrive"), 0):
+				found.append("%s: every one of \"exits\" needs \"to\", an area, a \"box\" and \"arrive\", like [6.5, 10.5]." % where)
+		if not area.has("random"):
+			continue
+		var rules: Variant = area.random
+		if not rules is Dictionary or not _are_numbers(rules.get("size"), 50, true) or not areas_.has(rules.get("back_to")) \
+				or not rules.get("places") is Array or not places_.has_all(rules.places + [rules.get("last_place")]):
+			found.append("%s: \"random\" needs a \"size\" of at least [50, 50], \"back_to\", an area, and \"places\" and \"last_place\" from places.json." % where)
+			continue
+		_check_whole_numbers(found, where + ", \"random\"", rules, ["packs"])
+		if not _are_numbers(rules.get("pack_size"), 1, true) or rules.pack_size[0] > rules.pack_size[1]:
+			found.append("%s: \"pack_size\" must be the lowest and highest number, like [2, 4]." % where)
+		for list: Array in [["monsters", monsters_], ["edge", objects_], ["scatter", objects_]]:
+			var chances: Variant = rules.get(list[0])
+			if not chances is Dictionary or chances.is_empty() or not chances.keys().all(func(key: String) -> bool: return list[1].has(key)) \
+					or not chances.values().all(func(chance: Variant) -> bool: return _is_above(chance, 0)):
+				found.append("%s: \"%s\" must say how likely each one is, like { \"%s\": 2 }." % [where, list[0], list[1].keys()[0]])
+	return found
+
+
+static func _check_placed(found: PackedStringArray, where: String, placed: Variant, known: Dictionary) -> void:
+	if not placed is Array:
+		found.append("%s must be a [ ] list." % where)
+		return
+	for entry: Variant in placed:
+		if not entry is Dictionary or not known.has(entry.get("id")) or not _are_numbers(entry.get("at"), -1000):
+			found.append("%s: each needs a known \"id\" and an \"at\", like [4.5, 3]. Wrong: %s" % [where, entry])
 
 
 static func validate_modifiers(rules: Dictionary, uniques_: Dictionary, items_: Dictionary) -> PackedStringArray:
@@ -608,6 +709,8 @@ static func _check_subclasses(found: PackedStringArray, where: String, subclasse
 static func _check_area(found: PackedStringArray, where: String, area: Dictionary) -> void:
 	if not area.get("name") is String:
 		found.append("%s has no \"name\"." % where)
+	if area.has("random"):
+		return # It has no map yet. See `validate_wilds`.
 	var tiles: Variant = area.get("tiles")
 	var rows: Variant = area.get("map")
 	var start: Variant = area.get("start")

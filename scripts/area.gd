@@ -17,13 +17,17 @@ const TEST_TOP_LEVEL := 80
 ## The variables that belong to one area. travel() puts them away, and takes out those of the other area.
 ## Whatever is added here has to start empty in _forget_place().
 const PLACE: Array[String] = ["floor_layer", "shadows", "objects", "_weather", "map", "targets", "on_ground",
-		"_npcs", "_scenery", "_stashes", "_waypoint", "_portal_end"]
+		"_npcs", "_scenery", "_stashes", "_waypoint", "_portal_end", "_area", "monsters", "gold_piles"]
+const RESULTS: Dictionary[int, String] = { Defence.EVADED: "Evaded", Defence.DODGED: "Dodged", Defence.BLOCKED: "Blocked" }
+## How near a monster has to be to hear another one wake up, in tiles.
+const HEARING := 4.0
 
 var map: AreaMap
 var stats: CharacterStats
 var inventory: Inventory
 var targets: Array[Target] = []
 var skills: SkillTree
+var flasks: Flasks
 var binds: SkillBinds
 ## Other players would not wait, so a multiplayer game has to turn this off.
 var menu_pauses := true
@@ -52,6 +56,14 @@ var on_ground: Array[GroundItem] = []
 var roller := ItemRoller.new(GameData.items, GameData.modifiers, GameData.uniques)
 ## The item the character is walking to, to pick it up.
 var _picking_up: GroundItem
+## The living monsters. They are in `targets` too.
+var monsters: Array[Monster] = []
+var gold_piles: Array[GoldPile] = []
+var defence: Defence
+var target_bar := TargetBar.new()
+var death_screen := DeathScreen.new()
+## The area in use: from areas.json, or made when first entered for a random one.
+var _area: Dictionary
 
 ## Holds the darkness and the rain.
 var _weather: Node2D
@@ -78,7 +90,10 @@ func _ready() -> void:
 		inventory.start_with(GameData.classes[character.class])
 	else:
 		inventory.restore(saved)
+	flasks = Flasks.new(GameData.flasks, inventory, stats, false)
+	flasks.changed.connect(_wear)
 	inventory.changed.connect(_on_inventory_changed)
+	defence = Defence.new(stats)
 	_enter(GameData.game.starting_area)
 	player.setup(map, player.grid_position, GameData.classes[character.class], GameData.game)
 	stats.wear(inventory.worn_sum(), inventory.worn_weapon(), inventory.worn_weapon(true))
@@ -87,6 +102,7 @@ func _ready() -> void:
 	_on_stats_changed()
 	$Interface/Hud/InventoryWindow/View.use_asked.connect(_on_use_asked)
 	$Interface/Hud.setup(character.name, GameData.classes[character.class].name, stats, inventory)
+	$Interface/Hud/Bar/FlaskBar.setup(flasks, inventory)
 	$Interface/Hud.setup_stash(inventory, int(GameData.trade.gold_per_level))
 	$Interface/Hud.stash_window.visibility_changed.connect(_on_stash_window_changed)
 	if GameData.game.get("test_keys", false):
@@ -96,7 +112,7 @@ func _ready() -> void:
 	waypoints.changed.connect(func() -> void: Characters.save_waypoints(Characters.current.id, waypoints.to_save()))
 	skills = SkillTree.new(GameData.skills, character.class, stats)
 	skills.restore(Characters.load_skills(character.id))
-	skills.learned.connect(func() -> void: Characters.save_skills(Characters.current.id, skills.to_save()))
+	skills.changed.connect(func() -> void: Characters.save_skills(Characters.current.id, skills.to_save()))
 	binds = SkillBinds.new(skills)
 	binds.restore(Characters.load_binds(character.id))
 	binds.changed.connect(func() -> void: Characters.save_binds(Characters.current.id, binds.to_save()))
@@ -112,6 +128,131 @@ func _ready() -> void:
 	Settings.keys_changed.connect(_show_help)
 	_show_help()
 	pause_menu.hide()
+	$Interface/Hud.add_child(target_bar)
+	death_screen.left.connect(_on_return_from_death)
+	$Interface.add_child(death_screen)
+
+
+func _add_monster(id: String, at: Vector2) -> void:
+	var monster := Monster.new(GameData.monsters[id], at)
+	monster.setup(map, player, monsters)
+	monster.struck.connect(_on_monster_struck)
+	monster.died.connect(_on_monster_died)
+	monster.woke.connect(_on_monster_woke)
+	objects.add_child(monster)
+	monsters.append(monster)
+	targets.append(monster)
+
+
+## Writes where an exit leads.
+func _name_exit(exit: Dictionary) -> void:
+	var label := Label.new()
+	label.text = GameData.areas[exit.to].name
+	label.z_index = 5
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", 20)
+	label.add_theme_constant_override("outline_size", 6)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	var bright := CanvasItemMaterial.new()
+	bright.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	label.material = bright
+	objects.add_child(label)
+	label.reset_size()
+	label.position = AreaMap.to_screen(_box_of(exit).get_center()) - label.size / 2.0
+
+
+static func _box_of(exit: Dictionary) -> Rect2:
+	return Rect2(exit.box[0], exit.box[1], exit.box[2] - exit.box[0], exit.box[3] - exit.box[1])
+
+
+## Monsters nearby come along when one of them notices the player.
+func _on_monster_woke(monster: Monster) -> void:
+	for other: Monster in monsters:
+		if other.state == Monster.WAITING and other.grid_position.distance_to(monster.grid_position) < HEARING:
+			other.wake()
+
+
+func _on_monster_struck(monster: Monster) -> void:
+	if player.is_dead():
+		return
+	var result := defence.receive_attack(monster.about.accuracy, Time.get_ticks_msec() / 1000.0)
+	if result == Defence.HIT:
+		hurt_player(monster.roll_damage(), monster.about.damage_kind)
+	else:
+		player.add_child(FloatingText.new(RESULTS[result], -112.0))
+
+
+## `kind` is physical, fire, cold, lightning or magic.
+func hurt_player(damage: float, kind: String) -> void:
+	if player.is_dead():
+		return
+	var lost := defence.damage_taken({ kind: damage })
+	var number := DamageNumber.new(lost, -112.0)
+	if lost > 0:
+		number.add_theme_color_override("font_color", Color("9fc4e0") if kind == "cold" else Color("d8452e"))
+	else:
+		number.text = "0"
+	player.add_child(number)
+	stats.life = maxi(0, stats.life - lost)
+	if stats.life == 0:
+		_die()
+
+
+## The cost is paid at once, so leaving the game doesn't avoid it. See "death" in stats.json.
+func _die() -> void:
+	player.die()
+	flasks.stop()
+	_holding = false
+	_going_to = null
+	_picking_up = null
+	$Interface/Hud.stop_talking()
+	var gold := int(inventory.gold * GameData.stats.death.gold_percent / 100.0)
+	inventory.gold -= gold
+	inventory.changed.emit()
+	death_screen.open(gold, stats.lose_xp(GameData.stats.death.xp_percent))
+
+
+func _on_monster_died(monster: Monster) -> void:
+	monsters.erase(monster)
+	targets.erase(monster)
+	flasks.gain_from_kill("normal")
+	# What lies on the ground is under everyone's feet.
+	monster.reparent.call_deferred(shadows)
+	var about := monster.about
+	var level := stats.level
+	stats.gain_xp(int(about.xp))
+	if stats.level > level:
+		stats.life = stats.max_life()
+		stats.mana = stats.max_mana()
+		player.add_child(FloatingText.new("Level %d" % stats.level, -128.0))
+	# A ghost can die inside a wall, where nobody could get at what it leaves.
+	var at := monster.grid_position
+	if not map.fits(at):
+		at = player.grid_position
+	if randf() * 100.0 < about.gold_chance:
+		var amount := randf_range(about.gold[0], about.gold[1]) * (1.0 + stats.total("gold_find") / 100.0)
+		var pile := GoldPile.new(maxi(1, roundi(amount)), at)
+		objects.add_child(pile)
+		gold_piles.append(pile)
+	if randf() * 100.0 < about.item_chance:
+		drop_item(roller.drop(int(about.level), stats.total("magic_find")), at)
+
+
+func _pick_up_gold() -> void:
+	for pile: GoldPile in gold_piles.duplicate():
+		if pile.grid_position.distance_to(player.grid_position) > GoldPile.PICK_UP_DISTANCE:
+			continue
+		var room := stats.level * int(GameData.trade.gold_per_level) - inventory.gold
+		if room <= 0:
+			continue
+		var taken := mini(room, pile.amount)
+		inventory.gold += taken
+		pile.amount -= taken
+		player.add_child(FloatingText.new("+%d gold" % taken, -112.0))
+		if pile.amount == 0:
+			gold_piles.erase(pile)
+			pile.queue_free()
+		inventory.changed.emit()
 
 
 ## Goes to another area. `arrive_at` is in tiles. Without it, the character arrives at the area's start.
@@ -129,8 +270,32 @@ func travel(to: String, arrive_at := Vector2.INF) -> void:
 	_enter(to, arrive_at)
 
 
+## Walks over to the area a road leads to, and arrives where the road from here comes in.
+func _take_road(to: String) -> void:
+	var from := area_id
+	travel(to)
+	_arrive_by_road(from)
+
+
+func _arrive_by_road(from: String) -> void:
+	for exit: Dictionary in _area.get("exits", []):
+		if exit.to == from:
+			player.arrive(Vector2(exit.arrive[0], exit.arrive[1]))
+
+
+## Back to town after dying. The area stays as it was, with what still lives in it.
+func _on_return_from_death() -> void:
+	death_screen.hide()
+	player.revive()
+	travel(_nearest_town())
+	stats.life = stats.max_life()
+	stats.mana = stats.max_mana()
+
+
 ## Puts the current area away. Outside the scene, time stands still in it.
 func _leave() -> void:
+	for monster: Monster in monsters:
+		monster.rest()
 	var place := {}
 	for part: String in PLACE:
 		place[part] = get(part)
@@ -141,10 +306,6 @@ func _leave() -> void:
 
 ## Shows an area, which is built when the character gets there for the first time.
 func _enter(id: String, arrive_at := Vector2.INF) -> void:
-	var area: Dictionary = GameData.areas[id]
-	if arrive_at == Vector2.INF:
-		arrive_at = Vector2(area.start[0], area.start[1]) + Vector2(0.5, 0.5)
-	player.grid_position = arrive_at
 	if id != area_id:
 		area_id = id
 		if _places.has(id):
@@ -155,14 +316,23 @@ func _enter(id: String, arrive_at := Vector2.INF) -> void:
 			_places.erase(id)
 		else:
 			_forget_place()
-			_build(area)
+			_area = GameData.make_area(id)
+			_build(_area)
 		if player.get_parent() == null:
 			objects.add_child(player)
+	if arrive_at == Vector2.INF:
+		arrive_at = Vector2(_area.start[0], _area.start[1]) + Vector2(0.5, 0.5)
 	player.map = map
 	player.arrive(arrive_at)
-	player.get_node("Light").visible = area.has("darkness")
+	player.get_node("Light").visible = _area.has("darkness")
 	player.get_node("Camera").reset_smoothing()
-	$Interface/AreaName.text = area.name
+	$Interface/AreaName.text = _area.name
+	flasks.in_town = _area.get("town", false)
+	# A town is safe: whoever gets there is whole again, with full flasks.
+	if flasks.in_town:
+		flasks.refill()
+		stats.life = stats.max_life()
+		stats.mana = stats.max_mana()
 	_show_portal_end()
 
 
@@ -186,6 +356,8 @@ func _forget_place() -> void:
 	_stashes = []
 	_waypoint = null
 	_portal_end = null
+	monsters = []
+	gold_piles = []
 
 
 func _build(area: Dictionary) -> void:
@@ -213,6 +385,10 @@ func _build(area: Dictionary) -> void:
 		if GameData.npcs[npc.id].get("sells_everything", false) and not GameData.game.get("test_keys", false):
 			continue
 		_add_npc(GameData.npcs[npc.id], Vector2(npc.at[0], npc.at[1]))
+	for entry: Dictionary in area.get("monsters", []):
+		_add_monster(entry.id, Vector2(entry.at[0], entry.at[1]))
+	for exit: Dictionary in area.get("exits", []):
+		_name_exit(exit)
 
 
 ## The painted ground, the scenery with its fires, the light and the rain.
@@ -246,6 +422,10 @@ func _add_surroundings(area: Dictionary) -> void:
 		var rain := Rain.new()
 		rain.setup(int(area.rain))
 		_weather.add_child(rain)
+	if area.get("mist", 0) > 0:
+		var mist := Mist.new()
+		mist.setup(area.mist)
+		_weather.add_child(mist)
 
 
 func _add_waypoint(at: Vector2) -> void:
@@ -272,10 +452,10 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 
 
 func _show_help() -> void:
-	$Interface/Help.text = "Click or hold the left mouse button to walk. Click the training dummy to attack it."
+	$Interface/Help.text = "Click or hold the left mouse button to walk. Click an enemy to attack it."
 	if GameData.game.get("test_keys", false):
-		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon.\n%s drops random items of your level, with Shift of level %d." % [
-				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
+		$Interface/Help.text += "\nTest only: %s gives you a level. %s shows every weapon. %s takes half of your life and mana.\n%s drops random items of your level, with Shift of level %d." % [
+				Settings.key_name("test_level_up"), Settings.key_name("test_weapons"), Settings.key_name("test_hurt"), Settings.key_name("test_drop_items"), TEST_TOP_LEVEL]
 
 
 ## Images stand on their tile: the bottom of the image is the tile's front corner.
@@ -437,8 +617,16 @@ func drop_item(item: Dictionary, near: Vector2) -> void:
 
 ## A scroll or book that does something in the world was right-clicked.
 func _on_use_asked(use: String, item: Dictionary) -> void:
-	if use == "town_portal" and open_portal():
-		inventory.use_up(item)
+	if use == "town_portal":
+		if open_portal():
+			inventory.use_up(item)
+	elif use == "reset_skills":
+		if skills.spent_points() == 0:
+			player.add_child(FloatingText.new("No skill points to take back", -112.0))
+			return
+		$Interface/Hud.question.ask("Take back all %d spent skill points? This uses up the scroll." % skills.spent_points(), func() -> void:
+			if skills.reset(false):
+				inventory.use_up(item))
 
 
 ## The key for it uses a scroll, or else the book.
@@ -481,6 +669,7 @@ func _reach_for_item() -> void:
 
 
 func _process(delta: float) -> void:
+	flasks.advance(delta)
 	for scenery: Scenery in _scenery:
 		scenery.uncover(player.position, delta)
 	var mouse := get_global_mouse_position()
@@ -501,6 +690,15 @@ func _process(delta: float) -> void:
 	for spot: TravelSpot in [_waypoint, _portal_end]:
 		if spot != null:
 			spot.highlight(spot == pointed_spot)
+	var watched := pointed_target as Monster if pointed_target is Monster else player.attacked_monster()
+	target_bar.show_monster(watched)
+	if player.is_dead():
+		return
+	_pick_up_gold()
+	for exit: Dictionary in _area.get("exits", []):
+		if _box_of(exit).has_point(player.grid_position):
+			_take_road(exit.to)
+			return
 	if _going_to != null:
 		_approach()
 	if _picking_up != null:
@@ -524,7 +722,7 @@ func target_under(point: Vector2) -> Target:
 ## Walks up to what is at a point and attacks it. Returns false, and does nothing, when nothing is there.
 func _attack_at(point: Vector2) -> bool:
 	var target := target_under(point)
-	if target == null:
+	if target == null or player.is_dead():
 		return false
 	_holding = false
 	_going_to = null
@@ -546,9 +744,13 @@ func release_attack() -> void:
 func _on_player_struck(target: Target) -> void:
 	var left := player.left_swing
 	var weapon := inventory.held_weapon(left)
-	var critical := stats.roll_critical(left)
-	var damage := stats.roll_damage(critical, left)
-	stats.gain_on_hit()
+	var critical := false
+	var damage := 0
+	# Without damage it shows as a miss.
+	if not target is Monster or randf() * 100.0 < Defence.chance_to_hit(stats.accuracy(), target.about.evasion):
+		critical = stats.roll_critical(left)
+		damage = stats.roll_damage(critical, left)
+		stats.gain_on_hit()
 	if weapon.has("projectile"):
 		objects.add_child(Projectile.new(weapon, player.grid_position, target, damage, critical))
 	else:
@@ -556,6 +758,8 @@ func _on_player_struck(target: Target) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if player.is_dead():
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if not event.pressed:
 			release_attack()
@@ -594,6 +798,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		for i: int in TEST_DROPS:
 			drop_item(roller.drop(level, stats.total("magic_find")), player.grid_position)
 		drop_item({ "id": "identification_scroll", "count": TEST_DROPS }, player.grid_position)
+	elif event.is_action_pressed("test_hurt") and GameData.game.get("test_keys", false):
+		stats.life = maxi(1, stats.life / 2)
+		stats.mana /= 2
 	elif event.is_action_pressed("ui_cancel"):
 		_set_menu_open(not pause_menu.visible)
 
@@ -613,9 +820,19 @@ func _on_stash_window_changed() -> void:
 		_opened.set_open($Interface/Hud.stash_window.visible)
 
 
-func _on_inventory_changed() -> void:
-	stats.wear(inventory.worn_sum(), inventory.worn_weapon(), inventory.worn_weapon(true))
+## Counts everything that is worn, and what the working flasks add.
+func _wear() -> void:
+	var sum := inventory.worn_sum()
+	var more := flasks.adds()
+	for id: String in more:
+		sum[id] = sum.get(id, 0) + more[id]
+	stats.wear(sum, inventory.worn_weapon(), inventory.worn_weapon(true))
 	_on_stats_changed()
+
+
+func _on_inventory_changed() -> void:
+	flasks.check_worn()
+	_wear()
 	Characters.save_inventory(Characters.current.id, inventory.to_save())
 
 

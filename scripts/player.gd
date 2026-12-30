@@ -23,6 +23,8 @@ const REROUTE_SECONDS := 0.1
 const ATTACK_COLUMNS := 10
 ## How far into a swing the hit lands. It must match the art.
 const HIT_AT := 0.4
+const FALL_SECONDS := 0.5
+const FALL_DEGREES := 82.0
 
 var map: AreaMap
 var grid_position: Vector2
@@ -58,6 +60,8 @@ var left_swing := false
 var _hit_with_left := true
 ## Which way the character faces: a row of the sheets.
 var _row := 0
+## Seconds since dying, or below 0 while alive.
+var _dead_for := -1.0
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var weapon: Sprite2D = $Weapon
@@ -176,6 +180,44 @@ func cancel_attack() -> void:
 	_attack_waiting = false
 
 
+func is_dead() -> bool:
+	return _dead_for >= 0.0
+
+
+## Gets up again after dying.
+func revive() -> void:
+	_dead_for = -1.0
+	for layer: Sprite2D in [sprite, weapon, left_weapon]:
+		layer.rotation_degrees = 0.0
+
+
+## Falls over and stays down, until revive().
+func die() -> void:
+	cancel_attack()
+	stop()
+	_show_frame(0)
+	_dead_for = 0.0
+
+
+## The monster being attacked, or null.
+func attacked_monster() -> Monster:
+	return _target as Monster
+
+
+## A monster moves, so the way to it changes.
+func _keep_after_target(delta: float) -> void:
+	if _target == null or _swing >= 0.0:
+		return
+	if _target.is_dead():
+		_target = null
+		_attack_waiting = false
+		stop()
+		return
+	_since_reroute += delta
+	if _target is Monster and _since_reroute >= REROUTE_SECONDS and not _in_reach():
+		walk_to(_target.grid_position)
+
+
 func is_swinging() -> bool:
 	return _swing >= 0.0
 
@@ -271,6 +313,13 @@ func is_walking() -> bool:
 
 
 func _process(delta: float) -> void:
+	if is_dead():
+		_dead_for += delta
+		sprite.rotation_degrees = FALL_DEGREES * ease(minf(_dead_for / FALL_SECONDS, 1.0), 2.4)
+		weapon.rotation_degrees = sprite.rotation_degrees
+		left_weapon.rotation_degrees = sprite.rotation_degrees
+		return
+	_keep_after_target(delta)
 	var time_left := delta
 	while time_left > 0.0:
 		var before := time_left
@@ -280,7 +329,11 @@ func _process(delta: float) -> void:
 			stop()
 			face(_target.grid_position - grid_position)
 			if _recovery > 0.0:
-				time_left = maxf(0.0, time_left - _recovery)
+				var pause := minf(_recovery, time_left)
+				time_left -= pause
+				# Rounding could leave a tiny rest that never runs out.
+				_recovery = 0.0 if pause == _recovery else _recovery - pause
+				continue
 			else:
 				_swing = 0.0
 				_swing_seconds = 1.0 / attacks_per_second

@@ -57,7 +57,7 @@ func check_travel(tests: SceneTree, area: Node, characters: Node) -> void:
 	await click(tests, area, area._waypoint.position)
 	await tests.wait_for(hud.waypoint_window)
 	var list: Node = hud.waypoint_view._list
-	tests.check(hud.waypoint_window.visible and list.get_child_count() == 2, "clicking the waypoint walks there and opens the window")
+	tests.check(hud.waypoint_window.visible and list.get_child_count() == 3, "clicking the waypoint walks there and opens the window")
 	tests.check(list.get_node("camp").disabled and list.get_node("test_area").disabled, "here, and where no waypoint was found, can't be chosen")
 	area._on_waypoint_chosen("test_area")
 	tests.check(area.area_id == "camp", "nobody travels to a waypoint that wasn't found")

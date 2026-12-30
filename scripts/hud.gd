@@ -3,6 +3,7 @@ extends Control
 ## The skill bar and the list to choose skills from look after themselves, except for Esc.
 
 var stats: CharacterStats
+var skills: SkillTree
 
 @onready var stat_window: StatWindow = $StatWindow
 @onready var inventory_window: Control = $InventoryWindow
@@ -28,6 +29,7 @@ var waypoint_view := WaypointView.new()
 func _ready() -> void:
 	npc_menu.topic_chosen.connect(_show_text)
 	npc_menu.trade_chosen.connect(_open_trade)
+	npc_menu.reset_chosen.connect(_ask_reset)
 	npc_menu.closed.connect(stop_talking)
 	npc_text.closed.connect(_close_text)
 	trade_view.close_pressed.connect(stop_talking)
@@ -91,13 +93,14 @@ func setup_test_weapons(types: Dictionary) -> void:
 
 ## Shows the skills of a character, and what is bound.
 func setup_skills(tree: SkillTree, binds: SkillBinds) -> void:
+	skills = tree
 	skill_bar.setup(binds)
 	skill_picker.setup(binds, skill_bar)
 	$SkillWindow/View.setup(tree)
 	var refresh := func() -> void:
 		$SkillWindow/View.queue_redraw()
 		$Bar.point_out("Skills", tree.can_learn_any())
-	tree.learned.connect(refresh)
+	tree.changed.connect(refresh)
 	stats.progressed.connect(refresh)
 	refresh.call()
 
@@ -165,6 +168,22 @@ func _show_text(text: String) -> void:
 func _close_text() -> void:
 	npc_text.hide()
 	npc_menu.show()
+
+
+## Someone offers to take back all skill points, which they do only a few times for each character.
+func _ask_reset() -> void:
+	var left := skills.free_resets_left()
+	if left == 0:
+		_show_text("I can't take back your skill points any more. Only a rare scroll can do that now.")
+	elif skills.spent_points() == 0:
+		_show_text("You have no skill points to take back. I can do it %s for you." % _times(left))
+	else:
+		question.ask("Take back all %d spent skill points? This can be done %s for this character." % [skills.spent_points(), _times(left)],
+				skills.reset.bind(true))
+
+
+static func _times(left: int) -> String:
+	return "one more time" if left == 1 else "%d more times" % left
 
 
 func _open_trade() -> void:

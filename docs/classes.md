@@ -2,7 +2,8 @@
 
 What WB has decided so far. Anything under "Still open" is WB's to define, so don't fill it in.
 
-A character starts as a base class and chooses a subclass later in the game.
+A character starts as a base class and earns a subclass later in the game, by finishing a hard trial: a special dungeon,
+as in Path of Exile. WB decided this in December 2026, and nothing of it is built yet.
 The names and short descriptions the game uses are in `data/classes.json`. The descriptions are the taglines from WB's concept art.
 
 **Gender:** each class has one gender, and it never changes, whatever subclass is chosen.
@@ -28,7 +29,11 @@ WB also decided that learning skills works like in Diablo 2:
 These numbers follow Diablo 2 and can be changed in `data/skills.json`: rows need level 1, 6, 12, 18, 24 and 30,
 a skill takes up to 20 points, and every next point in the same skill needs one more character level.
 
-Still open: whether spent points can be taken back.
+Spent points can be taken back only a few times, as in later Diablo 2: a few free resets, then rare items. WB decided this in
+December 2026. A reset takes back all skill points at once, and skills that are no longer learned leave the skill bar.
+These are first guesses: three free resets for each character (`free_resets` in `data/skills.json`), done by Townsperson 1
+(`resets_skills` in `data/npcs.json`), and the Skill Reset Scroll, which has a 0.2% chance to drop and isn't sold. Its name
+and picture, and what Townsperson 1 says about it, are placeholders. Stat points can't be taken back.
 
 ## Northborn
 
@@ -47,15 +52,17 @@ and an antler staff, the Viking a bearded axe and a round shield, and the Runebo
 Starting attributes: 20 strength, 18 dexterity, 20 vitality, 10 energy, 12 charisma, 12 intelligence, 15 wisdom.
 Each point of vitality gives 5 life and each point of energy gives 3 mana.
 
-For now the five skill tabs hold numbered placeholders in `data/skills.json`.
+The three active skill tabs are Weapons, Frost and Runes, which WB chose in December 2026.
+The five tabs hold 50 drafted skills in `data/skills.json`, with names, descriptions, rows and arrows. They are placeholders:
+WB wants them in for now and will redesign them later. They can be learned, but do nothing yet, so don't build what they do.
 
 ### Still open
 
 - The Northborn's own lore
 - What is different about the Jökul Warden's mechanics, and its part in the lore
-- When and how a character chooses a subclass
+- What the trial for a subclass is like, and when it opens
 - Weapon classes
-- The names of the three active skill tabs, and the skills in all five
+- The final skills in all five tabs
 - The skills of the subclasses, in a window of their own
 - What armour does
 - The real numbers in `data/stats.json`, which are placeholders

@@ -25,6 +25,7 @@ func _init(new_tree: SkillTree) -> void:
 	skills = tree.skills
 	for slot: String in SLOTS:
 		_bound[slot] = _start(slot)
+	tree.changed.connect(_let_go)
 
 
 ## The id of the skill in a slot, or EMPTY, ATTACK or MOVE.
@@ -66,6 +67,12 @@ func restore(saved: Dictionary) -> void:
 		var what: Variant = saved.get(slot)
 		_bound[slot] = what if what is String and _can_bind(slot, what) else _start(slot)
 	changed.emit()
+
+
+## Takes skills off the bar that are no longer learned.
+func _let_go() -> void:
+	if _bound.keys().any(func(slot: String) -> bool: return not _can_bind(slot, _bound[slot])):
+		restore(to_save())
 
 
 func _can_bind(slot: String, what: String) -> bool:
