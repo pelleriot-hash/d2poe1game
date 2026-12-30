@@ -89,7 +89,7 @@
 	"chest": { "low": true, "image": "res://assets/camp/chest.png", "space": [-0.38, -0.25, 0.38, 0.27], "solid": [[-0.38, -0.25, 0.38, 0.27]] },
 	"stash_floor": { "image": "res://assets/camp/stash_floor.png", "flat": true, "space": [-0.85, -0.75, 0.85, 0.75] },
 	"stash": { "low": true, "stash": true, "image": "res://assets/camp/stash.png", "open_image": "res://assets/camp/stash_open.png", "space": [-0.41, -0.27, 0.43, 0.27], "solid": [[-0.41, -0.27, 0.43, 0.27]] },
-	"well": { "low": true, "image": "res://assets/camp/well.png", "space": [-0.66, -0.66, 0.66, 0.66], "solid": [[-0.66, -0.36, 0.66, 0.36], [-0.36, -0.66, 0.36, 0.66], [-0.52, -0.52, 0.52, 0.52]] },
+	"well": { "image": "res://assets/camp/well.png", "space": [-1.2, -0.7, 1.05, 1.0], "solid": [[-0.72, -0.72, 0.72, 0.72], [-1.2, -0.05, -0.72, 0.45], [-0.95, 0.72, -0.3, 1.02], [0.72, 0.18, 1.04, 0.52]], "fire": { "height": 1.5, "light": 3.6, "color": "#f2b070", "strength": 0.28 } },
 	"trough": { "low": true, "image": "res://assets/camp/trough.png", "space": [-0.72, -0.27, 0.72, 0.27], "solid": [[-0.72, -0.27, 0.72, 0.27]] },
 	"drying_rack": { "image": "res://assets/camp/drying_rack.png", "space": [-0.95, -0.3, 0.95, 0.3], "solid": [[-0.9, -0.3, -0.7, 0.3], [0.7, -0.3, 0.9, 0.3], [-0.7, -0.1, 0.7, 0.1]] },
 	"stump": { "low": true, "image": "res://assets/camp/stump.png", "space": [-0.27, -0.27, 0.27, 0.27], "solid": [[-0.27, -0.27, 0.27, 0.27]] },

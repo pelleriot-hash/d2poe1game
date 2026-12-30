@@ -2187,24 +2187,66 @@ def drying_rack(n):
 
 @piece
 def well(n):
+    """After WB's picture: a ring of squared stones, a gabled shingle roof with a cross, a windlass and a lantern."""
     m = Model(51)
-    for layer in range(5):
-        for i in range(17):
-            a = (i + layer * 0.5) / 17 * 2 * np.pi
-            m.stone((math.cos(a) * 0.56, math.sin(a) * 0.56, 0.07 + layer * 0.125), (0.12, 0.12, 0.075), "block")
-    m.lathe((0, 0, 0), [(0.48, 0.0), (0.48, 0.5)], "dark", 24)
-    m.lathe((0, 0, 0), [(0.0, 0.3), (0.47, 0.3)], "water", 24)
-    for x in (-0.6, 0.6):
-        m.log((x, 0, 0), (x, 0, 1.45), 0.05, 0.045, "wood")
-    m.log((-0.72, 0, 1.18), (0.78, 0, 1.18), 0.055, mat="wood")
-    m.log((0.78, 0, 1.18), (0.78, 0.16, 1.05), 0.018, mat="iron")
-    for k in range(7):
-        m.ring((-0.1 + k * 0.03, 0, 1.18), (1, 0, 0), 0.065, 0.015)
-    m.log((0, 0.05, 1.15), (0, 0.05, 0.8), 0.012, mat="rope", ends=None)
-    m.lathe((0, 0.05, 0.58), [(0, 0), (0.08, 0), (0.105, 0.2), (0.09, 0.2), (0, 0.15)], "plank", 16)
-    for s in (1, -1):
-        m.planks((-0.8, 0, 1.68), (1.6, 0, 0), (0, s * 0.5, -0.32), 4, 0.03, "greywood")
-    m.tufts([(math.cos(a) * 0.72, math.sin(a) * 0.72, 0) for a in m.r.uniform(0, 6.3, 18)])
+    for layer in range(4):                               # squared stones in a ring
+        for i in range(14):
+            a = (i + layer * 0.5) / 14 * 2 * np.pi
+            m.box((math.cos(a) * 0.62, math.sin(a) * 0.62, 0.08 + layer * 0.15), (0.2, 0.27, 0.14), "hearth",
+                  (0, 0, math.degrees(a)), jitter=0.012, tone=m.r.uniform(0.6, 1.05), bevel=0.035)
+    m.lathe((0, 0, 0), [(0.52, 0.0), (0.52, 0.56)], "dark", 28)
+    m.lathe((0, 0, 0), [(0.0, 0.4), (0.51, 0.4)], "water", 28)
+    for x in (-0.66, 0.66):                              # squared posts and their braces
+        m.box((x, 0, 0.95), (0.13, 0.13, 1.9), "wood", jitter=0.008, bevel=0.02)
+        m.box((x, 0, 0.1), (0.2, 0.2, 0.2), "hearth", jitter=0.012, bevel=0.035)
+        for y in (-1, 1):
+            m.log((x, y * 0.03, 1.55), (x, y * 0.36, 1.86), 0.035, mat="wood")
+    m.log((-0.84, 0, 1.28), (0.8, 0, 1.28), 0.075, mat="wood", sides=14, wobble=0.04)     # the windlass
+    for k in range(9):
+        m.ring((-0.14 + k * 0.035, 0, 1.28), (1, 0, 0), 0.085, 0.017)
+    m.log((-0.84, 0, 1.28), (-0.84, 0.2, 1.12), 0.02, mat="iron")
+    m.log((-0.84, 0.2, 1.12), (-0.96, 0.2, 1.12), 0.028, mat="wood")
+    m.log((0.02, 0.09, 1.26), (0.02, 0.09, 0.93), 0.011, mat="rope", ends=None)
+    m.lathe((0.02, 0.09, 0.68), [(0, 0), (0.1, 0), (0.13, 0.22), (0.11, 0.22), (0, 0.18)], "plank", 16)
+    for z in (0.71, 0.86):
+        m.ring((0.02, 0.09, z), (0, 0, 1), 0.11 + (z - 0.68) * 0.13, 0.009, "iron", 24)
+    m.ring((0.02, 0.09, 0.9), (0, 1, 0), 0.12, 0.009, "iron")
+    for x in (-0.66, 0.66):                              # the gables
+        m.box((x, 0, 1.88), (0.09, 0.95, 0.09), "wood")
+        for s in (-1, 1):
+            m.log((x, s * 0.56, 1.84), (x, 0, 2.3), 0.045, mat="wood")
+        m.add([(x, -0.45, 1.9), (x, 0.45, 1.9), (x, 0, 2.26)], [[0, 1, 2, 2]], "char", None, 1.0, False)
+    m.box((-0.72, 0, 2.06), (0.035, 0.045, 0.3), "greywood", tone=1.2)                  # the cross on the gable
+    m.box((-0.72, 0, 2.11), (0.035, 0.18, 0.045), "greywood", tone=1.2)
+    for s in (1, -1):                                    # shingles
+        for row in range(4):
+            t = (row + 0.5) / 4
+            y, z = s * (0.02 + t * 0.66), 2.36 - t * 0.53
+            x = -0.86
+            while x < 0.84:
+                w = m.r.uniform(0.14, 0.22)
+                m.box((x + w / 2, y, z + m.r.uniform(-0.006, 0.01) - row * 0.002), (w - 0.012, 0.23, 0.03), "greywood",
+                      (-s * 36, 0, m.r.uniform(-3, 3)), tone=m.r.uniform(0.5, 1.0))
+                x += w
+    m.log((-0.92, 0, 2.36), (0.92, 0, 2.36), 0.05, mat="wood")
+    lx, ly = 0.9, 0.3                                    # the lantern
+    m.log((0.66, 0.02, 1.83), (lx, ly, 1.83), 0.022, mat="wood")
+    m.log((lx, ly, 1.82), (lx, ly, 1.66), 0.008, mat="iron", ends=None)
+    m.lathe((lx, ly, 1.38), [(0, 0), (0.085, 0.02), (0.085, 0.04), (0, 0.04)], "iron", 6)
+    m.lathe((lx, ly, 1.6), [(0, 0.09), (0.11, 0.0), (0.11, 0.02), (0, 0.02)], "iron", 6)
+    for k in range(4):
+        dx, dy = math.cos(k * math.pi / 2 + 0.78) * 0.07, math.sin(k * math.pi / 2 + 0.78) * 0.07
+        m.log((lx + dx, ly + dy, 1.4), (lx + dx, ly + dy, 1.62), 0.009, mat="iron")
+    m.lathe((lx, ly, 1.43), [(0, 0), (0.035, 0.03), (0.03, 0.08), (0, 0.14)], "flame", 8, tone=1.0)
+    barrel(m, -0.98, 0.18, 1.3)                          # what stands around it
+    for x, y, s in ((-0.78, 0.68, 0.62), (-0.42, 0.9, 0.55)):
+        barrel(m, x, y, s)
+    m.ring((-0.78, 0.68, 0.37), (0.2, 0.1, 1), 0.09, 0.016)
+    m.drape((0.86, 0.34, 0.0), (0.18, 0.17, 0.2))
+    m.lathe((0.86, 0.34, 0.33), [(0.06, 0), (0.03, 0.05), (0.07, 0.1), (0, 0.09)], "sack", 12)
+    for x, y, s in ((0.1, 1.0, 0.16), (0.55, 0.85, 0.11), (0.85, 0.72, 0.07), (1.05, -0.05, 0.08), (-1.15, 0.55, 0.1)):
+        m.stone((x, y, s * 0.4), (s, s, s * 0.6), "hearth", tone=m.r.uniform(0.6, 0.9))
+    m.tufts([(math.cos(a) * 0.82, math.sin(a) * 0.82, 0) for a in m.r.uniform(0, 6.3, 16)], 0.18)
     render(n, m)
 
 

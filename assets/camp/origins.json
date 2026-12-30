@@ -239,8 +239,8 @@
 	"waypoint_glow": [88, 46],
 	"weapon_rack": [64, 162],
 	"weapon_rack_shadow": [181, 48],
-	"well": [84, 159],
-	"well_shadow": [203, 68],
+	"well": [118, 218],
+	"well_shadow": [263, 81],
 	"workbench": [84, 98],
 	"workbench_shadow": [143, 54]
 }
