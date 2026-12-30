@@ -48,6 +48,8 @@ var _picked_at := Vector2.INF
 var _pointed: Dictionary = {}
 ## Pictures in use. Without this they are thrown away before they reach the screen.
 var _pictures: Dictionary[String, Texture2D] = {}
+## The same for what sits in sockets.
+static var _insert_pictures: Dictionary[String, Texture2D] = {}
 
 
 func setup(new_inventory: Inventory) -> void:
@@ -108,7 +110,7 @@ func _any_glows() -> bool:
 	for grid: String in shown_grids():
 		for entry: Dictionary in inventory.grids[grid]:
 			shown.append(entry.item)
-	return shown.any(func(item: Dictionary) -> bool: return not inventory.modifiers.glow(item).is_empty())
+	return shown.any(func(item: Dictionary) -> bool: return not inventory.modifiers.effect_of(item).is_empty())
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -357,26 +359,39 @@ func _spaces_rect(grid: String, at: Vector2i, item: Dictionary) -> Rect2:
 
 
 func _draw_icon(item: Dictionary, rect: Rect2, tint := Color.WHITE) -> void:
-	var glow := inventory.modifiers.glow(item)
-	if not glow.is_empty():
-		var picture: Texture2D = _pictures.get_or_add(inventory.data(item).icon, load(inventory.data(item).icon))
-		ItemGlow.draw(self, inventory.data(item).icon, fitted(picture, rect), glow)
-	_draw_fitted(inventory.data(item).icon, rect, tint)
+	var effect := inventory.modifiers.effect_of(item)
+	var path: String = inventory.data(item).icon
+	var drawn := Rect2()
+	if not effect.is_empty():
+		var picture: Texture2D = _pictures.get_or_add(path, load(path))
+		drawn = fitted(picture, rect)
+		ItemGlow.draw_behind(self, path, drawn, effect)
+	_draw_fitted(path, rect, tint)
+	if not effect.is_empty():
+		ItemGlow.draw_over(self, path, drawn, effect)
 	draw_count(self, inventory, item, rect)
 	draw_sockets(self, inventory, item, rect)
 
 
-## A ring for each socket along the bottom of an item, filled with the colour of what is in it.
+## The sockets of an item over its picture, one above the other, each showing what is in it.
 static func draw_sockets(view: Control, inventory_: Inventory, item: Dictionary, rect: Rect2) -> void:
 	var count := int(item.get("sockets", 0))
+	if count == 0:
+		return
+	var columns := 2 if count > 3 and rect.size.x >= 40.0 else 1
+	var rows := ceili(count / float(columns))
+	var size := minf(minf(rect.size.x / columns, rect.size.y / rows), 30.0)
+	var top_left := rect.get_center() - Vector2(columns, rows) * size / 2.0
 	var inserts: Array = item.get("inserts", [])
-	var radius := minf(5.0, rect.size.x / maxf(count, 1) / 2.4)
 	for i: int in count:
-		var at := Vector2(rect.get_center().x + (i - (count - 1) / 2.0) * radius * 2.3, rect.end.y - radius - 2.0)
-		view.draw_circle(at, radius, Color(0.02, 0.02, 0.02, 0.9))
+		var middle := top_left + (Vector2(i % columns, i / columns) + Vector2.ONE * 0.5) * size
 		if i < inserts.size():
-			view.draw_circle(at, radius - 1.5, Color(inventory_.data({ "id": inserts[i] }).color))
-		view.draw_arc(at, radius, 0.0, TAU, 16, Color(0.75, 0.68, 0.52), 1.2, true)
+			var path: String = inventory_.data({ "id": inserts[i] }).icon
+			var picture: Texture2D = _insert_pictures.get_or_add(path, load(path))
+			view.draw_texture_rect(picture, Rect2(middle - Vector2.ONE * size * 0.47, Vector2.ONE * size * 0.94), false)
+		else:
+			view.draw_circle(middle, size * 0.3, Color(0.02, 0.02, 0.02, 0.8), true, -1.0, true)
+			view.draw_arc(middle, size * 0.3, 0.0, TAU, 24, Color(0.55, 0.5, 0.4, 0.9), 1.2, true)
 
 
 ## As large as fits in the rect without stretching.
