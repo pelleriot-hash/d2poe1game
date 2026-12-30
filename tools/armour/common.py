@@ -251,6 +251,7 @@ def signs(kinds, count, ground, colour, wide=1.0, frame_=True, end=.985):
             "cross": ((np.abs(x) < .11) & (np.abs(y) < .78)) | ((np.abs(y + .18) < .10) & (np.abs(x) < .46)) | (np.abs(np.hypot(x * 1.2, y + .18) - .33) < .07),
             "eye": (np.abs(np.abs(y) - .42 * (1 - (x / .72) ** 2)) < .075) & (np.abs(x) < .74) | (np.hypot(x, y) < .17) | ((np.abs(y + .72) < .14) & (np.abs(np.abs(x) - .22) < .045)) | ((np.abs(y + .74) < .20) & (np.abs(x) < .045)),
             "moon": (r < .62) & (np.hypot(x * 1.25 - .24, y * .95) > .50) | (np.hypot(x - .30, y) < .10),
+            "": r > 9,
             "star": r < .20 + .52 * np.maximum(np.cos(a * 4), 0) ** 3}
         k = np.select([np.floor(v * count) % len(kinds) == i for i in range(len(kinds))], [shapes[n] for n in kinds]).astype(float) * (np.abs(x) < .76 * wide)
         if frame_:

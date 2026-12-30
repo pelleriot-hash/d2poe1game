@@ -168,6 +168,9 @@ A new class needs a place in `PLACES` there. Until it has pictures, it is a butt
 
 `tools/make_trade_art.py` draws the two cursors for buying and selling.
 
+`tools/make_armour_art.py` models and renders the 120 pieces of body armour for the inventory. The models are in `tools/armour`,
+one file per slot, built from the parts in `tools/armour_parts.py`. Each model fits all five classes, so it can later be
+drawn on the character too. `tools/item_look.py` gives weapons and armour the same light and tone.
 `tools/make_item_art.py` draws the item pictures and the plain shapes that stand in for missing armour pictures.
 `tools/make_slot_art.py` draws the engraved pictures in the empty equipment slots.
 Item pictures are 64 pixels per inventory space, so a 2 x 8 item is 128 x 512.

@@ -68,6 +68,11 @@ pictures are made by `tools/make_jewellery_art.py`.
 - **Shields** give the defence of their kind and a chance to block, from 14% to 32%. Heavy ones block the most and slow by 2%.
 - **Cloaks** go on the back and give about a third of a chest armour's defence. Heavy ones slow by 1%.
 
+## Pictures
+
+Helmets, shoulders, chests, gloves, belts and boots are modelled in `tools/armour` and rendered by
+`tools/make_armour_art.py`, in the look of the weapons and a little darker. Their look on the character is not done yet.
+
 ## Still open
 
 - How shields and cloaks look on the character
