@@ -143,7 +143,7 @@ and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills.
-`tools/make_bottom_bar.py` sculpts and renders the bottom bar with the demon and the angel, who are in `tools/globe_figures.py`.
+`tools/make_bottom_bar.py` renders the bottom bar, and `tools/globe_art.py` cuts the two globe statues out of WB's painting in `tools/art/globes.png`.
 
 `tools/make_trade_art.py` draws the two cursors for buying and selling.
 
