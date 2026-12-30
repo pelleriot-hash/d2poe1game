@@ -36,7 +36,7 @@ func item_at(tab: int, space: Vector2i) -> int:
 
 
 func price(item: Dictionary) -> int:
-	return int(inventory.data(item).get("price", 0))
+	return int(inventory.data(item).get("price", 0) * inventory.modifiers.rarity(item).get("price", 1))
 
 
 ## What a merchant pays for an item, or 0 if it can't be sold.

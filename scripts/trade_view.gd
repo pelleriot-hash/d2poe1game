@@ -28,6 +28,8 @@ var open_tab := 0
 var mode := Mode.NONE
 var message := ""
 var _title := ""
+## The goods the cursor is on, for their tooltip.
+var _pointed: Dictionary = {}
 var _cell := 28.0
 ## Pictures in use. Without this they are thrown away before they reach the screen.
 var _pictures: Dictionary[String, Texture2D] = {}
@@ -144,14 +146,14 @@ func sell(grid: String, index: int, at_once: bool) -> void:
 	if at_once:
 		finish.call()
 	else:
-		question.emit("Sell %s for %d gold?" % [shop.inventory.data(item).name, shop.sell_price(item)], finish)
+		question.emit("Sell %s for %d gold?" % [shop.inventory.title(item), shop.sell_price(item)], finish)
 
 
 func _ask_to_buy(index: int) -> void:
 	var item: Dictionary = shop.tabs[open_tab][index].item
 	say(shop.buying_problem(item))
 	if message == "":
-		question.emit("Buy %s for %d gold?" % [shop.inventory.data(item).name, shop.price(item)],
+		question.emit("Buy %s for %d gold?" % [shop.inventory.title(item), shop.price(item)],
 				func() -> void: say(shop.buy(open_tab, index)))
 
 
@@ -163,6 +165,7 @@ func _show_tab_of(item: Dictionary) -> void:
 
 
 func _get_tooltip(at: Vector2) -> String:
+	_pointed = {}
 	if shop == null or not shop.inventory.held.is_empty():
 		return ""
 	var button := _button_under(at)
@@ -172,7 +175,16 @@ func _get_tooltip(at: Vector2) -> String:
 	if index == Inventory.EMPTY:
 		return ""
 	var item: Dictionary = shop.tabs[open_tab][index].item
+	_pointed = item
 	return "%s\nCost: %d gold" % [shop.inventory.describe(item), shop.price(item)]
+
+
+func _make_custom_tooltip(_text: String) -> Object:
+	if _pointed.is_empty():
+		return null
+	var lines := shop.inventory.describe_lines(_pointed)
+	lines.append({ "text": "Cost: %d gold" % shop.price(_pointed), "color": InventoryView.GOLD_COLOR })
+	return ItemTooltip.new(lines)
 
 
 func _notification(what: int) -> void:
@@ -210,7 +222,7 @@ func _draw_goods(mouse: Vector2) -> void:
 	var rect := grid_rect()
 	draw_rect(rect, InventoryView.SPACE_COLOR)
 	for entry: Dictionary in shop.tabs[open_tab]:
-		draw_rect(goods_rect(entry), InventoryView.ITEM_COLOR)
+		draw_rect(goods_rect(entry), InventoryView.back_color(shop.inventory, entry.item))
 	for x: int in range(1, shop.size().x):
 		draw_line(rect.position + Vector2(x * _cell, 0), Vector2(x * _cell, rect.end.y), InventoryView.LINE_COLOR)
 	for y: int in range(1, shop.size().y):

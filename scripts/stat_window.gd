@@ -58,7 +58,8 @@ func _ready() -> void:
 			_add_box(title, Rect2(RIGHT, top, WIDTH, BOX_HEIGHT), 82.0)
 			top += BOX_STEP
 		top += 6.0
-	_add_box("Points to spend", Rect2(LEFT, BOTTOM_TOP + 6.0, WIDTH, 40), 54.0)
+	_add_box("Points to spend", Rect2(LEFT, BOTTOM_TOP, WIDTH, BOX_HEIGHT), 54.0)
+	_add_box("Attack rating", Rect2(LEFT, BOTTOM_TOP + BOX_STEP, WIDTH, BOX_HEIGHT), 54.0)
 	_add_box("Gold find", Rect2(LEFT, BOTTOM_TOP + 2.0 * BOX_STEP, WIDTH, BOX_HEIGHT), 54.0)
 	_add_box("Magic find", Rect2(LEFT, BOTTOM_TOP + 3.0 * BOX_STEP, WIDTH, BOX_HEIGHT), 54.0)
 	top = BOTTOM_TOP
@@ -172,6 +173,21 @@ func _describe(id: String) -> String:
 	return "\n".join(lines)
 
 
+## What the damage is made of, and critical hits.
+func _describe_damage() -> String:
+	var lines: PackedStringArray = ["Damage"]
+	var elements: Dictionary = _stats.weapon.get("elements", {})
+	var physical := _stats.damage()
+	for element: String in elements:
+		physical -= Vector2(elements[element][0], elements[element][1])
+	lines.append("%s: %s-%s" % ["From the weapon" if _stats.weapon.has("damage") else "Bare hands", _short(physical.x), _short(physical.y)])
+	for element: String in elements:
+		lines.append("%s: %d-%d" % [_title(element), elements[element][0], elements[element][1]])
+	lines.append("%s%% chance of a critical hit" % _short(_stats.critical_chance()))
+	lines.append("Critical hits do %s%% damage" % _short(_stats.critical_multiplier() * 100.0))
+	return "\n".join(lines)
+
+
 ## A number with one decimal, or none when it is whole.
 static func _short(number: float) -> String:
 	return String.num(snappedf(number, 0.1), 1).trim_suffix(".0")
@@ -207,6 +223,8 @@ func _refresh() -> void:
 	_values["Points to spend"].modulate = POINTS_COLOR if _stats.unspent_points() > 0 else Color.WHITE
 	var damage := _stats.damage()
 	_show("Damage", "-" if damage == Vector2.ZERO else "%s-%s" % [_short(damage.x), _short(damage.y)])
+	_boxes["Damage"].tooltip_text = _describe_damage()
+	_show("Attack rating", str(_stats.accuracy()))
 	_show("Attacks / second", "%.2f" % _stats.attacks_per_second())
 	_show("Spell damage", "+%s%%" % _short(_stats.effect("spell_damage")))
 	for id: String in CharacterStats.BONUSES:

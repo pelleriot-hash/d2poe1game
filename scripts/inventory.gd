@@ -12,6 +12,10 @@ const REFUSED := -2
 const EMPTY := -1
 ## What "requires" can ask for besides attributes.
 const LEVEL := "level"
+const TEXT_COLOR := Color(0.86, 0.83, 0.76)
+const MODIFIED_COLOR := Color(0.56, 0.62, 1.0)
+const QUIET_COLOR := Color(0.55, 0.52, 0.47)
+const ELEMENT_COLORS := { "fire": Color(0.95, 0.5, 0.34), "cold": Color(0.55, 0.75, 1.0), "lightning": Color(0.96, 0.88, 0.42) }
 
 ## For each grid, a list of { "item", "at" }, where "at" is its top left space.
 var grids: Dictionary[String, Array] = { "bag": [], "charms": [] }
@@ -23,6 +27,8 @@ var gold := 0
 ## Saved items that have no place now, for example because the data files changed. Tried again on every load.
 var lost: Array = []
 var rules: Dictionary
+## What rarities and modifiers mean.
+var modifiers: ItemModifiers
 ## The character wearing it all, for what items require.
 var stats: CharacterStats
 var _items: Dictionary
@@ -30,8 +36,9 @@ var _items: Dictionary
 var _held_from: Dictionary = {}
 
 
-func _init(inventory_rules: Dictionary, items: Dictionary) -> void:
+func _init(inventory_rules: Dictionary, items: Dictionary, item_modifiers := ItemModifiers.new()) -> void:
 	rules = inventory_rules
+	modifiers = item_modifiers
 	_items = items
 
 
@@ -79,10 +86,19 @@ func slot_accepts(slot: String, item: Dictionary) -> bool:
 	return rules.slots[slot].accepts == data(item).type
 
 
+## What wearing an item takes, such as { "level": 12, "strength": 20 }. Good modifiers can raise the level.
+func requirements(item: Dictionary) -> Dictionary:
+	var needs: Dictionary = data(item).get("requires", {})
+	var level_needed := modifiers.level_needed(item)
+	if level_needed <= needs.get(LEVEL, 1):
+		return needs
+	return { LEVEL: level_needed }.merged(needs)
+
+
 ## Whether the character has the level and attributes an item requires. What worn items add
 ## counts too, except for those about to come off.
 func meets_requirements(item: Dictionary, ignored_slots: Array[String] = []) -> bool:
-	var needs: Dictionary = data(item).get("requires", {})
+	var needs := requirements(item)
 	if needs.is_empty():
 		return true
 	var sum := worn_sum(ignored_slots)
@@ -209,13 +225,13 @@ func worn_sum(ignored_slots: Array[String] = []) -> Dictionary:
 	for slot: String in equipped:
 		if slot in ignored_slots:
 			continue
-		var adds: Dictionary = data(equipped[slot]).get("adds", {})
+		var adds := modifiers.adds(equipped[slot], data(equipped[slot]))
 		for id: String in adds:
 			sum[id] = sum.get(id, 0) + int(adds[id])
 	return sum
 
 
-## The class, damage and speed of the worn weapon, as CharacterStats.wear takes them. Empty without one.
+## The class, damage and speed of the worn weapon with its modifiers, as CharacterStats.wear takes them. Empty without one.
 func worn_weapon() -> Dictionary:
 	var found := {}
 	for item: Dictionary in equipped.values():
@@ -223,12 +239,17 @@ func worn_weapon() -> Dictionary:
 		if about.type != "weapon":
 			continue
 		found["class"] = about.weapon_class
+		var numbers := modifiers.weapon(item, about)
 		if about.has("damage"):
-			found["damage"] = about.damage
+			found["damage"] = numbers.damage
+		if not numbers.elements.is_empty():
+			found["elements"] = numbers.elements
+		if numbers.critical > 0:
+			found["critical"] = numbers.critical
 		if about.has("damage_from"):
 			found["damage_from"] = about.damage_from
 		if about.has("attack_speed"):
-			found["speed"] = rules.attack_speeds[about.attack_speed].multiplier
+			found["speed"] = rules.attack_speeds[about.attack_speed].multiplier * numbers.speed
 	return found
 
 
@@ -248,30 +269,62 @@ func two_handed_slot() -> String:
 	return ""
 
 
-## The lines shown when the cursor is on an item.
+## The name of an item, with what its modifiers make of it.
+func title(item: Dictionary) -> String:
+	return modifiers.title(item, data(item).name)
+
+
+## The colour of its rarity.
+func color(item: Dictionary) -> Color:
+	return modifiers.color(item)
+
+
+## What is shown when the cursor is on an item, as text without colours.
 func describe(item: Dictionary) -> String:
+	return "\n".join(describe_lines(item).map(func(line: Dictionary) -> String: return line.text))
+
+
+## The same for an ItemTooltip: lines with a "text", a "color", and a "tier" for modifiers that have one.
+func describe_lines(item: Dictionary) -> Array[Dictionary]:
 	var about := data(item)
-	var lines: PackedStringArray = [about.name]
+	var lines: Array[Dictionary] = [{ "text": title(item), "color": color(item) }]
+	# Numbers that modifiers made better are blue.
+	var add := func(text: String, better := false) -> void:
+		lines.append({ "text": text, "color": MODIFIED_COLOR if better else TEXT_COLOR })
+	if item.has("name") or item.has("unique"):
+		lines.append({ "text": about.name, "color": color(item) })
 	if about.has("weapon_class"):
-		lines.append(_kind_of(about))
+		add.call(_kind_of(about))
+	var weapon := modifiers.weapon(item, about)
 	if about.has("damage"):
-		lines.append("Damage: %d-%d" % about.damage)
+		add.call("Damage: %d-%d" % weapon.damage, weapon.damage[0] != int(about.damage[0]) or weapon.damage[1] != int(about.damage[1]))
+	for element: String in weapon.elements:
+		lines.append({ "text": "%s damage: %d-%d" % ([element.capitalize()] + weapon.elements[element]), "color": ELEMENT_COLORS[element] })
 	if about.has("attack_speed"):
 		var speed: Dictionary = rules.attack_speeds[about.attack_speed]
-		lines.append("Attack speed: %s (x%.2f)" % [speed.name, speed.multiplier])
+		add.call("Attack speed: %s (x%.2f)" % [speed.name, speed.multiplier * weapon.speed], weapon.speed > 1.0)
 	if about.has("reach"):
-		lines.append("%s: %s" % ["Range" if about.has("projectile") else "Reach", String.num(about.reach, 2)])
+		add.call("%s: %s" % ["Range" if about.has("projectile") else "Reach", String.num(about.reach, 2)])
 	var adds: Dictionary = about.get("adds", {})
+	var given := modifiers.adds(item, about)
 	for id: String in adds:
 		if id == CharacterStats.MOVE_PENALTY:
-			lines.append("Movement speed: -%d%%" % adds[id])
+			add.call("Movement speed: -%d%%" % adds[id])
 			continue
 		var percent := id in CharacterStats.BONUSES and not id in CharacterStats.PLAIN_BONUSES
-		lines.append("%s: %d%s" % [id.capitalize(), adds[id], "%" if percent else ""])
-	var needs: Dictionary = about.get("requires", {})
+		# What isn't a defence has its own line among the modifiers.
+		var number: int = given[id] if id in ItemModifiers.DEFENCES else int(adds[id])
+		add.call("%s: %d%s" % [id.capitalize(), number, "%" if percent else ""], number != int(adds[id]))
+	var needs := requirements(item)
 	for id: String in needs:
-		lines.append("Requires level %d" % needs[id] if id == LEVEL else "Requires %d %s" % [needs[id], id])
-	return "\n".join(lines)
+		add.call("Requires level %d" % needs[id] if id == LEVEL else "Requires %d %s" % [needs[id], id])
+	for line: Dictionary in modifiers.lines(item):
+		lines.append(line.merged({ "color": MODIFIED_COLOR }))
+	if item.has("unique"):
+		lines.append({ "text": modifiers.uniques[item.unique].get("about", ""), "color": QUIET_COLOR })
+	if item.has("level"):
+		lines.append({ "text": "%s item, level %d" % [modifiers.rarity(item).name, item.level], "color": QUIET_COLOR })
+	return lines
 
 
 ## Such as "Two-handed axe", "Bow, two-handed" or "Sceptre (mace class)".
@@ -305,6 +358,7 @@ func restore(saved: Dictionary) -> void:
 	# Characters from before there was gold keep what the inventory was given.
 	if saved.get("gold") is float:
 		gold = maxi(0, int(saved.gold))
+	saved = _cleaned(saved)
 	var homeless: Array = []
 	for grid: String in GRIDS:
 		grids[grid].clear()
@@ -337,6 +391,20 @@ func restore(saved: Dictionary) -> void:
 			homeless.append(saved.held)
 	homeless.append_array(_list(saved.get("lost")).filter(_is_item))
 	lost = homeless.filter(func(item: Dictionary) -> bool: return not _items.has(item.id) or not _put_in_bag(item))
+
+
+## The same with every item in it checked by `ItemModifiers.clean`.
+func _cleaned(value: Variant) -> Variant:
+	if value is Array:
+		return value.map(_cleaned)
+	if not value is Dictionary:
+		return value
+	if _is_item(value):
+		return modifiers.clean(value)
+	var good := {}
+	for key: Variant in value:
+		good[key] = _cleaned(value[key])
+	return good
 
 
 ## The worn items that can't stay when this one is worn: a two-handed weapon

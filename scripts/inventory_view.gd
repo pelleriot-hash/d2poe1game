@@ -27,6 +27,8 @@ var selling := false
 var _cell := 28.0
 var _slots_size := Vector2.ZERO
 var _picked_at := Vector2.INF
+## The item the cursor is on, for its tooltip.
+var _pointed: Dictionary = {}
 ## Pictures in use. Without this they are thrown away before they reach the screen.
 var _pictures: Dictionary[String, Texture2D] = {}
 
@@ -125,6 +127,7 @@ func _space_under(grid: String, at: Vector2) -> Vector2i:
 
 
 func _get_tooltip(at: Vector2) -> String:
+	_pointed = {}
 	if not inventory.held.is_empty():
 		return ""
 	var slot := _slot_under(at)
@@ -140,11 +143,29 @@ func _get_tooltip(at: Vector2) -> String:
 
 
 func _describe(item: Dictionary) -> String:
-	var text := inventory.describe(item)
+	_pointed = item
+	return inventory.describe(item) + _worth(item)
+
+
+func _worth(item: Dictionary) -> String:
+	if shop == null:
+		return ""
+	var pays := shop.sell_price(item)
+	return "\nSells for: %d gold" % pays if pays > 0 else "\nCan't be sold"
+
+
+func _make_custom_tooltip(_text: String) -> Object:
+	if _pointed.is_empty():
+		return null
+	var lines := inventory.describe_lines(_pointed)
 	if shop != null:
-		var pays := shop.sell_price(item)
-		text += "\nSells for: %d gold" % pays if pays > 0 else "\nCan't be sold"
-	return text
+		lines.append({ "text": _worth(_pointed).strip_edges(), "color": GOLD_COLOR })
+	return ItemTooltip.new(lines)
+
+
+## The colour behind an item. Better than normal ones have that of their rarity.
+static func back_color(inventory_: Inventory, item: Dictionary) -> Color:
+	return ITEM_COLOR if inventory_.modifiers.is_normal(item) else Color(inventory_.color(item), 0.2)
 
 
 func _draw() -> void:
@@ -167,7 +188,7 @@ func _draw_slot(id: String) -> void:
 	var rect := slot_rect(id)
 	draw_rect(rect, SPACE_COLOR)
 	if inventory.equipped.has(id):
-		draw_rect(rect, ITEM_COLOR)
+		draw_rect(rect, back_color(inventory, inventory.equipped[id]))
 		_draw_icon(inventory.equipped[id], rect.grow(-2.0))
 	else:
 		var two_handed := inventory.two_handed_slot()
@@ -187,7 +208,7 @@ func _draw_grid(grid: String) -> void:
 	draw_rect(rect, SPACE_COLOR)
 	for entry: Dictionary in inventory.grids[grid]:
 		# Red when the character can't use it yet.
-		var back := ITEM_COLOR if inventory.meets_requirements(entry.item) else NO_COLOR
+		var back := back_color(inventory, entry.item) if inventory.meets_requirements(entry.item) else NO_COLOR
 		draw_rect(_spaces_rect(grid, entry.at, entry.item), back)
 	for x: int in range(1, inventory.size(grid).x):
 		draw_line(rect.position + Vector2(x * _cell, 0), Vector2(rect.position.x + x * _cell, rect.end.y), LINE_COLOR)

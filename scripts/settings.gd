@@ -28,6 +28,7 @@ const KEY_ACTIONS := {
 	"skill_window": "Skill window",
 	"test_level_up": "Gain a level (test)",
 	"test_weapons": "Every weapon (test)",
+	"test_drop_items": "Drop random items (test)",
 }
 const MOUSE_NAMES := {
 	MOUSE_BUTTON_MIDDLE: "Middle mouse",

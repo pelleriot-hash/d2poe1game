@@ -83,11 +83,11 @@ func highlight(pointed_at: bool) -> void:
 
 
 ## `from` is where the attacker stands, in tiles. It is pushed away from there.
-func take_hit(damage: int, from: Vector2) -> void:
+func take_hit(damage: int, from: Vector2, critical := false) -> void:
 	_seconds_since_hit = 0.0
 	var away := AreaMap.to_screen(grid_position - from).x
 	_push = -1.0 if away < 0.0 else 1.0
-	add_child(DamageNumber.new(damage, top()))
+	add_child(DamageNumber.new(damage, top(), critical))
 
 
 func _process(delta: float) -> void:

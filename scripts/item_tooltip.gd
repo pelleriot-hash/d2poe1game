@@ -1,0 +1,29 @@
+class_name ItemTooltip
+extends VBoxContainer
+## What appears when the cursor is on an item: lines of text, each in its own colour,
+## with the tier of a modifier small and grey behind it.
+
+const TITLE_SIZE := 17
+const TEXT_SIZE := 14
+const TIER_COLOR := Color(0.55, 0.52, 0.47)
+
+
+## Each line is { "text", "color" }, with "tier" for a modifier that has one. The first line is the name.
+func _init(lines: Array[Dictionary]) -> void:
+	add_theme_constant_override("separation", 1)
+	for i: int in lines.size():
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 8)
+		_add(row, lines[i].text, lines[i].color, TITLE_SIZE if i == 0 else TEXT_SIZE)
+		if lines[i].get("tier", 0) > 0:
+			_add(row, "Tier %d" % lines[i].tier, TIER_COLOR, TEXT_SIZE - 3)
+		add_child(row)
+
+
+func _add(row: Control, text: String, color: Color, letters: int) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", letters)
+	label.add_theme_color_override("font_color", color)
+	row.add_child(label)
