@@ -301,6 +301,15 @@ func spend(id: String) -> bool:
 	return true
 
 
+## Takes all stat points back, to spend them again.
+func take_points_back() -> void:
+	for id: String in spent:
+		spent[id] = 0
+	life = mini(life, max_life())
+	mana = mini(mana, max_mana())
+	progressed.emit()
+
+
 func to_save() -> Dictionary:
 	return { "level": level, "xp": xp, "spent": spent }
 

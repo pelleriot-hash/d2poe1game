@@ -186,7 +186,7 @@ func check_in_area(tests: SceneTree, area: Node) -> void:
 	check.call(area.flasks.working.size() == 1, "a click on the flask drinks too")
 	area.flasks.stop()
 	area.stats.life = 100
-	tests.press_key(KEY_J)
+	tests.press_key(KEY_K)
 	await tests.process_frame
 	check.call(area.stats.life == 50, "the test key takes half of the life")
 	area.stats.life = area.stats.max_life()
