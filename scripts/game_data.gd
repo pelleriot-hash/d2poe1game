@@ -337,9 +337,16 @@ static func validate_starting_items(classes_: Dictionary, rules: Dictionary, ite
 
 static func validate_skills(rules: Dictionary, classes_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
-	_check_whole_numbers(found, "skills.json", rules, ["columns", "rows", "tabs"], 1)
+	_check_whole_numbers(found, "skills.json", rules, ["columns", "rows", "points_per_level", "max_points"], 1)
 	if not rules.get("classes") is Dictionary:
 		found.append("skills.json: \"classes\" must be a { } block.")
+	if not rules.get("tabs") is Array or rules.tabs.is_empty() or not rules.tabs.all(func(tab: Variant) -> bool:
+			return tab is Dictionary and tab.get("name") is String and tab.get("passive") is bool):
+		found.append("skills.json: \"tabs\" must be a [ ] list, each with a \"name\" and \"passive\" true or false.")
+	var levels: Variant = rules.get("row_levels")
+	if not levels is Array or levels.size() != rules.get("rows") \
+			or not levels.all(func(level: Variant) -> bool: return level is float and level >= 1 and level == floorf(level)):
+		found.append("skills.json: \"row_levels\" must be a [ ] list with one whole number, 1 or higher, for each row.")
 	if not found.is_empty():
 		return found
 	for class_id: String in rules.classes:
@@ -347,8 +354,8 @@ static func validate_skills(rules: Dictionary, classes_: Dictionary) -> PackedSt
 		var tabs: Variant = rules.classes[class_id]
 		if not classes_.has(class_id):
 			found.append("%s is not a class in classes.json." % where)
-		if not tabs is Array or tabs.size() != int(rules.tabs):
-			found.append("%s must be a [ ] list of %d tabs." % [where, rules.tabs])
+		if not tabs is Array or tabs.size() != rules.tabs.size():
+			found.append("%s must be a [ ] list of %d tabs." % [where, rules.tabs.size()])
 			continue
 		var ids: Array[String] = []
 		for i: int in tabs.size():
