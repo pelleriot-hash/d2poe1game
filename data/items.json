@@ -1,6 +1,6 @@
 {
 	"two_handed_axe": {
-		"name": "Two-Handed Axe",
+		"name": "Great Axe",
 		"type": "weapon",
 		"weapon_class": "axe",
 		"two_handed": true,

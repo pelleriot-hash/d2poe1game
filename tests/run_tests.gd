@@ -350,7 +350,7 @@ func check_inventory(data: Node) -> void:
 	check(start.worn_sum() == { "armour": 5 }, "the tunic adds 5 armour")
 	check(start.describe({ "id": "short_sword" }) == "Short Sword\nOne-handed sword\nDamage: 2-5\nAttack speed: Fast (x1.15)", "the sword shows its damage and speed")
 	check(start.describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nArmour: 5", "the tunic shows its armour")
-	check(start.describe({ "id": "two_handed_axe" }) == "Two-Handed Axe\nTwo-handed axe\nDamage: 6-11\nAttack speed: Fast (x1.15)\nRequires 20 strength", "the axe shows its damage, speed and what it requires")
+	check(start.describe({ "id": "two_handed_axe" }) == "Great Axe\nTwo-handed axe\nDamage: 6-11\nAttack speed: Fast (x1.15)\nRequires 20 strength", "the axe shows its damage, speed and what it requires")
 	check(start.worn_weapon() == { "class": "sword", "damage": [2.0, 5.0], "speed": 1.15 }, "the sword's damage and speed reach the character")
 	start.click_slot("weapon")
 	check(start.worn_weapon().is_empty(), "empty hands have no weapon")
