@@ -164,7 +164,8 @@ A new class needs a place in `PLACES` there. Until it has pictures, it is a butt
 
 `tools/make_trade_art.py` draws the two cursors for buying and selling.
 
-`tools/make_item_art.py` draws the item pictures and the faint shapes in empty equipment slots.
+`tools/make_item_art.py` draws the item pictures and the plain shapes that stand in for missing armour pictures.
+`tools/make_slot_art.py` draws the engraved pictures in the empty equipment slots.
 Item pictures are 64 pixels per inventory space, so a 2 x 8 item is 128 x 512.
 
 `tools/make_flask_art.py` models the flasks and renders their pictures.

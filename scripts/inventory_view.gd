@@ -6,6 +6,14 @@ extends Control
 const GAP := 10.0
 const DRAG_DISTANCE := 8.0
 const SPACE_COLOR := Color(0.03, 0.028, 0.026, 0.82)
+## The carved box of the character window, around the slots and grids.
+const BOX := preload("res://scenes/stat_box.tres")
+## Between the spaces of a carved grid.
+const CARVED_LINE := Color(0.4, 0.32, 0.19, 0.5)
+## How far a box reaches past what it holds.
+const BOX_REACH := 3.0
+## The pictures in the empty equipment slots.
+const EMPTY_SLOT := "res://assets/ui/empty_slots/%s.png"
 const LINE_COLOR := Color(0.24, 0.215, 0.18, 0.75)
 const EDGE_COLOR := Color(0.42, 0.37, 0.29)
 const ITEM_COLOR := Color(0.2, 0.22, 0.3, 0.4)
@@ -30,6 +38,8 @@ var shop: Shop
 var selling := false
 ## The grid that Ctrl and click moves an item to, or "" when there is none.
 var quick_to := ""
+## Whether the grids are drawn in the carved boxes of the character window.
+var carved := true
 var _cell := 28.0
 var _slots_size := Vector2.ZERO
 var _picked_at := Vector2.INF
@@ -224,11 +234,7 @@ func _draw() -> void:
 		_draw_slot(id)
 	for grid: String in shown_grids():
 		_draw_grid(grid)
-	var charms := grid_rect("charms")
-	draw_string(get_theme_default_font(), Vector2(0, charms.get_center().y + 5), "Charms",
-			HORIZONTAL_ALIGNMENT_RIGHT, charms.position.x - GAP, 15, TITLE_COLOR)
-	draw_string(get_theme_default_font(), Vector2(charms.end.x + GAP, charms.get_center().y + 5), "Gold: %d" % inventory.gold,
-			HORIZONTAL_ALIGNMENT_LEFT, size.x - charms.end.x - GAP, 15, GOLD_COLOR)
+	_draw_plates()
 	if not inventory.held.is_empty():
 		_draw_target(get_local_mouse_position())
 		var area := Vector2(inventory.item_size(inventory.held)) * _cell
@@ -238,9 +244,22 @@ func _draw() -> void:
 		_draw_fitted(inventory.data(inventory.reading).icon, Rect2(mouse + Vector2(10, 8), Vector2.ONE * _cell), Color.WHITE)
 
 
+## The name of the charm inventory and the gold, each on a plate beside the charms.
+func _draw_plates() -> void:
+	var charms := grid_rect("charms")
+	var font := get_theme_default_font()
+	var plate := Vector2(minf(charms.position.x - GAP * 3.0, 116.0), 32.0)
+	for side: int in 2:
+		var x := charms.position.x - GAP * 1.5 - plate.x if side == 0 else charms.end.x + GAP * 1.5
+		var rect := Rect2(Vector2(x, charms.get_center().y - plate.y / 2.0), plate)
+		draw_style_box(BOX, rect)
+		draw_string(font, Vector2(rect.position.x, rect.get_center().y + 5), "Charms" if side == 0 else "Gold: %d" % inventory.gold,
+				HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 14, TITLE_COLOR if side == 0 else GOLD_COLOR)
+
+
 func _draw_slot(id: String) -> void:
 	var rect := slot_rect(id)
-	draw_rect(rect, SPACE_COLOR)
+	draw_style_box(BOX, rect.grow(BOX_REACH))
 	if inventory.equipped.has(id):
 		draw_rect(rect, back_color(inventory, inventory.equipped[id]))
 		_draw_icon(inventory.equipped[id], rect.grow(-2.0))
@@ -250,30 +269,33 @@ func _draw_slot(id: String) -> void:
 			# Both hands are on the weapon, so it shows faintly here too.
 			_draw_icon(inventory.equipped[two_handed], rect.grow(-2.0), Color(1, 1, 1, 0.3))
 		else:
-			var picture := "res://assets/ui/slots/%s.png" % inventory.rules.slots[id].accepts
+			var picture := EMPTY_SLOT % inventory.rules.slots[id].accepts
 			if ResourceLoader.exists(picture):
-				_draw_fitted(picture, rect.grow(-3.0), Color.WHITE)
-	draw_rect(rect.grow(1.0), Color.BLACK, false, 1.0)
-	draw_rect(rect, EDGE_COLOR, false, 1.0)
+				_draw_fitted(picture, rect.grow(-2.0), Color.WHITE)
 
 
 func _draw_grid(grid: String) -> void:
 	var rect := grid_rect(grid)
-	draw_rect(rect, SPACE_COLOR)
+	if carved:
+		draw_style_box(BOX, rect.grow(BOX_REACH + 1.0))
+	else:
+		draw_rect(rect, SPACE_COLOR)
+	var line := CARVED_LINE if carved else LINE_COLOR
 	for entry: Dictionary in inventory.grids[grid]:
 		# Red when the character can't use it yet.
 		var back := back_color(inventory, entry.item) if inventory.meets_requirements(entry.item) else NO_COLOR
 		draw_rect(_spaces_rect(grid, entry.at, entry.item), back)
 	for x: int in range(1, inventory.size(grid).x):
-		draw_line(rect.position + Vector2(x * _cell, 0), Vector2(rect.position.x + x * _cell, rect.end.y), LINE_COLOR)
+		draw_line(rect.position + Vector2(x * _cell, 0), Vector2(rect.position.x + x * _cell, rect.end.y), line)
 	for y: int in range(1, inventory.size(grid).y):
-		draw_line(rect.position + Vector2(0, y * _cell), Vector2(rect.end.x, rect.position.y + y * _cell), LINE_COLOR)
+		draw_line(rect.position + Vector2(0, y * _cell), Vector2(rect.end.x, rect.position.y + y * _cell), line)
 	for entry: Dictionary in inventory.grids[grid]:
 		_draw_icon(entry.item, _spaces_rect(grid, entry.at, entry.item))
 		if not inventory.reading.is_empty() and inventory.modifiers.is_unidentified(entry.item):
 			draw_rect(_spaces_rect(grid, entry.at, entry.item).grow(-1.0), REVEAL_COLOR, false, 2.0)
-	draw_rect(rect.grow(1.0), Color.BLACK, false, 1.0)
-	draw_rect(rect, EDGE_COLOR, false, 1.0)
+	if not carved:
+		draw_rect(rect.grow(1.0), Color.BLACK, false, 1.0)
+		draw_rect(rect, EDGE_COLOR, false, 1.0)
 
 
 ## Shows where the held item would go, green if it can and red if it can't.

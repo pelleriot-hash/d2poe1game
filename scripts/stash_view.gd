@@ -25,6 +25,7 @@ func setup(new_inventory: Inventory) -> void:
 	inventory.stats.progressed.connect(queue_redraw)
 	_cell = inventory.rules.cell_pixels
 	quick_to = "bag"
+	carved = false
 	var grid := grid_rect("stash")
 	custom_minimum_size = Vector2(grid.size.x, grid.end.y + GOLD_HEIGHT + BUTTON_HEIGHT)
 	mouse_exited.connect(queue_redraw)
