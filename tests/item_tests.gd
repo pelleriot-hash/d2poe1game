@@ -212,6 +212,48 @@ func check_in_area(tests: SceneTree, area: Node) -> void:
 	inventory.changed.emit()
 
 
+## The Second Toll: saves from one killing blow, then has to rest. Only the boss it belongs to drops it.
+func check_second_toll(tests: SceneTree, area: Node) -> void:
+	var inventory: Inventory = area.inventory
+	var stats: CharacterStats = area.stats
+	var before := inventory.to_save().duplicate(true)
+	var item: Dictionary = area.roller.roll_unique("second_toll", 5)
+	check.call(inventory.data(item).icon.ends_with("second_toll.png") and ResourceLoader.exists(inventory.data(item).icon), "it has a picture of its own")
+	for i: int in 2000:
+		var found: Dictionary = area.roller.drop(80, 100000.0)
+		if found.get("unique", "") == "second_toll":
+			check.call(false, "The Second Toll is not found outside its boss")
+			break
+	var unknown: Array = []
+	for monster: Dictionary in area.get_node("/root/GameData").areas.cathedral_cellar.monsters:
+		unknown.append_array(monster.get("drops", {}).keys())
+	check.call(unknown == ["second_toll"], "the cellar boss drops it")
+
+	inventory.equipped = { "amulet": item }
+	inventory.changed.emit()
+	stats.death_save_left = 0.0
+	stats.death_save_grace = 0.0
+	stats.life = 5
+	area.hurt_player(100000.0, "physical")
+	var rest := stats.death_save_left
+	check.call(stats.life == 1 and not area.player.is_dead() and rest >= 180 and rest <= 240, "a killing blow leaves 1 life")
+	area.hurt_player(100000.0, "fire")
+	check.call(stats.life == 1, "the rest of the same blow does nothing")
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(stats.to_save()))
+	stats.death_save_left = 0.0
+	stats.restore(saved)
+	check.call(is_equal_approx(stats.death_save_left, rest), "leaving the game doesn't ready it again")
+	stats.advance_death_save(1.5)
+	check.call(not stats.save_from_death() and inventory.describe(item).contains("Ready again in"), "it has to rest before it saves again")
+	stats.advance_death_save(rest)
+	check.call(stats.save_from_death(), "and then it saves again")
+	stats.death_save_left = 0.0
+	stats.death_save_grace = 0.0
+	stats.life = stats.max_life()
+	inventory.restore(JSON.parse_string(JSON.stringify(before)))
+	inventory.changed.emit()
+
+
 ## Unidentified items, scrolls and books.
 func check_scrolls(data: Node) -> void:
 	var roller := ItemRoller.new(items, rules, data.uniques)

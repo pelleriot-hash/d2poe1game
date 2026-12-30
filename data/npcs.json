@@ -1,6 +1,7 @@
 {
 	"merchant_1": {
 		"name": "Nicklas",
+		"map_icon": "anvil",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#c89058",
 		"talk": {
@@ -11,6 +12,7 @@
 	},
 	"merchant_2": {
 		"name": "Lucy",
+		"map_icon": "flask",
 		"sprite": "res://assets/placeholder/character.png",
 		"tint": "#7ca8a0",
 		"talk": {

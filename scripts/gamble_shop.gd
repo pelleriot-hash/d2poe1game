@@ -75,7 +75,7 @@ func roll(id: String) -> Dictionary:
 	if rarity == "unique":
 		var chances := {}
 		for unique: String in _roller.uniques_of(id):
-			if _roller.level_of(unique) <= _stats.level:
+			if _roller.level_of(unique) <= _stats.level and not _roller.is_boss_only(unique):
 				chances[unique] = 1
 		if not chances.is_empty():
 			return _roller.roll_unique(_roller.pick(chances), _stats.level)

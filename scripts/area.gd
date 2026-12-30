@@ -165,6 +165,7 @@ func _add_monster(id: String, at: Vector2, entry: Dictionary = {}) -> void:
 	if entry.has("rank"):
 		var named: Dictionary = GameData.monster_ranks.uniques.get(entry.get("unique", ""), {})
 		monster.promote(entry.rank, named.get("powers", entry.get("powers", [])), GameData.monster_ranks, named.get("name", entry.get("name", "")))
+	monster.drops = entry.get("drops", {})
 	objects.add_child(monster)
 	monsters.append(monster)
 	targets.append(monster)
@@ -263,6 +264,9 @@ func _on_monster_struck(monster: Monster) -> void:
 func hurt_player(damage: float, kind: String) -> void:
 	if player.is_dead():
 		return
+	# Nothing gets through just after The Second Toll, so the rest of the same blow can't undo it.
+	if stats.death_save_grace > 0.0:
+		return
 	var lost := defence.damage_taken({ kind: damage })
 	if DamageNumber.numbers:
 		var number := DamageNumber.new(lost, -112.0)
@@ -272,6 +276,10 @@ func hurt_player(damage: float, kind: String) -> void:
 			number.text = "0"
 		player.add_child(number)
 	stats.life = maxi(0, stats.life - lost)
+	if stats.life == 0 and stats.save_from_death():
+		Sounds.play("quest")
+		player.add_child(FloatingText.new("The Second Toll", -148.0))
+		Characters.save_progress(Characters.current.id, stats.to_save())
 	if lost > 0 and stats.life > 0:
 		Sounds.play("hurt")
 	if stats.life == 0:
@@ -326,6 +334,12 @@ func _on_monster_died(monster: Monster) -> void:
 			drop_item(roller.drop(int(about.level), magic_find), at)
 	if randf() * 100.0 < about.item_chance * bonus.get("item_chance", 1.0):
 		drop_item(roller.drop(int(about.level), magic_find), at)
+	# Magic find does not change these chances.
+	for unique: String in monster.drops:
+		if randf() * 100.0 < monster.drops[unique]:
+			var item := roller.roll_unique(unique, roller.level_of(unique))
+			item.unidentified = true
+			drop_item(item, at)
 
 
 func _pick_up_gold() -> void:
@@ -808,6 +822,10 @@ func _process(delta: float) -> void:
 	if player.is_dead():
 		return
 	_advance_heartbeat(delta)
+	var resting := stats.death_save_left > 0.0
+	stats.advance_death_save(delta)
+	if resting and stats.death_save_left == 0.0:
+		Characters.save_progress(Characters.current.id, stats.to_save())
 	_pick_up_gold()
 	for exit: Dictionary in _area.get("exits", []):
 		if _box_of(exit).has_point(player.grid_position):

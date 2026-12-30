@@ -53,7 +53,7 @@ func _drop_gear(level: int, magic_find: float, rarity := "") -> Dictionary:
 	if rarity == "unique":
 		var chances := {}
 		for id: String in _uniques:
-			if _uniques[id].level <= level:
+			if _uniques[id].level <= level and not _uniques[id].get("boss_only", false):
 				chances[id] = _uniques[id].common
 		if not chances.is_empty():
 			return roll_unique(pick(chances), level)
@@ -141,6 +141,11 @@ func roll_unique(unique: String, level: int) -> Dictionary:
 ## The level from which a unique item can be had.
 func level_of(unique: String) -> int:
 	return int(_uniques[unique].level)
+
+
+## Some unique items only come from a certain boss, and are never found or gambled for anywhere else.
+func is_boss_only(unique: String) -> bool:
+	return _uniques[unique].get("boss_only", false)
 
 
 ## The ids of the unique versions of an item.
