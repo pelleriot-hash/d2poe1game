@@ -19,6 +19,8 @@ What WB has decided. Read this before making art for any area, creature, item or
 - **WB's character paintings show each person's stall** (bottom right of the picture). Nicklas's forge and Lucy's
   tent follow them (December 2026). Lucy's colours are a dark night blue with old gold, stars and a crescent.
   Nicklas's are soot, stone, canvas and a dull red banner with crossed hammers.
+- **Less yellow and red does not mean grey.** WB found a grey and blue version of the camp far too grey.
+  Deep, dark browns are good: wood, thatch, roofs, mud and stone keep their warmth.
 
 ## The mood
 
