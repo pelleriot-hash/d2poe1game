@@ -83,6 +83,8 @@ func _ready() -> void:
 	for window: Control in windows:
 		window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not (windows[0].visible or windows[1].visible))
 	for npc: Dictionary in area.get("npcs", []):
+		if GameData.npcs[npc.id].get("sells_everything", false) and not GameData.game.get("test_keys", false):
+			continue
 		_add_npc(GameData.npcs[npc.id], Vector2(npc.at[0], npc.at[1]))
 	if GameData.game.get("test_keys", false):
 		$Interface/Help.offset_top -= 34.0
@@ -123,7 +125,9 @@ func _add_npc(data: Dictionary, at: Vector2) -> void:
 	var npc := Npc.new()
 	npc.setup(data, at)
 	npc.face(player.grid_position)
-	if data.has("stock"):
+	if data.get("sells_everything", false):
+		npc.shop = AdminShop.new(GameData.trade, GameData.items, inventory, stats)
+	elif data.has("stock"):
 		npc.shop = Shop.new(GameData.trade, data.stock, inventory, stats)
 	map.block(Rect2(at, Vector2.ZERO).grow(Npc.BODY))
 	objects.add_child(npc)

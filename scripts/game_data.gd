@@ -390,6 +390,11 @@ static func validate_trade(rules: Dictionary, inventory_: Dictionary) -> PackedS
 		found.append("trade.json: \"sell_fraction\" must be a number above 0 and up to 1.")
 	if not _are_numbers(rules.get("grid"), 1, true):
 		found.append("trade.json: \"grid\" must be two whole numbers, like [10, 10].")
+	var test_shop: Variant = rules.get(AdminShop.LAYOUT)
+	var bag: Array = inventory_.bag
+	if not test_shop is Dictionary or not _are_numbers(test_shop.get("grid"), 1, true) or test_shop.grid[0] < bag[0] \
+			or test_shop.grid[1] < bag[1] or not test_shop.get("cell_pixels") is float or test_shop.cell_pixels <= 0:
+		found.append("trade.json: \"test_shop\" needs a \"grid\" at least as large as the bag, and \"cell_pixels\" above 0.")
 	var types: Array = inventory_.slots.values().map(func(slot: Dictionary) -> String: return slot.accepts) + ["charm"]
 	if not rules.get("tabs") is Array or rules.tabs.is_empty():
 		found.append("trade.json: \"tabs\" must be a [ ] list.")
@@ -421,6 +426,8 @@ static func validate_npcs(npcs_: Dictionary, areas_: Dictionary) -> PackedString
 			found.append("%s: \"talk\" must be a { } block of topics, each with a text." % where)
 		if not npc.get("stock", []) is Array:
 			found.append("%s: \"stock\" must be a [ ] list of item ids." % where)
+		if not npc.get("sells_everything", false) is bool:
+			found.append("%s needs \"sells_everything\" to be true or false." % where)
 	for area_id: String in areas_:
 		var area: Variant = areas_[area_id]
 		if not area is Dictionary or not area.has("npcs"):
