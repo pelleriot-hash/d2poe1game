@@ -88,6 +88,7 @@ func _initialize() -> void:
 	check_inventory(data)
 	var weapon_tests: RefCounted = load("res://tests/weapon_tests.gd").new()
 	weapon_tests.check_data(self, data)
+	load("res://tests/armour_tests.gd").new().check_data(self, data)
 	check_trade(data)
 	check_skills(data)
 	check_skill_points(data)
@@ -365,7 +366,7 @@ func check_inventory(data: Node) -> void:
 	check(start.equipped == { "chest": { "id": "peasant_tunic" }, "weapon": { "id": "short_sword" } }, "Northborn starts wearing the tunic and the sword")
 	check(start.worn_sum() == { "armour": 5 }, "the tunic adds 5 armour")
 	check(start.describe({ "id": "short_sword" }) == "Short Sword\nShort sword\nDamage: 2-5\nAttack speed: Fast (x1.15)\nReach: 0.5", "the sword shows its damage and speed")
-	check(start.describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nArmour: 5", "the tunic shows its armour")
+	check(start.describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nLight chest armour\nArmour: 5", "the tunic shows its armour")
 	check(start.describe({ "id": "two_handed_axe" }) == "Great Axe\nTwo-handed axe\nDamage: 6-11\nAttack speed: Fast (x1.15)\nReach: 0.7\nRequires 20 strength", "the axe shows its damage, speed and what it requires")
 	check(start.worn_weapon() == { "class": "sword", "damage": [2.0, 5.0], "speed": 1.15 }, "the sword's damage and speed reach the character")
 	start.click_slot("weapon")
@@ -374,7 +375,7 @@ func check_inventory(data: Node) -> void:
 	odd = data.items.duplicate(true)
 	odd.peasant_tunic.adds = { "armour": 50.0, "move_penalty": 10.0 }
 	check(problems.call(data.inventory, odd) == 0, "armour can slow the character down")
-	check(script.new(data.inventory, odd).describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nArmour: 50\nMovement speed: -10%", "heavy armour shows its slowdown")
+	check(script.new(data.inventory, odd).describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nLight chest armour\nArmour: 50\nMovement speed: -10%", "heavy armour shows its slowdown")
 	start.click_slot("chest")
 	check(start.worn_sum().is_empty(), "a tunic that is taken off adds nothing")
 

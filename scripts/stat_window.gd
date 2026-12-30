@@ -17,7 +17,7 @@ const TITLE_COLORS := {
 }
 const TITLE_SIZE := 13
 const VALUE_SIZE := 15
-const BOARD := Vector2(456, 470)
+const BOARD := Vector2(456, 496)
 ## Where the left and right column start, and how wide their boxes are.
 const LEFT := 0.0
 const RIGHT := 244.0
@@ -25,8 +25,8 @@ const WIDTH := 212.0
 const BOX_HEIGHT := 24.0
 const BOX_STEP := 26.0
 const COLUMNS_TOP := 86.0
-const MOUNT_STEP := 39.0
-const BOTTOM_TOP := 366.0
+const MOUNT_STEP := 42.5
+const BOTTOM_TOP := 392.0
 
 var _name := ""
 var _class := ""
@@ -53,7 +53,7 @@ func _ready() -> void:
 		top += MOUNT_STEP
 	top = COLUMNS_TOP
 	for group: Array in [["Damage", "Attacks / second", "Spell damage"],
-			["Armour", "Evasion", "Dodge", "Block", "Spell block"], ["Life", "Mana"]]:
+			["Armour", "Magical shield", "Evasion", "Dodge", "Block", "Spell block"], ["Life", "Mana"]]:
 		for title: String in group:
 			_add_box(title, Rect2(RIGHT, top, WIDTH, BOX_HEIGHT), 82.0)
 			top += BOX_STEP
@@ -230,6 +230,16 @@ func _refresh() -> void:
 	for id: String in CharacterStats.BONUSES:
 		var unit := "" if id in CharacterStats.PLAIN_BONUSES else "%"
 		_show(_title(id), _short(_stats.total(id)) + unit)
+	_explain("Armour", "armour", "physical")
+	_explain("Magical shield", "magical_shield", "fire, cold and lightning")
+
+
+## What a defence does to a small and a big hit, for the character's level.
+func _explain(title: String, id: String, types: String) -> void:
+	var lines: PackedStringArray = ["%s weakens %s damage" % [title, types]]
+	for hit: int in [5 + _stats.level, 3 * (5 + _stats.level)]:
+		lines.append("A hit of %d: %s%% less" % [hit, _short(_stats.damage_reduction(id, hit))])
+	_boxes[title].tooltip_text = "\n".join(lines)
 
 
 ## "fire_resistance" becomes "Fire resistance".

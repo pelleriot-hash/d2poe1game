@@ -22,6 +22,12 @@ Every level gives 5 stat points to spend in the stat window (C).
 2. **Dodge:** if evading failed, a flat chance to avoid all damage.
 3. **Block:** if dodging failed, a flat chance to block. It needs an item that gives block, such as a shield.
 
+4. **Weaken:** what lands is weakened, each type of damage on its own. **Armour** only weakens physical damage, and
+   **magical shield** only fire, cold and lightning, whether from melee, ranged attacks or spells. Both use Path of
+   Exile 1's armour formula: `defence / (defence + 5 x damage of the hit)` is the share taken off, at most 90%. So they are
+   best against many small hits. After that, resistances take off their percentage. Magic damage is only
+   weakened by magic resistance.
+
 Dodge, block and spell block stop at 75%. Spells can only be stopped by spell block.
 
 ## When the player attacks
@@ -46,10 +52,10 @@ These rules are first guesses.
 - Whether 1-2 is right for bare hands
 - Whether dexterity should raise attack rating (accuracy), as in Diablo 2 and Path of Exile. For now only levels and items do.
 - In Path of Exile 1, evasion can also turn a critical hit into a normal one.
-- What armour does
+- Whether resistances have a limit, such as Path of Exile's 75%. For now it is 100%.
 
 ## In the code
 
-`scripts/character_stats.gd` has the numbers, `scripts/defence.gd` decides whether a hit on the player lands.
+`scripts/character_stats.gd` has the numbers, `scripts/defence.gd` decides whether a hit on the player lands and what is left of its damage (`damage_taken`, or `reduce` for one type).
 Attacks use `roll_damage` and `attacks_per_second`. Enemies, spells and quests don't exist yet. When they do, they should use `spell_damage_multiplier`,
 `buff_multiplier`, `debuff_multiplier`, `gain_xp`, `quest_reward` and `meets` (for "needs 25 charisma").

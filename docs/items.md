@@ -37,7 +37,7 @@ best modifier, or for what the item itself requires if that is more.
 ## What modifiers do
 
 - **On the item itself:** physical damage, added fire, cold and lightning damage, attack speed and critical hit chance on weapons,
-  and the percentages of armour and evasion. Added damage counts before percentages, and percentages add up.
+  and the percentages of armour, evasion and magical shield. Added damage counts before percentages, and percentages add up.
 - Fire, cold and lightning damage is not raised by strength. For now it is simply added to the damage.
 - **Attack rating** is accuracy. A character has 100, and 10 more for each level. It does nothing until there are enemies with evasion.
 - **Critical hits** happen 5% of the time and do 150% damage. "50% increased" chance makes 5% into 7.5%.

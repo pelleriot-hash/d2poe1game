@@ -12,6 +12,7 @@
 		"local_critical_chance": "{0}% increased critical hit chance",
 		"local_armour": "{0}% increased armour",
 		"local_evasion": "{0}% increased evasion",
+		"local_magical_shield": "{0}% increased magical shield",
 		"added_physical": "Adds {0} to {1} physical damage",
 		"added_fire": "Adds {0} to {1} fire damage",
 		"added_cold": "Adds {0} to {1} cold damage",
@@ -30,6 +31,7 @@
 		"move_speed": "{0}% increased movement speed",
 		"armour": "+{0} to armour",
 		"evasion": "+{0} to evasion",
+		"magical_shield": "+{0} to magical shield",
 		"dodge": "+{0}% chance to dodge",
 		"block": "+{0}% chance to block",
 		"spell_block": "+{0}% chance to block spells",
@@ -517,6 +519,42 @@
 			"gives": ["local_evasion"],
 			"common": 100,
 			"names": ["Shaded", "Ghostly", "Vaporous", "Illusory"],
+			"tiers": [
+				{ "level": 74, "weight": 83, "rolls": [[86, 100]] },
+				{ "level": 62, "weight": 125, "rolls": [[72, 85]] },
+				{ "level": 51, "weight": 190, "rolls": [[58, 71]] },
+				{ "level": 39, "weight": 287, "rolls": [[45, 57]] },
+				{ "level": 27, "weight": 436, "rolls": [[32, 44]] },
+				{ "level": 14, "weight": 660, "rolls": [[20, 31]] },
+				{ "level": 1, "weight": 1000, "rolls": [[10, 19]] }
+			]
+		},
+		"magical_shield": {
+			"kind": "prefix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back"],
+			"needs": "magical_shield",
+			"gives": ["magical_shield"],
+			"common": 100,
+			"names": ["Glimmering", "Warded", "Consecrated", "Spellbound"],
+			"tiers": [
+				{ "level": 76, "weight": 36, "rolls": [[95, 120]] },
+				{ "level": 67, "weight": 55, "rolls": [[73, 94]] },
+				{ "level": 58, "weight": 83, "rolls": [[57, 72]] },
+				{ "level": 49, "weight": 125, "rolls": [[43, 56]] },
+				{ "level": 40, "weight": 190, "rolls": [[31, 42]] },
+				{ "level": 31, "weight": 287, "rolls": [[21, 30]] },
+				{ "level": 21, "weight": 436, "rolls": [[13, 20]] },
+				{ "level": 11, "weight": 660, "rolls": [[7, 12]] },
+				{ "level": 1, "weight": 1000, "rolls": [[3, 6]] }
+			]
+		},
+		"magical_shield_percent": {
+			"kind": "prefix",
+			"on": ["helmet", "shoulders", "chest", "gloves", "belt", "boots", "shield", "back"],
+			"needs": "magical_shield",
+			"gives": ["local_magical_shield"],
+			"common": 100,
+			"names": ["Shimmering", "Glowing", "Luminous", "Radiant"],
 			"tiers": [
 				{ "level": 74, "weight": 83, "rolls": [[86, 100]] },
 				{ "level": 62, "weight": 125, "rolls": [[72, 85]] },
