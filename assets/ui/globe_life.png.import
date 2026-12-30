@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://w47vkxfflt1f"
-path="res://.godot/imported/globe_liquid.png-b48c2f0b70ff380303f9834d35b9a7eb.ctex"
+uid="uid://cba04wona0yw5"
+path="res://.godot/imported/globe_life.png-72a90b239f2bd80c3830edb87360ac45.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/globe_liquid.png"
-dest_files=["res://.godot/imported/globe_liquid.png-b48c2f0b70ff380303f9834d35b9a7eb.ctex"]
+source_file="res://assets/ui/globe_life.png"
+dest_files=["res://.godot/imported/globe_life.png-72a90b239f2bd80c3830edb87360ac45.ctex"]
 
 [params]
 

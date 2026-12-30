@@ -1,11 +1,15 @@
 class_name Globe
 extends Control
 ## A ball of liquid that empties from the top. The bottom bar draws the statue that holds it.
+## The picture of the statue has a hole where the glass is.
 
 const POINTS := 48
-const LIQUID := preload("res://assets/ui/globe_liquid.png")
-const GLASS := preload("res://assets/ui/globe_glass.png")
+## How much of the painted globe still shows through the empty glass.
+const EMPTY := Color(0.16, 0.15, 0.17)
 
+## The painted liquid, with the shine of the glass.
+@export var liquid: Texture2D
+## The color of the line on the surface of the liquid.
 @export var color := Color.RED
 @export var numbers: Label
 
@@ -25,7 +29,8 @@ func show_amount(new_amount: int, new_maximum: int) -> void:
 func _draw() -> void:
 	var middle := size / 2.0
 	var radius := size.x / 2.0
-	draw_circle(middle, radius, Color(0.03, 0.03, 0.035))
+	draw_circle(middle, radius, Color(0.02, 0.02, 0.025))
+	draw_colored_polygon(_round(middle, radius), EMPTY, _round(Vector2(0.5, 0.5), 0.5), liquid)
 	var filled := clampf(float(amount) / maximum, 0.0, 1.0) if maximum > 0 else 0.0
 	if filled > 0.0:
 		# The part of the circle below the surface of the liquid.
@@ -36,7 +41,13 @@ func _draw() -> void:
 			var way := Vector2.from_angle(PI / 2.0 - half + 2.0 * half * i / POINTS)
 			outline.append(middle + way * radius)
 			on_image.append(Vector2(0.5, 0.5) + way * 0.5)
-		draw_colored_polygon(outline, color, on_image, LIQUID)
+		draw_colored_polygon(outline, Color.WHITE, on_image, liquid)
 		if filled < 1.0:
 			draw_line(outline[0], outline[-1], color.lightened(0.25), 1.5)
-	draw_texture_rect(GLASS, Rect2(Vector2.ZERO, size), false)
+
+
+func _round(middle: Vector2, radius: float) -> PackedVector2Array:
+	var points: PackedVector2Array = []
+	for i: int in POINTS:
+		points.append(middle + Vector2.from_angle(TAU * i / POINTS) * radius)
+	return points

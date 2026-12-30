@@ -147,7 +147,7 @@ and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_menu_art.py` renders the campfire where characters are created, and the classes standing around it.
 It poses the figures of `tools/characters.py`: `idle` by the fire, `selected` stepping forward, and `hold` in front.
 A new class needs a place in `PLACES` there. Until it has pictures, it is a button on that screen.
-`tools/make_bottom_bar.py` sculpts and renders the bottom bar with the demon and the angel, who are in `tools/globe_figures.py`.
+`tools/make_bottom_bar.py` renders the bottom bar, and `tools/globe_art.py` cuts the two globe statues out of WB's painting in `tools/art/globes.png`.
 
 `tools/make_trade_art.py` draws the two cursors for buying and selling.
 
