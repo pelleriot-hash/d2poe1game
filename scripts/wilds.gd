@@ -1,0 +1,265 @@
+class_name Wilds
+## Makes a new wild area every time, from the "random" block of an area in data/areas.json.
+## The result has the same layout as an area drawn by hand, so the rest of the game sees no difference.
+##
+## A road winds from the bridge through the hand-made places in data/places.json. The open land is
+## everything near that road, with side clearings and ragged edges, and the rest is dead forest.
+
+const TRIES := 40
+## How far the open land reaches from the middle of the road, and how much noise adds or takes.
+const WIDTH := 5.4
+const RAGGED := 2.6
+const ROAD := 0.85
+const STREAM := "stream"
+## No monsters this near to where the player arrives.
+const SAFE := 13.0
+
+
+## `chosen` makes the same area again. Without it, or when nothing good comes of it, another one is tried.
+static func make(area: Dictionary, places: Dictionary, objects: Dictionary, chosen := randi()) -> Dictionary:
+	for i: int in TRIES:
+		var made := _try(area, places, objects, chosen + i)
+		if not made.is_empty():
+			return made
+	push_error("No wild area could be made from the \"random\" block of %s." % area.name)
+	return {}
+
+
+static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chosen: int) -> Dictionary:
+	var rules: Dictionary = area.random
+	var random := RandomNumberGenerator.new()
+	random.seed = chosen
+	var size := Vector2i(int(rules.size[0]), int(rules.size[1]))
+	var gate := Vector2(size.x - 5.0, random.randi_range(24, size.y - 12))
+	var arrive := gate - Vector2(4.4, 0)
+	var made := area.duplicate(true)
+	made.erase("random")
+	made.seed = chosen
+	made.objects = _bridge(gate, size.y)
+	made.monsters = []
+	made.start = [arrive.x - 0.5, arrive.y - 0.5]
+	made.exits = [{ "to": rules.back_to, "box": [gate.x - 1.2, gate.y - 1.6, gate.x + 3.0, gate.y + 1.6], "arrive": [arrive.x, arrive.y] }]
+
+	# The places stand along the road from right to left, always on its far side, so that they open towards the viewer.
+	var order: Array = rules.places.duplicate()
+	for i: int in range(order.size() - 1, 0, -1):
+		var j := random.randi_range(0, i)
+		var kept: Variant = order[i]
+		order[i] = order[j]
+		order[j] = kept
+	order.append(rules.last_place)
+	var road: PackedVector2Array = [arrive + Vector2(3, 0), arrive, arrive - Vector2(3, 0)]
+	var taken: Array[Rect2] = []
+	var room := (arrive.x - 6.0) / order.size()
+	for i: int in order.size():
+		var place: Dictionary = places[order[i]]
+		var extent := Vector2(place.size[0], place.size[1])
+		var middle := arrive.x - 3.0 - room * (i + 0.5) + random.randf_range(-1.0, 1.0)
+		var front := Vector2(maxf(middle, extent.x / 2.0 + 4.0), random.randf_range(extent.y + 4.0, size.y - 7.0))
+		var ground := Rect2(front - Vector2(extent.x / 2.0, extent.y + 0.6), extent)
+		for other: Rect2 in taken:
+			if other.grow(2.0).intersects(ground):
+				return {}
+		taken.append(ground)
+		# The road comes along the front and goes on past it, so that it doesn't run through the walls.
+		road.append(front + Vector2(minf(extent.x / 2.0 + 1.0, room / 2.0), 1.6))
+		road.append(front + Vector2(0, 1.2))
+		if i < order.size() - 1:
+			road.append(front + Vector2(-minf(extent.x / 2.0 + 1.0, room / 2.0), 1.6))
+		for thing: Dictionary in place.objects:
+			made.objects.append({ "id": thing.id, "at": [ground.position.x + thing.at[0], ground.position.y + thing.at[1]] })
+		for monster: Dictionary in place.get("monsters", []):
+			made.monsters.append({ "id": monster.id, "at": [ground.position.x + monster.at[0], ground.position.y + monster.at[1]] })
+	var way := _curve(road)
+	for ground: Rect2 in taken:
+		for point: Vector2 in way:
+			if ground.grow(0.5).has_point(point):
+				return {}
+	var clearings: Array[Vector3] = []
+	for i: int in 7:
+		var from := way[random.randi_range(way.size() / 8, way.size() - 1)]
+		var at := from + Vector2.from_angle(random.randf() * TAU) * random.randf_range(4.0, 8.0)
+		clearings.append(Vector3(at.x, at.y, random.randf_range(3.0, 5.5)))
+
+	var noise := FastNoiseLite.new()
+	noise.seed = chosen
+	noise.frequency = 0.11
+	var open := {}
+	var from_road := {}
+	for y: int in size.y:
+		for x: int in size.x:
+			var tile := Vector2i(x, y)
+			var middle := Vector2(tile) + Vector2(0.5, 0.5)
+			var away := INF
+			for point: Vector2 in way:
+				away = minf(away, middle.distance_squared_to(point))
+			away = sqrt(away)
+			from_road[tile] = away
+			var rough := noise.get_noise_2dv(middle) * RAGGED * 2.0
+			var is_open := away < WIDTH + rough
+			for clearing: Vector3 in clearings:
+				is_open = is_open or middle.distance_to(Vector2(clearing.x, clearing.y)) < clearing.z + rough * 0.5
+			for ground: Rect2 in taken:
+				is_open = is_open or ground.grow(1.6).has_point(middle)
+			if (is_open or away < 2.5) and x >= 2 and y >= 2 and y < size.y - 2 and x < gate.x + 3.0:
+				open[tile] = true
+
+	made.map = _paint(area, places, order, taken, size, from_road, noise)
+	made.solids = _closed(open, size)
+	_plant(made, rules, objects, random, open, from_road, taken, gate, size)
+	made.solids.append_array(Scenery.solids_of(made, objects))
+	made.walls = Scenery.solids_of(made, objects, true)
+	var map := AreaMap.new(made)
+	if not _place_packs(made, rules, map, random, open, taken, arrive):
+		return {}
+	# Everything that matters must be within reach.
+	for ground: Rect2 in taken:
+		if not _reaches(map, arrive, Vector2(ground.get_center().x, ground.end.y + 1.0)):
+			return {}
+	for monster: Dictionary in made.monsters:
+		if not _reaches(map, arrive, Vector2(monster.at[0], monster.at[1])):
+			return {}
+	return made
+
+
+static func _reaches(map: AreaMap, from: Vector2, to: Vector2) -> bool:
+	if not map.fits(to):
+		return false
+	var way := map.route(from, to)
+	return not way.is_empty() and way[-1].is_equal_approx(to)
+
+
+## The stream with its bridge, as at the camp.
+static func _bridge(gate: Vector2, height: int) -> Array:
+	var found := []
+	var y := gate.y - 8.0 * ceilf((gate.y + 20.0) / 8.0)
+	while y < height + 24.0:
+		found.append({ "id": "stream_bridged" if is_equal_approx(y, gate.y) else STREAM, "at": [gate.x, y] })
+		y += 8.0
+	found.append({ "id": "bridge_deck", "at": [gate.x, gate.y] })
+	found.append({ "id": "bridge_far", "at": [gate.x, gate.y - 1.6] })
+	found.append({ "id": "bridge_near", "at": [gate.x, gate.y + 1.6] })
+	found.append({ "id": "torch", "at": [gate.x - 3.0, gate.y - 2.1] })
+	found.append({ "id": "torch", "at": [gate.x - 2.9, gate.y + 2.3] })
+	return found
+
+
+## A smooth line through the points, as many points close together.
+static func _curve(points: PackedVector2Array) -> PackedVector2Array:
+	var found: PackedVector2Array = []
+	for i: int in points.size() - 1:
+		var before := points[maxi(i - 1, 0)]
+		var after := points[mini(i + 2, points.size() - 1)]
+		var steps := maxi(2, ceili(points[i].distance_to(points[i + 1]) / 0.7))
+		for step: int in steps:
+			found.append(points[i].cubic_interpolate(points[i + 1], before, after, float(step) / steps))
+	found.append(points[-1])
+	return found
+
+
+static func _paint(area: Dictionary, places: Dictionary, order: Array, taken: Array[Rect2], size: Vector2i, from_road: Dictionary, noise: Noise) -> Array:
+	var rows := []
+	for y: int in size.y:
+		var row := ""
+		for x: int in size.x:
+			var middle := Vector2(x + 0.5, y + 0.5)
+			var is_dirt: bool = from_road[Vector2i(x, y)] < ROAD + noise.get_noise_2d(x * 3.0, y * 3.0) * 0.7
+			for i: int in taken.size():
+				for box: Array in places[order[i]].get("dirt", []):
+					is_dirt = is_dirt or Rect2(box[0], box[1], box[2] - box[0], box[3] - box[1]).has_point(middle - taken[i].position)
+			var is_mud: bool = noise.get_noise_2d(x * 2.0 + 500.0, y * 2.0) > (0.28 if is_dirt else 0.42)
+			row += _symbol(area, "mud" if is_mud else ("dirt" if is_dirt else "grass"))
+		rows.append(row)
+	return rows
+
+
+static func _symbol(area: Dictionary, kind: String) -> String:
+	for symbol: String in area.tiles:
+		if area.tiles[symbol].get("ground") == kind:
+			return symbol
+	return area.tiles.keys()[0]
+
+
+## The forest, as few long boxes instead of one for each tile.
+static func _closed(open: Dictionary, size: Vector2i) -> Array[Rect2]:
+	var found: Array[Rect2] = []
+	for y: int in size.y:
+		var from := -1
+		for x: int in size.x + 1:
+			var closed := x < size.x and not open.has(Vector2i(x, y))
+			if closed and from < 0:
+				from = x
+			elif not closed and from >= 0:
+				found.append(Rect2(from, y, x - from, 1))
+				from = -1
+	return found
+
+
+## Trees around the open land, and grass, graves and so on in it.
+static func _plant(made: Dictionary, rules: Dictionary, objects: Dictionary, random: RandomNumberGenerator, open: Dictionary, from_road: Dictionary,
+		taken: Array[Rect2], gate: Vector2, size: Vector2i) -> void:
+	var beyond := 9
+	for y: int in range(-beyond, size.y + beyond):
+		for x: int in range(-beyond, size.x + beyond):
+			var tile := Vector2i(x, y)
+			var at := Vector2(tile) + Vector2(random.randf_range(0.1, 0.9), random.randf_range(0.1, 0.9))
+			if absf(at.x - gate.x) < 1.7 or absf(at.x - gate.x) < 6.0 and absf(at.y - gate.y) < 3.2:
+				continue
+			if open.has(tile):
+				var in_place := false
+				for ground: Rect2 in taken:
+					in_place = in_place or ground.grow(0.8).has_point(at)
+				if in_place or random.randf() > 0.21:
+					continue
+				var id := _pick(rules.scatter, random)
+				if from_road[tile] > 1.9 or not objects[id].has("solid"):
+					made.objects.append({ "id": id, "at": [at.x, at.y] })
+				continue
+			# Thick at the edge, thinner where hardly anything can be seen.
+			var near := _steps_to_open(tile, open, 6)
+			if near > 6 or random.randf() > (0.55 if near <= 2 else 0.26):
+				continue
+			made.objects.append({ "id": _pick(rules.edge, random), "at": [at.x, at.y] })
+
+
+static func _steps_to_open(tile: Vector2i, open: Dictionary, most: int) -> int:
+	for ring: int in range(1, most + 1):
+		for i: int in range(-ring, ring + 1):
+			if open.has(tile + Vector2i(i, -ring)) or open.has(tile + Vector2i(i, ring)) \
+					or open.has(tile + Vector2i(-ring, i)) or open.has(tile + Vector2i(ring, i)):
+				return ring
+	return most + 1
+
+
+## Groups of monsters, spread over the open land. Each group is mostly of one kind.
+static func _place_packs(made: Dictionary, rules: Dictionary, map: AreaMap, random: RandomNumberGenerator, open: Dictionary, taken: Array[Rect2], arrive: Vector2) -> bool:
+	var tiles := open.keys()
+	var middles: Array[Vector2] = []
+	for i: int in 600:
+		if middles.size() >= int(rules.packs):
+			return true
+		var at := Vector2(tiles[random.randi_range(0, tiles.size() - 1)]) + Vector2(0.5, 0.5)
+		if at.distance_to(arrive) < SAFE or middles.any(func(other: Vector2) -> bool: return other.distance_to(at) < 7.0) \
+				or taken.any(func(ground: Rect2) -> bool: return ground.grow(3.0).has_point(at)) or not _reaches(map, arrive, at):
+			continue
+		middles.append(at)
+		var main := _pick(rules.monsters, random)
+		for j: int in random.randi_range(int(rules.pack_size[0]), int(rules.pack_size[1])):
+			var id := main if random.randf() < 0.75 else _pick(rules.monsters, random)
+			var spot := at + Vector2.from_angle(random.randf() * TAU) * random.randf_range(0.5, 1.8)
+			if map.can_walk_straight(at, spot):
+				made.monsters.append({ "id": id, "at": [spot.x, spot.y] })
+	return false
+
+
+## One of the keys. The values say how likely each is.
+static func _pick(chances: Dictionary, random: RandomNumberGenerator) -> String:
+	var sum := 0.0
+	for chance: float in chances.values():
+		sum += chance
+	var left := random.randf() * sum
+	for id: String in chances:
+		left -= chances[id]
+		if left < 0.0:
+			return id
+	return chances.keys()[-1]

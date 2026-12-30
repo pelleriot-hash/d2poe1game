@@ -223,6 +223,15 @@ func add_xp(amount: int) -> void:
 	progressed.emit()
 
 
+## What dying costs: this many percent of the XP that the whole level takes, but never a level.
+## Returns how much was lost.
+func lose_xp(percent: float) -> int:
+	var lost := mini(xp, int(level * _rules.xp_per_level * percent / 100.0))
+	xp -= lost
+	progressed.emit()
+	return lost
+
+
 func unspent_points() -> int:
 	var used := 0
 	for id: String in spent:

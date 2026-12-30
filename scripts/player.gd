@@ -23,6 +23,8 @@ const REROUTE_SECONDS := 0.1
 const ATTACK_COLUMNS := 10
 ## How far into a swing the hit lands. It must match the art.
 const HIT_AT := 0.4
+const FALL_SECONDS := 0.5
+const FALL_DEGREES := 82.0
 
 var map: AreaMap
 var grid_position: Vector2
@@ -51,6 +53,8 @@ var _recovery := 0.0
 var _class: Dictionary
 ## The data of the item in the hand, or empty.
 var _held: Dictionary = {}
+## Seconds since dying, or below 0 while alive.
+var _dead_for := -1.0
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var weapon: Sprite2D = $Weapon
@@ -120,6 +124,36 @@ func cancel_attack() -> void:
 	_target = null
 	_attack_held = false
 	_attack_waiting = false
+
+
+func is_dead() -> bool:
+	return _dead_for >= 0.0
+
+
+## Falls over and stays down. The way back is a new area.
+func die() -> void:
+	cancel_attack()
+	stop()
+	_dead_for = 0.0
+
+
+## The monster being attacked, or null.
+func attacked_monster() -> Monster:
+	return _target as Monster
+
+
+## A monster moves, so the way to it changes.
+func _keep_after_target(delta: float) -> void:
+	if _target == null or _swing >= 0.0:
+		return
+	if _target.is_dead():
+		_target = null
+		_attack_waiting = false
+		stop()
+		return
+	_since_reroute += delta
+	if _target is Monster and _since_reroute >= REROUTE_SECONDS and not _in_reach():
+		walk_to(_target.grid_position)
 
 
 func is_swinging() -> bool:
@@ -205,6 +239,14 @@ func is_walking() -> bool:
 
 
 func _process(delta: float) -> void:
+	if is_dead():
+		_dead_for += delta
+		sprite.rotation_degrees = FALL_DEGREES * ease(minf(_dead_for / FALL_SECONDS, 1.0), 2.4)
+		weapon.rotation_degrees = sprite.rotation_degrees
+		sprite.frame_coords.x = 0
+		weapon.frame_coords = sprite.frame_coords
+		return
+	_keep_after_target(delta)
 	var time_left := delta
 	while time_left > 0.0:
 		var before := time_left
