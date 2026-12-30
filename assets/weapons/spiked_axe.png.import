@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://w47vkxfflt1f"
-path="res://.godot/imported/globe_liquid.png-b48c2f0b70ff380303f9834d35b9a7eb.ctex"
+uid="uid://bkrehhgd8pu7i"
+path="res://.godot/imported/spiked_axe.png-9bf91dd5dded7f9dabdba89e97488750.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/globe_liquid.png"
-dest_files=["res://.godot/imported/globe_liquid.png-b48c2f0b70ff380303f9834d35b9a7eb.ctex"]
+source_file="res://assets/weapons/spiked_axe.png"
+dest_files=["res://.godot/imported/spiked_axe.png-9bf91dd5dded7f9dabdba89e97488750.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

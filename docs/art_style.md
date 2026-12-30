@@ -10,7 +10,9 @@ What WB has decided. Read this before making art for any area, creature, item or
 - Models are made in Blender and saved as flat 2D pictures.
 - **A weapon in the inventory looks the same as the weapon in the character's hand.** This goes for every weapon.
   Model it once and make both pictures from that model, as `tools/make_weapon_art.py` does.
-- **Every weapon can be told apart by its outline**, not only by its colour, also within its type. Metal is worn and grey,
+- **Every weapon can be told apart by its outline**, not only by its colour, also within its type. The pictures of items in the bag
+  have the feel of Diablo 2's, which WB picked from samples: leaning, seen slightly from the side, grainy. Their light
+  and tone are in `tools/item_look.py`. Metal is worn and grey,
   glow and blood are rare.
 - The Great Axe has two broad crescent blades with engraved feathers, a spike on top and a long haft wound with
   red-brown leather, after a picture WB sent. Take inspiration from such pictures, but don't copy them.
