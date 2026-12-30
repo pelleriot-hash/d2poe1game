@@ -134,6 +134,14 @@ func check_travel(tests: SceneTree, data: Node, characters: Node) -> void:
 	area._follow_zone()
 	go_on(area, 3.0)
 	tests.check(area.area_id == "camp" and area.monsters.all(func(m: Monster) -> bool: return not area._area.zones.camp.town or not near.haven.has_point(m.grid_position)) and near.state == Monster.WAITING, "no monster notices or follows anyone into camp")
+	var health := near.life
+	tests.check(not area.use_skill_on(near, ""), "no monster can be attacked from camp")
+	tests.check(area._roll_hit(near, false, {}).damage == 0 and near.life == health, "and no shot from camp hurts one")
+	area.heartbeat.numbers = { "radius": 1000.0, "damage": 100.0, "convert": { "from": "physical", "to": "cold", "percent": 0 }, "chill": { "chance": 0.0 } }
+	near.grid_position = area.player.grid_position
+	area._pulse()
+	tests.check(near.life == health, "nor does a pulse from camp")
+	near.grid_position = arrive
 	area.player.arrive(arrive)
 	area._follow_zone()
 	tests.check(area.area_id == "grave_fields", "and walking out is being in the wild again")
