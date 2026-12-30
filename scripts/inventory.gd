@@ -211,6 +211,14 @@ func worn_weapon() -> Dictionary:
 	return found
 
 
+## The data of the worn weapon, for showing it in the hand. Empty without one.
+func held_weapon() -> Dictionary:
+	for item: Dictionary in equipped.values():
+		if data(item).type == "weapon":
+			return data(item)
+	return {}
+
+
 ## The slot of a worn two-handed weapon, or "".
 func two_handed_slot() -> String:
 	for slot: String in equipped:
