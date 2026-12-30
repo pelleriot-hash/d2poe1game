@@ -1279,6 +1279,14 @@ func check_trade(data: Node) -> void:
 	check(shop.tabs[1].size() == 3 and shop.tabs[0].is_empty(), "goods go on the tab of their type")
 	check(shop.buy(1, 0) == "" and bag.gold == 50 and bag.grids.bag.size() == 1 and shop.tabs[1].size() == 2, "buying moves the item and takes the gold")
 	check(shop.buy(1, 0) != "" and bag.gold == 50 and bag.grids.bag.size() == 1, "too little gold buys nothing")
+	bag.stash_gold = 49
+	check(shop.buy(1, 0) != "" and bag.stash_gold == 49, "nor does too little in the bag and stash together")
+	bag.stash_gold = 80
+	check(shop.paid_from_stash(shop.tabs[1][0].item) == 50 and shop.buy(1, 0) == "" and bag.gold == 0 and bag.stash_gold == 30,
+			"what the character doesn't carry is paid from the stash")
+	check(shop.sell("bag", 1) == "" and bag.gold == 25 and bag.stash_gold == 30, "selling pays into the bag, not the stash")
+	bag.gold = 50
+	bag.stash_gold = 0
 	check(shop.sell("bag", 0) == "" and bag.gold == 75 and bag.grids.bag.is_empty() and shop.tabs[1].size() == 3, "selling pays a quarter, and the item can be bought back")
 	check(shop.sell_price({ "id": "axe" }) == 5000 and shop.sell_price({ "id": "ring" }) == 1, "an item sells for 1 to 5000 gold")
 	bag.held = { "id": "trinket" }

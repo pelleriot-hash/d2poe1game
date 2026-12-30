@@ -22,6 +22,7 @@ or hold Ctrl and click one to move it at once. What is in the stash belongs to t
 
 While trading, click goods to buy them, or right-click to buy at once. To sell, drop an item on the merchant's goods,
 use the Sell button, or hold Ctrl and click the item. Esc closes the trade.
+When you don't carry enough gold, the rest is paid from your stash.
 
 Godot normally runs the game inside its own editor, where the display settings can't take effect.
 To give the game its own window, open Godot's **Game** tab, click the last of the three small
