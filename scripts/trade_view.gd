@@ -52,7 +52,8 @@ func open(merchant: String, new_shop: Shop) -> void:
 	shop = new_shop
 	shop.changed.connect(queue_redraw)
 	_title = merchant
-	_cell = shop.cell_pixels()
+	# The goods fill the width of the panel, however many spaces they take.
+	_cell = Pane.SIZE.x / shop.size().x
 	message = ""
 	# Starts on the first tab with something on it.
 	open_tab = 0
@@ -60,9 +61,7 @@ func open(merchant: String, new_shop: Shop) -> void:
 		if not shop.tabs[i].is_empty():
 			open_tab = i
 	set_mode(Mode.NONE)
-	custom_minimum_size = Vector2(grid_rect().size.x, button_rect(0).end.y)
-	# A smaller merchant's window doesn't shrink by itself.
-	(get_parent() as Control).reset_size()
+	custom_minimum_size = Pane.SIZE
 
 
 func set_mode(new_mode: Mode) -> void:
@@ -108,7 +107,7 @@ func tab_rect(index: int) -> Rect2:
 
 func button_rect(index: int) -> Rect2:
 	var width := (grid_rect().size.x + TAB_GAP) / BUTTONS.size()
-	return Rect2(index * width, grid_rect().end.y + InventoryView.GRID_REACH + MESSAGE_HEIGHT, width - TAB_GAP, BUTTON_HEIGHT)
+	return Rect2(index * width, Pane.SIZE.y - BUTTON_HEIGHT, width - TAB_GAP, BUTTON_HEIGHT)
 
 
 func goods_rect(entry: Dictionary) -> Rect2:

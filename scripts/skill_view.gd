@@ -43,7 +43,7 @@ func setup(new_tree: SkillTree, title: String) -> void:
 	_class_name = title
 	open_tab = 0
 	page = 0
-	custom_minimum_size = Vector2(tree.columns * CELL + TAB_WIDTH, TITLE_HEIGHT + tree.rows * CELL)
+	custom_minimum_size = Vector2(tree.columns * CELL + TAB_WIDTH, TITLE_HEIGHT + tree.rows * CELL).max(Pane.SIZE)
 	queue_redraw()
 
 

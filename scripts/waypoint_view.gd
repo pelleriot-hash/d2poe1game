@@ -6,7 +6,7 @@ extends VBoxContainer
 signal chosen(area: String)
 signal close_pressed
 
-const WIDTH := 330.0
+const WIDTH := Pane.SIZE.x
 const ROW := Vector2(WIDTH, 41)
 const ROWS := 8
 const PICTURE_SCALE := 0.3
@@ -36,6 +36,11 @@ func setup(new_waypoints: Waypoints) -> void:
 	_list.custom_minimum_size = Vector2(WIDTH, ROW.y * ROWS)
 	_list.add_theme_constant_override("separation", 0)
 	add_child(_list)
+	custom_minimum_size = Pane.SIZE
+	# The Close button sits at the bottom of the panel.
+	var space := Control.new()
+	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(space)
 	var close := _button("Close", InventoryView.TITLE_COLOR)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	close.pressed.connect(close_pressed.emit)

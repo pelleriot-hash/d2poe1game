@@ -26,7 +26,7 @@ func setup(new_inventory: Inventory) -> void:
 	_cell = inventory.rules.cell_pixels
 	quick_to = "bag"
 	var grid := grid_rect("stash")
-	custom_minimum_size = Vector2(grid.size.x, button_rect(0).end.y)
+	custom_minimum_size = Vector2(grid.size.x, button_rect(0).end.y).max(Pane.SIZE)
 	mouse_exited.connect(queue_redraw)
 	queue_redraw()
 
@@ -46,7 +46,7 @@ func grid_rect(grid: String) -> Rect2:
 func button_rect(index: int) -> Rect2:
 	var grid := grid_rect("stash")
 	var width := (grid.size.x + BUTTON_GAP) / BUTTONS.size()
-	return Rect2(index * width, grid.end.y + GRID_REACH + GOLD_HEIGHT, width - BUTTON_GAP, BUTTON_HEIGHT)
+	return Rect2(index * width, maxf(grid.end.y + GRID_REACH + GOLD_HEIGHT, Pane.SIZE.y - BUTTON_HEIGHT), width - BUTTON_GAP, BUTTON_HEIGHT)
 
 
 func _button_under(at: Vector2) -> int:

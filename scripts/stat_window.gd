@@ -23,16 +23,20 @@ const TITLE_COLORS := {
 const SHIFT_POINTS := 10
 const TITLE_SIZE := 12
 const VALUE_SIZE := 14
-const BOARD := Vector2(456, 496)
-## Where the left and right column start, and how wide their boxes are.
+const BOARD := Pane.SIZE
+## The two columns of numbers, and how wide their boxes are.
 const LEFT := 0.0
-const RIGHT := 244.0
-const WIDTH := 212.0
+const LEFT_WIDTH := 156.0
+const RIGHT := 160.0
+const RIGHT_WIDTH := 176.0
 const BOX_HEIGHT := 24.0
-const BOX_STEP := 26.0
-const COLUMNS_TOP := 86.0
-const MOUNT_STEP := 42.5
-const BOTTOM_TOP := 392.0
+const BOX_STEP := 25.0
+## The attributes stand in one column, this far from the left edge.
+const ATTRIBUTES_LEFT := 48.0
+const ATTRIBUTES_TOP := 81.0
+const MOUNT_STEP := 31.0
+const COLUMNS_TOP := 332.0
+const RESISTANCES_TOP := 509.0
 
 var _name := ""
 var _class := ""
@@ -50,34 +54,31 @@ var details_button: Button
 
 func _ready() -> void:
 	board.custom_minimum_size = BOARD
-	_add_wide("Name", Rect2(0, 0, 268, 30))
-	_add_wide("Class", Rect2(272, 0, 156, 30))
+	_add_wide("Name", Rect2(0, 0, 184, 30))
+	_add_wide("Class", Rect2(187, 0, 122, 30))
 	details_button = _make_small_button(">", "More details")
 	details_button.pressed.connect(details_pressed.emit)
 	board.add_child(details_button)
-	details_button.position = Vector2(432, 0)
+	details_button.position = Vector2(312, 0)
 	details_button.size = Vector2(24, 30)
-	_add_tall("Level", Rect2(0, 33, 92, 44))
-	_add_tall("XP", Rect2(96, 33, 172, 44))
-	_add_tall("XP to next level", Rect2(272, 33, 184, 44))
-	var top := COLUMNS_TOP
+	_add_tall("Level", Rect2(0, 33, 76, 44))
+	_add_tall("XP", Rect2(79, 33, 112, 44))
+	_add_tall("XP to next level", Rect2(194, 33, 142, 44))
+	var top := ATTRIBUTES_TOP
 	for id: String in CharacterStats.ATTRIBUTES:
 		_add_attribute(id, top)
 		top += MOUNT_STEP
+	_add_box("Points to spend", Rect2(ATTRIBUTES_LEFT + 6.0, ATTRIBUTES_TOP + 7.0 * MOUNT_STEP + 6.0, 186, BOX_HEIGHT), 50.0)
 	top = COLUMNS_TOP
-	for group: Array in [["Damage", "Attacks / second", "Attack rating"],
-			["Armour", "Magical shield", "Evasion", "Dodge", "Block", "Spell block"], ["Life", "Mana"]]:
-		for title: String in group:
-			_add_box(title, Rect2(RIGHT, top, WIDTH, BOX_HEIGHT), 82.0)
-			top += BOX_STEP
-		top += 6.0
-	_add_box("Points to spend", Rect2(LEFT, BOTTOM_TOP, WIDTH, BOX_HEIGHT), 54.0)
-	_add_box("Gold find", Rect2(LEFT, BOTTOM_TOP + BOX_STEP, WIDTH, BOX_HEIGHT), 54.0)
-	_add_box("Magic find", Rect2(LEFT, BOTTOM_TOP + 2.0 * BOX_STEP, WIDTH, BOX_HEIGHT), 54.0)
-	top = BOTTOM_TOP
-	for title: String in ["Fire resistance", "Cold resistance", "Lightning resistance", "Magic resistance"]:
-		_add_box(title, Rect2(RIGHT, top, WIDTH, BOX_HEIGHT), 46.0)
+	for row: Array in [["Damage", 66.0], ["Life", 66.0], ["Mana", 66.0], ["Armour", 46.0], ["Evasion", 46.0],
+			["Dodge", 46.0], ["Block", 46.0]]:
+		_add_box(row[0], Rect2(LEFT, top, LEFT_WIDTH, BOX_HEIGHT), row[1])
 		top += BOX_STEP
+	top = COLUMNS_TOP
+	for title: String in ["Attacks / second", "Attack rating", "Magical shield", "Spell block", "Gold find", "Magic find"]:
+		_add_box(title, Rect2(RIGHT, top, RIGHT_WIDTH, BOX_HEIGHT), 46.0)
+		top += BOX_STEP
+	_add_resistances()
 	hide()
 
 
@@ -98,6 +99,20 @@ func rename_class(title: String) -> void:
 func _process(_delta: float) -> void:
 	if visible:
 		_refresh()
+
+
+## The four resistances in a row under one heading.
+func _add_resistances() -> void:
+	var heading := _add_label(board, Rect2(0, RESISTANCES_TOP, BOARD.x, 16), TITLE_SIZE, TITLE_COLOR)
+	heading.text = "Resistances"
+	var left := 0.0
+	for element: String in ["Fire", "Cold", "Lightning", "Magic"]:
+		var title := element + " resistance"
+		_add_tall(title, Rect2(left, RESISTANCES_TOP + 16.0, 82, 38))
+		_titles[title].text = element
+		_titles[title].add_theme_color_override("font_color", TITLE_COLORS[title])
+		_boxes[title] = _values[title].get_parent()
+		left += 84.0 + (2.0 / 3.0)
 
 
 ## A box with only the value in it.
@@ -127,13 +142,13 @@ func _add_box(title: String, place: Rect2, value_width: float) -> void:
 func _add_attribute(id: String, top: float) -> void:
 	var mount := TextureRect.new()
 	mount.texture = MOUNT
-	mount.position = Vector2(LEFT - 12.0, top - 1.0)
+	mount.position = Vector2(ATTRIBUTES_LEFT - 12.0, top - 1.0)
 	mount.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_child(mount)
-	_add_box(_title(id), Rect2(LEFT + 6.0, top + 6.0, 186, 26), 50.0)
+	_add_box(_title(id), Rect2(ATTRIBUTES_LEFT + 6.0, top + 6.0, 186, 26), 50.0)
 	var button := _make_button(id)
 	board.add_child(button)
-	button.position = Vector2(LEFT + 195.0, top + 8.0)
+	button.position = Vector2(ATTRIBUTES_LEFT + 195.0, top + 8.0)
 	button.size = Vector2(22, 22)
 
 

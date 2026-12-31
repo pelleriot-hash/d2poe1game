@@ -63,7 +63,7 @@ func setup(new_inventory: Inventory) -> void:
 		_slots_size = _slots_size.max(_slot_place(id).end)
 	var bag := Vector2(inventory.size("bag")) * _cell
 	var charms := Vector2(inventory.size("charms")) * _cell
-	custom_minimum_size = Vector2(maxf(maxf(_slots_size.x, bag.x), charms.x), _slots_size.y + GAP + bag.y + GAP + charms.y)
+	custom_minimum_size = Vector2(maxf(maxf(_slots_size.x, bag.x), charms.x), _slots_size.y + GAP + bag.y + GAP + charms.y).max(Pane.SIZE)
 	queue_redraw()
 
 
