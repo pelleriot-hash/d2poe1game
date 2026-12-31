@@ -264,9 +264,14 @@ def shoot(samples, box=None, percent=100):
     s.view_settings.view_transform = "Raw"
     s.render.filepath = path
     bpy.ops.render.render(write_still=True)
-    import cv2
-    a = cv2.imread(path, cv2.IMREAD_UNCHANGED)[..., [2, 1, 0, 3]].astype(float) / 65535
-    return a
+    # Blender reads its own picture back with all sixteen bits of it.
+    im = bpy.data.images.load(path)
+    im.colorspace_settings.name = "Non-Color"
+    w, h = im.size
+    a = np.empty(w * h * 4, np.float32)
+    im.pixels.foreach_get(a)
+    bpy.data.images.remove(im)
+    return a.reshape(h, w, 4)[::-1].astype(float)
 
 
 def shown(c):
@@ -360,7 +365,7 @@ def make_scene():
 
 # ---------------------------------------------------------------- the classes
 
-FRAMES = {"idle": 14, "selected": 20, "hold": 12}      # pictures of each movement in tools/characters.py
+FRAMES = {"idle": 32, "selected": 40, "hold": 32}      # pictures of each movement; the game blends from one to the next
 
 
 def points_of(objects):
@@ -454,7 +459,7 @@ def make_figure(class_id, only=None):
     floor = bpy.context.object
     floor.is_shadow_catcher = True
     entry = {}
-    samples = 10 if DRAFT else 22
+    samples = 10 if DRAFT else 14
     for pose, count in FRAMES.items():
         if only and pose != only:
             continue

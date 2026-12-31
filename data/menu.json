@@ -11,66 +11,66 @@
 		"northborn": {
 			"idle": {
 				"at": [
-					700,
-					196
+					696,
+					208
 				],
 				"size": [
-					360,
-					576
+					380,
+					568
 				],
-				"frames": 14,
-				"columns": 11,
+				"frames": 32,
+				"columns": 10,
 				"shadow_at": [
-					560,
+					556,
 					704
 				],
 				"shadow_size": [
-					640,
-					108
+					660,
+					112
 				],
-				"shadow_columns": 14
+				"shadow_columns": 24
 			},
 			"selected": {
 				"at": [
-					656,
-					132
+					716,
+					60
 				],
 				"size": [
-					464,
-					680
+					408,
+					760
 				],
-				"frames": 20,
-				"columns": 8,
+				"frames": 40,
+				"columns": 10,
 				"shadow_at": [
-					516,
+					576,
 					704
 				],
 				"shadow_size": [
-					744,
-					148
+					688,
+					156
 				],
-				"shadow_columns": 20
+				"shadow_columns": 23
 			},
 			"hold": {
 				"at": [
-					656,
-					128
+					688,
+					60
 				],
 				"size": [
 					468,
-					684
+					744
 				],
-				"frames": 12,
+				"frames": 32,
 				"columns": 8,
 				"shadow_at": [
-					516,
+					548,
 					704
 				],
 				"shadow_size": [
 					748,
-					148
+					140
 				],
-				"shadow_columns": 12
+				"shadow_columns": 21
 			},
 			"depth": [
 				-0.18,

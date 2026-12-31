@@ -180,19 +180,23 @@ class Figure extends Node2D:
 	var _about: Dictionary
 	var _path: String
 	var _pose := ""
+	## How far the movement is from the picture shown to the next, from 0 to 1.
+	var _blend := 0.0
 	var _time := randf() * 10.0
 	## Pictures that are still being loaded, and those that are kept at hand.
 	var _fetching: Array[String] = []
 	var _sheets: Dictionary[String, Texture2D] = {}
 	var _shadow := Sprite2D.new()
 	var _body := Sprite2D.new()
+	## The picture that comes next, shown faintly over this one, so that a movement runs smoothly between them.
+	var _next := Sprite2D.new()
 	## The last picture before a change of pose, which fades out so that nothing jumps.
 	var _before := Sprite2D.new()
 
 	func _init(class_id: String, about: Dictionary) -> void:
 		_about = about
 		_path = FOLDER + class_id + "_"
-		for sprite: Sprite2D in [_shadow, _body, _before]:
+		for sprite: Sprite2D in [_shadow, _body, _next, _before]:
 			sprite.centered = false
 			add_child(sprite)
 		_shadow.modulate.a = 0.9
@@ -234,17 +238,22 @@ class Figure extends Node2D:
 		elif forward == 1.0:
 			_play("hold", _breath(_about.hold.frames))
 		else:
-			_play("selected", roundi(forward * (_about.selected.frames - 1)))
+			_play("selected", forward * (_about.selected.frames - 1))
 		var tone := HOVERED if hovered and not chosen else DIM.lerp(Color.WHITE, forward)
 		tone = Color(tone.r * wavering, tone.g * wavering, tone.b * wavering)
 		_body.modulate = _body.modulate.lerp(tone, minf(1.0, delta * 9.0))
 		_before.modulate = Color(_body.modulate, maxf(0.0, _before.modulate.a - delta / BLEND_SECONDS))
+		_next.modulate = Color(_body.modulate, _blend)
 		z_index = roundi(lerpf(_about.depth[0], _about.depth[1], smoothstep(0.0, 1.0, forward)) * 50.0) + 50
 
-	func _breath(frames: float) -> int:
-		return int(fposmod(_time / BREATH_SECONDS, 1.0) * frames)
+	## Which picture of a breath it is, with how far on it is towards the next one.
+	func _breath(frames: float) -> float:
+		return fposmod(_time / BREATH_SECONDS, 1.0) * frames
 
-	func _play(pose_: String, frame: int) -> void:
+	func _play(pose_: String, at: float) -> void:
+		var frames := int(_about[pose_].frames)
+		var frame := mini(int(at), frames - 1)
+		_blend = at - frame
 		if pose_ != _pose:
 			if pose_ != "selected" and _pose == "selected" or pose_ == "selected":
 				_time = 0.0
@@ -255,11 +264,14 @@ class Figure extends Node2D:
 		else:
 			_body.frame = frame
 			_shadow.frame = frame
+		# A breath comes round to its first picture again. The steps forward end on their last one.
+		_next.frame = mini(_body.frame + 1, frames - 1) if pose_ == "selected" else (_body.frame + 1) % frames
 
 	func _show(pose_: String, frame: int) -> void:
 		_pose = pose_
 		var now: Dictionary = _about[pose_]
 		_set_sheet(_body, _path + pose_ + ".webp", now.at, now.size, now.columns, frame)
+		_set_sheet(_next, _path + pose_ + ".webp", now.at, now.size, now.columns, frame)
 		_set_sheet(_shadow, _path + pose_ + "_shadow.webp", now.shadow_at, now.shadow_size, now.shadow_columns, frame)
 
 	func _set_sheet(sprite: Sprite2D, path: String, at: Array, across: Array, columns: float, frame: int) -> void:
