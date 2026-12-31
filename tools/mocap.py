@@ -9,7 +9,7 @@ Axes and units as in character_rig.py: x is the character's left, -y forward, z 
 import json, math, os
 import numpy as np
 import human
-from character_rig import BONES, INDEX, bend, unit
+from character_rig import BONES, INDEX, bend, unit, held_axis
 
 V = np.array
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -282,7 +282,7 @@ class Actor:
             share /= share.sum(1, keepdims=True)
             own = np.einsum("nk,nkb->nb", share, w[near])
             self.weights.append(own)
-        self.moves, self.cloth = {}, {}
+        self.moves, self.cloth, self._plane = {}, {}, None
 
     def move(self, name):
         if name not in self.moves:
@@ -422,6 +422,47 @@ class Actor:
         blade = unit((-blade[1], -blade[0], blade[2]))
         rest = unit(STAND_BLADE)
         return self.wrist(out, unit(rest * (1 - busy) + blade * busy), 20 + 10 * busy), hips
+
+    def flat(self, name, t):
+        """Which way the flat of a blade in the right hand faces. Sideways, so that an edge is down and one up;
+        through a cut it turns in the fist so that the edge leads, which moves no part of the arm."""
+        along = unit(held_axis(self.bones(name, t)[1]))
+        side = V([1.0, 0, 0])
+        if name.replace("_two_handed", "") == "attack":
+            times, normals = self.cut_path()
+            w = smooth((t - .08) / .10) * smooth((.88 - t) / .22)
+            own = V([np.interp(t, times, normals[:, i]) for i in range(3)])
+            side = side * (1 - w) + own * w
+        return unit(side - along * float(side @ along))
+
+    def cut_path(self):
+        """Through the strike, the way the flat must face for the edge to go first: at right angles both to
+        the blade and to where its end is going. Where the end hardly moves, and
+        after the blow, it keeps what it had."""
+        if self._plane is None:
+            times = np.linspace(0, 1, 101)
+            tips, ways = [], []
+            for t in times:
+                bones = self.bones("attack", float(t))[1]
+                palm = bones[INDEX["handR"]][:3, :3] @ self.b.j["palmR"] + bones[INDEX["handR"]][:3, 3]
+                ways.append(unit(held_axis(bones)))
+                tips.append(palm + ways[-1] * .45)
+            moving = np.gradient(V(tips), axis=0) / (times[1] - times[0])
+            normals, last = [], V([1.0, 0, 0])
+            for t, along, v in zip(times, ways, moving):
+                n = np.cross(along, v)
+                speed = np.linalg.norm(n)
+                if speed > 1e-6:
+                    n = n / speed * (1 if n @ last >= 0 else -1)
+                    w = smooth((speed - .6) / 2.0) if t <= .42 else 0.0   # no turning after the blow
+                    last = unit(last * (1 - w) + n * w)
+                normals.append(last)
+            normals = V(normals)
+            soft = np.exp(-.5 * (np.arange(-5, 6) / 2.0) ** 2)
+            padded = np.pad(normals, ((5, 5), (0, 0)), mode="edge")
+            normals = V([np.convolve(padded[:, i], soft / soft.sum(), "valid") for i in range(3)]).T
+            self._plane = times, normals
+        return self._plane
 
     def chin(self, out, degrees):
         a = math.radians(-degrees)

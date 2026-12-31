@@ -103,7 +103,10 @@ def column(job):
         for o in bodies:
             o.is_holdout = True
             o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
-        _, _, flat, _ = game_poses.held(name, t)
+        if class_id in characters.RECORDED:
+            flat = characters.actor(class_id, COARSE).flat(name, t)
+        else:
+            _, _, flat, _ = game_poses.held(name, t)
         along = held_axis(bones)
         palm = characters.grip(class_id, bones, COARSE) * grow
         z = Vector(along).normalized()
