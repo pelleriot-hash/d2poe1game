@@ -13,8 +13,8 @@ const PAGE_HEIGHT := 30.0
 const TITLE_HEIGHT := PAGE_HEIGHT + 28.0
 const TAB_WIDTH := 92.0
 const TAB_GAP := 5.0
-const TAB_FONT_SIZE := 15
-const TITLE_FONT_SIZE := 18
+const TAB_FONT_SIZE := 14
+const TITLE_FONT_SIZE := 17
 ## The most letters on one line of a tooltip.
 const TOOLTIP_LETTERS := 44
 const TREE_COLOR := Color(0.027, 0.028, 0.032, 0.72)
@@ -43,7 +43,7 @@ func setup(new_tree: SkillTree, title: String) -> void:
 	_class_name = title
 	open_tab = 0
 	page = 0
-	custom_minimum_size = Vector2(tree.columns * CELL + TAB_WIDTH, TITLE_HEIGHT + tree.rows * CELL)
+	custom_minimum_size = Vector2(tree.columns * CELL + TAB_WIDTH, TITLE_HEIGHT + tree.rows * CELL).max(Pane.SIZE)
 	queue_redraw()
 
 

@@ -65,7 +65,7 @@ func setup(character_name: String, character_class: String, new_stats: Character
 
 func _setup_details() -> void:
 	details_window.name = "DetailsWindow"
-	details_window.add_theme_stylebox_override("panel", preload("res://scenes/stone_panel.tres"))
+	details_window.add_theme_stylebox_override("panel", preload("res://scenes/stone_window.tres"))
 	details_window.hide()
 	# Above the other windows, so that all of it can be read.
 	add_child(details_window)
@@ -102,12 +102,7 @@ func setup_map(area: Node) -> void:
 func setup_waypoints(waypoints: Waypoints) -> void:
 	waypoint_window = PanelContainer.new()
 	waypoint_window.name = "WaypointWindow"
-	waypoint_window.add_theme_stylebox_override("panel", inventory_window.get_theme_stylebox("panel"))
-	waypoint_window.anchor_left = 0.5
-	waypoint_window.anchor_right = 0.5
-	waypoint_window.offset_left = stat_window.offset_left
-	waypoint_window.offset_right = stat_window.offset_left
-	waypoint_window.offset_top = stat_window.offset_top
+	waypoint_window.add_theme_stylebox_override("panel", preload("res://scenes/stone_window.tres"))
 	waypoint_window.hide()
 	add_child(waypoint_window)
 	waypoint_window.add_child(waypoint_view)
@@ -129,12 +124,7 @@ func open_waypoints(here: String) -> void:
 func setup_quests(quests: Quests) -> void:
 	quest_window = PanelContainer.new()
 	quest_window.name = "QuestWindow"
-	quest_window.add_theme_stylebox_override("panel", inventory_window.get_theme_stylebox("panel"))
-	quest_window.anchor_left = 0.5
-	quest_window.anchor_right = 0.5
-	quest_window.offset_left = stat_window.offset_left
-	quest_window.offset_right = stat_window.offset_left
-	quest_window.offset_top = stat_window.offset_top
+	quest_window.add_theme_stylebox_override("panel", preload("res://scenes/stone_window.tres"))
 	quest_window.hide()
 	add_child(quest_window)
 	quest_window.add_child(quest_log)
@@ -157,7 +147,7 @@ func _toggle_quest_log() -> void:
 ## Only for testing: the window with every item.
 func setup_test_weapons(types: Dictionary) -> void:
 	test_weapons = TestWeapons.new()
-	test_weapons.add_theme_stylebox_override("panel", inventory_window.get_theme_stylebox("panel"))
+	test_weapons.add_theme_stylebox_override("panel", preload("res://scenes/stone_window.tres"))
 	test_weapons.position = Vector2(8, 8)
 	test_weapons.hide()
 	add_child(test_weapons)

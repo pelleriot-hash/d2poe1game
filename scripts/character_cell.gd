@@ -35,9 +35,9 @@ func _init(who: Dictionary) -> void:
 		level = stats.level
 		kind = about.name
 		_add_figure(about)
-	_add_line(who.name, 22, 21, GOLD)
-	_add_line("Level %d" % level, 53, 15, GREY)
-	_add_line(kind, 74, 15, GREY)
+	_add_line(who.name, 22, 20, GOLD)
+	_add_line("Level %d" % level, 53, 14, GREY)
+	_add_line(kind, 74, 14, GREY)
 
 
 func _add_figure(about: Dictionary) -> void:

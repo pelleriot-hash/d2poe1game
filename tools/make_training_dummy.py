@@ -14,9 +14,9 @@ from PIL import Image, ImageFilter
 from make_camp_art import grim
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "targets")
-W, H = 128, 176                  # the ground under it is 32 pixels above the bottom
+W, H = 168, 236                  # the ground under it is 32 pixels above the bottom
 LARGER = 3
-UNIT = 64 * math.sqrt(2)         # pixels per tile edge
+UNIT = 64 * math.sqrt(2) * 4 / 3 # pixels per tile edge, drawn larger to match the characters
 random.seed(4)
 V = Vector
 

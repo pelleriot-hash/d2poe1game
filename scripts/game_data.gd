@@ -194,6 +194,8 @@ static func validate_objects(objects_: Dictionary, areas_: Dictionary) -> Packed
 			continue
 		if not thing.get("solid", []) is Array or not thing.get("solid", []).all(_is_box):
 			found.append("%s: \"solid\" must be a [ ] list of boxes, like [[-0.5, -0.5, 0.5, 0.5]]." % where)
+		if thing.has("indoors") and not _is_box(thing.indoors):
+			found.append("%s: \"indoors\" must be a box, like [-2, -2, 2, 2]." % where)
 		if not thing.get("low", false) is bool:
 			found.append("%s: \"low\" must be true or false." % where)
 		if not thing.get("stash", false) is bool:
@@ -208,6 +210,8 @@ static func validate_objects(objects_: Dictionary, areas_: Dictionary) -> Packed
 				found.append("%s: every part must be a { } block, with \"sort\" front, middle or back." % where)
 				continue
 			_check_image(found, where, part.get("image"))
+			if part.has("space") and not _is_box(part.space):
+				found.append("%s: a part's \"space\" must be a box, like [-2, -2, 2, 2]." % where)
 			if part.get("image") is String and not Scenery.origins().has(part.image.get_file().get_basename()):
 				found.append("%s: %s is not in assets/camp/origins.json." % [where, part.image])
 		if thing.has("fire"):

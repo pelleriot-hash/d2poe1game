@@ -9,6 +9,7 @@ extends RefCounted
 const TILE := Vector2(128, 64)
 const BODY := 0.22 # Half the width of a character, in tiles.
 const STEPS_PER_TILE := 4 # How finely routes are searched.
+const REACH_STEPS := 16 # How far a route looks for a first step it can walk straight to.
 
 var size: Vector2i
 ## The space each object takes up, grown by BODY: where a character's middle can't be.
@@ -147,7 +148,9 @@ func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var touching := _furthest(from, to)
 	if touching.distance_to(from) > 0.05 and not _opens_up(touching, to):
 		return [touching]
-	var start := _nearest_step(from, from, true)
+	# Monsters that push each other can end up inside something. No straight line leads anywhere from
+	# there, so they make for the nearest open step, to get out.
+	var start := _nearest_step(from, from, fits(from))
 	var end := _nearest_step(to, from, false)
 	if start.x < 0 or end.x < 0:
 		return []
@@ -175,11 +178,12 @@ func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 
 ## The closest open search step, or (-1, -1). Of steps that are about as close,
 ## takes one on the side of `from`, so clicking an object goes to its near side.
-## With `reachable`, only one that can be walked to in a straight line.
+## With `reachable`, only one that can be walked to in a straight line, and only one close by: trying
+## every step of a large map that way takes long enough to stall the game.
 func _nearest_step(point: Vector2, from: Vector2, reachable: bool) -> Vector2i:
 	var steps := _paths.region.size
 	var middle := Vector2i((point * STEPS_PER_TILE).floor()).clamp(Vector2i.ZERO, steps - Vector2i.ONE)
-	for ring: int in maxi(steps.x, steps.y):
+	for ring: int in (REACH_STEPS if reachable else maxi(steps.x, steps.y)):
 		var best := Vector2i(-1, -1)
 		var best_distance := INF
 		for y: int in range(-ring, ring + 1):

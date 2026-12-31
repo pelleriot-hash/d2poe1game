@@ -26,10 +26,10 @@ const FLINCH_FROM := 0.25
 const FLINCH_SECONDS := 0.25
 const FLASH_SECONDS := 0.12
 const CHILLED := Color(0.62, 0.8, 1.0)
-const CLICK_AREA := Rect2(-28, -100, 56, 110)
+const CLICK_AREA := Rect2(-37, -133, 74, 146)
 ## Monsters keep this far apart, and this far from the player, in tiles.
-const ELBOW_ROOM := 0.75
-const PLAYER_ROOM := 0.5
+const ELBOW_ROOM := 0.85
+const PLAYER_ROOM := 0.6
 
 var about: Dictionary
 ## "normal", "magic", "rare" or "unique", and what that gives it. See data/monster_ranks.json.
@@ -167,8 +167,9 @@ func _show_sheet(id: String) -> void:
 	_sprite.offset.y = sheet.feet - _sprite.texture.get_height() / float(Player.ROWS) / 2.0
 
 
+## Stronger monsters are drawn larger, and can be clicked over all of that.
 func _picture() -> Rect2:
-	return CLICK_AREA
+	return Rect2(CLICK_AREA.position * _sprite.scale, CLICK_AREA.size * _sprite.scale)
 
 
 func is_dead() -> bool:

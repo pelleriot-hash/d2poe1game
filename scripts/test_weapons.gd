@@ -56,13 +56,13 @@ func setup(types: Dictionary, new_inventory: Inventory) -> void:
 	inventory = new_inventory
 	var box := VBoxContainer.new()
 	add_child(box)
-	box.add_child(_label("TEST ONLY: every item", 20, InventoryView.GOLD_COLOR))
+	box.add_child(_label("TEST ONLY: every item", 19, InventoryView.GOLD_COLOR))
 	var pages := HBoxContainer.new()
 	pages.alignment = BoxContainer.ALIGNMENT_CENTER
 	pages.add_theme_constant_override("separation", 24)
 	box.add_child(pages)
 	for page: String in [WEAPONS, OTHER]:
-		var button := _button(page, 17)
+		var button := _button(page, 16)
 		button.pressed.connect(show_page.bind(page))
 		pages.add_child(button)
 		_pages[page] = button
@@ -89,7 +89,7 @@ func setup(types: Dictionary, new_inventory: Inventory) -> void:
 
 
 func _add_tab(page: String, type: String, text: String) -> void:
-	var tab := _button(text, 14)
+	var tab := _button(text, 13)
 	tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	tab.pressed.connect(show_type.bind(type))
 	_lists[page].add_child(tab)

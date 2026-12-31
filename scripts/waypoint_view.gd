@@ -6,7 +6,7 @@ extends VBoxContainer
 signal chosen(area: String)
 signal close_pressed
 
-const WIDTH := 330.0
+const WIDTH := Pane.SIZE.x
 const ROW := Vector2(WIDTH, 41)
 const ROWS := 8
 const PICTURE_SCALE := 0.3
@@ -28,7 +28,7 @@ func setup(new_waypoints: Waypoints) -> void:
 	var title := Label.new()
 	title.text = "Waypoints"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_font_size_override("font_size", 19)
 	title.add_theme_color_override("font_color", InventoryView.GOLD_COLOR)
 	add_child(title)
 	_tabs.add_theme_constant_override("separation", 2)
@@ -36,6 +36,11 @@ func setup(new_waypoints: Waypoints) -> void:
 	_list.custom_minimum_size = Vector2(WIDTH, ROW.y * ROWS)
 	_list.add_theme_constant_override("separation", 0)
 	add_child(_list)
+	custom_minimum_size = Pane.SIZE
+	# The Close button sits at the bottom of the panel.
+	var space := Control.new()
+	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(space)
 	var close := _button("Close", InventoryView.TITLE_COLOR)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	close.pressed.connect(close_pressed.emit)
@@ -87,7 +92,7 @@ func _row(area: String) -> Button:
 	text.size = Vector2(ROW.x - 92, ROW.y)
 	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text.add_theme_font_size_override("font_size", 18)
+	text.add_theme_font_size_override("font_size", 17)
 	var color := SkillView.TITLE_COLOR if found else FAINT_COLOR
 	if area == _here:
 		color = InventoryView.GOLD_COLOR
@@ -107,7 +112,7 @@ static func _button(text: String, color: Color) -> Button:
 	button.text = text
 	button.flat = true
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_font_size_override("font_size", 15)
 	button.add_theme_color_override("font_color", color)
 	button.add_theme_color_override("font_hover_color", NpcMenu.HOVER_COLOR)
 	return button

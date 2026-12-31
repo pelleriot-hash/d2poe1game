@@ -4,7 +4,7 @@ extends Node2D
 
 ## The longest side of the picture on the ground, in pixels.
 const LENGTH := 74.0
-const LETTERS := 17
+const LETTERS := 16
 const BACK_COLOR := Color(0.02, 0.018, 0.016, 0.8)
 const HOVER_COLOR := Color(0.2, 0.17, 0.13, 0.92)
 
@@ -26,7 +26,7 @@ func _init(new_item: Dictionary, at: Vector2, title: String, color: Color, icon:
 		_picture.rotation_degrees = 68.0
 	add_child(_picture)
 	_name.text = title
-	_name.z_index = 5
+	_name.z_index = LightLayer.Z + 5
 	_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_name.add_theme_font_size_override("font_size", LETTERS)
 	_name.add_theme_color_override("font_color", color)
@@ -63,7 +63,7 @@ func is_under(point: Vector2) -> bool:
 
 func highlight(on: bool) -> void:
 	_back.bg_color = HOVER_COLOR if on else BACK_COLOR
-	_name.z_index = 6 if on else 5
+	_name.z_index = LightLayer.Z + (6 if on else 5)
 	_picture.modulate = Color(1.4, 1.4, 1.4) if on else Color.WHITE
 
 

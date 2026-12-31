@@ -22,6 +22,12 @@ func run(tests: SceneTree, data: Node, characters: Node) -> void:
 		var at := Vector2(someone.at[0], someone.at[1])
 		check.call(reaches(map, start, at), "%s can be reached in the camp" % someone.id)
 	check.call(reaches(map, start, Vector2(3.5, 14.0)), "the bridge can be walked on")
+	# Inside Lucy's tent, at the table's left end, its side curtain is behind the character.
+	var curtain: Array = data.objects.mystic_tent.parts.filter(func(part: Dictionary) -> bool: return part.image.ends_with("mystic_left.png"))[0].space
+	var side := Rect2(curtain[0], curtain[1], curtain[2] - curtain[0], curtain[3] - curtain[1])
+	for inside: Vector2 in [Vector2(-1.25, 0.6), Vector2(-1.2, 1.0), Vector2(-1.4, -0.3)]:
+		var seen := AreaMap.to_screen(inside)
+		check.call(seen.y > Scenery.ground_line(side, seen.x, "middle"), "the tent's curtain is behind someone at %s" % inside)
 	# Beyond this box the camp ends: whoever enters it goes to the wild area.
 	var exit: Rect2 = load("res://scripts/area.gd")._box_of(camp.exits[0])
 	check.call(reaches(map, start, exit.get_center()), "the wild area can be reached over the bridge")
@@ -95,5 +101,14 @@ func check_fading(tests: SceneTree, camp: Dictionary, data: Node, characters: No
 	for i: int in 60:
 		stable.uncover(AreaMap.to_screen(area.town_offset() + Vector2(34.4, 13.4)), 0.05)
 	tests.check(roof.modulate.a == 1.0, "and is solid again when the character is in front")
+	var smithy: Scenery = area._scenery.filter(func(thing: Scenery) -> bool: return thing._indoors.has_area())[0]
+	var placed := smithy._indoors.get_center()
+	var top: Node2D = smithy._pieces[-1].node
+	for i: int in 60:
+		smithy.uncover(AreaMap.to_screen(placed), 0.05)
+	tests.check(top.modulate.a < 0.2, "the smithy's roof turns see-through when the character walks in")
+	for i: int in 60:
+		smithy.uncover(AreaMap.to_screen(placed + Vector2(0, 8)), 0.05)
+	tests.check(top.modulate.a == 1.0, "and is solid again outside")
 	area.queue_free()
 	await tests.process_frame

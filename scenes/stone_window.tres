@@ -1,9 +1,10 @@
-[gd_resource type="StyleBoxTexture" load_steps=2 format=3]
+[gd_resource type="StyleBox" script_class="StoneFrame" load_steps=2 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/ui/stone/window.png" id="1"]
+[ext_resource type="Script" path="res://scripts/stone_frame.gd" id="1"]
 
 [resource]
-texture = ExtResource("1")
+script = ExtResource("1")
+tint = Color(1, 1, 1, 1)
 content_margin_left = 66.0
 content_margin_top = 45.0
 content_margin_right = 66.0

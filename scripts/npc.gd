@@ -39,7 +39,7 @@ func setup(npc_data: Dictionary, at: Vector2) -> void:
 	_name.position = HEAD - Vector2(150, 32)
 	_name.z_index = 10
 	_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_name.add_theme_font_size_override("font_size", 22)
+	_name.add_theme_font_size_override("font_size", 21)
 	_name.add_theme_constant_override("outline_size", 6)
 	_name.add_theme_color_override("font_outline_color", Color.BLACK)
 	_name.hide()
@@ -48,9 +48,9 @@ func setup(npc_data: Dictionary, at: Vector2) -> void:
 	_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_mark.size = Vector2(60, 50)
 	_mark.position = HEAD - Vector2(30, 74)
-	_mark.z_index = 10
+	_mark.z_index = LightLayer.Z + 10
 	_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_mark.add_theme_font_size_override("font_size", 40)
+	_mark.add_theme_font_size_override("font_size", 39)
 	_mark.add_theme_constant_override("outline_size", 8)
 	_mark.add_theme_color_override("font_color", Color(1.0, 0.78, 0.25))
 	_mark.add_theme_color_override("font_outline_color", Color.BLACK)

@@ -32,6 +32,7 @@ func setup(at: Vector2, objects: Dictionary, ground: Node2D, shadows: Node2D) ->
 	_signs.centered = false
 	_signs.position = position - Vector2(origin[0], origin[1])
 	_signs.material = Fire.glowing()
+	_signs.add_to_group("unlit")
 	_signs.modulate.a = 0.0
 	ground.add_child(_signs)
 	for spot: Vector2 in BOWLS:

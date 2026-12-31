@@ -41,7 +41,7 @@ var _page_menu := PopupMenu.new()
 func _ready() -> void:
 	add_child(_page_menu)
 	_page_menu.add_theme_stylebox_override("panel", get_theme_stylebox("panel", "TooltipPanel"))
-	_page_menu.add_theme_font_size_override("font_size", 15)
+	_page_menu.add_theme_font_size_override("font_size", 14)
 	_page_menu.add_theme_constant_override("v_separation", 2)
 	_page_menu.id_pressed.connect(func(page: int) -> void: shop.turn_to(open_tab, page))
 
@@ -52,7 +52,8 @@ func open(merchant: String, new_shop: Shop) -> void:
 	shop = new_shop
 	shop.changed.connect(queue_redraw)
 	_title = merchant
-	_cell = shop.cell_pixels()
+	# The goods fill the width of the panel, however many spaces they take.
+	_cell = Pane.SIZE.x / shop.size().x
 	message = ""
 	# Starts on the first tab with something on it.
 	open_tab = 0
@@ -60,9 +61,7 @@ func open(merchant: String, new_shop: Shop) -> void:
 		if not shop.tabs[i].is_empty():
 			open_tab = i
 	set_mode(Mode.NONE)
-	custom_minimum_size = Vector2(grid_rect().size.x, button_rect(0).end.y)
-	# A smaller merchant's window doesn't shrink by itself.
-	(get_parent() as Control).reset_size()
+	custom_minimum_size = Pane.SIZE
 
 
 func set_mode(new_mode: Mode) -> void:
@@ -108,7 +107,7 @@ func tab_rect(index: int) -> Rect2:
 
 func button_rect(index: int) -> Rect2:
 	var width := (grid_rect().size.x + TAB_GAP) / BUTTONS.size()
-	return Rect2(index * width, grid_rect().end.y + InventoryView.GRID_REACH + MESSAGE_HEIGHT, width - TAB_GAP, BUTTON_HEIGHT)
+	return Rect2(index * width, Pane.SIZE.y - BUTTON_HEIGHT, width - TAB_GAP, BUTTON_HEIGHT)
 
 
 func goods_rect(entry: Dictionary) -> Rect2:
@@ -266,7 +265,7 @@ func _draw() -> void:
 		return
 	var font := get_theme_default_font()
 	var mouse := get_local_mouse_position()
-	InventoryView.draw_plate(self, Rect2(0, 0, size.x, TITLE_HEIGHT), _title, InventoryView.VALUE_COLOR, 17)
+	InventoryView.draw_plate(self, Rect2(0, 0, size.x, TITLE_HEIGHT), _title, InventoryView.VALUE_COLOR, 16)
 	for i: int in shop.tabs.size():
 		InventoryView.draw_plate_button(self, tab_rect(i), shop.rules.tabs[i].name, mouse, i == open_tab)
 	if has_pages():
@@ -281,7 +280,7 @@ func _draw() -> void:
 				Color.TRANSPARENT if tint == Color.WHITE else tint)
 	_draw_goods(mouse)
 	# Smaller when it is too long for the window, as the name of an item can be.
-	var letters := 15
+	var letters := 14
 	while letters > 10 and font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > size.x:
 		letters -= 1
 	draw_string(font, Vector2(0, grid_rect().end.y + InventoryView.GRID_REACH + 22), message, HORIZONTAL_ALIGNMENT_CENTER,

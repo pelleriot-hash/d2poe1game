@@ -84,7 +84,7 @@ func _on_create_pressed() -> void:
 		problem.text = "The character could not be saved."
 		return
 	Characters.current = character
-	get_tree().change_scene_to_file("res://scenes/area.tscn")
+	Loading.enter("res://scenes/area.tscn")
 
 
 func _on_back_pressed() -> void:

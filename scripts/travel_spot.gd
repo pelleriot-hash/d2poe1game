@@ -18,7 +18,7 @@ func _set_up(at: Vector2, title: String, top: float) -> void:
 	_name.position = Vector2(-150, -top - 34)
 	_name.z_index = 10
 	_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_name.add_theme_font_size_override("font_size", 22)
+	_name.add_theme_font_size_override("font_size", 21)
 	_name.add_theme_constant_override("outline_size", 6)
 	_name.add_theme_color_override("font_outline_color", Color.BLACK)
 	_name.hide()

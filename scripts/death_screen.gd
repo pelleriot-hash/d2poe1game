@@ -22,7 +22,7 @@ func _init() -> void:
 	var title := Label.new()
 	title.text = "You have died"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 48)
+	title.add_theme_font_size_override("font_size", 47)
 	title.add_theme_color_override("font_color", Color("a8281c"))
 	box.add_child(title)
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -69,14 +69,17 @@
 	"clothesline": { "low": true, "image": "res://assets/camp/clothesline.png", "space": [-1.25, -0.15, 1.25, 0.45], "solid": [[-1.22, -0.1, -0.98, 0.1], [0.98, -0.1, 1.2, 0.1], [0.75, 0.15, 1.15, 0.5]] },
 	"garden": { "low": true, "image": "res://assets/camp/garden.png", "space": [-1.4, -1.0, 1.4, 1.0], "solid": [[-1.38, -0.98, 1.38, 0.98]] },
 	"wayside_cross": { "image": "res://assets/camp/wayside_cross.png", "space": [-0.6, -0.55, 0.6, 0.55], "solid": [[-0.45, -0.4, 0.45, 0.4]], "fire": { "height": 0.35, "light": 3.0, "color": "#f2b070", "strength": 0.22 } },
+	"smithy_top": { "parts": [{ "image": "res://assets/camp/smithy_roof_top.png", "sort": "front" }], "space": [-3.75, -2.6, 3.75, 2.55], "indoors": [-3.65, -2.3, 3.7, 2.6] },
 	"hammer_banner": { "image": "res://assets/camp/hammer_banner.png", "space": [-0.25, -0.2, 0.25, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]] },
 	"mystic_tent": {
 		"parts": [
 			{ "image": "res://assets/camp/mystic_back.png", "sort": "back" },
-			{ "image": "res://assets/camp/mystic_roof.png", "sort": "front" }
+			{ "image": "res://assets/camp/mystic_roof.png", "sort": "front", "space": [-2.0, -1.15, 2.0, 0.6] },
+			{ "image": "res://assets/camp/mystic_left.png", "sort": "middle", "space": [-1.92, -0.68, -1.74, 0.62] },
+			{ "image": "res://assets/camp/mystic_right.png", "sort": "middle", "space": [1.74, -0.68, 1.92, 0.62] }
 		],
 		"space": [-1.85, -1.1, 1.85, 1.1],
-		"solid": [[-1.8, -1.1, 1.8, -0.72], [-1.85, -0.72, -1.4, -0.05], [1.55, -0.72, 2.0, 0.45], [-1.86, 0.49, -1.74, 0.61], [1.74, 0.49, 1.86, 0.61]]
+		"solid": [[-1.8, -1.1, 1.8, -0.72], [-1.85, -0.72, -1.4, -0.05], [1.55, -0.72, 2.0, 0.45], [-1.9, -0.05, -1.74, 0.61], [1.74, 0.49, 1.86, 0.61]]
 	},
 	"mystic_table": { "low": true, "image": "res://assets/camp/mystic_table.png", "space": [-1.57, -0.2, 0.92, 0.24], "solid": [[-0.9, -0.2, 0.9, 0.2], [-1.55, -0.08, -1.2, 0.22]], "fire": { "height": 0.75, "light": 3.8, "color": "#f2b070", "strength": 0.3 } },
 	"mystic_floor": { "image": "res://assets/camp/mystic_floor.png", "flat": true, "space": [-2, -1.5, 2, 1.5] },
@@ -195,5 +198,15 @@
 	"cathedral_bell": {"image": "res://assets/camp/cathedral_bell.png", "space": [-2, -2, 2, 2], "solid": [[-2, -2, 2, 2]]},
 	"cathedral_turret": {"image": "res://assets/camp/cathedral_turret.png", "space": [-1.15, -1.15, 1.15, 1.15], "solid": [[-1.15, -1.15, 1.15, 1.15]]},
 	"cathedral_brazier": {"image": "res://assets/camp/cathedral_brazier.png", "space": [-0.3, -0.3, 0.3, 0.3], "solid": [[-0.3, -0.3, 0.3, 0.3]], "fire": {"height": 1.1, "light": 7.0, "color": "#e8a060", "strength": 0.6}},
-	"cathedral_statue": {"image": "res://assets/camp/cathedral_statue.png", "space": [-0.36, -0.36, 0.36, 0.36], "solid": [[-0.36, -0.36, 0.36, 0.36]]}
+	"cathedral_statue": {"image": "res://assets/camp/cathedral_statue.png", "space": [-0.36, -0.36, 0.36, 0.36], "solid": [[-0.36, -0.36, 0.36, 0.36]]},
+	"horse": { "image": "res://assets/camp/horse.png", "space": [-0.75, -0.35, 1.15, 0.35], "solid": [[-0.75, -0.35, 1.15, 0.35]] },
+	"cow_red": { "low": true, "image": "res://assets/camp/cow_red.png", "space": [-0.75, -0.38, 1.15, 0.38], "solid": [[-0.75, -0.38, 1.15, 0.38]] },
+	"cow_black": { "low": true, "image": "res://assets/camp/cow_black.png", "space": [-0.75, -0.38, 1.15, 0.38], "solid": [[-0.75, -0.38, 1.15, 0.38]] },
+	"cow_highland": { "low": true, "image": "res://assets/camp/cow_highland.png", "space": [-0.75, -0.4, 1.15, 0.4], "solid": [[-0.75, -0.4, 1.15, 0.4]] },
+	"cow_calf": { "low": true, "image": "res://assets/camp/cow_calf.png", "space": [-0.5, -0.3, 0.7, 0.3], "solid": [[-0.5, -0.3, 0.7, 0.3]] },
+	"rail_x": { "low": true, "image": "res://assets/camp/rail_x.png", "space": [-1.0, -0.1, 1.0, 0.1], "solid": [[-1.0, -0.1, 1.0, 0.1]] },
+	"rail_y": { "low": true, "image": "res://assets/camp/rail_y.png", "space": [-0.1, -1.0, 0.1, 1.0], "solid": [[-0.1, -1.0, 0.1, 1.0]] },
+	"ward_x": { "low": true, "image": "res://assets/camp/ward_x.png", "space": [-1.15, -0.1, 1.15, 0.1], "solid": [[-1.15, -0.1, 1.15, 0.1]] },
+	"ward_y": { "low": true, "image": "res://assets/camp/ward_y.png", "space": [-0.1, -1.4, 0.1, 1.4], "solid": [[-0.1, -1.4, 0.1, 1.4]] },
+	"store_shed": { "image": "res://assets/camp/store_shed.png", "space": [-1.45, -0.8, 1.45, 0.75], "solid": [[-1.45, -0.8, 1.45, 0.75]] }
 }

@@ -12,7 +12,7 @@ signal subclass_chosen(id: String)
 ## The character is still too low for a subclass.
 signal subclass_refused
 
-const FONT_SIZE := 18
+const FONT_SIZE := 17
 const HOVER_COLOR := Color(0.78, 0.86, 1.0)
 
 var npc: Npc

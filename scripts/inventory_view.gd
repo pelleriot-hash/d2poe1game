@@ -63,7 +63,7 @@ func setup(new_inventory: Inventory) -> void:
 		_slots_size = _slots_size.max(_slot_place(id).end)
 	var bag := Vector2(inventory.size("bag")) * _cell
 	var charms := Vector2(inventory.size("charms")) * _cell
-	custom_minimum_size = Vector2(maxf(maxf(_slots_size.x, bag.x), charms.x), _slots_size.y + GAP + bag.y + GAP + charms.y)
+	custom_minimum_size = Vector2(maxf(maxf(_slots_size.x, bag.x), charms.x), _slots_size.y + GAP + bag.y + GAP + charms.y).max(Pane.SIZE)
 	queue_redraw()
 
 
@@ -273,7 +273,7 @@ static func draw_grid_lines(view: Control, rect: Rect2, spaces: Vector2i, cell: 
 
 
 ## Words on a carved plate. They shrink when they are too long for it.
-static func draw_plate(view: Control, rect: Rect2, text: String, color: Color, letters := 14) -> void:
+static func draw_plate(view: Control, rect: Rect2, text: String, color: Color, letters := 13) -> void:
 	view.draw_style_box(BOX, rect)
 	var font := view.get_theme_default_font()
 	while letters > 9 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > rect.size.x - 8.0:
@@ -285,7 +285,7 @@ static func draw_plate(view: Control, rect: Rect2, text: String, color: Color, l
 ## A plate that can be clicked: it lights up under the cursor and while it is on,
 ## and is faded when it would do nothing.
 static func draw_plate_button(view: Control, rect: Rect2, text: String, mouse: Vector2, is_on := false,
-		usable := true, color := Color.TRANSPARENT, letters := 14) -> void:
+		usable := true, color := Color.TRANSPARENT, letters := 13) -> void:
 	var words := color if color.a > 0.0 else (VALUE_COLOR if is_on else TITLE_COLOR)
 	draw_plate(view, rect, "", words)
 	if is_on:
@@ -406,8 +406,8 @@ static func draw_count(view: Control, inventory_: Inventory, item: Dictionary, r
 		return
 	var text := str(inventory_.count(item))
 	var at := Vector2(rect.position.x, rect.end.y - 3.0)
-	view.draw_string_outline(view.get_theme_default_font(), at, text, HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 3.0, 13, 5, Color.BLACK)
-	view.draw_string(view.get_theme_default_font(), at, text, HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 3.0, 13, COUNT_COLOR)
+	view.draw_string_outline(view.get_theme_default_font(), at, text, HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 3.0, 12, 5, Color.BLACK)
+	view.draw_string(view.get_theme_default_font(), at, text, HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 3.0, 12, COUNT_COLOR)
 
 
 static func fitted(picture: Texture2D, rect: Rect2) -> Rect2:

@@ -3,6 +3,8 @@ extends Node2D
 
 ## A press shorter than this is a click on one spot. Longer, and the character follows the cursor.
 const CLICK_SECONDS := 0.12
+## How far the cursor moves, in pixels, before the character lets a monster be and walks on.
+const CURSOR_LEFT := 48.0
 ## How near someone the character has to be to talk, in tiles.
 const TALK_DISTANCE := 1.0
 ## How near the edge of a stash the character has to be to open it, in tiles.
@@ -40,6 +42,10 @@ var heartbeat := PulseBuff.new()
 var menu_pauses := true
 var _holding := false
 var _held_for := 0.0
+## The monster that came under the cursor while running with the button held, and where on the screen
+## the cursor was then.
+var _foe: Monster
+var _foe_cursor := Vector2.ZERO
 var _npcs: Array[Npc] = []
 var _scenery: Array[Scenery] = []
 ## The area the character is in: an id from areas.json.
@@ -83,6 +89,7 @@ var _area: Dictionary
 
 ## Holds the darkness and the rain.
 var _weather: Node2D
+var _light_layer := LightLayer.new()
 @onready var floor_layer: Node2D = $Floor
 ## Shadows and things lying flat: above the ground, but under everything that stands.
 @onready var shadows: Node2D = $Shadows
@@ -94,6 +101,7 @@ var _gold_heard := 0
 
 func _ready() -> void:
 	DamageNumber.numbers = GameData.game.get("damage_numbers", false)
+	add_child(_light_layer)
 	waypoints.restore(Characters.load_waypoints(Characters.current.id))
 	var character := Characters.current
 	quests.restore(Characters.load_quests(character.id))
@@ -239,9 +247,9 @@ func _mark_givers() -> void:
 func _name_exit(exit: Dictionary) -> void:
 	var label := Label.new()
 	label.text = GameData.areas[exit.to].name
-	label.z_index = 5
+	label.z_index = LightLayer.Z + 5
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", 20)
+	label.add_theme_font_size_override("font_size", 19)
 	label.add_theme_constant_override("outline_size", 6)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	var bright := CanvasItemMaterial.new()
@@ -462,6 +470,7 @@ func _enter(id: String, arrive_at := Vector2.INF) -> void:
 	player.get_node("Light").visible = _area.has("darkness")
 	player.get_node("Camera").reset_smoothing()
 	_fade_weather(INF)
+	_light_layer.darkness = _weather.get_meta("darkness")
 	_arrive_in_zone()
 
 
@@ -607,10 +616,7 @@ func _add_surroundings(area: Dictionary) -> void:
 			var fire := Fire.new()
 			fire.setup(thing.fire, AreaMap.to_screen(at), 2.0)
 			objects.add_child(fire)
-	if area.has("darkness"):
-		var darkness := CanvasModulate.new()
-		darkness.color = Color(area.darkness)
-		_weather.add_child(darkness)
+	_weather.set_meta("darkness", Color(area.get("darkness", "#ffffff")))
 	if area.get("rain", 0) > 0:
 		var rain := Rain.new()
 		rain.setup(int(area.rain))
@@ -949,9 +955,32 @@ func _process(delta: float) -> void:
 		_reach_for_item()
 	if not _holding:
 		return
+	if _attack_on_the_way(pointed_target):
+		return
 	_held_for += delta
 	if _held_for >= CLICK_SECONDS or not player.is_far_from_done():
 		player.follow(get_global_mouse_position(), delta)
+
+
+## Running with the button held, the cursor comes onto a monster: the character stops and attacks it at
+## once. The camera moves with the character, so the monster slides out from under a cursor that is held
+## still. It is still attacked, until it dies or the cursor is moved away. Returns whether it is.
+func _attack_on_the_way(target: Target) -> bool:
+	var cursor := get_viewport().get_mouse_position()
+	if target is Monster:
+		_foe = target
+		_foe_cursor = cursor
+	elif cursor.distance_to(_foe_cursor) > CURSOR_LEFT:
+		_foe = null
+	var what := binds.at("left")
+	if not is_instance_valid(_foe) or _foe.is_dead() or not _is_attack(what) or _out_of_bounds(_foe) \
+			or inventory.needs_ammunition() or (_skill_of(what) != "" and not _has_melee_weapon()):
+		return false
+	if player.attacked_monster() != _foe:
+		player.stop()
+		use_skill_on(_foe, _skill_of(what))
+		_holding = true
+	return true
 
 
 ## The attackable thing at a point, or null. Of things behind each other, the front one.
@@ -978,9 +1007,10 @@ func use_skill_on(target: Target, skill: String) -> bool:
 		var missing: String = "arrows" if inventory.held_weapon().projectile == "arrow" else "bolts"
 		player.add_child(FloatingText.new("No %s: wear a quiver" % missing, -112.0))
 		return false
+	# A skill that can't be used with what is in hand doesn't stop the attack.
 	if skill != "" and not _has_melee_weapon():
 		player.add_child(FloatingText.new("Needs a melee weapon", -112.0))
-		return false
+		skill = ""
 	_holding = false
 	_going_to = null
 	_picking_up = null
@@ -1127,6 +1157,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not event.pressed:
 			release_attack()
 		_holding = event.pressed
+		_foe = null
 		if event.pressed:
 			$Interface/Hud.stop_talking()
 			var point: Vector2 = make_input_local(event).position
@@ -1172,8 +1203,32 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_slot_used(_slot: String, what: String) -> void:
-	if _is_attack(what):
-		attack_under_cursor(_skill_of(what))
+	if _is_attack(what) and not attack_under_cursor(_skill_of(what)) and get_viewport().gui_get_hovered_control() == null:
+		strike_towards(get_global_mouse_position(), _skill_of(what))
+
+
+## For an attack button pressed with nothing under the cursor. As in Diablo 2 it stops the running at once:
+## the character strikes what is in reach, the one nearest the cursor, or else swings towards the cursor.
+func strike_towards(point: Vector2, skill := "") -> void:
+	var pointed := target_under(point)
+	# What could be attacked there was, or the player was told why not.
+	if player.is_dead() or (pointed != null and not _out_of_bounds(pointed)):
+		return
+	var at := AreaMap.to_grid(point)
+	var near: Monster = null
+	for monster: Monster in monsters:
+		if not _out_of_bounds(monster) and monster.distance_from(player.grid_position) <= player.reach \
+				and map.can_hit_across(player.grid_position, monster.grid_position) \
+				and (near == null or monster.grid_position.distance_to(at) < near.grid_position.distance_to(at)):
+			near = monster
+	if near != null and use_skill_on(near, skill):
+		player.release_attack()
+		return
+	_holding = false
+	_going_to = null
+	_picking_up = null
+	Sounds.play("swing")
+	player.swing_at_nothing(at - player.grid_position, skill if _has_melee_weapon() else "")
 
 
 func _on_slot_released(_slot: String, what: String) -> void:

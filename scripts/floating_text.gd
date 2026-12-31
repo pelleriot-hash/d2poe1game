@@ -14,7 +14,7 @@ func _init(message: String, above: float) -> void:
 	_top = above
 	z_index = 8
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_font_size_override("font_size", 20)
+	add_theme_font_size_override("font_size", 19)
 	add_theme_constant_override("outline_size", 6)
 	add_theme_color_override("font_outline_color", Color.BLACK)
 

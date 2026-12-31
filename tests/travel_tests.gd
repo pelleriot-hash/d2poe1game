@@ -71,7 +71,7 @@ func check_travel(tests: SceneTree, area: Node, characters: Node) -> void:
 	tests.check(area.area_id == "test_area" and area.map != camp_map and player.map == area.map and player.get_parent() == area.objects, "the character goes to another area")
 	tests.check(area.on_ground.is_empty() and not npc.is_inside_tree() and area.targets.size() == 1, "what was in the first one stays there")
 	tests.check(area.get_node("Interface/AreaName").text == "Test Area" and player.speed > 0.0, "the name of the area is shown")
-	tests.check(area.get_children().filter(func(child: Node) -> bool: return child is Node2D).size() == 4, "only one area is in the scene")
+	tests.check(area.get_children().filter(func(child: Node) -> bool: return child is Node2D and not child is LightLayer).size() == 4, "only one area is in the scene")
 	tests.check(not area._waypoint.lit, "a new waypoint is dark")
 	player.arrive(area._waypoint.grid_position + Vector2(0.0, 1.6))
 	await tests.process_frame

@@ -16,7 +16,7 @@ func _init(damage: int, above: float, critical := false) -> void:
 	text = "Miss" if damage <= 0 else ("%d!" % damage if critical else str(damage))
 	z_index = 2
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_font_size_override("font_size", 36 if critical else 26)
+	add_theme_font_size_override("font_size", 34 if critical else 24)
 	add_theme_color_override("font_color", Color("ff9d42") if critical else Color("f0d9a0"))
 	add_theme_constant_override("outline_size", 8)
 	add_theme_color_override("font_outline_color", Color.BLACK)

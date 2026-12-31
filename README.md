@@ -10,6 +10,8 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 2. Click **Import**, go to this folder, pick `project.godot`, and confirm.
 3. When the editor opens, press **F5** (or the play button at the top right).
 
+When you enter the world, a door opens while it loads. The pictures of it are made by `tools/make_loading_art.py`.
+
 Click or hold the left mouse button to walk. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. The + and - on its frame zoom the corner map, and the button under them does the same as Tab. C opens the stat window. I opens the inventory. T opens the skills, with your class and your subclass as two tabs at the top. J opens the quest journal. N shows and hides the frames per second. Esc opens the menu, which pauses the game.
 Click an item on the ground to pick it up. To put a gem or Axiom in a socket, click it and then the item. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
@@ -149,8 +151,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 - **Armour:** save a piece's inventory picture in `assets/armour` under its id from `armour.json`, and the game finds it.
   Until then it shows the faint shape of the slot.
 - **Main menu background:** `assets/main_menu/background.jpg`. To change it, save another picture over it with the same
-  name. Any size works, but 3440 x 1440 is best. It fills the screen: a 16:9 screen cuts off the left and right
-  eighth, so keep what matters away from the sides, and the middle calm for the menu.
+  name. Any size works; it is now 1672 x 941, the shape of a 16:9 screen. It fills the screen without stretching, so a
+  wider screen cuts off some of the top and bottom, and a narrower one some of the sides. Keep the middle calm for the menu.
 
 - **Per class:** each class has its own sheets in `assets/characters`. The bodies hide different parts of a weapon, so the class's
   own picture of it lies there too, with the same file name as in `assets/weapons`.
@@ -163,7 +165,6 @@ Beside each body sheet is a `_depth` picture, and `hands.json` says where the ha
 `tools/make_placeholders.py` draws the grey figure that people in the camp still have, and has the keyframes of the swings.
 `tools/make_weapon_art.py` renders the weapons for the inventory and the hand. The models are in `tools/weapons`, grouped in files of like types,
 and are built from the parts in `tools/weapon_parts.py`.
-`tools/make_main_menu_art.py` models, renders and paints the main menu background with Blender.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_travel_art.py` models and renders the waypoint and its cold flames, and makes the town portal.

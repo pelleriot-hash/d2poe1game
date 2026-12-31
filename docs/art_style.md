@@ -37,7 +37,7 @@ are not in the repository: take the mood from them, not the designs. What they h
 - **The north**: thatched log houses under thin snow, a muddy road, standing stones, a dragon-headed longship,
   and a line of ragged, bent people walking to a gate.
 
-The main menu background follows this (`tools/make_main_menu_art.py`).
+The main menu background is a picture WB supplied: a barred church door between two statues, lit by two braziers.
 
 ## How the camp does it
 
