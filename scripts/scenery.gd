@@ -52,13 +52,15 @@ static func parts_of(thing: Dictionary) -> Array:
 func setup(thing: Dictionary, at: Vector2, ground: Node2D, shadows: Node2D) -> void:
 	y_sort_enabled = true
 	var spot := AreaMap.to_screen(at).round()
-	var space := Rect2(thing.space[0], thing.space[1], thing.space[2] - thing.space[0], thing.space[3] - thing.space[1])
 	if thing.has("indoors"):
 		var box: Array = thing.indoors
 		_indoors = Rect2(at.x + box[0], at.y + box[1], box[2] - box[0], box[3] - box[1])
 	for part: Dictionary in parts_of(thing):
 		var id: String = part.image.get_file().get_basename()
 		var shadow: String = part.image.get_basename() + "_shadow.png"
+		# A part may stand on less ground than the whole, like the side curtain of a tent.
+		var ground_box: Array = part.get("space", thing.space)
+		var space := Rect2(ground_box[0], ground_box[1], ground_box[2] - ground_box[0], ground_box[3] - ground_box[1])
 		if origins().has(id + "_shadow"):
 			_lay(shadows, load(shadow), id + "_shadow", spot)
 		if thing.get("flat", false):

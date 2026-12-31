@@ -1408,6 +1408,7 @@ def herbs(m, x, y, z, length, seed):
 def mystic_tent():
     """Lucy's tent: a star-strewn cloth roof on rough poles, with shelves of books at the back."""
     back, roof = Model(68), Model(69)
+    sides = {-1: Model(78), 1: Model(79)}                # each drawn by itself, to be sorted by where it stands
     W, D = 1.75, 1.05
     F = 0.55                                             # the roof ends soon in front, so that Lucy is seen
     for x in (-W, -0.6, 0.6, W):
@@ -1442,10 +1443,11 @@ def mystic_tent():
     crate(back, 1.76, -0.28, 0.32, 0.48, 15)
 
     # front poles and roof
-    for x in (-W - 0.05, W + 0.05):
-        roof.log((x, F, -0.05), (x + 0.04 * np.sign(x), F + 0.02, 2.5), 0.055, 0.045, "wood", wobble=0.25)
-        roof.log((x, F, 1.9), (x - 0.3 * np.sign(x), F, 2.4), 0.026, mat="wood")
-        roof.log((x + 0.04 * np.sign(x), F, 2.4), (x + 0.45 * np.sign(x), F + 0.5, 0.02), 0.01, mat="rope", ends=None)
+    for side, m in sides.items():
+        x = side * (W + 0.05)
+        m.log((x, F, -0.05), (x + 0.04 * side, F + 0.02, 2.5), 0.055, 0.045, "wood", wobble=0.25)
+        m.log((x, F, 1.9), (x - 0.3 * side, F, 2.4), 0.026, mat="wood")
+        m.log((x + 0.04 * side, F, 2.4), (x + 0.45 * side, F + 0.5, 0.02), 0.01, mat="rope", ends=None)
     roof.log((-W - 0.25, F, 2.39), (W + 0.25, F, 2.43), 0.04, mat="wood")
 
     def top(u, v):
@@ -1474,11 +1476,11 @@ def mystic_tent():
             y = F - 0.05 - u * 1.2 * (0.25 + 0.75 * np.abs(v - 0.55) ** 0.8)
             x = side * (W + 0.05 + 0.05 * np.sin(u * 22) + 0.08 * u)
             return np.stack([x, y, 2.36 - v * 2.32], -1)
-        roof.sheet(curtain, 26, 30, "night", dirty(76 + side, 0.4), (1.6, 2))
+        sides[side].sheet(curtain, 26, 30, "night", dirty(76 + side, 0.4), (1.6, 2))
 
     banner(roof, -1.05, F + 0.09, 2.35, 0.62, 1.0, "night")
     star(roof, (-1.05, F + 0.135, 1.99), 0.2)
-    for k, x in enumerate((-1.6, -0.5, 1.15, 1.45, 1.66)):
+    for k, x in enumerate((-1.6,)):                       # by the left pole, clear of anyone's head
         herbs(roof, x, F + 0.04, 2.28 - 0.05 * (k % 2), 0.3 + 0.06 * (k % 3), k)
     lx, ly, lz = 0.95, F + 0.05, 1.7                    # a hanging lantern
     roof.log((lx, ly, 2.4), (lx, ly, lz + 0.26), 0.008, mat="iron", ends=None)
@@ -1488,11 +1490,20 @@ def mystic_tent():
         dx, dy = math.cos(a * math.pi / 2 + 0.78) * 0.08, math.sin(a * math.pi / 2 + 0.78) * 0.08
         roof.log((lx + dx, ly + dy, lz), (lx + dx, ly + dy, lz + 0.22), 0.009, mat="gold")
     roof.lathe((lx, ly, lz + 0.05), [(0, 0), (0.04, 0.03), (0.035, 0.09), (0, 0.15)], "flame", 8, tone=1.0)
-    return back, roof
+    return {"mystic_back": back, "mystic_roof": roof, "mystic_left": sides[-1], "mystic_right": sides[1]}
 
 
-PIECES["mystic_back"] = lambda n: render(n, mystic_tent()[0], mystic_tent()[1], shadow=False)
-PIECES["mystic_roof"] = lambda n: render(n, mystic_tent()[1], mystic_tent()[0])
+def mystic_part(n):
+    parts = mystic_tent()
+    model = parts.pop(n)
+    rest = Model(0)
+    for other in parts.values():
+        rest.parts += other.parts
+    render(n, model, rest, shadow=n == "mystic_roof")
+
+
+for _n in ("mystic_back", "mystic_roof", "mystic_left", "mystic_right"):
+    PIECES[_n] = mystic_part
 
 
 @piece
