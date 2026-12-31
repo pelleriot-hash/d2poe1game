@@ -560,6 +560,9 @@ func check_interface(data: Node, characters: Node) -> void:
 	await process_frame
 	check(window._values["Armour"].text == "5" and window._values["Block"].text == "0%", "the stat window shows armour from worn items")
 	check_stat_boxes(window)
+	var hover: String = window._boxes["Damage"].tooltip_text
+	check(hover.contains("Attacks per second") and hover.contains("Attack rating") and not window._values.has("Attack rating"),
+			"attack speed and rating show on hover over damage")
 	await check_spending(area, window)
 	check(window.get_global_rect().end.x < root.get_visible_rect().get_center().x - 30.0, "the stat window leaves the character in view")
 	check(await click_reaches_ground(area, Vector2(900, 300)), "clicking the ground walks")

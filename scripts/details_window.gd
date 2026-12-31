@@ -3,6 +3,8 @@ extends PanelContainer
 ## Rows of everything there is to know about the character. It opens beside the stat window.
 
 const WIDTH := Pane.SIZE.x
+## Space between the rows and the frame, at the sides and at the top and bottom.
+const PADDING := Vector2i(16, 10)
 const HEADING_COLOR := Color(0.88, 0.84, 0.74)
 const TITLE_COLOR := Color(0.72, 0.72, 0.7)
 const VALUE_COLOR := Color(0.95, 0.92, 0.85)
@@ -18,9 +20,15 @@ var _filled: Dictionary[String, bool] = {}
 
 func _init() -> void:
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.x = WIDTH
+	scroll.custom_minimum_size.x = WIDTH - 2 * PADDING.x
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
+	var margins := MarginContainer.new()
+	margins.add_theme_constant_override("margin_left", PADDING.x)
+	margins.add_theme_constant_override("margin_right", PADDING.x)
+	margins.add_theme_constant_override("margin_top", PADDING.y)
+	margins.add_theme_constant_override("margin_bottom", PADDING.y)
+	add_child(margins)
+	margins.add_child(scroll)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 0)
 	scroll.add_child(_list)
