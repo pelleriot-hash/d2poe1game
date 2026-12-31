@@ -576,6 +576,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	var critical: float = data.stats.critical_chance
 	data.stats.critical_chance = 0.0
 	await check_attack_clicks(area)
+	await check_walk_or_run(area)
 	var weapon_tests: RefCounted = load("res://tests/weapon_tests.gd").new()
 	await weapon_tests.check_attacks(self, area, data)
 	weapon_tests.check_turns(self, area)
@@ -850,7 +851,7 @@ func check_attack_rules(area: Node) -> void:
 	play.call(4.0, 60)
 	check(hits[0] == 1, "one click walks up and swings once (%d hits)" % hits[0])
 	check(target.distance_from(player.grid_position) <= player.reach and area.map.fits(player.grid_position), "the swing is made from within reach, not inside the dummy")
-	check(not player.is_swinging() and player.sprite.hframes == player.COLUMNS, "after the swing the character just stands")
+	check(not player.is_swinging() and player.sprite.hframes == player._class.columns, "after the swing the character just stands")
 
 	for fps: int in [30, 60, 144]:
 		for speed: float in [1.0, 1.15, 3.7]:
@@ -904,11 +905,36 @@ func check_attack_rules(area: Node) -> void:
 		for attacking: bool in [false, true]:
 			player._show_sheets(attacking)
 			check(id == "" or player.weapon.texture.get_size() == player.sprite.texture.get_size(), "the frames of the weapon and the character match")
+			check(id == "" or player.weapon.hframes == player.sprite.hframes, "the weapon and the character have as many columns")
 		player._show_sheets(false)
 	equipped["weapon"] = worn.weapon
 	player.attacks_per_second = pace
 	area.inventory.changed.emit()
 	player.struck.disconnect(count)
+	player.set_process(true)
+
+
+## Z changes between running and walking, for a class that has pictures of walking.
+func check_walk_or_run(area: Node) -> void:
+	var player: Node2D = area.player
+	var settings: Node = root.get_node("Settings")
+	var run: Texture2D = player.sprite.texture
+	var covered := func() -> float:
+		player.stop()
+		player.grid_position = Vector2(10.5, 12.5)
+		player.walk_to(Vector2(14.5, 12.5))
+		player._process(0.5)
+		return player.grid_position.distance_to(Vector2(10.5, 12.5))
+	player.set_process(false)
+	var running: float = covered.call()
+	await press_key(KEY_Z)
+	var walking: float = covered.call()
+	check(settings.strolling and is_equal_approx(walking, running * player.stroll_pace), "Z makes the character walk instead of run (%.2f against %.2f tiles)" % [walking, running])
+	check(player.sprite.texture != run and player.sprite.hframes == player._class.stroll_columns, "walking has pictures of its own")
+	check(player.weapon.hframes == player.sprite.hframes and player.weapon.texture.get_size() == player.sprite.texture.get_size(), "what is held walks along")
+	await press_key(KEY_Z)
+	check(is_equal_approx(covered.call(), running) and player.sprite.texture == run, "Z again makes the character run")
+	player.stop()
 	player.set_process(true)
 
 

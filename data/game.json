@@ -2,6 +2,7 @@
 	"title": "Metaconceptica",
 	"starting_area": "camp",
 	"walk_speed": 3.5,
+	"stroll_pace": 0.5,
 	"even_speed": 0.5,
 	"attack_reach": 0.5,
 	"camera_zoom": 0.75,

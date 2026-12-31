@@ -33,6 +33,7 @@ const KEY_ACTIONS := {
 	"skill_window": "Skill window",
 	"quest_journal": "Quest journal",
 	"town_portal": "Town portal",
+	"walk_run": "Walk or run",
 	"map_overlay": "Map over screen",
 	"fps_counter": "FPS counter",
 	"test_level_up": "Gain a level (test)",
@@ -57,6 +58,8 @@ var window_size := DEFAULT_SIZE
 var volumes := {}
 ## How solid the map is when it lies over the screen, from 0.1 to 1.
 var map_opacity := 0.5
+## Walking instead of running, for the classes that can. It isn't saved: a new game starts running.
+var strolling := false
 ## The key code of each action, or a mouse button as a negative number. 0 is no key.
 var keys := {}
 var _first_keys := {}

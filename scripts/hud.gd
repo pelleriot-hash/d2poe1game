@@ -361,6 +361,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		quest_window.hide()
 		_hide_test_weapons()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("walk_run"):
+		Settings.strolling = not Settings.strolling
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("quest_journal"):
 		_toggle_quest_log()
 		get_viewport().set_input_as_handled()

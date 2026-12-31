@@ -89,13 +89,14 @@ def waist(p, w, z):
     return float(np.abs(q[:, 0]).max()), float((q[:, 1].max() - q[:, 1].min()) / 2)
 
 
-def northborn(coarse=1.0):
+def northborn(coarse=1.0, arms=1.24, hands=1.34):
     pictures()
     b = Builder(coarse=coarse, seed=11)
-    d = human.body(SHAPES, arms=1.24, hands=1.34, shaft=SHAFT)
+    d = human.body(SHAPES, arms=arms, hands=hands, shaft=SHAFT)
     b.j = d["j"]
     j, marks = b.j, d["marks"]
     p, f, w, uv, used = human.tidy(d)
+    b.body_points, b.body_used = p, used
     eye, mouth = marks["eyeL"], marks["mouth"]
     ex = abs(eye[0])
     ez = eye[2]

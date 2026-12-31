@@ -133,6 +133,12 @@ def body(shapes, height=1.15, fingers=FIST, arms=1.0, hands=1.0, shaft=None):
             turn, start, at = hand_r, None, None
             knuckles = [q("finger-%d-%d" % (d, i)) for i in range(1, 5)]
             at = hand_to + hand_r @ (knuckles[0] - hand_from)
+            if shaft and d > 1:                          # the fingers lie side by side, as they do round a handle
+                middle = hand_r @ (q("finger-3-4") - q("finger-3-1"))
+                own = hand_r @ (knuckles[3] - knuckles[0])
+                spread = math.atan2(own[1], -own[2]) - math.atan2(middle[1], -middle[2])
+                c, sn = math.cos(-spread * .92), math.sin(-spread * .92)
+                turn = V([[1, 0, 0], [0, c, -sn], [0, sn, c]]) @ hand_r
             def about(k_):
                 if d == 1:
                     return unit((k_ * .25, .55, .80)) * k_

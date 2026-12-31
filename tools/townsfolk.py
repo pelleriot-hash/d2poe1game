@@ -143,29 +143,55 @@ def hammers(b, at, size, bones, head="north_steel"):
         b.band_round([mid - across, mid, mid + across], size * .14, head, bones, paint="#b09a78" if head != "north_steel" else None)
 
 
-def hood(b, c, mat, trim=None, wide=.092, high=.108, seed=0):
-    """A hood worn up: open round the face, closed behind, falling to the shoulders."""
-    ez, face_y, ear_y = c["ez"], c["face_y"], c["ear_y"]
-    cz, neck = ez - .004, c["mz"] - .055
-    front, back = face_y + .006, ear_y + .092
+def hood(b, c, mat, trim=None, room=.012, seed=0):
+    """A hood worn up. It lies on the head itself, following it, and falls to the collar."""
+    p, w, ez, face_y = c["p"], c["w"], c["ez"], c["face_y"]
+    head = p[part(w, "head") > .6]
+    head = head[head[:, 2] > ez - .03]
+    cz, neck = ez - .004, c["mz"] - .066
+    front, deep = face_y + .016, float(head[:, 1].max())
+    back = deep + room + .012
+
+    # How far the head reaches from the middle, for each distance back and each angle from straight up.
+    ys, angles = np.linspace(front, back, 24), np.linspace(-1.85, 1.85, 75)
+    reach = np.zeros((len(ys), len(angles)))
+    for i, y in enumerate(ys):
+        near = head[np.abs(head[:, 1] - min(y, deep - .014)) < .016]
+        out = np.stack([near[:, 0], near[:, 2] - cz], 1) @ np.stack([np.sin(angles), np.cos(angles)])
+        reach[i] = out.max(0)
+    for _ in range(4):                                   # cloth bridges the hollows
+        for axis in (0, 1):
+            soft = (np.roll(reach, 1, axis) + reach * 2 + np.roll(reach, -1, axis)) / 4
+            for edge in (0, -1):
+                np.moveaxis(soft, axis, 0)[edge] = np.moveaxis(reach, axis, 0)[edge]
+            reach = np.maximum(reach, soft)
 
     def at(u, v):
-        a = (u - .5) * 2 * np.radians(158 + 22 * np.clip((v - .15) / .4, 0, 1))
-        up, side = np.cos(a), np.sin(a)
-        low = np.clip(-up, 0, 1)
-        close = np.sqrt(np.clip(1 - (np.clip(v - .45, 0, 1) / .55) ** 2, 0, 1))
-        x = side * wide * (1 + .55 * low) * close
-        z = cz + np.where(up > 0, up * high, up * (cz - neck)) * (.08 + .92 * close)
-        fold = .005 * np.sin(u * 37 + seed + 4 * v) * np.sin(v * math.pi)
-        y = front + (back - front) * v + .030 * low + .012 * (1 - np.abs(side)) * (v < .08)
-        return x + fold * side, y + fold, z + fold * up
+        s = u * 2 - 1
+        top, fall = np.clip(s / .68, -1, 1), np.clip((np.abs(s) - .68) / .32, 0, 1)
+        a = top * 1.85
+        y = front + (back - front) * v
+        i = np.clip(v * (len(ys) - 1), 0, len(ys) - 1.001)
+        k = np.clip((a + 1.85) / 3.7 * (len(angles) - 1), 0, len(angles) - 1.001)
+        i0, k0 = i.astype(int), k.astype(int)
+        r = sum(reach[i0 + di, k0 + dk] * (1 - abs(i - i0 - di)) * (1 - abs(k - k0 - dk)) for di in (0, 1) for dk in (0, 1)) + room
+        close = np.sqrt(np.clip(1 - (np.clip(v - .78, 0, 1) / .22) ** 2, 0, 1))      # shut behind
+        fold = .0035 * np.sin(u * 41 + seed + 5 * v) * np.sin(np.clip(v * 1.2, 0, 1) * math.pi)
+        x = np.sin(a) * (r + fold) * close
+        z = cz + np.cos(a) * (r + fold) * (.25 + .75 * close)
+        # Below the ears it leaves the head and runs down to the collar.
+        low = fall * fall * (3 - 2 * fall)
+        x = x * (1 - low) + np.sign(s) * (.076 - .040 * v) * low
+        z = z * (1 - low) + neck * low
+        y = y * (1 - low) + (front + .030 + (back - front - .020) * v) * low
+        return x, y, z
 
     def look(u, v, left=None):
         out = np.zeros((len(u), 4))
         if trim:
             out = over(out, trim, ((v < .07) | (np.abs(v - .14) < .012)) * .95)
         return out, np.ones(len(u))
-    b.surface(at, 48, 26, mat, ["head"], look=look)
+    b.surface(at, 64, 30, mat, ["head"], look=look)
 
 
 # ---------------------------------------------------------------- Nicklas
@@ -350,14 +376,14 @@ def lucy(coarse=1.0):
         b.band_round([mid + tilt * k + [-.046, -.019, 0], mid + tilt * k + [.046, -.019, 0]], .0040, "north_hide", ["chest"])
     # Her hood and the short cape with the star, and the long one behind.
     sx, top = abs(j["shoulderL"][0]), j["shoulderL"][2]
-    cm.collar(b, top + .050, top - .085, "blue", lambda u, v: (over(np.zeros((len(u), 4)), GOLD, ((np.abs(v - .90) < .03) | (np.abs(v - .76) < .012)) * .95), np.ones(len(u))),
-              wide=1.0, neck=(.058, .064), out=(sx + .085, .128), folds=.008, waves=7, drop=1.9, hem=lambda u: .72 + .28 * ramp(.5 - np.abs(((u + .5) % 1) - .5), 0, .25))
+    cm.collar(b, top + .064, top - .085, "blue", lambda u, v: (over(np.zeros((len(u), 4)), GOLD, ((np.abs(v - .90) < .03) | (np.abs(v - .76) < .012)) * .95), np.ones(len(u))),
+              wide=1.0, neck=(.058, .064), out=(sx + .092, .134), folds=.008, waves=7, drop=1.9, hem=lambda u: .72 + .28 * ramp(.5 - np.abs(((u + .5) % 1) - .5), 0, .25))
     cm.cape(b, top + .02, .12, 196, "blue", moon_and_star(edged(.045)), flare=.095, folds=.016, waves=7, hem=ragged(73, .10, 15), grow=.022, neck=(.082, .080), shoulders=(sx + .062, .112), wide=1.0)
-    hood(b, c, "blue", GOLD)
+    hood(b, c, "blue", GOLD, room=.023)
     star(b, (0, front(b, 0, .885) - .045, .885), .030, ["chest"])
     b.band_round([(.048, front(b, .048, .93) - .030, .935), (0, front(b, 0, .895) - .036, .900), (-.048, front(b, -.048, .93) - .030, .935)], .0022, "gold", ["chest"])
     for s in (1, -1):
-        b.disc((s * .070, face_y + .075, ez - .048), (s * .5, -1, 0), .0085, .004, "gold", ["head"], spokes=8)
+        b.disc((s * .064, face_y + .070, ez - .050), (s * .5, -1, 0), .0085, .004, "gold", ["head"], spokes=8)
     # Dark hair: framing the face, and a thick braid over one shoulder.
     dark, warm = "#241612", "#3c2419"
     x, y, z = p[f].mean(1).T
@@ -367,9 +393,9 @@ def lucy(coarse=1.0):
         q, n = b.sample(p, f[hair][:, [0, 1, 2]], count)
         side = np.where(q[:, 0] > 0, 1.0, -1.0)
         # Parted in the middle and swept back behind the face.
-        ways = n * .25 + np.stack([side * .85, np.full(len(q), .75), np.full(len(q), -.15)], 1)
-        paths = b.grow(q, ways, .085 * b.r.uniform(.7, 1.15, len(q)), (0, .45, -1), .26, 12, .06,
-                       [(V([0, face_y + .066, ez - .006]), V([0, face_y + .082, ez - .006]), .067), (V([0, face_y + .012, ez - .012]), V([0, face_y + .012, mz]), .046)])
+        ways = n * .02 + np.stack([side * 1.0, np.full(len(q), .55), np.full(len(q), -.30)], 1)
+        paths = b.grow(q, ways, .052 * b.r.uniform(.7, 1.15, len(q)), (0, .12, -1), .34, 12, .05,
+                       [(V([0, face_y + .066, ez - .006]), V([0, face_y + .082, ez - .006]), .067), (V([0, face_y + .012, ez - .012]), V([0, face_y + .012, mz]), .046), (V([0, face_y + .016, ez + .014]), V([0, face_y + .016, ez + .030]), .042)])
         b.strands(paths, .0012, "hair", ["head", "neck", "chest"], paint=colour, soft=.05)
     b.braid([(.048, face_y + .070, ez - .035), (.062, face_y + .040, mz - .040), (.058, front(b, .058, .90) - .045, .895), (.050, front(b, .05, .82) - .050, .815), (.046, front(b, .046, .76) - .045, .755)],
             .0145, "hair", ["head", "neck", "chest"], paint=warm)
@@ -457,7 +483,7 @@ def lorekeeper(coarse=1.0):
         mf = mf[:, ::-1]
     b.fur((mp, mf), 9000, .042, cm.SHOULDERS, (0, 0, -1), .55, .0020, lambda q: 1.0 - .85 * (np.abs(q[:, 0]) < .055) * (q[:, 1] < 0), paint="#584c42")
     cm.cape(b, top + .02, .07, 190, "wine", dagger_ring(runes(4)), flare=.100, folds=.018, waves=7, hem=ragged(83, .20, 19), grow=.048, neck=(.086, .084), shoulders=(sx + .064, .118), wide=1.0)
-    hood(b, c, "wine", GOLD, wide=.104, high=.122, seed=2)
+    hood(b, c, "wine", GOLD, room=.022, seed=2)
     y = front(b, 0, .88) - .060
     b.disc((0, y, .880), (0, -1, .15), .030, .010, "gold", ["chest"], spokes=8)
     cm.ring(b, (0, y - .008, .880), .036, .036, .008, .005, "gold", ["chest"], axis=V([0, -1.0, .15]), count=28)

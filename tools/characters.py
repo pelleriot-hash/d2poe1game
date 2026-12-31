@@ -18,7 +18,7 @@ CLASSES["northborn"] = northborn.northborn      # rebuilt on a real human body; 
 
 V = np.array
 # How much wider and taller than the others a class stands.
-STATURE = {"northborn": (1.12, 1.07)}
+STATURE = {"northborn": (1.08, 1.08)}
 STEP_DISTANCE = 0.62                       # tiles that the steps of "selected" cover; the feet stay at the origin
 SECONDS = {"idle": 4.0, "selected": 1.7, "hold": 4.0}
 FRAMES = {"idle": 24, "selected": 34, "hold": 24}
@@ -147,8 +147,23 @@ def cloth_frames(class_id, name, coarse):
     return out
 
 
+# Classes that move as recorded people do (mocap.py), on a body with a person's own proportions.
+RECORDED = {"northborn": 1.08}             # and how much bigger than the others they are drawn, every way alike
+_actors = {}
+
+
+def actor(class_id, coarse=1.0):
+    import mocap
+    if (class_id, coarse) not in _actors:
+        _actors[class_id, coarse] = mocap.Actor(northborn.SHAPES, 1.15, lambda c: northborn.northborn(c, arms=1.04, hands=1.10), coarse)
+    return _actors[class_id, coarse]
+
+
 def meshes(class_id, name, t, coarse=1.0):
     """The posed meshes, and the bones they follow."""
+    if class_id in RECORDED:
+        parts, bones = actor(class_id, coarse).meshes(name, t)
+        return [(p * stature(class_id), *rest) for p, *rest in parts], bones
     b = model(class_id, coarse)
     frames = cloth_frames(class_id, name, coarse)
     loops = name in ("idle", "hold", "run", "run_two_handed", "stand", "stand_two_handed")
@@ -160,6 +175,13 @@ def meshes(class_id, name, t, coarse=1.0):
     proud = name == "hold" or name == "selected" and t > .35
     parts = b.posed(bones, grids, OPEN.get(class_id, CLOSED) if proud and coarse == 1 else CLOSED)
     return [(p * stature(class_id), *rest) for p, *rest in parts], bones
+
+
+def travel(class_id):
+    """How far the class comes forward on the selection screen, if its own movement says so."""
+    if class_id in RECORDED:
+        return actor(class_id).travel() * float(stature(class_id)[1])
+    return STEP_DISTANCE
 
 
 def stature(class_id):
@@ -184,9 +206,14 @@ def figure(class_id, pose="idle", t=0.0, coarse=1.0, weapon=True):
         n = Vector((0, -1, 0))                          # its flat side faces the viewer
         n = (n - n.dot(z) * z).normalized()
         palm = Vector(grip(class_id, bones, coarse))
-        # Standing at rest its end is on the ground, so the hand is wherever it reaches up the shaft.
-        rest = 1.0 if pose == "idle" else max(0.0, 1.0 - t / .5) if pose == "selected" else 0.0
-        slide = (palm.z / max(z.z, .5) - about["grip"] / 1000) * rest
+        if class_id in RECORDED:
+            # The hand keeps its place on the shaft: where it is when the end rests on the ground. Only the arm lifts it.
+            low = meshes(class_id, "idle", 0.0, coarse)[1]
+            slide = grip(class_id, low, coarse)[2] / max(held_axis(low)[2], .5) - about["grip"] / 1000
+        else:
+            # Standing at rest its end is on the ground, so the hand is wherever it reaches up the shaft.
+            rest = 1.0 if pose == "idle" else max(0.0, 1.0 - t / .5) if pose == "selected" else 0.0
+            slide = (palm.z / max(z.z, .5) - about["grip"] / 1000) * rest
         o.data.transform(Matrix.Translation(palm + z * (FIST_ROOM - slide)) @ Matrix((n.cross(z), n, z)).transposed().to_4x4())
         made.append(o)
     return made
@@ -194,5 +221,5 @@ def figure(class_id, pose="idle", t=0.0, coarse=1.0, weapon=True):
 
 def grip(class_id, bones, coarse=1.0, hand="R"):
     """Where the palm is, for something held in it."""
-    b = model(class_id, coarse)
+    b = actor(class_id, coarse).b if class_id in RECORDED else model(class_id, coarse)
     return apply(bones[INDEX["hand" + hand]], b.j["palm" + hand]) * stature(class_id)
