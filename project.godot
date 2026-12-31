@@ -13,6 +13,7 @@ Settings="*res://scripts/settings.gd"
 GameData="*res://scripts/game_data.gd"
 Characters="*res://scripts/characters.gd"
 Sounds="*res://scripts/sounds.gd"
+Loading="*res://scripts/loading.gd"
 
 [display]
 

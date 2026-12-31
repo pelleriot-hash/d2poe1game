@@ -76,7 +76,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_play_pressed() -> void:
 	Characters.current = _chosen.character
-	get_tree().change_scene_to_file("res://scenes/area.tscn")
+	Loading.enter("res://scenes/area.tscn")
 
 
 func _on_new_pressed() -> void:
