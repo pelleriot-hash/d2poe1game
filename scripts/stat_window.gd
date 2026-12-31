@@ -24,19 +24,28 @@ const SHIFT_POINTS := 10
 const TITLE_SIZE := 12
 const VALUE_SIZE := 14
 const BOARD := Pane.SIZE
-## The two columns of numbers, and how wide their boxes are.
+## The attributes stand in one column on the left, with the numbers that go with them beside them.
+const ATTRIBUTES_TOP := 81.0
+const MOUNT_STEP := 34.0
+## An attribute's plate starts this far in, after the ornament of its mount.
+const ATTRIBUTE_LEFT := 18.0
+const ATTRIBUTE_WIDTH := 128.0
+const ATTRIBUTE_VALUE_WIDTH := 36.0
+const SIDE_LEFT := 184.0
+const SIDE_WIDTH := 152.0
+const SIDE_VALUE_WIDTH := 74.0
+## The number to the right of an attribute.
+const BESIDE: Dictionary[String, String] = { "strength": "Damage", "vitality": "Life", "energy": "Mana" }
+## The two columns below.
 const LEFT := 0.0
-const LEFT_WIDTH := 156.0
-const RIGHT := 160.0
-const RIGHT_WIDTH := 176.0
+const RIGHT := 170.0
+const WIDTH := 166.0
 const BOX_HEIGHT := 24.0
 const BOX_STEP := 25.0
-## The attributes stand in one column, this far from the left edge.
-const ATTRIBUTES_LEFT := 48.0
-const ATTRIBUTES_TOP := 81.0
-const MOUNT_STEP := 31.0
-const COLUMNS_TOP := 332.0
-const RESISTANCES_TOP := 509.0
+## Where the headings of the two blocks stand, under the attributes.
+const DEFENCES_TOP := 356.0
+const RESISTANCES_TOP := 464.0
+const HEADING_HEIGHT := 22.0
 
 var _name := ""
 var _class := ""
@@ -54,8 +63,8 @@ var details_button: Button
 
 func _ready() -> void:
 	board.custom_minimum_size = BOARD
-	_add_wide("Name", Rect2(0, 0, 184, 30))
-	_add_wide("Class", Rect2(187, 0, 122, 30))
+	_add_wide("Name", Rect2(0, 0, 166, 30))
+	_add_wide("Class", Rect2(169, 0, 140, 30))
 	details_button = _make_small_button(">", "More details")
 	details_button.pressed.connect(details_pressed.emit)
 	board.add_child(details_button)
@@ -67,17 +76,11 @@ func _ready() -> void:
 	var top := ATTRIBUTES_TOP
 	for id: String in CharacterStats.ATTRIBUTES:
 		_add_attribute(id, top)
+		if BESIDE.has(id):
+			_add_box(BESIDE[id], Rect2(SIDE_LEFT, top + 6.0, SIDE_WIDTH, 26), SIDE_VALUE_WIDTH)
 		top += MOUNT_STEP
-	_add_box("Points to spend", Rect2(ATTRIBUTES_LEFT + 6.0, ATTRIBUTES_TOP + 7.0 * MOUNT_STEP + 6.0, 186, BOX_HEIGHT), 50.0)
-	top = COLUMNS_TOP
-	for row: Array in [["Damage", 66.0], ["Life", 66.0], ["Mana", 66.0], ["Armour", 46.0], ["Evasion", 46.0],
-			["Dodge", 46.0], ["Block", 46.0]]:
-		_add_box(row[0], Rect2(LEFT, top, LEFT_WIDTH, BOX_HEIGHT), row[1])
-		top += BOX_STEP
-	top = COLUMNS_TOP
-	for title: String in ["Attacks / second", "Attack rating", "Magical shield", "Spell block", "Gold find", "Magic find"]:
-		_add_box(title, Rect2(RIGHT, top, RIGHT_WIDTH, BOX_HEIGHT), 46.0)
-		top += BOX_STEP
+	_add_box("Points to spend", Rect2(ATTRIBUTE_LEFT, top + 8.0, ATTRIBUTE_WIDTH + 25.0, BOX_HEIGHT), ATTRIBUTE_VALUE_WIDTH)
+	_add_defences()
 	_add_resistances()
 	hide()
 
@@ -101,14 +104,31 @@ func _process(_delta: float) -> void:
 		_refresh()
 
 
+## The defences in one block: three rows on each side of it.
+func _add_defences() -> void:
+	_add_heading("Defences", DEFENCES_TOP)
+	var left := LEFT
+	for column: Array in [["Armour", "Evasion", "Dodge"], ["Block", "Spell block", "Magical shield"]]:
+		var top := DEFENCES_TOP + HEADING_HEIGHT + 3.0
+		for title: String in column:
+			_add_box(title, Rect2(left, top, WIDTH, BOX_HEIGHT), 46.0)
+			top += BOX_STEP
+		left = RIGHT
+
+
+## A box across the window with the name of the block under it.
+func _add_heading(title: String, top: float) -> void:
+	var box := _add_panel(Rect2(0, top, BOARD.x, HEADING_HEIGHT))
+	_add_label(box, Rect2(0, 0, BOARD.x, HEADING_HEIGHT), TITLE_SIZE + 1, NAME_COLOR).text = title
+
+
 ## The four resistances in a row under one heading.
 func _add_resistances() -> void:
-	var heading := _add_label(board, Rect2(0, RESISTANCES_TOP, BOARD.x, 16), TITLE_SIZE, TITLE_COLOR)
-	heading.text = "Resistances"
+	_add_heading("Resistances", RESISTANCES_TOP)
 	var left := 0.0
 	for element: String in ["Fire", "Cold", "Lightning", "Magic"]:
 		var title := element + " resistance"
-		_add_tall(title, Rect2(left, RESISTANCES_TOP + 16.0, 82, 38))
+		_add_tall(title, Rect2(left, RESISTANCES_TOP + HEADING_HEIGHT + 3.0, 82, 38))
 		_titles[title].text = element
 		_titles[title].add_theme_color_override("font_color", TITLE_COLORS[title])
 		_boxes[title] = _values[title].get_parent()
@@ -142,13 +162,15 @@ func _add_box(title: String, place: Rect2, value_width: float) -> void:
 func _add_attribute(id: String, top: float) -> void:
 	var mount := TextureRect.new()
 	mount.texture = MOUNT
-	mount.position = Vector2(ATTRIBUTES_LEFT - 12.0, top - 1.0)
+	mount.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mount.position = Vector2(0, top - 1.0)
+	mount.size = Vector2(ATTRIBUTE_LEFT + ATTRIBUTE_WIDTH + 36.0, MOUNT.get_height())
 	mount.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_child(mount)
-	_add_box(_title(id), Rect2(ATTRIBUTES_LEFT + 6.0, top + 6.0, 186, 26), 50.0)
+	_add_box(_title(id), Rect2(ATTRIBUTE_LEFT, top + 6.0, ATTRIBUTE_WIDTH, 26), ATTRIBUTE_VALUE_WIDTH)
 	var button := _make_button(id)
 	board.add_child(button)
-	button.position = Vector2(ATTRIBUTES_LEFT + 195.0, top + 8.0)
+	button.position = Vector2(ATTRIBUTE_LEFT + ATTRIBUTE_WIDTH + 3.0, top + 8.0)
 	button.size = Vector2(22, 22)
 
 
@@ -240,6 +262,9 @@ func _describe_damage() -> String:
 	else:
 		_describe_hand(lines, "From the weapon" if _stats.in_hand(false).has("damage") else "Bare hands", false)
 	lines.append("Critical hits do %s%% damage" % _short(_stats.critical_multiplier() * 100.0))
+	lines.append("Attacks per second: %.2f" % _stats.attacks_per_second())
+	lines.append("Attack rating: %d" % _stats.accuracy())
+	lines.append("%d%% chance to hit an enemy of your level (%d)" % [Defence.chance_to_hit_equal(_stats), _stats.level])
 	return "\n".join(lines)
 
 
@@ -290,11 +315,10 @@ func _refresh() -> void:
 	var damage := _stats.average_damage()
 	_show("Damage", "-" if damage == Vector2.ZERO else "%s-%s" % [_short(damage.x), _short(damage.y)])
 	_boxes["Damage"].tooltip_text = _describe_damage()
-	_show("Attack rating", str(_stats.accuracy()))
-	_boxes["Attack rating"].tooltip_text = "Attack rating\n%d%% chance to hit an enemy of your level (%d)" \
-			% [Defence.chance_to_hit_equal(_stats), _stats.level]
-	_show("Attacks / second", "%.2f" % _stats.attacks_per_second())
 	for id: String in CharacterStats.BONUSES:
+		# Gold and magic find are only in the details.
+		if not _values.has(_title(id)):
+			continue
 		var unit := "" if id in CharacterStats.PLAIN_BONUSES else "%"
 		_show(_title(id), _short(_stats.total(id)) + unit)
 	_explain("Armour", "armour", "physical")
