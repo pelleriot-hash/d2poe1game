@@ -151,8 +151,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 - **Armour:** save a piece's inventory picture in `assets/armour` under its id from `armour.json`, and the game finds it.
   Until then it shows the faint shape of the slot.
 - **Main menu background:** `assets/main_menu/background.jpg`. To change it, save another picture over it with the same
-  name. Any size works, but 3440 x 1440 is best. It fills the screen: a 16:9 screen cuts off the left and right
-  eighth, so keep what matters away from the sides, and the middle calm for the menu.
+  name. Any size works; it is now 1672 x 941, the shape of a 16:9 screen. It fills the screen without stretching, so a
+  wider screen cuts off some of the top and bottom, and a narrower one some of the sides. Keep the middle calm for the menu.
 
 - **Per class:** each class has its own sheets in `assets/characters`. The bodies hide different parts of a weapon, so the class's
   own picture of it lies there too, with the same file name as in `assets/weapons`.
@@ -165,7 +165,6 @@ Beside each body sheet is a `_depth` picture, and `hands.json` says where the ha
 `tools/make_placeholders.py` draws the grey figure that people in the camp still have, and has the keyframes of the swings.
 `tools/make_weapon_art.py` renders the weapons for the inventory and the hand. The models are in `tools/weapons`, grouped in files of like types,
 and are built from the parts in `tools/weapon_parts.py`.
-`tools/make_main_menu_art.py` models, renders and paints the main menu background with Blender.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_travel_art.py` models and renders the waypoint and its cold flames, and makes the town portal.
