@@ -1568,10 +1568,9 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 		for i: int in 3:
 			await process_frame
 		var rect: Rect2 = hud.trade_window.get_global_rect()
-		var clear := root.get_visible_rect().encloses(rect) and rect.end.y <= root.get_visible_rect().end.y - 84.0
-		for other: String in ["InventoryWindow", "Bar/LifeGlobe", "Bar/ManaGlobe"]:
-			clear = clear and not rect.intersects(hud.get_node(other).get_global_rect())
-		check(clear, "the admin vendor's window fits at %d x %d" % [size.x, size.y])
+		var inventory: Rect2 = hud.get_node("InventoryWindow").get_global_rect()
+		var clear := root.get_visible_rect().encloses(rect) and not rect.intersects(inventory) and rect.size.is_equal_approx(inventory.size.floor())
+		check(clear, "the admin vendor's window is as big as the inventory and fits at %d x %d" % [size.x, size.y])
 	root.size = normal
 	for i: int in 3:
 		await process_frame

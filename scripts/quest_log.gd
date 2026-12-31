@@ -3,7 +3,7 @@ extends Control
 ## The quest journal, in the carved boxes of the stat window: the quests that were taken at the top,
 ## and below them the one that is picked. Click a quest to pick it.
 
-const SIZE := Vector2(456, 496)
+const SIZE := Pane.SIZE
 const ROW := 30.0
 ## A tab holds one act, which has about this many quests.
 const ROWS := 6
@@ -29,6 +29,7 @@ func setup(quests: Quests) -> void:
 		row.position = Vector2(0, 42 + i * (ROW + 3))
 		row.size = Vector2(SIZE.x, ROW)
 		row.focus_mode = Control.FOCUS_NONE
+		row.clip_text = true
 		row.add_theme_font_size_override("font_size", 15)
 		for state: String in ["normal", "hover", "pressed", "disabled"]:
 			row.add_theme_stylebox_override(state, StatWindow.BOX)
@@ -38,11 +39,13 @@ func setup(quests: Quests) -> void:
 		_rows.append(row)
 	var details := _box(Rect2(0, 244, SIZE.x, SIZE.y - 244))
 	_name = _label(details, Rect2(14, 12, SIZE.x - 28, 28), 18, InventoryView.GOLD_COLOR)
-	_text = _label(details, Rect2(20, 48, SIZE.x - 40, 116), 14, StatWindow.VALUE_COLOR)
+	_text = _label(details, Rect2(14, 48, SIZE.x - 28, 190), 14, StatWindow.VALUE_COLOR)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_progress = _label(details, Rect2(14, 176, SIZE.x - 28, 24), 15, StatWindow.POINTS_COLOR)
-	_reward = _label(details, Rect2(14, 208, SIZE.x - 28, 24), 13, StatWindow.TITLE_COLOR)
+	_progress = _label(details, Rect2(10, 246, SIZE.x - 20, 24), 14, StatWindow.POINTS_COLOR)
+	_reward = _label(details, Rect2(10, 272, SIZE.x - 20, 40), 13, StatWindow.TITLE_COLOR)
+	_progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reward.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	quests.changed.connect(refresh)
 	refresh()
 
