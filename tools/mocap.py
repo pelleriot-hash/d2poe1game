@@ -176,21 +176,24 @@ def retarget(rig, name):
 
 # ---------------------------------------------------------------- the movements the game needs
 
-# The sword cut: when, and which way the upper arm, the forearm and the blade point, as forward, right, up.
-_GUARD = ((.22, .26, -.94), (.80, .06, -.60), (.80, .05, .30))
-SWORD_ARM = [(0, *_GUARD),
-             (.20, (-.20, .80, .45), (-.45, .10, .89), (-.80, .10, -.20)),
-             (.30, (.00, .65, .76), (-.45, -.20, .87), (-.95, -.05, -.10)),
-             (.40, (.85, .30, .42), (.96, -.05, .25), (.60, -.10, .79)),
-             (.48, (.80, -.15, -.58), (.66, -.66, -.36), (.45, -.89, -.08)),
-             (.66, (.45, -.20, -.87), (.30, -.82, -.49), (-.20, -.93, -.30)),
-             (1.0, *_GUARD)]
-_OPEN = ((.15, -.30, -.94), (.62, -.05, -.78))
-FREE_ARM = [(0, *_OPEN), (.22, (.72, -.40, -.57), (.92, .25, .30)), (.34, (.60, -.55, -.58), (.90, .10, .25)),
-            (.46, (-.30, -.66, -.69), (.45, -.45, -.77)), (.66, (-.35, -.62, -.70), (.40, -.40, -.82)), (1.0, *_OPEN)]
-# How far the shoulders turn, in degrees: below 0 the right one goes back. And how far the trunk bows.
-TWIST = [(0, 0), (.20, -34), (.30, -30), (.42, 18), (.52, 34), (.68, 28), (1, 0)]
-LEAN = [(0, 0), (.25, -5), (.42, 8), (.60, 12), (1, 0)]
+# The guard and the sword cut: which way the upper arm, the forearm and the blade point, as forward, right, up.
+SWORD_GUARD = ((.08, .30, -.95), (.72, .12, -.66), (.85, .10, .15))
+FREE_GUARD = ((.12, -.34, -.93), (.70, -.10, -.70))
+SWORD_ARM = [(0, *SWORD_GUARD),
+             (.22, (-.05, .80, -.30), (.10, .10, .99), (-.55, .10, .83)),
+             (.42, (.75, .20, -.62), (.82, -.30, -.48), (.80, -.35, -.35)),
+             (.64, (.40, .00, -.92), (.50, -.62, -.60), (.40, -.75, -.52)),
+             (1.0, *SWORD_GUARD)]
+FREE_ARM = [(0, *FREE_GUARD), (.22, (.45, -.35, -.82), (.92, .00, -.38)),
+            (.48, (.00, -.48, -.88), (.55, -.30, -.78)), (1.0, *FREE_GUARD)]
+STAND_BLADE = (-.10, -.85, .15)                            # where the blade wants to point on guard
+# Over the cut: how far the shoulders turn (below 0 the right one goes back), how far the trunk bows, how far the
+# hips go forward and sink, and how far the rear heel lifts.
+TWIST = [(0, 0), (.22, -18), (.42, 16), (.62, 18), (1, 0)]
+LEAN = [(0, 0), (.22, -2), (.42, 8), (.62, 8), (1, 0)]
+SHIFT = [(0, 0), (.22, -.025), (.42, .06), (.62, .055), (1, 0)]
+SINK = [(0, 0), (.22, .0), (.42, .022), (.62, .02), (1, 0)]
+HEEL = [(0, 0), (.22, 0), (.42, .8), (.62, .8), (1, 0)]
 
 # Which part of which recording each movement is: clip, first and last picture (120 a second), whether it
 # goes round and round, and how many seconds it takes in the game.
@@ -198,7 +201,7 @@ MOVES = {
     "stand": ("77_02", 120, 600, True, 4.0),
     "walk": ("07_01", 121, 250, True, 1.07),
     "run": ("09_01", 3, 91, True, .70),
-    "attack": ("135_05", 496, 604, False, .85),          # a karate step with a sweep down (gedan barai)
+    "attack": (None, 0, 0, False, .85)
 }
 
 
@@ -312,60 +315,113 @@ class Actor:
     def turns(self, name, t):
         """The bones' turns and the hips' place in a movement of the game or of the selection screen."""
         kind = name.replace("_two_handed", "")
-        ways = {"stand": (-.12, -.68, -.72), "run": (0, -.82, .57), "walk": (0, -.92, -.40)}
         if kind == "stand":
-            out, hips = self.calm(t)
-            out = self.carry(out, ways["stand"])
+            out, hips = self.ready(t)
+            out = self.wrist(out, STAND_BLADE)
         elif kind in ("run", "walk"):
             out, hips = self.move(kind).at(t)
-            out = self.carry(out, ways[kind])
+            out = self.wrist(out, {"run": (-.20, -.82, .53), "walk": (-.12, -.92, -.35)}[kind])
         elif kind == "attack":
             out, hips = self.strike(t)
         else:
             out, hips = self.campfire(name, t)
         return out, hips
 
-    def strike(self, t):
-        """The feet and hips of a recorded fighter's step, with a sword cut laid over it: the arm goes back over
-        the shoulder, comes down and across, and the shoulders turn with it. It hits at 0.4."""
-        out, hips = self.move("attack").at(t)
-        out = out.copy()
+    def wrist(self, out, want, limit=20.0, roll=60.0):
+        """Points what the right hand holds towards `want` as far as an arm naturally can: the forearm rolls,
+        and the wrist gives no more than `limit` degrees. The rest of the way it simply doesn't go."""
         names = self.rig.names
-        calm, place = self.calm(0)
-        calm = self.carry(calm, (-.12, -.68, -.72))
-        w = 1 - min(smooth(t / .14), smooth((1 - t) / .30))
-        out, hips = nearest_turns(out * (1 - w) + calm * w), hips * (1 - w) + place * w
+        fore = names.index("RightForeArm")
+        out = out.copy()
+        axis = unit(out[fore] @ (self.rig.joint["RightHand"] - self.rig.joint["RightForeArm"]))
+        flat = lambda v: v - axis * float(v @ axis)
+        blade, goal = flat(out[fore] @ V([0, -1.0, 0])), flat(unit(want))
+        angle = math.atan2(float(np.cross(blade, goal) @ axis), float(blade @ goal))
+        angle = max(-math.radians(roll), min(math.radians(roll), angle)) * min(1.0, 2 * np.linalg.norm(goal))
+        k = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+        out[fore] = (np.eye(3) + math.sin(angle) * k + (1 - math.cos(angle)) * k @ k) @ out[fore]
+        now = out[fore] @ V([0, -1.0, 0])
+        off = math.degrees(math.acos(max(-1.0, min(1.0, float(now @ unit(want))))))
+        share = min(1.0, limit / max(off, 1e-6))
+        hand = align(now, unit(now * (1 - share) + unit(want) * share)) @ out[fore]
+        for n in ("RightHand", "RightFingerBase", "RightHandFinger1", "RThumb"):
+            out[names.index(n)] = hand
+        return out
 
-        turn = float(np.interp(t, *zip(*TWIST)))                  # the shoulders
-        lean = float(np.interp(t, *zip(*LEAN)))
-        a, b = math.radians(turn), math.radians(lean)
-        spin = V([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.0]])
-        bow = V([[1, 0, 0], [0, math.cos(b), -math.sin(b)], [0, math.sin(b), math.cos(b)]])
+    def arm(self, out, long_, upper, lower, how_much=1.0):
+        """Points an upper arm and forearm, each given as forward, right, up. The wrist stays straight."""
+        names = self.rig.names
+        out = out.copy()
+        for bone, child, way in ((long_ + "Arm", long_ + "ForeArm", upper), (long_ + "ForeArm", long_ + "Hand", lower)):
+            i = names.index(bone)
+            now = unit(out[i] @ (self.rig.joint[child] - self.rig.joint[bone]))
+            goal = unit((-way[1], -way[0], way[2]))
+            out[i] = align(now, unit(now * (1 - how_much) + goal * how_much)) @ out[i]
+        fore = out[names.index(long_ + "ForeArm")]
+        for n in (long_ + "Hand", long_ + "FingerBase", long_ + "HandFinger1", long_[0] + "Thumb"):
+            i = names.index(n)
+            out[i] = nearest_turns((out[i] * (1 - how_much) + fore * how_much)[None])[0]
+        return out
+
+    def stance(self, out, hips, forward=0.0, drop=0.0, heel=0.0):
+        """Sets a fighter's feet: the left one ahead, the right one behind and turned out, knees bent. The feet
+        stay put while the hips move `forward` and down over them. `heel` lifts the rear heel."""
+        calm, place = self.calm(0)
+        stand = self.rig.pose(calm, place)
+        names = self.rig.names
+        at = lambda m, n: m[names.index(n), :3, :3] @ self.rig.joint[n] + m[names.index(n), :3, 3]
+        out, hips = out.copy(), hips + [0, -forward, -(.035 + drop)]
+        for side, move, turn, lift in (("Left", (.02, -.085, 0), 8, 0.0), ("Right", (-.025, .065, 0), -35, heel)):
+            goal = at(stand, side + "Foot") + move + V([0, 0, .025 * lift])
+            a = math.radians(turn)
+            spin = V([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.0]])
+            m = self.rig.pose(out, hips)
+            root = at(m, side + "UpLeg")
+            one = np.linalg.norm(self.rig.joint[side + "Leg"] - self.rig.joint[side + "UpLeg"])
+            two = np.linalg.norm(self.rig.joint[side + "Foot"] - self.rig.joint[side + "Leg"])
+            mid, end = bend(root, goal, one, two, spin @ V([0, -1.0, 0]))
+            for bone, child, a_, b in ((side + "UpLeg", side + "Leg", root, mid), (side + "Leg", side + "Foot", mid, end)):
+                i = names.index(bone)
+                now = spin @ calm[i] @ (self.rig.joint[child] - self.rig.joint[bone])
+                out[i] = align(now, b - a_) @ spin @ calm[i]
+            tip = math.radians(28 * lift)
+            r = V([[1, 0, 0], [0, math.cos(tip), -math.sin(tip)], [0, math.sin(tip), math.cos(tip)]])
+            for bone in (side + "Foot", side + "ToeBase"):
+                out[names.index(bone)] = spin @ r @ calm[names.index(bone)]
+        return out, hips
+
+    def ready(self, t, forward=0.0, drop=0.0, heel=0.0):
+        """On guard and breathing: how a fighter stands in the game."""
+        out, hips = self.calm(t)
+        air = (1 - math.cos(2 * math.pi * t)) / 2
+        out = self.arm(out, "Right", *SWORD_GUARD[:2])
+        out = self.arm(out, "Left", *FREE_GUARD)
+        return self.stance(out, hips, forward, drop + .003 * air, heel)
+
+    def strike(self, t):
+        """A short cut from the guard: up beside the shoulder, down and across, and back. The feet stay where
+        they are; the knees, hips and shoulders give it its weight. It hits at 0.4, and it is small enough to
+        read as a cut and not a dance when it comes three times a second."""
+        along = lambda keys: float(np.interp(t, *zip(*keys)))
+        out, hips = self.ready(0, along(SHIFT), along(SINK), along(HEEL))
+        names = self.rig.names
+        turn, lean = along(TWIST), along(LEAN)
         for n, share, nod in (("Spine", .4, .5), ("Spine1", 1.0, 1.0), ("Neck1", .4, .4), ("Head", .1, .2), ("LeftShoulder", 1.0, 1.0), ("RightShoulder", 1.0, 1.0)):
             i = names.index(n)
-            c = math.radians(turn * share)
+            c, d = math.radians(turn * share), math.radians(lean * nod)
             part = V([[math.cos(c), -math.sin(c), 0], [math.sin(c), math.cos(c), 0], [0, 0, 1.0]])
-            d = math.radians(lean * nod)
             tip = V([[1, 0, 0], [0, math.cos(d), -math.sin(d)], [0, math.sin(d), math.cos(d)]])
             out[i] = part @ tip @ out[i]
-
-        busy = min(smooth(t / .14), smooth((1 - t) / .22))        # how much the arms belong to the cut
-        for side, long_, keys in (("R", "Right", SWORD_ARM), ("L", "Left", FREE_ARM)):
+        busy = min(smooth(t / .18), smooth((1 - t) / .32))        # how much the arms belong to the cut
+        for long_, keys in (("Right", SWORD_ARM), ("Left", FREE_ARM)):
             times = [k[0] for k in keys]
-
-            def way(j):
-                v = [float(np.interp(t, times, [k[1 + j][c] for k in keys])) for c in range(3)]
-                return unit((-v[1], -v[0], v[2]))                 # from forward, right, up
-            arm, fore = names.index(long_ + "Arm"), names.index(long_ + "ForeArm")
-            for i, child, parent, j in ((arm, "ForeArm", "Arm", 0), (fore, "Hand", "ForeArm", 1)):
-                now = unit(out[i] @ (self.rig.joint[long_ + child] - self.rig.joint[long_ + parent]))
-                out[i] = align(now, unit(now * (1 - busy) + way(j) * busy)) @ out[i]
-            for n in (long_ + "Hand", long_ + "FingerBase", long_ + "HandFinger1", side + "Thumb"):
-                i = names.index(n)                        # the wrist follows the forearm only while he cuts
-                out[i] = nearest_turns((out[i] * (1 - busy) + out[fore] * busy)[None])[0]
-            if side == "R":
-                out = self.carry(out, way(2), busy)
-        return out, hips
+            way = lambda j: [float(np.interp(t, times, [k[1 + j][c] for k in keys])) for c in range(3)]
+            out = self.arm(out, long_, way(0), way(1), busy)
+        times = [k[0] for k in SWORD_ARM]
+        blade = [float(np.interp(t, times, [k[3][c] for k in SWORD_ARM])) for c in range(3)]
+        blade = unit((-blade[1], -blade[0], blade[2]))
+        rest = unit(STAND_BLADE)
+        return self.wrist(out, unit(rest * (1 - busy) + blade * busy), 20 + 10 * busy), hips
 
     def chin(self, out, degrees):
         a = math.radians(-degrees)
@@ -374,16 +430,6 @@ class Actor:
         for n, share in (("Neck1", .5), ("Head", 1.0)):
             i = self.rig.names.index(n)
             out[i] = align(V([0, 0, 1.0]), V([0, 0, 1.0]) * (1 - share) + r @ V([0, 0, 1.0]) * share) @ out[i]
-        return out
-
-    def carry(self, out, way, how_much=.8):
-        """Turns the right wrist so that what it holds keeps pointing much the same way."""
-        out = out.copy()
-        hand = out[self.rig.names.index("RightHand")]
-        now = hand @ V([0, -1.0, 0])
-        hand = align(now, unit(now * (1 - how_much) + unit(way) * how_much)) @ hand
-        for n in ("RightHand", "RightFingerBase", "RightHandFinger1", "RThumb"):
-            out[self.rig.names.index(n)] = hand
         return out
 
     def holding(self, out, lift=0.0):
