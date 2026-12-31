@@ -365,7 +365,7 @@ def make_scene():
 
 # ---------------------------------------------------------------- the classes
 
-FRAMES = {"idle": 32, "selected": 40, "hold": 32}      # pictures of each movement; the game blends from one to the next
+FRAMES = {"idle": 16, "selected": 40, "hold": 16}      # pictures of each movement; the game blends from one to the next
 
 
 def points_of(objects):
@@ -394,7 +394,11 @@ def stand_in(class_id, pose, t):
 def path_of(class_id):
     """Where a class stands, and where it steps to, straight ahead."""
     (x, y), turn = PLACES[class_id]
-    return (x, y), (x + STEP * math.sin(math.radians(turn)), y + STEP * math.cos(math.radians(turn)))
+    step = STEP
+    if "--stand-ins" not in sys.argv:
+        import characters
+        step = characters.travel(class_id)
+    return (x, y), (x + step * math.sin(math.radians(turn)), y + step * math.cos(math.radians(turn)))
 
 
 def pose_figure(class_id, pose, t):
@@ -459,7 +463,7 @@ def make_figure(class_id, only=None):
     floor = bpy.context.object
     floor.is_shadow_catcher = True
     entry = {}
-    samples = 10 if DRAFT else 14
+    samples = 10 if DRAFT else 20
     for pose, count in FRAMES.items():
         if only and pose != only:
             continue
