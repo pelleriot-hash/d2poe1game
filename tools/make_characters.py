@@ -33,11 +33,29 @@ def size(class_id, style, sheet):
     return tuple(8 * math.ceil(side * grow / 8) for side in SIZES[style][sheet])
 
 
-def frames(style):
-    """Every column of the walking and the attack sheet: sheet, column, pose, time."""
+# Columns of each sheet. A class that plays recorded movements also has a "stroll" sheet, for walking
+# rather than running, and smoother ones. They must match its entry in data/classes.json.
+PLAIN = {"walk": 13, "attack": 10}
+SMOOTH = {"walk": 17, "stroll": 21, "attack": 16}
+
+
+def columns(class_id):
+    from characters import RECORDED
+    return SMOOTH if class_id in RECORDED else PLAIN
+
+
+def frames(class_id, style):
+    """Every column of the sheets: sheet, column, pose, time."""
     end = "" if style == "one_handed" else "_two_handed"
-    walk = [(0, 0, "stand" + end, 0.0)] + [(0, i + 1, "run" + end, i / 12) for i in range(12)]
-    return walk + [(1, i, "attack" + end, (i + .5) / 10) for i in range(10)]
+    out = []
+    for action, count in columns(class_id).items():
+        if action == "attack":
+            out += [(action, i, "attack" + end, (i + .5) / count) for i in range(count)]
+        else:
+            move = "walk" if action == "stroll" else "run"
+            out += [(action, 0, "stand" + end, 0.0)]
+            out += [(action, i + 1, move + end, i / (count - 1)) for i in range(count - 1)]
+    return out
 
 
 def column(job):
@@ -51,7 +69,7 @@ def column(job):
     s = scene()
     s.render.threads_mode, s.render.threads = "FIXED", 1
     s.cycles.samples = SAMPLES
-    w, h = size(class_id, style, sheet)
+    w, h = size(class_id, style, int(sheet == "attack"))
     meshes, bones = characters.meshes(class_id, name, t, COARSE)
     grow = WORLD.get(class_id, 1.0)
     meshes = [(p * grow, *rest) for p, *rest in meshes]
@@ -113,14 +131,23 @@ def column(job):
         n = Vector(flat)
         n = (n - n.dot(z) * z).normalized()
         hand = Matrix.Translation(Vector(palm) + z * characters.FIST_ROOM) @ Matrix((n.cross(z), n, z)).transposed().to_4x4()
+        grips = {"": hand}
+        if class_id in characters.RECORDED and style == "one_handed":
+            # Its other hand does something else, so what is held there has pictures of its own.
+            z = Vector(held_axis(bones, "L")).normalized()
+            n = Vector((1, 0, 0))
+            n = (n - n.dot(z) * z).normalized()
+            palm = characters.grip(class_id, bones, COARSE, "L") * grow
+            grips["_left"] = Matrix.Translation(Vector(palm) + z * characters.FIST_ROOM) @ Matrix((n.cross(z), n, z)).transposed().to_4x4()
         for item in weapons:
             weapon, _ = armoury.model(item)
             copies = [weapon] + [bpy.data.objects.new(item, weapon.data) for _ in range(7)]
-            for o, m in zip(copies, places):
-                if o is not weapon:
-                    s.collection.objects.link(o)
-                o.matrix_world = m @ hand
-            out[item] = shoot()
+            for o in copies[1:]:
+                s.collection.objects.link(o)
+            for which, held in grips.items():
+                for o, m in zip(copies, places):
+                    o.matrix_world = m @ held
+                out[item + which] = shoot()
             for o in copies:
                 bpy.data.objects.remove(o)
     return job, out
@@ -194,31 +221,31 @@ def main(names):
     ids = [c for c in CLASSES if c in names] or list(CLASSES)
     styles = [s for s in SIZES if s in names] or list(SIZES)
     body, held = "weapons" not in names, "body" not in names
-    jobs = [(c, style, sheet, col, name, t, body, [i for i, k in armoury.items() if k == style and held])
-            for c in ids for style in styles for sheet, col, name, t in frames(style)]
+    jobs = [(c, style, action, col, name, t, body, [i for i, k in armoury.items() if k == style and held])
+            for c in ids for style in styles for action, col, name, t in frames(c, style)]
     sheets, depths, hands = {}, {}, {}
     # The cloth of a run or a swing is simulated once per process, so neighbours go to the same one.
     with get_context("spawn").Pool(os.cpu_count()) as pool:
         for job, out in pool.imap_unordered(column, jobs, chunksize=6):
-            c, style, sheet, col = job[:4]
-            w, h = size(c, style, sheet)
+            c, style, action, col = job[:4]
+            count = columns(c)[action]
+            w, h = size(c, style, int(action == "attack"))
             for what, a in out.items():
-                action = ("walk", "attack")[sheet]
                 full = ("two_handed_" if style == "two_handed" else "") + action
                 if what.startswith("hand"):
-                    rows = hands.setdefault(c, {}).setdefault(full, {}).setdefault({"R": "right", "L": "left"}[what[-1]], [[None] * (13, 10)[sheet] for _ in range(8)])
+                    rows = hands.setdefault(c, {}).setdefault(full, {}).setdefault({"R": "right", "L": "left"}[what[-1]], [[None] * count for _ in range(8)])
                     for row in range(8):
                         rows[row][col] = a[row]
                     continue
                 if what == "depth":
-                    d = depths.setdefault(c + "/" + full + "_depth", np.zeros((h * 8, w * (13, 10)[sheet]), np.uint8))
+                    d = depths.setdefault(c + "/" + full + "_depth", np.zeros((h * 8, w * count), np.uint8))
                     for row in range(8):
                         d[row * h:(row + 1) * h, col * w:(col + 1) * w] = a[:, row * w:(row + 1) * w]
                     continue
                 name = (("two_handed_" if style == "two_handed" else "") if what == "body" else what + "_") + action
                 key = c + "/" + name
                 if key not in sheets:
-                    sheets[key] = np.zeros((h * 8, w * (13, 10)[sheet], 4), np.uint8)
+                    sheets[key] = np.zeros((h * 8, w * count, 4), np.uint8)
                 a = finish(a, w, h, what == "body", WORLD.get(c, 1.0))
                 for row in range(8):
                     sheets[key][row * h:(row + 1) * h, col * w:(col + 1) * w] = a[:, row * w:(row + 1) * w]

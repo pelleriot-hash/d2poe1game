@@ -4,14 +4,16 @@ extends Node2D
 ## Sprite sheets have 8 rows (facing down, down-left, left, up-left, up,
 ## up-right, right, down-right) and 13 columns (standing, then 12 moving frames).
 ## Attack sheets have the same rows, and one swing from left to right.
+## A class with smoother pictures says in classes.json how many columns they have,
+## and can have a "stroll_sprite" for walking instead of running.
 
 ## A swing reached its target, or a shot left the hand.
 signal struck(target: Target)
 
 const COLUMNS := 13
 const ROWS := 8
-## Tiles covered by one full cycle of the moving frames. It must match the art,
-## or the feet slide over the ground.
+## Tiles covered by one full cycle of the moving frames, unless the class says otherwise with
+## "stride". It must match the art, or the feet slide over the ground.
 const STRIDE := 1.6
 const FEET_FROM_BOTTOM := 24.0
 ## A cursor this near the feet, in tiles, is too close to point anywhere.
@@ -29,6 +31,8 @@ const FALL_DEGREES := 82.0
 var map: AreaMap
 var grid_position: Vector2
 var speed := 3.5
+## How much of `speed` is left when walking instead of running.
+var stroll_pace := 0.5
 var even_speed := 0.5
 var attacks_per_second := 1.0
 ## How far from the edge of a target an attack still hits, in tiles. Weapons bring their own.
@@ -62,6 +66,8 @@ var _held_left: Dictionary = {}
 var _kept: Dictionary[String, Texture2D] = {}
 ## Whether the current swing, or the last one, is with the left hand.
 var left_swing := false
+## Whether the pictures shown are those of walking.
+var _strolling := false
 ## The hand of the last swing that hit. Breaking off a swing doesn't pass the turn on.
 var _hit_with_left := true
 ## Which way the character faces: a row of the sheets.
@@ -78,6 +84,7 @@ func setup(area_map: AreaMap, start: Vector2, class_data: Dictionary, game: Dict
 	map = area_map
 	grid_position = start
 	speed = game.walk_speed
+	stroll_pace = game.get("stroll_pace", stroll_pace)
 	even_speed = game.even_speed
 	_bare_reach = game.attack_reach
 	reach = _bare_reach
@@ -107,11 +114,13 @@ func hold_weapon(item: Dictionary, left_item: Dictionary = {}) -> void:
 
 func _keep_sheets() -> void:
 	var paths: Array[String] = []
-	for body: String in ["sprite", "attack_sprite", "two_handed_sprite", "two_handed_attack_sprite"]:
-		paths.append(_class.get(body, ""))
+	var style := "two_handed_" if _held.get("two_handed", false) else ""
+	for body: String in ["sprite", "attack_sprite", "stroll_sprite"]:
+		paths.append(_class.get(style + body, ""))
 	for item: Dictionary in [_held, _held_left]:
-		for sheet: String in ["walk", "attack"]:
-			paths.append(_weapon_sheet(item.get("in_hand", {}).get(sheet, "")))
+		for action: String in ["walk", "attack", "stroll"]:
+			paths.append(_action_sheet(item, action))
+			paths.append(_left_sheet(_action_sheet(item, action)))
 	var kept: Dictionary[String, Texture2D] = {}
 	for path: String in paths:
 		if path != "":
@@ -137,36 +146,88 @@ func _choose_hand() -> void:
 
 
 func _show_sheets(attacking: bool) -> void:
-	var body := "attack_sprite" if attacking else "sprite"
+	var action := "attack" if attacking else "stroll" if _strolling else "walk"
+	var body: String = { "walk": "sprite", "attack": "attack_sprite", "stroll": "stroll_sprite" }[action]
 	if _held.get("two_handed", false):
 		body = "two_handed_" + body
 	var left := attacking and left_swing
-	_show_sheet(sprite, _class[body], attacking)
-	_show_weapon(weapon, _held, attacking and not left)
-	_show_weapon(left_weapon, _held_left, left)
+	_show_sheet(sprite, _class[body], _columns(action))
+	# While the left hand swings, the picture is mirrored, so each hand takes the other's pictures.
+	var right_hand := _action_sheet(_held, action)
+	var left_hand := _action_sheet(_held_left, action)
+	if left and _left_sheet(right_hand) != "":
+		right_hand = _left_sheet(right_hand)
+	elif attacking and left:
+		right_hand = _action_sheet(_held, "walk")
+	if not left and _left_sheet(left_hand) != "":
+		left_hand = _left_sheet(left_hand)
+	elif attacking and not left:
+		left_hand = _action_sheet(_held_left, "walk")
+	_show_sheet(weapon, right_hand, _sheet_columns(right_hand, action))
+	_show_sheet(left_weapon, left_hand, _sheet_columns(left_hand, action))
 	_show_frame(0)
 
 
-func _show_weapon(layer: Sprite2D, item: Dictionary, attacking: bool) -> void:
-	_show_sheet(layer, _weapon_sheet(item.get("in_hand", {}).get("attack" if attacking else "walk", "")), attacking)
-
-
-## Shows one column of the sheets. All of them are drawn for the right hand. The character looks the
+## Shows one column of the sheets. They are all drawn for the right hand. The character looks the
 ## same on both sides, so a picture for the left hand is the one that faces the other way, mirrored.
+## A class whose two arms do different things has pictures of what is in the left one as well.
 func _show_frame(column: int) -> void:
 	var mirrored := (ROWS - _row) % ROWS
 	var left := is_swinging() and left_swing
 	sprite.flip_h = left
 	sprite.frame_coords = Vector2i(column, mirrored if left else _row)
-	# While one hand swings, the other hangs down as when standing.
-	weapon.frame_coords = Vector2i(0 if left else column, _row)
-	var left_column := column
-	if is_swinging():
-		left_column = column if left else 0
-	elif column > 0:
-		# The arms swing in turns: half a cycle later the left one is where the right one was.
-		left_column = 1 + (column - 1 + (COLUMNS - 1) / 2) % (COLUMNS - 1)
-	left_weapon.frame_coords = Vector2i(left_column, mirrored)
+	for pair: Array in [[weapon, _held, false], [left_weapon, _held_left, true]]:
+		var layer: Sprite2D = pair[0]
+		var of_left: bool = pair[2]
+		if _left_sheet(_action_sheet(pair[1], "walk")) != "":
+			layer.flip_h = left
+			layer.frame_coords = Vector2i(column, mirrored if left else _row)
+			continue
+		layer.flip_h = of_left
+		var at := column
+		if is_swinging():
+			# While one hand swings, the other hangs down as when standing.
+			at = column if of_left == left else 0
+		elif of_left and column > 0:
+			# The arms swing in turns: half a cycle later the left one is where the right one was.
+			at = 1 + (column - 1 + (sprite.hframes - 1) / 2) % (sprite.hframes - 1)
+		# A picture that all classes share has fewer columns than a smoother body.
+		if layer.hframes != sprite.hframes and at > 0:
+			if is_swinging():
+				at = at * layer.hframes / sprite.hframes
+			else:
+				at = 1 + (at - 1) * (layer.hframes - 1) / (sprite.hframes - 1)
+		layer.frame_coords = Vector2i(at, mirrored if of_left else _row)
+
+
+## The sheet of what is held for "walk", "attack" or "stroll", or "" for an empty hand.
+func _action_sheet(item: Dictionary, action: String) -> String:
+	var path := _weapon_sheet(item.get("in_hand", {}).get("attack" if action == "attack" else "walk", ""))
+	var stroll := path.replace("_walk.png", "_stroll.png")
+	return stroll if action == "stroll" and path != "" and ResourceLoader.exists(stroll) else path
+
+
+## The class's picture of the same thing in the left hand, or "" if it has none.
+func _left_sheet(path: String) -> String:
+	if path == "" or path.get_base_dir() != _class.sprite.get_base_dir():
+		return ""
+	var file := path.get_file()
+	for action: String in ["_walk.png", "_attack.png", "_stroll.png"]:
+		file = file.replace(action, "_left" + action)
+	var left := path.get_base_dir().path_join(file)
+	return left if ResourceLoader.exists(left) else ""
+
+
+func _columns(action: String) -> int:
+	if action == "attack":
+		return _class.get("attack_columns", ATTACK_COLUMNS)
+	return _class.get("stroll_columns" if action == "stroll" else "columns", COLUMNS)
+
+
+func _sheet_columns(path: String, action: String) -> int:
+	if path.get_base_dir() == _class.sprite.get_base_dir():
+		return _columns("walk" if action == "stroll" and not path.ends_with("_stroll.png") else action)
+	return ATTACK_COLUMNS if action == "attack" else COLUMNS
 
 
 ## The bodies of the classes hide different parts of a weapon, so a class can have its own
@@ -176,11 +237,11 @@ func _weapon_sheet(path: String) -> String:
 	return own if path != "" and ResourceLoader.exists(own) else path
 
 
-static func _show_sheet(layer: Sprite2D, path: String, attacking: bool) -> void:
+static func _show_sheet(layer: Sprite2D, path: String, columns: int) -> void:
 	layer.visible = path != ""
 	layer.frame = 0
 	layer.vframes = ROWS
-	layer.hframes = ATTACK_COLUMNS if attacking else COLUMNS
+	layer.hframes = columns
 	if layer.visible:
 		layer.texture = load(path)
 		layer.offset.y = FEET_FROM_BOTTOM - layer.texture.get_height() / float(ROWS) / 2.0
@@ -365,6 +426,7 @@ func _process(delta: float) -> void:
 		left_weapon.rotation_degrees = sprite.rotation_degrees
 		return
 	_keep_after_target(delta)
+	_change_gait()
 	var time_left := delta
 	while time_left > 0.0:
 		var before := time_left
@@ -396,12 +458,24 @@ func _process(delta: float) -> void:
 	if _swing >= 0.0:
 		_show_frame(mini(int(_swing * sprite.hframes), sprite.hframes - 1))
 	elif is_walking():
-		_show_frame(1 + int(_walked / STRIDE * (COLUMNS - 1)) % (COLUMNS - 1))
+		var stride: float = _class.get("stroll_stride" if _strolling else "stride", STRIDE)
+		_show_frame(1 + int(_walked / stride * (sprite.hframes - 1)) % (sprite.hframes - 1))
 	else:
 		_show_frame(0)
 	if not is_walking():
 		_walked = 0.0
 	position = AreaMap.to_screen(grid_position)
+
+
+## Changes to the pictures of walking or of running, as the player has chosen. A class without
+## pictures of walking always runs.
+func _change_gait() -> void:
+	var stroll: bool = Settings.strolling and _class.has("stroll_sprite")
+	if stroll != _strolling:
+		_strolling = stroll
+		_walked = 0.0
+		if _swing < 0.0:
+			_show_sheets(false)
 
 
 ## Returns the time that is left when the swing ends, so that attack speed is
@@ -425,7 +499,7 @@ func _go_on_swinging(time: float) -> float:
 func _go_on_walking(time: float) -> float:
 	var step := _route[0] - grid_position
 	face(step)
-	var pace := speed * pace_factor(step, even_speed)
+	var pace := speed * (stroll_pace if _strolling else 1.0) * pace_factor(step, even_speed)
 	var way := pace * time
 	if step.length() <= way:
 		_walked += step.length()

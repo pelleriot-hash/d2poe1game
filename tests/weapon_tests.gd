@@ -188,7 +188,9 @@ func check_turns(tests: SceneTree, area: Node) -> void:
 		hands.append(player.left_swing)
 		var swinging := player.left_weapon if player.left_swing else player.weapon
 		var resting := player.weapon if player.left_swing else player.left_weapon
-		fine[0] = fine[0] and swinging.hframes == Player.ATTACK_COLUMNS and resting.hframes == Player.COLUMNS and player.sprite.flip_h == player.left_swing
+		# The Northborn's arms don't mirror each other, so the resting hand has pictures of the whole swing.
+		fine[0] = fine[0] and swinging.texture.resource_path.ends_with("/short_sword_attack.png") and resting.texture.resource_path.ends_with("_left_attack.png") \
+				and swinging.hframes == player.sprite.hframes and resting.hframes == player.sprite.hframes and player.sprite.flip_h == player.left_swing
 	player.struck.connect(note)
 	player.attack(target)
 	while hands.size() < 4 and player._target != null:
@@ -198,7 +200,14 @@ func check_turns(tests: SceneTree, area: Node) -> void:
 	player.cancel_attack()
 	player.struck.disconnect(note)
 	player.face(Vector2(1, -1))
-	_check(player.sprite.frame_coords.y == 6 and player.weapon.frame_coords.y == 6 and player.left_weapon.frame_coords.y == 2 and not player.sprite.flip_h, "facing right, the left hand shows the mirrored picture of facing left")
+	_check(player.sprite.frame_coords.y == 6 and player.left_weapon.frame_coords.y == 6 and not player.left_weapon.flip_h and player.left_weapon.texture.resource_path.ends_with("_left_walk.png"), "the Northborn has pictures of what its left hand holds")
+	var northborn: Dictionary = player._class
+	player._class = tests.root.get_node("GameData").classes.nobleman
+	player._show_sheets(false)
+	player.face(Vector2(1, -1))
+	_check(player.sprite.frame_coords.y == 6 and player.weapon.frame_coords.y == 6 and player.left_weapon.frame_coords.y == 2 and player.left_weapon.flip_h and not player.sprite.flip_h, "facing right, the left hand shows the mirrored picture of facing left")
+	player._class = northborn
+	player._show_sheets(false)
 	_clear(area)
 	area.inventory.equipped.clear()
 	area.inventory.equipped.merge(worn)

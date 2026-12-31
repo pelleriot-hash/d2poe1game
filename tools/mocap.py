@@ -186,6 +186,13 @@ SWORD_ARM = [(0, *SWORD_GUARD),
              (1.0, *SWORD_GUARD)]
 FREE_ARM = [(0, *FREE_GUARD), (.22, (.45, -.35, -.82), (.92, .00, -.38)),
             (.48, (.00, -.48, -.88), (.55, -.30, -.78)), (1.0, *FREE_GUARD)]
+# With both hands: the right upper arm and forearm, and where the head of the weapon points, through a cut.
+LONG_ARM = [(0, (.15, .30, -.94), (.62, -.60, -.10), (.42, .68, .60)),
+            (.22, (.30, .55, .30), (.05, -.50, .86), (-.60, .10, .79)),
+            (.42, (.80, .12, -.58), (.72, -.55, -.42), (.85, -.20, -.45)),
+            (.64, (.45, .08, -.89), (.45, -.70, -.55), (.55, -.62, -.56)),
+            (1.0, (.15, .30, -.94), (.62, -.60, -.10), (.42, .68, .60))]
+BETWEEN = .17                                             # how far apart the two hands are on the shaft
 STAND_BLADE = (-.10, -.85, .15)                            # where the blade wants to point on guard
 # Over the cut: how far the shoulders turn (below 0 the right one goes back), how far the trunk bows, how far the
 # hips go forward and sink, and how far the rear heel lifts.
@@ -282,7 +289,7 @@ class Actor:
             share /= share.sum(1, keepdims=True)
             own = np.einsum("nk,nkb->nb", share, w[near])
             self.weights.append(own)
-        self.moves, self.cloth, self._plane = {}, {}, None
+        self.moves, self.cloth, self._plane = {}, {}, {}
 
     def move(self, name):
         if name not in self.moves:
@@ -325,15 +332,17 @@ class Actor:
             out, hips = self.strike(t)
         else:
             out, hips = self.campfire(name, t)
+        if name.endswith("_two_handed"):
+            out = self.two_hands(kind, t, out, hips)
         return out, hips
 
-    def wrist(self, out, want, limit=20.0, roll=60.0):
-        """Points what the right hand holds towards `want` as far as an arm naturally can: the forearm rolls,
+    def wrist(self, out, want, limit=20.0, roll=60.0, side="Right"):
+        """Points what a hand holds towards `want` as far as an arm naturally can: the forearm rolls,
         and the wrist gives no more than `limit` degrees. The rest of the way it simply doesn't go."""
         names = self.rig.names
-        fore = names.index("RightForeArm")
+        fore = names.index(side + "ForeArm")
         out = out.copy()
-        axis = unit(out[fore] @ (self.rig.joint["RightHand"] - self.rig.joint["RightForeArm"]))
+        axis = unit(out[fore] @ (self.rig.joint[side + "Hand"] - self.rig.joint[side + "ForeArm"]))
         flat = lambda v: v - axis * float(v @ axis)
         blade, goal = flat(out[fore] @ V([0, -1.0, 0])), flat(unit(want))
         angle = math.atan2(float(np.cross(blade, goal) @ axis), float(blade @ goal))
@@ -344,8 +353,43 @@ class Actor:
         off = math.degrees(math.acos(max(-1.0, min(1.0, float(now @ unit(want))))))
         share = min(1.0, limit / max(off, 1e-6))
         hand = align(now, unit(now * (1 - share) + unit(want) * share)) @ out[fore]
-        for n in ("RightHand", "RightFingerBase", "RightHandFinger1", "RThumb"):
+        for n in (side + "Hand", side + "FingerBase", side + "HandFinger1", side[0] + "Thumb"):
             out[names.index(n)] = hand
+        return out
+
+    def two_hands(self, kind, t, out, hips):
+        """Both hands on a long shaft: the right one carries it in front of him, its head up past the right
+        shoulder, and the left one takes hold further down, wherever that is."""
+        busy = min(smooth(t / .18), smooth((1 - t) / .32)) if kind == "attack" else 0.0
+        times = [k[0] for k in LONG_ARM]
+        keys = [[float(np.interp(t if busy else 0.0, times, [k[1 + j][c] for k in LONG_ARM])) for c in range(3)] for j in range(3)]
+        guard = LONG_ARM[0][1:]
+        upper, lower, want = (V(g) * (1 - busy) + V(k) * busy for g, k in zip(guard, keys))
+        out = self.arm(out, "Right", unit(upper), unit(lower), .8 if kind in ("run", "walk") else 1.0)
+        out = self.wrist(out, unit((-want[1], -want[0], want[2])), 35.0, 90.0)
+        names = self.rig.names
+        i_arm, i_fore = names.index("LeftArm"), names.index("LeftForeArm")
+        joint = self.rig.joint
+        one = np.linalg.norm(joint["LeftForeArm"] - joint["LeftArm"])
+        two = np.linalg.norm(joint["LeftHand"] - joint["LeftForeArm"])
+
+        def palm(bones, hand):
+            return bones[INDEX["hand" + hand]][:3, :3] @ self.b.j["palm" + hand] + bones[INDEX["hand" + hand]][:3, 3]
+        bones = self.rig.ours(self.rig.pose(out, hips))
+        along = unit(held_axis(bones))
+        target = palm(bones, "R") - along * BETWEEN
+        offset = V([0.0, 0, 0])
+        for _ in range(4):
+            m = self.rig.pose(out, hips)
+            place = lambda n: m[names.index(n), :3, :3] @ joint[n] + m[names.index(n), :3, 3]
+            root = place("LeftArm")
+            mid, end = bend(root, target - offset, one, two, V([.8, .2, -.6]))
+            for i, child, parent, a, b in ((i_arm, "LeftForeArm", "LeftArm", root, mid), (i_fore, "LeftHand", "LeftForeArm", mid, end)):
+                out[i] = align(out[i] @ (joint[child] - joint[parent]), b - a) @ out[i]
+            out = self.wrist(out, along, 45.0, 180.0, "Left")
+            bones = self.rig.ours(self.rig.pose(out, hips))
+            m = self.rig.pose(out, hips)
+            offset = palm(bones, "L") - (m[names.index("LeftHand"), :3, :3] @ joint["LeftHand"] + m[names.index("LeftHand"), :3, 3])
         return out
 
     def arm(self, out, long_, upper, lower, how_much=1.0):
@@ -429,24 +473,24 @@ class Actor:
         along = unit(held_axis(self.bones(name, t)[1]))
         side = V([1.0, 0, 0])
         if name.replace("_two_handed", "") == "attack":
-            times, normals = self.cut_path()
+            times, normals = self.cut_path(name)
             w = smooth((t - .08) / .10) * smooth((.88 - t) / .22)
             own = V([np.interp(t, times, normals[:, i]) for i in range(3)])
             side = side * (1 - w) + own * w
         return unit(side - along * float(side @ along))
 
-    def cut_path(self):
+    def cut_path(self, name="attack"):
         """Through the strike, the way the flat must face for the edge to go first: at right angles both to
         the blade and to where its end is going. Where the end hardly moves, and
         after the blow, it keeps what it had."""
-        if self._plane is None:
+        if name not in self._plane:
             times = np.linspace(0, 1, 101)
             tips, ways = [], []
             for t in times:
-                bones = self.bones("attack", float(t))[1]
+                bones = self.bones(name, float(t))[1]
                 palm = bones[INDEX["handR"]][:3, :3] @ self.b.j["palmR"] + bones[INDEX["handR"]][:3, 3]
                 ways.append(unit(held_axis(bones)))
-                tips.append(palm + ways[-1] * .45)
+                tips.append(palm + ways[-1] * (.6 if name.endswith("_two_handed") else .45))
             moving = np.gradient(V(tips), axis=0) / (times[1] - times[0])
             normals, last = [], V([1.0, 0, 0])
             for t, along, v in zip(times, ways, moving):
@@ -461,8 +505,8 @@ class Actor:
             soft = np.exp(-.5 * (np.arange(-5, 6) / 2.0) ** 2)
             padded = np.pad(normals, ((5, 5), (0, 0)), mode="edge")
             normals = V([np.convolve(padded[:, i], soft / soft.sum(), "valid") for i in range(3)]).T
-            self._plane = times, normals
-        return self._plane
+            self._plane[name] = times, normals
+        return self._plane[name]
 
     def chin(self, out, degrees):
         a = math.radians(-degrees)
