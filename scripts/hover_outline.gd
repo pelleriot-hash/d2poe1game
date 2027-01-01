@@ -1,8 +1,8 @@
 class_name HoverOutline
 ## The soft outline around whoever the cursor is on.
 
-const PERSON := Color(1.0, 0.86, 0.52, 1.0)
-const ENEMY := Color(1.0, 0.24, 0.17, 1.0)
+const PERSON := Color(0.86, 0.74, 0.48, 0.6)
+const ENEMY := Color(0.78, 0.16, 0.11, 0.65)
 const SHADER := preload("res://scripts/hover_outline.gdshader")
 
 

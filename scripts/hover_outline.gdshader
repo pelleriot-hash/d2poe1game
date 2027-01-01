@@ -3,7 +3,7 @@ shader_type canvas_item;
 // A soft line around what is drawn in one cell of a sprite sheet, fading outwards.
 uniform vec4 line_color : source_color;
 // How far it fades out, in pixels of the picture.
-uniform float width = 5.0;
+uniform float width = 3.0;
 // How many cells the sheet has, across and down.
 uniform vec2 cells = vec2(1.0);
 
