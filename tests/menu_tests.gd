@@ -123,8 +123,21 @@ func _check_grid(characters: Node) -> void:
 	screen._refresh()
 	_tests.check(screen._cells.size() == 11 and screen.grid.get_child_count() == 12, "more than eight characters add rows")
 	_check_portraits(screen._cells[0])
+	_check_worn_armour(characters)
 	screen.queue_free()
 	await _tests.process_frame
+
+
+## The character in its box wears what it wears in the game.
+func _check_worn_armour(characters: Node) -> void:
+	var made: Dictionary = characters.create("Smith", "northborn")
+	characters.save_inventory(made.id, { "equipped": { "chest": { "id": "iron_breastplate", "unique": "blacksmiths_pride" } } })
+	var cell := CharacterCell.new(made)
+	_tests.root.add_child(cell)
+	_tests.check(cell._figure.sprite.texture.resource_path.contains("/blacksmiths_pride/") and CharacterCell.PORTRAIT.grow(0.5).encloses(cell.figure_box()),
+			"a character shows its armour on the selection screen, inside its box")
+	cell.queue_free()
+	characters.delete(made.id)
 
 
 ## No weapon, however long, may reach out of the box.
