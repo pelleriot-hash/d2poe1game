@@ -5,7 +5,8 @@ extends Node2D
 ## up-right, right, down-right) and 13 columns (standing, then 12 moving frames).
 ## Attack sheets have the same rows, and one swing from left to right.
 ## A class with smoother pictures says in classes.json how many columns they have,
-## and can have a "stroll_sprite" for walking instead of running.
+## and can have a "stroll_sprite" for walking instead of running, and an "idle_sprite",
+## one slow loop for standing still.
 
 ## A swing reached its target, or a shot left the hand.
 signal struck(target: Target)
@@ -66,8 +67,10 @@ var _held_left: Dictionary = {}
 var _kept: Dictionary[String, Texture2D] = {}
 ## Whether the current swing, or the last one, is with the left hand.
 var left_swing := false
-## Whether the pictures shown are those of walking.
-var _strolling := false
+## Which pictures are shown between swings: "idle", "walk" (running) or "stroll" (walking).
+var _gait := "walk"
+## Seconds since it last came to a stop.
+var _idle_for := 0.0
 ## The hand of the last swing that hit. Breaking off a swing doesn't pass the turn on.
 var _hit_with_left := true
 ## Which way the character faces: a row of the sheets.
@@ -115,10 +118,10 @@ func hold_weapon(item: Dictionary, left_item: Dictionary = {}) -> void:
 func _keep_sheets() -> void:
 	var paths: Array[String] = []
 	var style := "two_handed_" if _held.get("two_handed", false) else ""
-	for body: String in ["sprite", "attack_sprite", "stroll_sprite"]:
+	for body: String in ["sprite", "attack_sprite", "stroll_sprite", "idle_sprite"]:
 		paths.append(_class.get(style + body, ""))
 	for item: Dictionary in [_held, _held_left]:
-		for action: String in ["walk", "attack", "stroll"]:
+		for action: String in ["walk", "attack", "stroll", "idle"]:
 			paths.append(_action_sheet(item, action))
 			paths.append(_left_sheet(_action_sheet(item, action)))
 	var kept: Dictionary[String, Texture2D] = {}
@@ -146,8 +149,8 @@ func _choose_hand() -> void:
 
 
 func _show_sheets(attacking: bool) -> void:
-	var action := "attack" if attacking else "stroll" if _strolling else "walk"
-	var body: String = { "walk": "sprite", "attack": "attack_sprite", "stroll": "stroll_sprite" }[action]
+	var action := "attack" if attacking else _gait
+	var body: String = { "walk": "sprite", "attack": "attack_sprite", "stroll": "stroll_sprite", "idle": "idle_sprite" }[action]
 	if _held.get("two_handed", false):
 		body = "two_handed_" + body
 	var left := attacking and left_swing
@@ -191,8 +194,10 @@ func _show_frame(column: int) -> void:
 		elif of_left and column > 0:
 			# The arms swing in turns: half a cycle later the left one is where the right one was.
 			at = 1 + (column - 1 + (sprite.hframes - 1) / 2) % (sprite.hframes - 1)
-		# A picture that all classes share has fewer columns than a smoother body.
-		if layer.hframes != sprite.hframes and at > 0:
+		# A picture that all classes share has fewer columns than a smoother body, and no breathing.
+		if _gait == "idle" and not is_swinging():
+			at = 0
+		elif layer.hframes != sprite.hframes and at > 0:
 			if is_swinging():
 				at = at * layer.hframes / sprite.hframes
 			else:
@@ -200,11 +205,13 @@ func _show_frame(column: int) -> void:
 		layer.frame_coords = Vector2i(at, mirrored if of_left else _row)
 
 
-## The sheet of what is held for "walk", "attack" or "stroll", or "" for an empty hand.
+## The sheet of what is held for "walk", "attack", "stroll" or "idle", or "" for an empty hand.
 func _action_sheet(item: Dictionary, action: String) -> String:
 	var path := _weapon_sheet(item.get("in_hand", {}).get("attack" if action == "attack" else "walk", ""))
-	var stroll := path.replace("_walk.png", "_stroll.png")
-	return stroll if action == "stroll" and path != "" and ResourceLoader.exists(stroll) else path
+	if action == "walk" or action == "attack" or path == "":
+		return path
+	var other := path.replace("_walk.png", "_%s.png" % action)
+	return other if ResourceLoader.exists(other) else path
 
 
 ## The class's picture of the same thing in the left hand, or "" if it has none.
@@ -212,7 +219,7 @@ func _left_sheet(path: String) -> String:
 	if path == "" or path.get_base_dir() != _class.sprite.get_base_dir():
 		return ""
 	var file := path.get_file()
-	for action: String in ["_walk.png", "_attack.png", "_stroll.png"]:
+	for action: String in ["_walk.png", "_attack.png", "_stroll.png", "_idle.png"]:
 		file = file.replace(action, "_left" + action)
 	var left := path.get_base_dir().path_join(file)
 	return left if ResourceLoader.exists(left) else ""
@@ -221,12 +228,12 @@ func _left_sheet(path: String) -> String:
 func _columns(action: String) -> int:
 	if action == "attack":
 		return _class.get("attack_columns", ATTACK_COLUMNS)
-	return _class.get("stroll_columns" if action == "stroll" else "columns", COLUMNS)
+	return _class.get({ "walk": "columns", "stroll": "stroll_columns", "idle": "idle_columns" }[action], COLUMNS)
 
 
 func _sheet_columns(path: String, action: String) -> int:
 	if path.get_base_dir() == _class.sprite.get_base_dir():
-		return _columns("walk" if action == "stroll" and not path.ends_with("_stroll.png") else action)
+		return _columns("walk" if action != "attack" and not path.ends_with("_%s.png" % action) else action)
 	return ATTACK_COLUMNS if action == "attack" else COLUMNS
 
 
@@ -427,6 +434,7 @@ func _process(delta: float) -> void:
 		return
 	_keep_after_target(delta)
 	_change_gait()
+	var was_idle := _gait == "idle"
 	var time_left := delta
 	while time_left > 0.0:
 		var before := time_left
@@ -455,11 +463,17 @@ func _process(delta: float) -> void:
 			_target = null
 			time_left = 0.0
 		_recovery = maxf(0.0, _recovery - (before - time_left))
+	# It may have set off or stopped just now.
+	_change_gait()
 	if _swing >= 0.0:
 		_show_frame(mini(int(_swing * sprite.hframes), sprite.hframes - 1))
 	elif is_walking():
-		var stride: float = _class.get("stroll_stride" if _strolling else "stride", STRIDE)
+		var stride: float = _class.get("stroll_stride" if _gait == "stroll" else "stride", STRIDE)
 		_show_frame(1 + int(_walked / stride * (sprite.hframes - 1)) % (sprite.hframes - 1))
+	elif _gait == "idle":
+		_idle_for = _idle_for + delta if was_idle else 0.0
+		var loop: float = _class.get("idle_seconds", 4.0)
+		_show_frame(int(fmod(_idle_for, loop) / loop * sprite.hframes))
 	else:
 		_show_frame(0)
 	if not is_walking():
@@ -467,12 +481,17 @@ func _process(delta: float) -> void:
 	position = AreaMap.to_screen(grid_position)
 
 
-## Changes to the pictures of walking or of running, as the player has chosen. A class without
-## pictures of walking always runs.
+## Changes to the pictures of standing, walking or running. A class without pictures of walking
+## always runs, as the player otherwise chooses, and one without pictures of standing is still.
 func _change_gait() -> void:
-	var stroll: bool = Settings.strolling and _class.has("stroll_sprite")
-	if stroll != _strolling:
-		_strolling = stroll
+	var gait := "walk"
+	if is_walking():
+		if Settings.strolling and _class.has("stroll_sprite"):
+			gait = "stroll"
+	elif _class.has("idle_sprite"):
+		gait = "idle"
+	if gait != _gait:
+		_gait = gait
 		_walked = 0.0
 		if _swing < 0.0:
 			_show_sheets(false)
@@ -499,7 +518,7 @@ func _go_on_swinging(time: float) -> float:
 func _go_on_walking(time: float) -> float:
 	var step := _route[0] - grid_position
 	face(step)
-	var pace := speed * (stroll_pace if _strolling else 1.0) * pace_factor(step, even_speed)
+	var pace := speed * (stroll_pace if _gait == "stroll" else 1.0) * pace_factor(step, even_speed)
 	var way := pace * time
 	if step.length() <= way:
 		_walked += step.length()

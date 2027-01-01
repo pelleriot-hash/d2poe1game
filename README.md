@@ -142,7 +142,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   cycle of two steps, covering 1.6 tiles. If the art covers another distance, change `STRIDE`
   in `scripts/player.gd` to match, or the feet will slide. A class with smoother pictures sets `columns`,
   `attack_columns` and `stride` in `classes.json`. With `stroll_sprite` and `two_handed_stroll_sprite`
-  (and `stroll_columns`, `stroll_stride`) it can also walk. The Northborn does, and has `_left` pictures of
+  (and `stroll_columns`, `stroll_stride`) it can also walk, and with
+  `idle_sprite`, `two_handed_idle_sprite`, `idle_columns` and `idle_seconds` it breathes while standing. The Northborn does, and has `_left` pictures of
   what is in the left hand, since its arms don't mirror each other.
 - **Attacks:** a second sheet (`attack_sprite` in `classes.json`) with the same 8 rows and 10 columns: one swing.
   The blow has to land 40% of the way through. Placeholder frames are 192 x 176 pixels.
