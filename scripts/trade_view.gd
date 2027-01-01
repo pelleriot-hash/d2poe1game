@@ -66,8 +66,10 @@ func open(merchant: String, new_shop: Shop) -> void:
 
 func set_mode(new_mode: Mode) -> void:
 	mode = new_mode
-	var cursors: Array = [null, BUY_CURSOR, SELL_CURSOR]
-	Input.set_custom_mouse_cursor(cursors[mode])
+	if mode == Mode.NONE:
+		MouseCursor.use_gauntlet()
+	else:
+		Input.set_custom_mouse_cursor(BUY_CURSOR if mode == Mode.BUY else SELL_CURSOR)
 	queue_redraw()
 
 

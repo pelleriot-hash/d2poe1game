@@ -858,7 +858,7 @@ func check_attack_rules(area: Node) -> void:
 	play.call(4.0, 60)
 	check(hits[0] == 1, "one click walks up and swings once (%d hits)" % hits[0])
 	check(target.distance_from(player.grid_position) <= player.reach and area.map.fits(player.grid_position), "the swing is made from within reach, not inside the dummy")
-	check(not player.is_swinging() and player.sprite.hframes == player._class.columns, "after the swing the character just stands")
+	check(not player.is_swinging() and player.sprite.hframes == player._class.idle_columns, "after the swing the character just stands")
 
 	for fps: int in [30, 60, 144]:
 		for speed: float in [1.0, 1.15, 3.7]:
@@ -942,6 +942,15 @@ func check_walk_or_run(area: Node) -> void:
 	await press_key(KEY_Z)
 	check(is_equal_approx(covered.call(), running) and player.sprite.texture == run, "Z again makes the character run")
 	player.stop()
+	player._process(0.0)
+	var seen := {}
+	for i: int in 240:
+		player._process(1.0 / 60.0)
+		seen[player.sprite.frame_coords.x] = true
+		if player.weapon.frame_coords.x != player.sprite.frame_coords.x:
+			seen.clear()
+			break
+	check(seen.size() == player._class.idle_columns, "standing still, the character breathes, and what is held with it (%d pictures)" % seen.size())
 	player.set_process(true)
 
 

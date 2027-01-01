@@ -1011,12 +1011,12 @@
 			{"id": "skeleton", "at": [32, 11]},
 			{"id": "skeleton", "at": [33.1, 11.6]},
 			{"id": "skeleton", "at": [31.0, 11.5]},
-			{"id": "skeleton", "at": [34.5, 8.5], "rank": "boss", "name": "The Bone Sexton", "powers": [], "drops": {"second_toll": 10}}
+			{"id": "skeleton", "at": [34.5, 8.5], "rank": "boss", "name": "The Bone Sexton", "powers": [], "drops": {"second_toll": 10}, "always_drops": ["town_portal_scroll"]}
 		]
 	},
 	"cathedral_nave": {
 		"monster_level": 5,
-		"name": "Cathedral Nave",
+		"name": "Cathedral Main Hall",
 		"act": 1,
 		"start": [9, 29],
 		"darkness": "#5a6070",

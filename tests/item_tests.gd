@@ -228,6 +228,9 @@ func check_second_toll(tests: SceneTree, area: Node) -> void:
 	for monster: Dictionary in area.get_node("/root/GameData").areas.cathedral_cellar.monsters:
 		unknown.append_array(monster.get("drops", {}).keys())
 	check.call(unknown == ["second_toll"], "the cellar boss drops it")
+	var bosses: Array = area.get_node("/root/GameData").areas.cathedral_cellar.monsters.filter(
+			func(monster: Dictionary) -> bool: return monster.get("rank", "") == "boss")
+	check.call(bosses.size() == 1 and bosses[0].get("always_drops", []) == ["town_portal_scroll"], "the cellar boss always leaves a town portal scroll")
 
 	inventory.equipped = { "amulet": item }
 	inventory.changed.emit()

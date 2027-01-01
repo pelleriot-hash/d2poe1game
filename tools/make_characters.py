@@ -1,7 +1,7 @@
 """Renders the characters for the game, in assets/characters/<class>, and the weapons in their hands.
 
 Needs Python with bpy (Blender), numpy, scipy, scikit-image and Pillow.
-Run: python make_characters.py [class ...] [one_handed | two_handed] [body | weapons]
+Run: python make_characters.py [class ...] [one_handed | two_handed] [body | weapons] [walk | stroll | attack | idle]
 Without names it makes everything, which takes a while. It uses all processor cores.
 
 Each class gets four sheets: walk, attack, two_handed_walk and two_handed_attack. Each weapon in
@@ -36,7 +36,7 @@ def size(class_id, style, sheet):
 # Columns of each sheet. A class that plays recorded movements also has a "stroll" sheet, for walking
 # rather than running, and smoother ones. They must match its entry in data/classes.json.
 PLAIN = {"walk": 13, "attack": 10}
-SMOOTH = {"walk": 17, "stroll": 21, "attack": 16}
+SMOOTH = {"walk": 17, "stroll": 21, "attack": 16, "idle": 24}      # "idle" is standing and breathing
 
 
 def columns(class_id):
@@ -49,7 +49,9 @@ def frames(class_id, style):
     end = "" if style == "one_handed" else "_two_handed"
     out = []
     for action, count in columns(class_id).items():
-        if action == "attack":
+        if action == "idle":
+            out += [(action, i, "stand" + end, i / count) for i in range(count)]
+        elif action == "attack":
             out += [(action, i, "attack" + end, (i + .5) / count) for i in range(count)]
         else:
             move = "walk" if action == "stroll" else "run"
@@ -221,8 +223,9 @@ def main(names):
     ids = [c for c in CLASSES if c in names] or list(CLASSES)
     styles = [s for s in SIZES if s in names] or list(SIZES)
     body, held = "weapons" not in names, "body" not in names
+    only = [a for a in SMOOTH if a in names] or list(SMOOTH)
     jobs = [(c, style, action, col, name, t, body, [i for i, k in armoury.items() if k == style and held])
-            for c in ids for style in styles for action, col, name, t in frames(c, style)]
+            for c in ids for style in styles for action, col, name, t in frames(c, style) if action in only]
     sheets, depths, hands = {}, {}, {}
     # The cloth of a run or a swing is simulated once per process, so neighbours go to the same one.
     with get_context("spawn").Pool(os.cpu_count()) as pool:

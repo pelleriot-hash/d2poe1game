@@ -438,9 +438,13 @@ class Actor:
         """On guard and breathing: how a fighter stands in the game."""
         out, hips = self.calm(t)
         air = (1 - math.cos(2 * math.pi * t)) / 2
-        out = self.arm(out, "Right", *SWORD_GUARD[:2])
-        out = self.arm(out, "Left", *FREE_GUARD)
-        return self.stance(out, hips, forward, drop + .003 * air, heel)
+        # A breath that can be seen from the game's distance: the knees give, the chest fills and the arms ride along.
+        self.lean(out, "Spine1", -2.2 * air)
+        self.lean(out, "Head", 2.0 * air)
+        swell = lambda way, by: unit(V(way) + V(by) * air)
+        out = self.arm(out, "Right", swell(SWORD_GUARD[0], (0, .07, 0)), swell(SWORD_GUARD[1], (0, 0, .11)))
+        out = self.arm(out, "Left", swell(FREE_GUARD[0], (0, -.07, 0)), swell(FREE_GUARD[1], (0, 0, .09)))
+        return self.stance(out, hips, forward, drop + .016 * air, heel)
 
     def strike(self, t):
         """A short cut from the guard: up beside the shoulder, down and across, and back. The feet stay where
