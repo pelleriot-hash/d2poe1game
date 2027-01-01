@@ -393,11 +393,11 @@ def settle(who, name, b):
         c.start(first)
         for _ in range(70):
             c.step(first, 1 / 60, wind)
-    if name == "stand":
+    if name == "stand" and name not in SECONDS[who]:     # it doesn't move while it stands
         return [[c.shape().copy() for c in sims]]
-    frames, sub = 20, max(3, round(seconds * 90 / 20))
+    frames, sub = 20, max(3, round(seconds * (60 if name == "stand" else 90) / 20))
     out = []
-    laps = 3 if loops else 1
+    laps = (2 if name == "stand" else 3) if loops else 1
     for lap in range(laps):
         for i in range(frames):
             if lap == laps - 1:
