@@ -1025,7 +1025,7 @@
 		"act": 1,
 		"start": [9, 29],
 		"darkness": "#5a6070",
-		"exits": [{ "to": "grave_fields", "box": [8.35, 30, 9.65, 30.45], "arrive": [9, 29] }, { "to": "cathedral_cellar", "box": [3.75, 4.8, 5.05, 5.9], "arrive": [4.4, 7.4] }],
+		"exits": [{ "to": "grave_fields", "box": [7.9, 31.2, 10.1, 32], "arrive": [9, 29.5] }, { "to": "cathedral_cellar", "box": [3.75, 4.8, 5.05, 5.9], "arrive": [4.4, 7.4] }],
 		"tiles": { ".": { "bare": true }, "#": { "bare": true, "closed": true } },
 		"map": [
 			"##################",

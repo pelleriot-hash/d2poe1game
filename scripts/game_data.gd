@@ -218,8 +218,11 @@ static func validate_objects(objects_: Dictionary, areas_: Dictionary) -> Packed
 			_check_image(found, where, part.get("image"))
 			if part.has("space") and not _is_box(part.space):
 				found.append("%s: a part's \"space\" must be a box, like [-2, -2, 2, 2]." % where)
-			if part.get("image") is String and not Scenery.origins().has(part.image.get_file().get_basename()):
-				found.append("%s: %s is not in assets/camp/origins.json." % [where, part.image])
+			if part.get("image") is String:
+				var folder := "res://assets/camp/sharp/" if Scenery.is_only_sharp(part.image) else "res://assets/camp/"
+				var known := Scenery.sharp_origins() if Scenery.is_only_sharp(part.image) else Scenery.origins()
+				if not known.has(part.image.get_file().get_basename()):
+					found.append("%s: %s is not in %sorigins.json." % [where, part.image, folder])
 		if thing.has("fire"):
 			var fire: Variant = thing.fire
 			if not fire is Dictionary or not fire.get("height") is float or not fire.get("light") is float \
@@ -227,6 +230,10 @@ static func validate_objects(objects_: Dictionary, areas_: Dictionary) -> Packed
 				found.append("%s: \"fire\" needs \"height\", \"light\", \"strength\" and \"color\"." % where)
 			elif fire.has("image"):
 				_check_image(found, where, fire.image)
+			if fire is Dictionary and fire.has("offset") and not _are_numbers(fire.offset, -1000):
+				found.append("%s: the \"offset\" of a \"fire\" must be two numbers, like [0.2, 0.0]." % where)
+		if thing.has("foot") and not (thing.foot is Array and thing.foot.size() == 4):
+			found.append("%s: \"foot\" must be a line, like [-1, -0.2, 1, 0.2]." % where)
 	for id: String in areas_:
 		if not areas_[id] is Dictionary or not areas_[id].has("objects"):
 			continue
