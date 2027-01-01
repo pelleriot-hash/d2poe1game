@@ -1051,6 +1051,16 @@ func check_map(area: Node) -> void:
 	check(is_equal_approx(camera.zoom.x, area.ZOOM_IN_LIMIT), "the camera zooms in no further than it can")
 	area.zoom_by(-100)
 	check(is_equal_approx(camera.zoom.x, area.ZOOM_OUT_LIMIT), "and out no further either")
+	# The light picture must line up with the screen on a window larger than the game's own size too.
+	var window_size := root.size
+	root.size = Vector2i(2560, 1440)
+	area._light_layer._follow()
+	var lamp: PointLight2D = area.player.get_node("Light")
+	var copy: Sprite2D = area._light_layer._copies[lamp.get_instance_id()]
+	var in_picture: Vector2 = copy.get_global_transform_with_canvas().origin / Vector2(area._light_layer._picture.size)
+	var on_screen: Vector2 = lamp.get_global_transform_with_canvas().origin / root.get_visible_rect().size
+	check(in_picture.distance_to(on_screen) < 0.01, "a light falls where its lamp is on a large window")
+	root.size = window_size
 	camera.zoom = was
 	var zoom: int = map.zoom
 	map.zoom_by(100)
