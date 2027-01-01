@@ -1343,6 +1343,18 @@ func _on_submenu_closed() -> void:
 	$Interface/PauseMenu/Center/Box/Resume.grab_focus()
 
 
+## Writes down all of the character. Most of it is saved as it changes, but not the charges that flasks gain.
+func _save_all() -> void:
+	var id: String = Characters.current.id
+	Characters.save_inventory(id, inventory.to_save())
+	Characters.save_progress(id, stats.to_save())
+	Characters.save_skills(id, skills.to_save())
+	Characters.save_binds(id, binds.to_save())
+	Characters.save_waypoints(id, waypoints.to_save())
+	Characters.save_quests(id, quests.to_save())
+
+
 func _on_leave_pressed() -> void:
+	_save_all()
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/character_select.tscn")
