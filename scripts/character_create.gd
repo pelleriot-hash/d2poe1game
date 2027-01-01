@@ -25,7 +25,9 @@ func _ready() -> void:
 	for id: String in _starting:
 		if not Campfire.has_figure(id):
 			var button := Button.new()
-			button.text = GameData.classes[id].name
+			button.text = GameData.classes[id].name.to_upper()
+			button.custom_minimum_size = Vector2(260, 63)
+			button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			button.pressed.connect(_choose.bind(id))
 			$Others.add_child(button)
 	_choose("")
