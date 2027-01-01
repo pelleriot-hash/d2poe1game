@@ -22,7 +22,7 @@
 			"Topic 1": "Placeholder text. You decide what Lucy says here."
 		},
 		"stock": ["small_life_flask", "small_life_flask", "small_mana_flask", "small_mana_flask", "identification_scroll", "town_portal_scroll", "identification_book", "town_portal_book"],
-		"magic_stock": ["yew_wand", "willow_wand", "gnarled_staff", "iron_ring", "ruby_ring", "amber_amulet", "knucklebone_charm"],
+		"magic_stock": ["yew_wand", "gnarled_staff", "iron_ring", "ruby_ring", "amber_amulet", "knucklebone_charm"],
 		"resets_character": true,
 		"gambles": true
 	},

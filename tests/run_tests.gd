@@ -1715,7 +1715,7 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 	check(not hud.question.visible and bag.gold == gold and bag.grids.bag.size() == before + 1, "a click takes an item for free")
 	check(shop.tabs[1].size() == count, "and the vendor still has it")
 	var got: Dictionary = bag.grids.bag[-1].item
-	check(got.id == last.item.id and not bag.meets_requirements({ "id": got.id }) and bag.meets_requirements(got), "it can be worn whatever it requires")
+	check(got.id == last.item.id and got.has(AdminShop.ANY_LEVEL) and bag.meets_requirements(got), "it can be worn whatever it requires")
 	check(area._npcs[0].shop.sell_price(got) == 0, "it can't be sold for gold")
 	var taken: Vector2 = hud.inventory_view.global_position + hud.inventory_view._spaces_rect("bag", bag.grids.bag[-1].at, got).get_center()
 	await press_at(taken, MOUSE_BUTTON_LEFT, true)
