@@ -25,7 +25,7 @@ COLUMNS = {"stand": 16, "walk": 16, "attack": 16, "die": 14}
 ROOM = {"stand": (256, 272, 48), "walk": (272, 272, 48), "attack": (384, 352, 96), "die": (420, 380, 120)}
 # Pixels in the sheet for each pixel of the game. 1.5 is sharp on a 2560 x 1440 screen. The priest is drawn larger.
 DENSITY = {"priest": 2.0}
-BRIGHT = {"shambler": 1.5, "skeleton": 1.35, "ghost": 1.75, "priest": 1.5}
+BRIGHT = {"shambler": 1.5, "skeleton": 1.35, "ghost": 1.45, "priest": 1.5}
 SAMPLES, MARGIN, WIDEST = 18, 8, 4096
 COARSE = float(os.environ.get("COARSE", "1.5"))
 
