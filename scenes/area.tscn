@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://scenes/keybinds_menu.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/audio_menu.tscn" id="5"]
 [ext_resource type="Texture2D" path="res://assets/camp/light.png" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/interface_menu.tscn" id="interface"]
+[ext_resource type="Theme" path="res://scenes/carved_text.tres" id="carved_text"]
 
 [node name="Area" type="Node2D"]
 texture_filter = 2
@@ -91,6 +93,7 @@ theme_override_constants/separation = 10
 theme = ExtResource("stone_buttons")
 
 [node name="Title" type="Label" parent="Interface/PauseMenu/Center/Box"]
+theme = ExtResource("carved_text")
 text = "Paused"
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 31
@@ -113,6 +116,12 @@ custom_minimum_size = Vector2(260, 63)
 size_flags_horizontal = 4
 text = "AUDIO"
 
+[node name="Interface" type="Button" parent="Interface/PauseMenu/Center/Box"]
+texture_filter = 4
+custom_minimum_size = Vector2(260, 63)
+size_flags_horizontal = 4
+text = "USER INTERFACE"
+
 [node name="Leave" type="Button" parent="Interface/PauseMenu/Center/Box"]
 texture_filter = 4
 custom_minimum_size = Vector2(260, 63)
@@ -126,6 +135,11 @@ visible = false
 [node name="AudioMenu" parent="Interface/PauseMenu" instance=ExtResource("5")]
 visible = false
 
+[node name="InterfaceMenu" parent="Interface/PauseMenu" instance=ExtResource("interface")]
+visible = false
+
+[connection signal="pressed" from="Interface/PauseMenu/Center/Box/Interface" to="." method="_on_interface_pressed"]
+[connection signal="closed" from="Interface/PauseMenu/InterfaceMenu" to="." method="_on_submenu_closed"]
 [connection signal="pressed" from="Interface/PauseMenu/Center/Box/Resume" to="." method="_on_resume_pressed"]
 [connection signal="pressed" from="Interface/PauseMenu/Center/Box/Leave" to="." method="_on_leave_pressed"]
 [connection signal="pressed" from="Interface/PauseMenu/Center/Box/Keybinds" to="." method="_on_keybinds_pressed"]
