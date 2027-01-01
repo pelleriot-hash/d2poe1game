@@ -8,8 +8,6 @@ signal finished
 ## When true, the screen shows a door that opens instead. Its pictures are made by tools/make_loading_art.py.
 const DOOR := false
 const BACKGROUND := preload("res://scenes/main_menu_background.tscn")
-const BAR_SIZE := Vector2(560, 40)
-const CROSS_SIZE := Vector2(60, 52)
 const STEPS := 9
 const FOLDER := "res://assets/loading/step_%d.png"
 ## The pictures of now have "Loading..." and the bar painted on them. When false, the game draws both.
@@ -79,53 +77,22 @@ func _add_bar() -> void:
 	label.add_theme_constant_override("outline_size", 6)
 	label.add_theme_font_size_override("font_size", 24)
 	box.add_child(label)
-	box.add_child(_carved_bar())
-	_screen.add_child(box)
-
-
-## The bar in the carved stone of the game windows, filled with embers, with a cross at each end.
-func _carved_bar() -> Control:
-	var holder := Control.new()
-	holder.custom_minimum_size = BAR_SIZE
-	var frame := Panel.new()
-	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var stone := StyleBoxTexture.new()
-	stone.texture = load("res://assets/main_menu/button.png")
-	stone.set_texture_margin_all(20.0)
-	frame.add_theme_stylebox_override("panel", stone)
-	holder.add_child(frame)
-
-	var embers := Gradient.new()
-	embers.offsets = PackedFloat32Array([0.0, 0.35, 0.55, 1.0])
-	embers.colors = PackedColorArray([Color("f2a744"), Color("c2561a"), Color("93300e"), Color("3d1005")])
-	var glow := GradientTexture2D.new()
-	glow.gradient = embers
-	glow.fill_to = Vector2(0, 1)
-	glow.width = 8
-	glow.height = 32
-	var fill := StyleBoxTexture.new()
-	fill.texture = glow
-	_bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
+	_bar.custom_minimum_size = Vector2(520, 18)
+	var trough := StyleBoxFlat.new()
+	trough.bg_color = Color(0.04, 0.036, 0.033, 0.9)
+	trough.border_color = Color(0.55, 0.53, 0.5)
+	trough.set_border_width_all(2)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.72, 0.36, 0.1)
+	fill.border_color = Color(0.04, 0.036, 0.033)
+	fill.set_border_width_all(3)
+	_bar.add_theme_stylebox_override("background", trough)
 	_bar.add_theme_stylebox_override("fill", fill)
 	_bar.max_value = 1.0
 	_bar.step = 0.0
 	_bar.show_percentage = false
-	_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bar.offset_left = 13.0
-	_bar.offset_top = 12.0
-	_bar.offset_right = -13.0
-	_bar.offset_bottom = -12.0
-	holder.add_child(_bar)
-
-	for right: bool in [false, true]:
-		var cross := TextureRect.new()
-		cross.texture = load("res://assets/main_menu/bar_ornament.png")
-		cross.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		cross.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		cross.size = CROSS_SIZE
-		cross.position = Vector2(BAR_SIZE.x if right else 0.0, BAR_SIZE.y / 2.0) - CROSS_SIZE / 2.0
-		holder.add_child(cross)
-	return holder
+	box.add_child(_bar)
+	_screen.add_child(box)
 
 
 ## Changes to the scene of the world with the door in front, for the character in Characters.current.
