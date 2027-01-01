@@ -320,7 +320,7 @@ def nicklas(coarse=1.0):
         scuffs = .5 + .5 * np.sin(u * 47 + 3 * np.sin(v * 21)) * np.sin(v * 33 + 2 * np.sin(u * 29))
         paint = over(np.zeros((len(u), 4)), "#1a120d", .45 * ramp(v, .55, 1) + .25 * (scuffs > .86))
         return over(paint, "#6a4a30", .55 * (edge | low)), 1.05 - .35 * ramp(v, .6, 1)
-    b.cloth(around, 20, 11, (150, 90), "smith", ["pelvis"], lambda v: .20 * v ** 1.2, cm.legs_in_the_way(b, .016), look=worn, hem=ragged(61, .03, 9), stiff=2.0)
+    b.cloth(around, 20, 11, (150, 90), "smith", ["pelvis"], lambda v: .20 * v ** 1.2, cm.legs_in_the_way(b, .036), look=worn, hem=ragged(61, .03, 9), stiff=2.0)
     sx = abs(j["shoulderL"][0])
     for k in (1, -1):
         b.band([(k * .070, front(b, k * .07, .90) - .02, .906), (k * sx * .52, -.035, .945), (k * sx * .45, .045, .925), (k * .02, .10, .82), (-k * .06, .09, .72)],
