@@ -4,6 +4,19 @@
 [ext_resource type="PackedScene" path="res://scenes/main_menu_background.tscn" id="2"]
 [ext_resource type="Texture2D" path="res://assets/character_select/frame.png" id="3"]
 [ext_resource type="Theme" path="res://scenes/stone_buttons.tres" id="4"]
+[ext_resource type="Theme" path="res://scenes/carved_text.tres" id="text"]
+[ext_resource type="Texture2D" path="res://assets/ui/stone/box.png" id="ask_box"]
+
+[sub_resource type="StyleBoxTexture" id="ask_frame"]
+texture = ExtResource("ask_box")
+texture_margin_left = 12.0
+texture_margin_top = 11.0
+texture_margin_right = 12.0
+texture_margin_bottom = 11.0
+content_margin_left = 36.0
+content_margin_top = 30.0
+content_margin_right = 36.0
+content_margin_bottom = 28.0
 
 [node name="CharacterSelect" type="Control"]
 layout_mode = 3
@@ -90,12 +103,64 @@ theme = ExtResource("4")
 theme_override_font_sizes/font_size = 24
 text = "PLAY"
 
-[node name="ConfirmDelete" type="ConfirmationDialog" parent="."]
-title = "Delete character"
-ok_button_text = "Delete"
+[node name="ConfirmDelete" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="ConfirmDelete"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.65)
+
+[node name="Center" type="CenterContainer" parent="ConfirmDelete"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="ConfirmDelete/Center"]
+texture_filter = 4
+layout_mode = 2
+theme_override_styles/panel = SubResource("ask_frame")
+
+[node name="Box" type="VBoxContainer" parent="ConfirmDelete/Center/Panel"]
+layout_mode = 2
+theme = ExtResource("text")
+theme_override_constants/separation = 26
+
+[node name="Question" type="Label" parent="ConfirmDelete/Center/Panel/Box"]
+custom_minimum_size = Vector2(540, 0)
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="ConfirmDelete/Center/Panel/Box"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="Cancel" type="Button" parent="ConfirmDelete/Center/Panel/Box/Buttons"]
+texture_filter = 4
+custom_minimum_size = Vector2(260, 63)
+layout_mode = 2
+theme = ExtResource("4")
+text = "CANCEL"
+
+[node name="Delete" type="Button" parent="ConfirmDelete/Center/Panel/Box/Buttons"]
+texture_filter = 4
+custom_minimum_size = Vector2(260, 63)
+layout_mode = 2
+theme = ExtResource("4")
+text = "DELETE"
 
 [connection signal="pressed" from="Stage/Back" to="." method="_on_back_pressed"]
 [connection signal="pressed" from="Stage/Delete" to="." method="_on_delete_pressed"]
 [connection signal="pressed" from="Stage/New" to="." method="_on_new_pressed"]
 [connection signal="pressed" from="Stage/Play" to="." method="_on_play_pressed"]
-[connection signal="confirmed" from="ConfirmDelete" to="." method="_on_confirm_delete_confirmed"]
+[connection signal="pressed" from="ConfirmDelete/Center/Panel/Box/Buttons/Cancel" to="." method="_close_confirm"]
+[connection signal="pressed" from="ConfirmDelete/Center/Panel/Box/Buttons/Delete" to="." method="_on_confirm_delete_confirmed"]
