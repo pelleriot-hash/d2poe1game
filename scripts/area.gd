@@ -609,10 +609,11 @@ func _add_surroundings(area: Dictionary) -> void:
 		var thing: Dictionary = GameData.objects[placed.id]
 		var at := Vector2(placed.at[0], placed.at[1])
 		var scenery := Scenery.new()
-		scenery.setup(thing, at, floor_layer, shadows)
+		var sharp: bool = at.x >= area.get("sharp_from", INF) and Scenery.has_sharp(thing)
+		scenery.setup(thing, at, floor_layer, shadows, sharp)
 		if thing.get("stash", false):
 			var chest := StashChest.new()
-			chest.setup(thing, at, scenery)
+			chest.setup(thing, at, scenery, sharp)
 			objects.add_child(chest)
 			_stashes.append(chest)
 		else:
@@ -620,7 +621,10 @@ func _add_surroundings(area: Dictionary) -> void:
 		_scenery.append(scenery)
 		if thing.has("fire"):
 			var fire := Fire.new()
-			fire.setup(thing.fire, AreaMap.to_screen(at), 2.0)
+			var burning: Dictionary = thing.fire
+			if sharp:
+				burning = burning.merged(thing.get("sharp_fire", {}), true)
+			fire.setup(burning, AreaMap.to_screen(at), 2.0)
 			objects.add_child(fire)
 	_weather.set_meta("darkness", Color(area.get("darkness", "#ffffff")))
 	if area.get("rain", 0) > 0:
@@ -636,7 +640,7 @@ func _add_surroundings(area: Dictionary) -> void:
 
 func _add_waypoint(id: String, at: Vector2) -> void:
 	var waypoint := Waypoint.new()
-	waypoint.setup(at, GameData.objects, floor_layer, shadows)
+	waypoint.setup(at, GameData.objects, floor_layer, shadows, at.x >= _area.get("sharp_from", INF))
 	for space: Rect2 in Waypoint.solids(at, GameData.objects):
 		map.block(space)
 	objects.add_child(waypoint)
