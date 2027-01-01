@@ -22,8 +22,9 @@ numbers are first guesses. Everything is in `data/armour.json`, one line per pie
 
 ## Rules that are first guesses
 
-- Six slots: helmet, shoulders, chest, gloves, belt and boots. Each has 5 grades per kind, for about level 1, 14, 30, 48
-  and 66. The slots differ by a few levels, so upgrades don't all come at once.
+- Six slots: helmet, shoulders, chest, gloves, belt and boots. Since January 2027 each kind has only its first
+  grade (the medium chest also the Chain Shirt), until WB has designed the new bases. The table above shows the range
+  the five grades had.
 - Magical light armour requires intelligence.
 - Heavy armour slows the wearer: 5% for the chest, 2% for shoulders and boots, 1% for the rest, 12% in all. Strength takes
   some of that away. Medium chest armour slows by 2%. Light armour doesn't.

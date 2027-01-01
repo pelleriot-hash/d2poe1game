@@ -18,6 +18,9 @@ var shop: Shop
 ## Goods to gamble on, or null.
 var gamble_shop: GambleShop
 var _sprite := Sprite2D.new()
+## How long their movement takes before it starts again, or 0 for someone who stands still.
+var _loop := 0.0
+var _time := 0.0
 var _name := Label.new()
 var _mark := Label.new()
 
@@ -27,8 +30,9 @@ func setup(npc_data: Dictionary, at: Vector2) -> void:
 	grid_position = at
 	position = AreaMap.to_screen(at)
 	_sprite.texture = load(data.sprite)
-	# Their own picture is one column, seen from eight sides; a character sheet has many.
+	# Their own pictures are seen from eight sides, with one column for each moment of their movement.
 	_sprite.hframes = int(data.get("columns", Player.COLUMNS))
+	_loop = data.get("seconds", 0.0)
 	_sprite.vframes = Player.ROWS
 	_sprite.offset.y = Player.FEET_FROM_BOTTOM - _sprite.texture.get_height() / float(Player.ROWS) / 2.0
 	_sprite.self_modulate = Color.from_string(data.tint, Color.WHITE)
@@ -60,6 +64,12 @@ func setup(npc_data: Dictionary, at: Vector2) -> void:
 	_mark.material = bright
 	_mark.hide()
 	add_child(_mark)
+
+
+func _process(delta: float) -> void:
+	if _loop > 0.0:
+		_time = fmod(_time + delta, _loop)
+		_sprite.frame_coords.x = int(_time / _loop * _sprite.hframes)
 
 
 ## Shows the ! of someone with a new quest, or one to hand in.

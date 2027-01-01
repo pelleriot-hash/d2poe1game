@@ -63,7 +63,7 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/objects.json` | Things that stand in an area, such as tents: picture, solid space and fire |
 | `data/menu.json` | Where the campfire's pictures belong. Made by `tools/make_menu_art.py`, so don't change it by hand |
 | `data/targets.json` | Things that can be attacked, for now the training dummy: name, image, shadow and how much ground it takes up (`size`, in tiles) |
-| `data/npcs.json` | People: name, look, what they say about each topic, the items a merchant sells, and `magic_stock`, items sold with magic modifiers |
+| `data/npcs.json` | People: name, look (`columns` is how many pictures their movement has and `seconds` how long it takes), what they say about each topic, the items a merchant sells, and `magic_stock`, items sold with magic modifiers |
 | `data/trade.json` | Starting gold, how much gold can be carried, what merchants pay, and the tabs and size of their window |
 
 Going from level N to the next takes N times `xp_per_level` XP.
@@ -80,7 +80,7 @@ An item's `type` decides where it can be worn: it must match what a slot in `inv
 In `weapons.json`, everything a type says goes for all its weapons, and a weapon can say something else for itself, such as another `size`.
 `requires` can also ask for a `level`. `reach` is in tiles. `projectile` is what a weapon shoots: `arrow`, `bolt`, `magic` or `thrown`, the weapon itself.
 
-Bows and crossbows shoot only while the matching quiver (`"type": "quiver"`, `"ammo": "bow"` or `"crossbow"`) is worn in the shield slot. Its `tip` is added to the weapon's damage, and `drop_share` makes one quiver rarer than the others. The quiver modifiers `extra_projectiles`, `split`, `pierce`, `chain` and `projectile_speed` change how arrows and bolts fly.
+Bows and crossbows shoot only while the matching quiver (`"type": "quiver"`, `"ammo": "bow"` or `"crossbow"`) is worn in the shield slot. Its `tip` is added to the weapon's damage, and `drop_share` can make one quiver rarer than the others. The quiver modifiers `extra_projectiles`, `split`, `pierce`, `chain` and `projectile_speed` change how arrows and bolts fly.
 Only items of type `charm` go in the charm inventory.
 An item's `price` is what a merchant asks for it. Merchants pay `sell_fraction` of that (0.25 is a quarter), at most
 `highest_sell_price`. An item without a `price` can't be bought or sold. A character carries up to `gold_per_level` gold per level.
@@ -174,6 +174,7 @@ their look and letters from `scenes/stone_buttons.tres`.
 `character_rig.py` the skeleton, `game_poses.py` the movements in the game and `characters.py` the poses for the character screen.
 Beside each body sheet is a `_depth` picture, and `hands.json` says where the hands are in every frame.
 
+`tools/make_npcs.py` renders the people of the camp into `assets/npcs`. `townsfolk.py` has their models and `town_moves.py` the movement each of them has while waiting.
 `tools/make_placeholders.py` draws the grey figure that people in the camp still have, and has the keyframes of the swings.
 `tools/make_weapon_art.py` renders the weapons for the inventory and the hand. The models are in `tools/weapons`, grouped in files of like types,
 and are built from the parts in `tools/weapon_parts.py`.

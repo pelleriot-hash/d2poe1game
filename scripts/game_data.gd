@@ -588,6 +588,8 @@ static func validate_npcs(npcs_: Dictionary, areas_: Dictionary) -> PackedString
 			found.append("%s: \"stock\" must be a [ ] list of item ids." % where)
 		if not npc.get("magic_stock", []) is Array:
 			found.append("%s: \"magic_stock\" must be a [ ] list of item ids." % where)
+		if npc.has("seconds") and not (npc.seconds is float and npc.seconds > 0.0 and npc.get("columns") is float):
+			found.append("%s: \"seconds\" must be a number above 0, with \"columns\" for how many pictures there are." % where)
 		if not npc.get("sells_everything", false) is bool:
 			found.append("%s needs \"sells_everything\" to be true or false." % where)
 		if not npc.get("gambles", false) is bool:

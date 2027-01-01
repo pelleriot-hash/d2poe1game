@@ -647,7 +647,7 @@ def ghost(coarse=1.0):
         cm.sleeve(b, s, -.08, 1.72, .046, .070, "gauze", filthy(161 + (s == "L"), "#2a3438", .45), hem=ragged(171 + (s == "L"), .60, 9), loose=.26, folds=.005, droop=.125, grow=.004, fine=(120, 130))
     sx, top = abs(j["shoulderL"][0]), j["shoulderL"][2]
     cm.collar(b, top + .070, top - .175, "gauze", lambda u, v: filthy(181, "#2a3438", .3)(u, v), wide=1.0, neck=(.060, .062), out=(sx + .060, .122), folds=.008, waves=8, drop=1.5, hem=lambda u: np.clip(ragged(182, .46, 15)(u), .74, 1), fine=(250, 90))
-    hood(b, c, "gauze", room=.019, seed=3, past=.040, look=lambda u, v, left=None: (over(np.zeros((len(u), 4)), "#2a3438", .6 * ramp(ripple(u, 7, 5, 2, 9) + ripple(v, 8, 4, 2, 6), .2, 1.6)), 1.0 - .3 * ramp(-v, -.10, 0)))
+    hood(b, c, "gauze", room=.019, seed=3, past=.040, joined=False, look=lambda u, v, left=None: (over(np.zeros((len(u), 4)), "#2a3438", .6 * ramp(ripple(u, 7, 5, 2, 9) + ripple(v, 8, 4, 2, 6), .2, 1.6)), 1.0 - .3 * ramp(-v, -.10, 0)))
     for k, back, long, seed in ((1, .060, .52, 191), (-1, .075, .60, 193), (.35, .105, .68, 195), (-.45, .100, .44, 197)):   # rags that trail from the shoulders and the back
         ribbon(b, (k * (sx - .020 if abs(k) == 1 else .12), back, top - .035), (k * .1, .25, -1), long, .052, "gauze", "chest", seed, across=(.5, k, 0) if abs(k) == 1 else (1, 0, 0), loose=1.6, wave=.024)
     for s in "LR":
