@@ -192,6 +192,7 @@ func _add_monster(id: String, at: Vector2, entry: Dictionary = {}) -> void:
 		var named: Dictionary = GameData.monster_ranks.uniques.get(entry.get("unique", ""), {})
 		monster.promote(entry.rank, named.get("powers", entry.get("powers", [])), GameData.monster_ranks, named.get("name", entry.get("name", "")))
 	monster.drops = entry.get("drops", {})
+	monster.always_drops = entry.get("always_drops", [])
 	objects.add_child(monster)
 	monsters.append(monster)
 	targets.append(monster)
@@ -365,6 +366,8 @@ func _on_monster_died(monster: Monster) -> void:
 			drop_item(roller.drop(int(about.level), magic_find), at)
 	if randf() * 100.0 < about.item_chance * bonus.get("item_chance", 1.0):
 		drop_item(roller.drop(int(about.level), magic_find), at)
+	for id: String in monster.always_drops:
+		drop_item({ "id": id }, at)
 	# Magic find does not change these chances.
 	for unique: String in monster.drops:
 		if randf() * 100.0 < monster.drops[unique]:

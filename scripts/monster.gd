@@ -37,6 +37,8 @@ var rank := "normal"
 var bonus := {}
 ## Unique items only this one can leave behind: the chance in percent, by id in uniques.json.
 var drops := {}
+## Items this one leaves behind every time, by id in items.json, on top of everything else.
+var always_drops: Array = []
 ## The names of its powers.
 var powers: PackedStringArray = []
 ## The elements its blows do on top, and how many times the life they take it gets back.
