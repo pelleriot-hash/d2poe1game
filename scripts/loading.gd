@@ -1,10 +1,13 @@
 extends CanvasLayer
-## The loading screen: a door that opens as the game loads. It stays on top while the scenes
-## behind it are changed. The pictures are made by tools/make_loading_art.py.
+## The loading screen: a loading bar over the main menu's background. It stays on top while the scenes
+## behind it are changed.
 
-## The door is open and the screen is gone.
+## Loading is done and the screen is gone.
 signal finished
 
+## When true, the screen shows a door that opens instead. Its pictures are made by tools/make_loading_art.py.
+const DOOR := false
+const BACKGROUND := preload("res://scenes/main_menu_background.tscn")
 const STEPS := 9
 const FOLDER := "res://assets/loading/step_%d.png"
 ## The pictures of now have "Loading..." and the bar painted on them. When false, the game draws both.
@@ -37,6 +40,17 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_screen)
+	if DOOR:
+		_add_door()
+	else:
+		_screen.add_child(BACKGROUND.instantiate())
+	if not (DOOR and PAINTED_BAR):
+		_add_bar()
+	_screen.hide()
+	set_process(false)
+
+
+func _add_door() -> void:
 	var black := ColorRect.new()
 	black.color = Color.BLACK
 	black.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -47,10 +61,6 @@ func _ready() -> void:
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		_screen.add_child(picture)
-	if not PAINTED_BAR:
-		_add_bar()
-	_screen.hide()
-	set_process(false)
 
 
 func _add_bar() -> void:
@@ -58,12 +68,26 @@ func _add_bar() -> void:
 	box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	box.offset_bottom = -40.0
+	box.offset_bottom = -48.0
+	box.add_theme_constant_override("separation", 10)
 	var label := Label.new()
 	label.text = "LOADING..."
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 6)
+	label.add_theme_font_size_override("font_size", 24)
 	box.add_child(label)
-	_bar.custom_minimum_size = Vector2(360, 10)
+	_bar.custom_minimum_size = Vector2(520, 18)
+	var trough := StyleBoxFlat.new()
+	trough.bg_color = Color(0.04, 0.036, 0.033, 0.9)
+	trough.border_color = Color(0.55, 0.53, 0.5)
+	trough.set_border_width_all(2)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.72, 0.36, 0.1)
+	fill.border_color = Color(0.04, 0.036, 0.033)
+	fill.set_border_width_all(3)
+	_bar.add_theme_stylebox_override("background", trough)
+	_bar.add_theme_stylebox_override("fill", fill)
 	_bar.max_value = 1.0
 	_bar.step = 0.0
 	_bar.show_percentage = false
@@ -78,7 +102,7 @@ func enter(path: String) -> void:
 	busy = true
 	progress = 0.0
 	shown = 0.0
-	if _steps.is_empty():
+	if DOOR and _steps.is_empty():
 		for step: int in STEPS:
 			_steps.append(load(FOLDER % (step + 1)))
 	_show_door()
@@ -146,12 +170,14 @@ func _process(delta: float) -> void:
 
 ## Shows the step the door is at, blending into the next one.
 func _show_door() -> void:
+	_bar.value = shown
+	if not DOOR:
+		return
 	var at := shown * (STEPS - 1)
 	var step := mini(int(at), STEPS - 1)
 	_door.texture = _steps[step]
 	_next.texture = _steps[mini(step + 1, STEPS - 1)]
 	_next.modulate.a = at - step
-	_bar.value = shown
 
 
 ## Nothing behind the door can be clicked or typed at.
