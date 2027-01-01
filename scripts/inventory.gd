@@ -477,6 +477,12 @@ func _add_ammunition(found: Dictionary) -> void:
 		found["elements"] = elements
 
 
+## What the worn chest armour is called among the pictures of the characters: its unique, or else the kind of item.
+func worn_look() -> String:
+	var chest: Dictionary = equipped.get("chest", {})
+	return chest.get("unique", chest.get("id", ""))
+
+
 ## The data of the worn weapon, for showing it in the hand. With `left`, of the one in the left hand. Empty without one.
 func held_weapon(left := false) -> Dictionary:
 	var item := _item_in_hand(left)

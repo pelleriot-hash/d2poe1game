@@ -62,6 +62,8 @@ var _class: Dictionary
 ## The data of the item in the hand, or empty.
 var _held: Dictionary = {}
 var _held_left: Dictionary = {}
+## The armour the body is shown in, as `wear` takes it.
+var _look := ""
 ## The sheets of the body and of what is held, kept loaded. A sheet that nothing holds on to is read from
 ## disk again the next time, which would stall the game at the start and end of every swing.
 var _kept: Dictionary[String, Texture2D] = {}
@@ -115,11 +117,20 @@ func hold_weapon(item: Dictionary, left_item: Dictionary = {}) -> void:
 	_show_sheets(_swing >= 0.0)
 
 
+## Shows the body in an armour, by its name among the pictures ("blacksmiths_pride"), or "" for the class's own clothes.
+func wear(look: String) -> void:
+	if look == _look:
+		return
+	_look = look
+	_keep_sheets()
+	_show_sheets(_swing >= 0.0)
+
+
 func _keep_sheets() -> void:
 	var paths: Array[String] = []
 	var style := "two_handed_" if _held.get("two_handed", false) else ""
 	for body: String in ["sprite", "attack_sprite", "stroll_sprite", "idle_sprite"]:
-		paths.append(_class.get(style + body, ""))
+		paths.append(_body_sheet(style + body))
 	for item: Dictionary in [_held, _held_left]:
 		for action: String in ["walk", "attack", "stroll", "idle"]:
 			paths.append(_action_sheet(item, action))
@@ -154,7 +165,7 @@ func _show_sheets(attacking: bool) -> void:
 	if _held.get("two_handed", false):
 		body = "two_handed_" + body
 	var left := attacking and left_swing
-	_show_sheet(sprite, _class[body], _columns(action))
+	_show_sheet(sprite, _body_sheet(body), _columns(action))
 	# While the left hand swings, the picture is mirrored, so each hand takes the other's pictures.
 	var right_hand := _action_sheet(_held, action)
 	var left_hand := _action_sheet(_held_left, action)
@@ -205,6 +216,16 @@ func _show_frame(column: int) -> void:
 		layer.frame_coords = Vector2i(at, mirrored if of_left else _row)
 
 
+## The picture of the body in what it wears. An armour that has been drawn on the class has a folder of its own
+## next to the body's pictures, with the same file names. Without one the class's own clothes show.
+func _body_sheet(body: String) -> String:
+	var plain: String = _class.get(body, "")
+	if plain == "" or _look == "":
+		return plain
+	var worn := plain.get_base_dir().path_join(_look).path_join(plain.get_file())
+	return worn if ResourceLoader.exists(worn) else plain
+
+
 ## The sheet of what is held for "walk", "attack", "stroll" or "idle", or "" for an empty hand.
 func _action_sheet(item: Dictionary, action: String) -> String:
 	var path := _weapon_sheet(item.get("in_hand", {}).get("attack" if action == "attack" else "walk", ""))
@@ -232,8 +253,11 @@ func _columns(action: String) -> int:
 
 
 func _sheet_columns(path: String, action: String) -> int:
+	# Where there is no picture of the action, and in the hand that doesn't swing, it is the one of walking.
+	if path.ends_with("_walk.png"):
+		action = "walk"
 	if path.get_base_dir() == _class.sprite.get_base_dir():
-		return _columns("walk" if action != "attack" and not path.ends_with("_%s.png" % action) else action)
+		return _columns(action)
 	return ATTACK_COLUMNS if action == "attack" else COLUMNS
 
 

@@ -99,7 +99,11 @@ func _check_grid(characters: Node) -> void:
 	file = FileAccess.open(characters.folder.path_join("lost.json"), FileAccess.WRITE)
 	file.store_string('{ "name": "Zed", "class": "forgotten" }')
 	file.close()
+	var sounds: Node = _tests.root.get_node("Sounds")
+	sounds.place("camp")
 	var screen := await _open("character_select")
+	_tests.check(sounds.music == sounds.about.places.menu.get("music", "") and sounds.ambience == sounds.about.places.menu.get("ambience", ""),
+			"the sounds of the world stop after Save and Exit")
 	var names: Array = screen._cells.map(func(cell: Button) -> String: return cell.character.name)
 	_tests.check(names == ["Ancient", "Tester", "Zed"], "the grid shows every saved character, old ones too")
 	_tests.check(screen.grid.get_child_count() == 8, "the rest of the eight places are empty")
@@ -123,8 +127,21 @@ func _check_grid(characters: Node) -> void:
 	screen._refresh()
 	_tests.check(screen._cells.size() == 11 and screen.grid.get_child_count() == 12, "more than eight characters add rows")
 	_check_portraits(screen._cells[0])
+	_check_worn_armour(characters)
 	screen.queue_free()
 	await _tests.process_frame
+
+
+## The character in its box wears what it wears in the game.
+func _check_worn_armour(characters: Node) -> void:
+	var made: Dictionary = characters.create("Smith", "northborn")
+	characters.save_inventory(made.id, { "equipped": { "chest": { "id": "iron_breastplate", "unique": "blacksmiths_pride" } } })
+	var cell := CharacterCell.new(made)
+	_tests.root.add_child(cell)
+	_tests.check(cell._figure.sprite.texture.resource_path.contains("/blacksmiths_pride/") and CharacterCell.PORTRAIT.grow(0.5).encloses(cell.figure_box()),
+			"a character shows its armour on the selection screen, inside its box")
+	cell.queue_free()
+	characters.delete(made.id)
 
 
 ## No weapon, however long, may reach out of the box.
