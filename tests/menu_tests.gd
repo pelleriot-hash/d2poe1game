@@ -99,7 +99,11 @@ func _check_grid(characters: Node) -> void:
 	file = FileAccess.open(characters.folder.path_join("lost.json"), FileAccess.WRITE)
 	file.store_string('{ "name": "Zed", "class": "forgotten" }')
 	file.close()
+	var sounds: Node = _tests.root.get_node("Sounds")
+	sounds.place("camp")
 	var screen := await _open("character_select")
+	_tests.check(sounds.music == sounds.about.places.menu.get("music", "") and sounds.ambience == sounds.about.places.menu.get("ambience", ""),
+			"the sounds of the world stop after Save and Exit")
 	var names: Array = screen._cells.map(func(cell: Button) -> String: return cell.character.name)
 	_tests.check(names == ["Ancient", "Tester", "Zed"], "the grid shows every saved character, old ones too")
 	_tests.check(screen.grid.get_child_count() == 8, "the rest of the eight places are empty")

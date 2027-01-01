@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/main_menu_background.tscn" id="2"]
 [ext_resource type="Theme" path="res://scenes/stone_buttons.tres" id="3"]
 [ext_resource type="Texture2D" path="res://assets/main_menu/title.png" id="4"]
+[ext_resource type="Theme" path="res://scenes/carved_text.tres" id="5"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -58,6 +59,7 @@ size_flags_horizontal = 4
 text = "QUIT"
 
 [node name="Note" type="Label" parent="Center/Box"]
+theme = ExtResource("5")
 modulate = Color(1, 1, 1, 0)
 text = "Multiplayer is coming later."
 horizontal_alignment = 1
