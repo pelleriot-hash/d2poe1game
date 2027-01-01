@@ -422,6 +422,7 @@ def pose_figure(class_id, pose, t):
         import characters
         if class_id in characters.RECORDED:
             characters.actor(class_id).look = to_viewer(class_id, pose, t)
+            characters.actor(class_id).veer = -math.radians(0.6 * PLACES[class_id][1])
         objects = characters.figure(class_id, pose, t)
     except ImportError:
         objects = stand_in(class_id, pose, t)
@@ -484,12 +485,12 @@ def make_figure(class_id, only=None):
         if DRAFT:
             times = times[::max(1, count // 3)]
         low, high = V([1e9, 1e9]), V([-1e9, -1e9])
-        for t in times:
+        for t in times[::3] + times[-1:]:                  # the frames between them hardly differ
             objects, _ = pose_figure(class_id, pose, t)
             p = on_picture(points_of(objects))
             low, high = np.minimum(low, p.min(0)), np.maximum(high, p.max(0))
             clear(objects)
-        box = even([low[0] - 6, max(low[1] - 6, 0), high[0] + 6, min(high[1] + 6, H)], 4)
+        box = even([low[0] - 14, max(low[1] - 14, 0), high[0] + 14, min(high[1] + 14, H)], 4)
         under = even([box[0] - 140, on_picture((x0, y0 - 1.2, 0))[1], box[2] + 140, box[3] + 40], 4)
         bodies, shadows = [], []
         for t in times:

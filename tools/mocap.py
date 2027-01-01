@@ -274,6 +274,17 @@ class Movement:
         return nearest_turns(turns), hips
 
 
+def spin(a):
+    """A turn to the left by a."""
+    return V([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.0]])
+
+
+def tipped(degrees):
+    """A foot with its heel raised."""
+    a = math.radians(degrees)
+    return V([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
+
+
 class Actor:
     """A dressed body that plays the recordings. build(coarse) gives its Builder and the body's shapes."""
 
@@ -291,6 +302,7 @@ class Actor:
             own = np.einsum("nk,nkb->nb", share, w[near])
             self.weights.append(own)
         self.moves, self.cloth, self._plane = {}, {}, {}
+        self.veer = 0.0                                              # how far the selection screen turns him during his step
         self.look = None
 
     def move(self, name):
@@ -603,22 +615,27 @@ class Actor:
         grand = self.holding(self.proud(start.copy()))
         out = nearest_turns(held * (1 - rest) + grand * rest)
         # The selection screen carries him part of the way by itself.
-        ease = lambda x: x * x * (3 - 2 * x)
-        carried = STEP * ease(min(max(t / .62, 0.0), 1.0))
+        carried = STEP * self.way(t)
         thud = sum(math.exp(-((t - land) / .035) ** 2) for _, land, _, _ in PACES["Right"] + PACES["Left"])
-        hips = place + [0, -(gone - carried), -.004 - .040 * walking - .022 * thud * walking]
+        hips = place + spin(-self.veer * self.way(t)) @ [0, -(gone - carried), 0] - [0, 0, .004 + .040 * walking + .022 * thud * walking]
         return self.planted(self.gaze(out), hips, t, carried), hips
 
     @staticmethod
-    def foot(paces, t):
-        """How far a foot has come at t, and how high it is lifted, from 0 to 1."""
-        far, up = 0.0, 0.0
+    def way(t):
+        """How much of the path the selection screen has carried him along at t."""
+        u = min(max(t / .62, 0.0), 1.0)
+        return u * u * (3 - 2 * u)
+
+    def foot(self, paces, t):
+        """How far a foot has come at t, how high it is lifted, from 0 to 1, and how much of his turn it has made."""
+        far, up, turned = 0.0, 0.0, 0.0
         for lift, land, start, end in paces:
             u = min(max((t - lift) / (land - lift), 0.0), 1.0)
             if u > 0:
                 far = start + (end - start) * u * u * (3 - 2 * u)
+                turned += (self.way(land) - turned) * u * u * (3 - 2 * u)
                 up = math.sin(math.pi * u ** .8) if u < 1 else 0.0
-        return far, up
+        return far, up, turned
 
     def gaze(self, out, wander=0.0):
         """Turns his head to whoever is looking at him, level and a little lowered, so he looks from under
@@ -639,28 +656,31 @@ class Actor:
 
     def planted(self, out, hips, t, carried):
         """Sets the legs so that each foot stays exactly where it stands, until it is lifted and put down
-        again, as PACES says."""
+        again, as PACES says. A foot behind him peels off from the heel when the leg can't reach further."""
         calm, place = self.calm(0)
+        body = self.veer * carried / STEP
         stand = self.rig.pose(calm, place)
         names = self.rig.names
         at = lambda m, n: m[names.index(n), :3, :3] @ self.rig.joint[n] + m[names.index(n), :3, 3]
         out = out.copy()
         for side in ("Right", "Left"):
-            far, up = self.foot(PACES[side], t)
-            goal = at(stand, side + "Foot") + [0, -(far - carried), .085 * up]
+            far, up, turned = self.foot(PACES[side], t)
+            on_ground = lambda q: spin(-body) @ (spin(self.veer * turned) @ q - [0, far - carried, 0]) + [0, 0, .085 * up]
+            ankle, ball = on_ground(at(stand, side + "Foot")), on_ground(at(stand, side + "ToeBase"))
             m = self.rig.pose(out, hips)
             root = at(m, side + "UpLeg")
             one = np.linalg.norm(self.rig.joint[side + "Leg"] - self.rig.joint[side + "UpLeg"])
             two = np.linalg.norm(self.rig.joint[side + "Foot"] - self.rig.joint[side + "Leg"])
+            peel, across = 0.0, spin(self.veer * turned - body)
+            while np.linalg.norm(root - (goal := ball + across @ tipped(peel) @ across.T @ (ankle - ball))) > .995 * (one + two) and peel < 45:
+                peel += 1.0
             mid, end = bend(root, goal, one, two, V([0, -1.0, 0]))
             for bone, child, a, b in ((side + "UpLeg", side + "Leg", root, mid), (side + "Leg", side + "Foot", mid, end)):
                 i = names.index(bone)
                 now = out[i] @ (self.rig.joint[child] - self.rig.joint[bone])
                 out[i] = align(now, b - a) @ out[i]
-            tip = math.radians(26 * up)                   # the toes hang while the foot is in the air
-            r = V([[1, 0, 0], [0, math.cos(tip), -math.sin(tip)], [0, math.sin(tip), math.cos(tip)]])
-            for bone in (side + "Foot", side + "ToeBase"):
-                out[names.index(bone)] = r @ calm[names.index(bone)]
+            for bone, tip in ((side + "Foot", 26 * up + peel), (side + "ToeBase", 26 * up)):     # the toes hang while it is in the air
+                out[names.index(bone)] = across @ tipped(tip) @ calm[names.index(bone)]
         return out
 
     def travel(self):
