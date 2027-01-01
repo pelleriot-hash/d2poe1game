@@ -77,6 +77,10 @@ def shoe(b, c, s, mat, fat=.006):
     """The foot of a boot, with a sole and no toes, around the foot of the body."""
     q = c["p"][part(c["w"], "foot" + s) > .6]
     an = b.j["ankle" + s]
+    skin = b.parts[0]                                    # without the bare foot, whose toes would come through as he runs
+    mid = skin["p"][skin["f"]].mean(1)
+    bare = (mid[:, 2] < .07) & (mid[:, 0] * SIDES[s] > 0)
+    skin["f"], skin["uv"] = skin["f"][~bare], skin["uv"][~bare]
     low = q[q[:, 2] < .045]
     heel, tip = low[:, 1].max(), low[:, 1].min()
     at = lambda y: float(np.median(low[np.abs(low[:, 1] - y) < .014][:, 0]))
@@ -188,11 +192,11 @@ def outcast(coarse=1.0):
     folk.hood(b, c, "out_cloak", None, room=.030, seed=3)
     q = b.parts[-1]["p"]                                 # drawn forward over the brow, with a slack point behind
     up = ramp(q[:, 2], ez, c["crown"] + .02)
-    q[:, 1] -= .030 * up * ramp(-q[:, 1], -face_y - .09, -face_y - .01)
-    q[:, 2] -= .010 * up * ramp(-q[:, 1], -face_y - .05, -face_y + .01)
-    back = up * ramp(q[:, 1], .01, .09)
-    q[:, 1] += .034 * back
-    q[:, 2] += .010 * back
+    brim = up * ramp(-q[:, 1], -face_y - .10, -face_y)
+    q[:, 1] -= .026 * brim
+    q[:, 2] -= .008 * brim
+    low = ramp(q[:, 2], ez - .03, ez + .02) * (1 - ramp(q[:, 2], ez + .035, c["crown"] + .02))
+    q[:, 1] += .030 * low * ramp(q[:, 1], .0, .09)
     b.slot = None
     # -- dark locks beside the face, and the brows
     dark = "#1d1512"
