@@ -265,7 +265,7 @@ static func _add_town(made: Dictionary, town: Dictionary, by: Vector2, ground: R
 		var at := Vector2(placed.at[0], placed.at[1]) + by
 		if at.x < ground.position.x + 0.5 or placed.id.begins_with("stream") or placed.id.begins_with("bridge"):
 			continue
-		made.objects.append({ "id": placed.id, "at": [at.x, at.y] })
+		made.objects.append({ "id": placed.id, "at": [at.x, at.y], "sharp": placed.get("sharp", false) })
 	for list: String in ["npcs", "targets"]:
 		made[list] = town.get(list, []).map(func(entry: Dictionary) -> Dictionary:
 			return { "id": entry.id, "at": _shifted(entry.at, by) })

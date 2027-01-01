@@ -608,7 +608,7 @@ func _add_surroundings(area: Dictionary) -> void:
 		var thing: Dictionary = GameData.objects[placed.id]
 		var at := Vector2(placed.at[0], placed.at[1])
 		var scenery := Scenery.new()
-		scenery.setup(thing, at, floor_layer, shadows)
+		scenery.setup(thing, at, floor_layer, shadows, placed.get("sharp", false))
 		if thing.get("stash", false):
 			var chest := StashChest.new()
 			chest.setup(thing, at, scenery)
@@ -619,7 +619,10 @@ func _add_surroundings(area: Dictionary) -> void:
 		_scenery.append(scenery)
 		if thing.has("fire"):
 			var fire := Fire.new()
-			fire.setup(thing.fire, AreaMap.to_screen(at), 2.0)
+			var burning: Dictionary = thing.fire
+			if placed.get("sharp", false):
+				burning = burning.merged(thing.get("sharp_fire", {}), true)
+			fire.setup(burning, AreaMap.to_screen(at), 2.0)
 			objects.add_child(fire)
 	_weather.set_meta("darkness", Color(area.get("darkness", "#ffffff")))
 	if area.get("rain", 0) > 0:
