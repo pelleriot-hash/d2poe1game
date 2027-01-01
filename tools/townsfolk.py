@@ -170,24 +170,27 @@ def hood(b, c, mat, trim=None, room=.012, seed=0):
                 np.moveaxis(soft, axis, 0)[edge] = np.moveaxis(reach, axis, 0)[edge]
             reach = np.maximum(reach, soft)
 
+    full = back - .068                                   # from here on it rounds off behind, all the way down to the collar
+
     def at(u, v):
         s = u * 2 - 1
         top, fall = np.clip(s / .68, -1, 1), np.clip((np.abs(s) - .68) / .32, 0, 1)
         a = top * 1.85
-        y = front + (back - front) * v
-        i = np.clip(v * (len(ys) - 1), 0, len(ys) - 1.001)
+        turn = np.clip((v - .5) / .5, 0, 1) * math.pi / 2
+        close = np.cos(turn)
+        y = np.where(v < .5, front + (full - front) * v / .5, full + (back - full) * np.sin(turn))
+        i = np.clip((np.minimum(y, full) - front) / (back - front) * (len(ys) - 1), 0, len(ys) - 1.001)
         k = np.clip((a + 1.85) / 3.7 * (len(angles) - 1), 0, len(angles) - 1.001)
         i0, k0 = i.astype(int), k.astype(int)
         r = sum(reach[i0 + di, k0 + dk] * (1 - abs(i - i0 - di)) * (1 - abs(k - k0 - dk)) for di in (0, 1) for dk in (0, 1)) + room
-        close = np.sqrt(np.clip(1 - (np.clip(v - .78, 0, 1) / .22) ** 2, 0, 1))      # shut behind
         fold = .0035 * np.sin(u * 41 + seed + 5 * v) * np.sin(np.clip(v * 1.2, 0, 1) * math.pi)
         x = np.sin(a) * (r + fold) * close
-        z = cz + np.cos(a) * (r + fold) * (.25 + .75 * close)
+        z = cz + np.cos(a) * (r + fold) * close
         # Below the ears it leaves the head and runs down to the collar.
         low = fall * fall * (3 - 2 * fall)
-        x = x * (1 - low) + np.sign(s) * (.076 - .040 * v) * low
+        x = x * (1 - low) + np.sign(s) * (.076 + .002 * np.sin(v * 26 + seed)) * close * low
         z = z * (1 - low) + neck * low
-        y = y * (1 - low) + (front + .030 + (back - front - .020) * v) * low
+        y = y * (1 - low) + (front + .030 + (y - front) / (back - front) * (back - front - .020)) * low
         return x, y, z
 
     def look(u, v, left=None):
@@ -195,7 +198,7 @@ def hood(b, c, mat, trim=None, room=.012, seed=0):
         if trim:
             out = over(out, trim, ((v < .07) | (np.abs(v - .14) < .012)) * .95)
         return out, np.ones(len(u))
-    b.surface(at, 64, 30, mat, ["head"], look=look)
+    b.surface(at, 64, 40, mat, ["head"], look=look)
 
     def cowl(u, v):
         """The cloth that joins it to the collar, at the back and the sides, so that the hood never floats."""
@@ -476,8 +479,8 @@ def lucy(coarse=1.0):
     strip = V([(i, i + 1, i + 12, i + 11) for i in range(10)])
     b.slot = "held:LeftHand"
     for k in (1, -1):
-        for lines, mat, paint in (((lay(k, cover, wide * 1.06, -tall * 1.05), lay(k, cover, wide * 1.06, tall * 1.05)), "north_leather", None),
-                                  ((lay(k, pages, wide, -tall), lay(k, pages, wide, tall)), "cloth", "#d9cba6"),
+        for lines, mat, paint in (((lay(k, cover, wide * 1.12, -tall * 1.12), lay(k, cover, wide * 1.12, tall * 1.12)), "north_leather", None),
+                                  ((lay(k, pages, wide, -tall), lay(k, pages, wide, tall)), "cloth", "#efe4c8"),
                                   ((lay(k, cover, wide, -tall), lay(k, pages, wide, -tall)), "cloth", "#a8976c"),
                                   ((lay(k, cover, wide, tall), lay(k, pages, wide, tall)), "cloth", "#a8976c")):
             b.add(np.concatenate(lines), strip, mat, ["handL"], paint=paint)
@@ -486,7 +489,7 @@ def lucy(coarse=1.0):
         for i, z in enumerate(np.linspace(-.050, .050, 9)):               # lines of writing
             b.band_round(lay(k, pages - .0002, wide, z)[2:9 - (i % 3 == 1) * 2], .0010, "cloth", ["handL"], paint="#4a3626")
     b.slot = "page"                                                       # hidden among the others until she turns it
-    b.add(V([at + [-(.010 + .010 * far), far * wide * .98, z] for far in (0, 1) for z in (-tall * .98, tall * .98)]), V([(0, 1, 3, 2)]), "cloth", ["handL"], paint="#e2d6b4")
+    b.add(V([at + [-(.010 + .010 * far), far * wide * .98, z] for far in (0, 1) for z in (-tall * .98, tall * .98)]), V([(0, 1, 3, 2)]), "cloth", ["handL"], paint="#f4ead0")
     b.slot = None
     # Her hood and the short cape with the star, and the long one behind.
     sx, top = abs(j["shoulderL"][0]), j["shoulderL"][2]
