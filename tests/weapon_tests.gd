@@ -60,11 +60,8 @@ func check_data(tests: SceneTree, data: Node) -> void:
 			per_second[type] += dps
 			spread[type] += (item.damage[1] - item.damage[0]) / middle / 2.0
 			reach[type] += item.reach
-		_check(types[type].weapons.size() == 15 and fine, "%s: 15 grades, each better than the one before, with the speeds of the type" % type)
-	_check(names.size() == 17 * 15, "no two weapons have the same name")
-	var ladder: Array = types.two_handed_axe.weapons.values().map(func(weapon: Dictionary) -> String: return weapon.name)
-	_check(ladder == ["Great Axe", "Executioner's Axe", "War Cleaver", "Reaver Axe", "Headsman", "Butcher's Axe", "Ravager", "Skullsplitter",
-			"Bloodletter", "Warlord's Axe", "Beheader", "Doomcleaver", "Ironmaul", "Frostreaver", "Worldsplitter"], "the two-handed axes are WB's, in WB's order")
+		_check(types[type].weapons.size() == 1 and fine, "%s: one base, with the speeds of the type" % type)
+	_check(names.size() == 17, "no two weapons have the same name")
 	_check(data.items.short_sword.damage == [2.0, 5.0] and data.items.two_handed_axe.damage == [6.0, 11.0], "the Short Sword and the Great Axe keep WB's damage")
 
 	_check(damage.bow < damage.crossbow and per_second.bow < per_second.two_handed_axe, "bows do less damage than crossbows")
@@ -82,8 +79,8 @@ func check_data(tests: SceneTree, data: Node) -> void:
 		return (item.damage[0] + item.damage[1]) / 2.0 * multipliers[item.attack_speed].multiplier
 	for kind: String in ["sword", "axe", "mace"]:
 		var one: String = "long_sword" if kind == "sword" else "one_handed_" + kind
-		var pair: float = 1.1 * strength.call(one, 14) / strength.call("two_handed_" + kind, 14)
-		_check(pair > 0.65 and pair < 0.85, "two of the best %ss do about three quarters of a two-handed one (%.2f)" % [kind, pair])
+		var share: float = strength.call(one, 0) / strength.call("two_handed_" + kind, 0)
+		_check(share < 0.5, "a one-handed %s starts at less than half of a two-handed one (%.2f)" % [kind, share])
 	_check(damage.sceptre < damage.one_handed_mace and types.sceptre.weapon_class == "mace", "sceptres are maces with lower damage")
 	for type: String in ["sceptre", "staff", "wand"]:
 		_check(types[type].can_roll.size() > 1 and types.one_handed_mace.can_roll == ["attack"], "%s can get bonuses that maces can't" % type)
@@ -94,27 +91,31 @@ func check_data(tests: SceneTree, data: Node) -> void:
 	_check(Weapons.validate(odd, {}).size() == 2, "a weapon that is listed twice and an unknown kind of bonus are reported")
 	_check(not Weapons.validate({}, {}).is_empty() and Weapons.validate({ "bonus_kinds": {}, "types": { "x": {} } }, {}).size() == 1, "empty weapon files are reported, not a crash")
 	var items: Dictionary = data.items.duplicate(true)
-	items.longbow.projectile = "cow"
-	items.longbow.reach = 0.0
-	items.pike.requires = { "levle": 3.0 }
+	items.hunting_bow.projectile = "cow"
+	items.hunting_bow.reach = 0.0
+	items.spear.requires = { "levle": 3.0 }
 	_check(data.validate_inventory(data.inventory, items).size() == 3, "a wrong projectile, reach or requirement is reported")
 
 	var stats := CharacterStats.new(data.classes.northborn, data.stats)
+	var later: Dictionary = data.items.duplicate(true)
+	later.short_sword.requires = { "level": 4 }
+	var young := Inventory.new(data.inventory, later)
+	young.stats = stats
 	var bag := Inventory.new(data.inventory, data.items)
 	bag.stats = stats
-	var gladius := { "id": "gladius" }
-	_check(not bag.can_wear("weapon", gladius), "a weapon of level 4 can't be worn at level 1")
+	var sword := { "id": "short_sword" }
+	_check(not young.can_wear("weapon", sword), "a weapon of level 4 can't be worn at level 1")
 	stats.level = 4
-	_check(bag.can_wear("weapon", gladius), "at level 4 it can")
-	_check(bag.describe({ "id": "yew_bow" }).contains("Bow, two-handed\n") and bag.describe({ "id": "yew_bow" }).contains("Range: 8.5\nRequires level 8\n"), "a bow shows its range and level")
+	_check(young.can_wear("weapon", sword), "at level 4 it can")
+	_check(bag.describe({ "id": "hunting_bow" }).contains("Bow, two-handed\n") and bag.describe({ "id": "hunting_bow" }).contains("Range: 8.0\nRequires 14 dexterity"), "a bow shows its range and what it requires")
 	_check(bag.describe({ "id": "sceptre" }).contains("Sceptre (mace class)\n"), "a sceptre shows that it is a mace")
 	stats.wear({}, { "damage": [10.0, 10.0], "damage_from": "spell_damage" })
 	_check(is_equal_approx(stats.damage().x, 10.0 * stats.spell_damage_multiplier()), "a wand gets stronger with spell damage, not physical damage")
 
 	bag.start_with(data.classes.northborn)
 	stats.level = 1
-	_check(bag.try_out("worldsplitter") and bag.equipped.weapon.id == "worldsplitter" and bag.grids.bag.size() == 2, "the test window ignores requirements and puts the worn weapon in the bag")
-	_check(bag.try_out("dying_star") and bag.grids.bag.size() == 2, "trying the next weapon removes the one tried before")
+	_check(bag.try_out("great_club") and bag.equipped.weapon.id == "great_club" and bag.grids.bag.size() == 2, "the test window ignores requirements and puts the worn weapon in the bag")
+	_check(bag.try_out("two_handed_sword") and bag.grids.bag.size() == 2, "trying the next weapon removes the one tried before")
 
 
 ## A weapon in each hand: what goes together, and what it does to the numbers.
@@ -138,10 +139,10 @@ func check_two_weapons(tests: SceneTree, data: Node) -> void:
 	_check(bag.worn_weapon().is_empty() and bag.worn_weapon(true).class == "mace", "one weapon can be worn in the left hand alone")
 	bag.held = {}
 	_check(wear.call("weapon", "yew_wand") and not bag.equipped.has("shield"), "a wand and a club don't go together")
-	_check(wear.call("shield", "bone_wand") and wear.call("weapon", "throwing_knife") and bag.equipped.shield.id == "bone_wand", "two weapons that shoot or are thrown do")
+	_check(wear.call("shield", "yew_wand") and wear.call("weapon", "throwing_knife") and bag.equipped.shield.id == "yew_wand", "two weapons that shoot or are thrown do")
 	var again := Inventory.new(data.inventory, data.items)
 	again.restore(JSON.parse_string(JSON.stringify(bag.to_save())))
-	_check(again.equipped.shield.id == "bone_wand" and again.equipped.weapon.id == "throwing_knife", "both are saved")
+	_check(again.equipped.shield.id == "yew_wand" and again.equipped.weapon.id == "throwing_knife", "both are saved")
 
 	for id: String in stats.spent:
 		stats.spent[id] = 0
@@ -285,21 +286,21 @@ func check_window(tests: SceneTree, area: Node, data: Node) -> void:
 	_check(window.visible and tests.root.get_visible_rect().encloses(window.get_global_rect()), "G opens every weapon, and the window fits on the screen: %s" % window.get_global_rect())
 	for type: String in data.weapons.types:
 		window._tabs[type].pressed.emit()
-		_check(window._cards.get_child_count() == 15, "%s shows its 15 weapons" % type)
+		_check(window._cards.get_child_count() == 1, "%s shows its one base" % type)
 	window.show_type("spear")
 	await tests.process_frame
 	await tests.process_frame
-	var pike: Vector2 = window._cards.get_child(2).get_global_rect().get_center()
-	await tests.mouse(pike, true)
-	await tests.mouse(pike, false)
-	_check(bag.equipped.weapon.id == "pike" and area.player.reach == data.items.pike.reach and not area._holding, "a click takes a weapon in hand, with its reach")
+	var spot: Vector2 = window._cards.get_child(0).get_global_rect().get_center()
+	await tests.mouse(spot, true)
+	await tests.mouse(spot, false)
+	_check(bag.equipped.weapon.id == "spear" and area.player.reach == data.items.spear.reach and not area._holding, "a click takes a weapon in hand, with its reach")
 	# Arrows and bolts stay with the bow or crossbow they are for, although it takes both hands.
-	bag.try_out("short_bow")
+	bag.try_out("hunting_bow")
 	window.show_page(TestWeapons.OTHER)
 	window.show_type("quiver")
-	_check(window._cards.get_child_count() == 16, "the second page has the eight quivers and the eight bolt cases")
+	_check(window._cards.get_child_count() == 2, "the second page has the quiver of arrows and the case of bolts")
 	bag.try_out("quiver_of_arrows")
-	_check(bag.equipped.weapon.id == "short_bow" and bag.equipped.shield.id == "quiver_of_arrows", "a quiver goes beside a bow")
+	_check(bag.equipped.weapon.id == "hunting_bow" and bag.equipped.shield.id == "quiver_of_arrows", "a quiver goes beside a bow")
 	bag.try_out("light_crossbow")
 	_check(bag.equipped.weapon.id == "light_crossbow" and not bag.equipped.has("shield"), "a crossbow takes no arrows")
 	bag.try_out("bolt_case")
@@ -382,15 +383,18 @@ func check_ammunition(tests: SceneTree, area: Node, data: Node) -> void:
 	var bag: Inventory = area.inventory
 	var target: Target = area.targets[0]
 	bag.equipped.clear()
-	bag.equipped["weapon"] = { "id": "short_bow" }
+	bag.equipped["weapon"] = { "id": "hunting_bow" }
 	var bare: Array = bag.worn_weapon().damage
 	_check(bag.needs_ammunition() and not area.use_skill_on(target, ""), "a bow without arrows does not shoot")
 	bag.equipped["shield"] = { "id": "bolt_case" }
 	_check(bag.needs_ammunition(), "bolts are no use to a bow")
 	bag.equipped["shield"] = { "id": "quiver_of_arrows" }
 	_check(not bag.needs_ammunition() and int(bag.worn_weapon().damage[0]) == int(bare[0]) + 1 and int(bag.worn_weapon().damage[1]) == int(bare[1]) + 2, "flint arrows add their damage")
-	bag.equipped["shield"] = { "id": "meteoric_quiver" }
-	_check(bag.worn_weapon().elements.fire == [5, 11], "meteor iron arrows burn")
+	# No arrows in the game burn for now, so a burning quiver is made up for this.
+	data.items["burning_quiver"] = data.items.quiver_of_arrows.merged({ "tip": { "physical": [1, 2], "fire": [5, 11] } }, true)
+	bag.equipped["shield"] = { "id": "burning_quiver" }
+	_check(bag.worn_weapon().elements.fire == [5, 11], "arrows can burn")
+	data.items.erase("burning_quiver")
 	bag.equipped["weapon"] = { "id": "short_sword" }
 	bag.equipped.erase("shield")
 	_check(not bag.needs_ammunition(), "a sword needs no arrows")
@@ -398,7 +402,7 @@ func check_ammunition(tests: SceneTree, area: Node, data: Node) -> void:
 	var roller := ItemRoller.new(data.items, data.modifiers, data.uniques, data.sockets)
 	var stats: Array = roller.possible_modifiers("quiver_of_arrows", 80)
 	for id: String in ["quiver_extra_projectiles", "quiver_pierce", "quiver_split", "quiver_chain", "quiver_speed"]:
-		_check(stats.has(id) and not roller.possible_modifiers("short_bow", 80).has(id), "%s is found on quivers only" % id)
+		_check(stats.has(id) and not roller.possible_modifiers("hunting_bow", 80).has(id), "%s is found on quivers only" % id)
 
 	check_flights(area, data)
 	area.inventory.changed.emit()
