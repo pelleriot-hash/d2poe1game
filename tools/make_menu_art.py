@@ -365,7 +365,7 @@ def make_scene():
 
 # ---------------------------------------------------------------- the classes
 
-FRAMES = {"idle": 16, "selected": 40, "hold": 16}      # pictures of each movement; the game blends from one to the next
+FRAMES = {"idle": 24, "selected": 40, "hold": 24}      # pictures of each movement; the game blends from one to the next
 
 
 def points_of(objects):
@@ -401,6 +401,17 @@ def path_of(class_id):
     return (x, y), (x + step * math.sin(math.radians(turn)), y + step * math.cos(math.radians(turn)))
 
 
+def to_viewer(class_id, pose, t):
+    """The way from a class's face to whoever looks at the screen, as its own model sees it."""
+    done = {"idle": 0.0, "selected": t, "hold": 1.0}[pose]
+    way = min(done / 0.62, 1.0)
+    way = way * way * (3 - 2 * way)
+    (x0, y0), (x1, y1) = path_of(class_id)
+    x, y = x0 + (x1 - x0) * way, y0 + (y1 - y0) * way
+    yaw = math.atan2(-x, FAR - y) - math.radians(PLACES[class_id][1] * (1 - 0.6 * way))
+    return (math.sin(yaw), -math.cos(yaw), math.atan2(EYE - 1.2, FAR - y) - 0.07)
+
+
 def pose_figure(class_id, pose, t):
     """Puts a class in its place for one frame. Returns its objects and how brightly it is lit, from 0 to 1."""
     import bpy
@@ -409,6 +420,9 @@ def pose_figure(class_id, pose, t):
         if "--stand-ins" in sys.argv:
             raise ImportError
         import characters
+        if class_id in characters.RECORDED:
+            characters.actor(class_id).look = to_viewer(class_id, pose, t)
+            characters.actor(class_id).veer = -math.radians(0.6 * PLACES[class_id][1])
         objects = characters.figure(class_id, pose, t)
     except ImportError:
         objects = stand_in(class_id, pose, t)
@@ -471,12 +485,12 @@ def make_figure(class_id, only=None):
         if DRAFT:
             times = times[::max(1, count // 3)]
         low, high = V([1e9, 1e9]), V([-1e9, -1e9])
-        for t in times:
+        for t in times[::3] + times[-1:]:                  # the frames between them hardly differ
             objects, _ = pose_figure(class_id, pose, t)
             p = on_picture(points_of(objects))
             low, high = np.minimum(low, p.min(0)), np.maximum(high, p.max(0))
             clear(objects)
-        box = even([low[0] - 6, max(low[1] - 6, 0), high[0] + 6, min(high[1] + 6, H)], 4)
+        box = even([low[0] - 14, max(low[1] - 14, 0), high[0] + 14, min(high[1] + 14, H)], 4)
         under = even([box[0] - 140, on_picture((x0, y0 - 1.2, 0))[1], box[2] + 140, box[3] + 40], 4)
         bodies, shadows = [], []
         for t in times:
@@ -503,6 +517,10 @@ def make_figure(class_id, only=None):
                        "shadow_at": under[:2], "shadow_size": [under[2] - under[0], under[3] - under[1]],
                        "shadow_columns": shadow_columns}
     entry["depth"] = [y0, y1]
+    if "--stand-ins" not in sys.argv:
+        import characters
+        if class_id in characters.RECORDED:
+            entry["step_seconds"] = 2.2                   # long, heavy paces take their time
     with open("/tmp/menu_%s.json" % class_id, "w") as f:
         json.dump(entry, f)
 
