@@ -84,7 +84,7 @@ def shell(b, body, where, off, mat, smooth=0, thick=None, tone=None, paint=None)
         n = normals(q, g)
     q = q + n * (off if thick is None else thick(q))[..., None] if thick is not None else q + n * off
     q[:, 2] = np.maximum(q[:, 2], .002)
-    b.add(q, g, mat, w=qw, tone=tone, paint=paint)
+    b.add(q, g, mat, w=qw, tone=tone, paint=paint(q) if callable(paint) else paint)
     return q, g
 
 

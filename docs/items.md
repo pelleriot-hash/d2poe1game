@@ -84,7 +84,7 @@ The first real unique item, an amulet. WB picked it. The numbers are first guess
   Nothing can hurt you for 1 second after, so the rest of the same blow doesn't finish you.
 - +25 to 40 life, +8 to 12% to fire, cold and lightning resistance, and the 8 vitality of the Garnet Amulet it is made from.
 - It asks for level 5, and drops unidentified.
-- Only The Bone Sexton in the Cathedral Cellar drops it, with a 10% chance (`drops` in `data/areas.json`). Magic find
+- Only The Corrupted Priest in the Cathedral Cellar drops it, with a 10% chance (`drops` in `data/areas.json`). Magic find
   doesn't change that. It is never found elsewhere or gambled for. The admin vendor shows it.
 
 ## Blacksmith's Pride

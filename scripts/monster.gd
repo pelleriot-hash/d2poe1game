@@ -1,7 +1,8 @@
 class_name Monster
 extends Target
 ## An enemy: it notices the player, comes after them, attacks and dies. What it is comes from data/monsters.json.
-## The pictures have the same 8 rows as the characters'. The first column of "walk" is standing.
+## Its pictures come from tools/make_monsters.py. They show it from the same 8 sides as the characters', and lie close
+## together in their sheets: data/monster_sheets.json says where.
 
 ## Its blow reaches the player now.
 signal struck(monster: Monster)
@@ -73,7 +74,15 @@ var _chill := 0.0
 var _chill_left := 0.0
 var _age := 0.0
 var _next_stroll := randf_range(1.0, 7.0)
+## Its sheets in monster_sheets.json, the one that is shown, and which way it faces: a row of the sheets.
+var _sheets: Dictionary
 var _sheet := ""
+var _facing := randi_range(0, Player.ROWS - 1)
+## How much larger than others of its kind it is drawn.
+var _scale := 1.0
+## Where it is in its movement while it stands, in seconds. Each one starts somewhere else, so that a group doesn't
+## move as one.
+var _stood := randf() * 60.0
 ## The cursor is on it.
 var _lit := false
 
@@ -83,7 +92,6 @@ func _init(new_about: Dictionary, at: Vector2) -> void:
 	max_life = randi_range(int(about.life[0]), int(about.life[1]))
 	life = max_life
 	_home = at
-	_sprite.frame_coords.y = randi_range(0, Player.ROWS - 1)
 
 
 func setup(area_map: AreaMap, player: Player, everyone: Array[Monster]) -> void:
@@ -132,8 +140,9 @@ func promote(new_rank: String, chosen: Array, ranks: Dictionary, own_name := "")
 	life = max_life
 	about.damage = [about.damage[0] * damage_times, about.damage[1] * damage_times]
 	title = own_name if own_name != "" else "%s %s" % [powers[0], about.name]
-	_tint = Color(bonus.tint)
-	_sprite.scale = Vector2.ONE * bonus.scale
+	_tint = Color(bonus.tint) if about.get("tinted", true) else Color.WHITE
+	_scale = bonus.scale
+	_sprite.scale = Vector2.ONE * _scale / _sheets.density
 	_sprite.self_modulate = _tint
 
 
@@ -149,29 +158,33 @@ func heal(amount: int) -> void:
 
 func _dress(new_about: Dictionary) -> void:
 	about = new_about
-	for sheet: Dictionary in about.sheets.values():
-		if not _kept.has(sheet.image):
-			_kept[sheet.image] = load(sheet.image)
-	_sprite.vframes = Player.ROWS
-	_show_sheet("walk")
+	_sheets = GameData.monster_sheets[about.sheets]
+	for id: String in ["stand", "walk", "attack", "die"]:
+		var image: String = _sheets[id].image
+		if not _kept.has(image):
+			_kept[image] = load(image)
+	_sprite.centered = false
+	_sprite.region_enabled = true
+	_sprite.scale = Vector2.ONE / _sheets.density
+	_show("stand", 0.0)
 
 
-func _show_sheet(id: String) -> void:
-	if _sheet == id:
-		return
-	_sheet = id
-	var row := _sprite.frame_coords.y
-	var sheet: Dictionary = about.sheets[id]
-	_sprite.frame = 0
-	_sprite.texture = load(sheet.image)
-	_sprite.hframes = int(sheet.columns)
-	_sprite.frame_coords = Vector2i(0, row)
-	_sprite.offset.y = sheet.feet - _sprite.texture.get_height() / float(Player.ROWS) / 2.0
+## Shows a movement at a moment from 0 to 1.
+func _show(id: String, moment: float) -> void:
+	var sheet: Dictionary = _sheets[id]
+	if _sheet != id:
+		_sheet = id
+		_sprite.texture = _kept[sheet.image]
+	var columns: int = sheet.columns
+	# Where the picture lies in the sheet, its size, and where its corner is, seen from the feet.
+	var cell: Array = sheet.cells[_facing][clampi(int(moment * columns), 0, columns - 1)]
+	_sprite.region_rect = Rect2(cell[0], cell[1], cell[2], cell[3])
+	_sprite.offset = Vector2(cell[4], cell[5])
 
 
 ## Stronger monsters are drawn larger, and can be clicked over all of that.
 func _picture() -> Rect2:
-	return Rect2(CLICK_AREA.position * _sprite.scale, CLICK_AREA.size * _sprite.scale)
+	return Rect2(CLICK_AREA.position * _scale, CLICK_AREA.size * _scale)
 
 
 func is_dead() -> bool:
@@ -185,7 +198,7 @@ func is_under(screen_point: Vector2) -> bool:
 ## Its name and life are shown at the top of the screen instead of above it.
 func highlight(pointed_at: bool) -> void:
 	_lit = pointed_at and not is_dead()
-	HoverOutline.show_on(_sprite, _lit, HoverOutline.ENEMY)
+	HoverOutline.show_on(_sprite, _lit, HoverOutline.ENEMY, _sheets.density)
 
 
 func roll_damage() -> int:
@@ -267,14 +280,14 @@ func _die(from: Vector2) -> void:
 	highlight(false)
 	_age = 0.0
 	_face(from - grid_position)
-	_show_sheet("die")
+	_show("die", 0.0)
 	Sounds.monster(kind, "die")
 	died.emit(self)
 
 
 func _face(direction: Vector2) -> void:
 	if direction.length() > 0.001:
-		_sprite.frame_coords.y = Player.facing_row(direction)
+		_facing = Player.facing_row(direction)
 
 
 func _process(delta: float) -> void:
@@ -293,13 +306,14 @@ func _process(delta: float) -> void:
 		ATTACKING:
 			_go_on_attacking(delta)
 			_keep_apart(delta)
+	_stood += delta * pace()
 	if state == ATTACKING:
-		_show_sheet("attack")
-		_sprite.frame_coords.x = mini(int(_attack * _sprite.hframes), _sprite.hframes - 1)
+		_show("attack", _attack)
+	elif _is_moving:
+		# A larger one takes longer steps.
+		_show("walk", fposmod(_walked / (about.stride * _scale), 1.0))
 	else:
-		_show_sheet("walk")
-		var frames := _sprite.hframes - 1
-		_sprite.frame_coords.x = 1 + int(_walked / about.stride * frames) % frames if _is_moving else 0
+		_show("stand", fposmod(_stood / _sheets.stand_seconds, 1.0))
 	var bright := 1.3 if _lit else 1.0
 	if _seconds_since_hit < FLASH_SECONDS:
 		bright = 1.7
@@ -406,7 +420,7 @@ func _keep_apart(delta: float) -> void:
 func _lie(delta: float) -> void:
 	_age += delta
 	_sprite.modulate = Color.WHITE
-	_sprite.frame_coords.x = mini(int(_age / DIE_SECONDS * _sprite.hframes), _sprite.hframes - 1)
+	_show("die", _age / DIE_SECONDS)
 	var stays := BODY_SECONDS if about.get("leaves_body", true) else 0.0
 	var left := DIE_SECONDS + stays + FADE_SECONDS - _age
 	modulate.a = clampf(left / FADE_SECONDS, 0.0, 1.0)

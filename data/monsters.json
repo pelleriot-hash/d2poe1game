@@ -16,12 +16,8 @@
 		"gold_chance": 35,
 		"gold": [4, 14],
 		"item_chance": 5,
-		"stride": 1.07,
-		"sheets": {
-			"walk": { "image": "res://assets/monsters/shambler_walk.png", "columns": 11, "feet": 32 },
-			"attack": { "image": "res://assets/monsters/shambler_attack.png", "columns": 10, "feet": 53 },
-			"die": { "image": "res://assets/monsters/shambler_die.png", "columns": 9, "feet": 96 }
-		}
+		"stride": 1.27,
+		"sheets": "shambler"
 	},
 	"skeleton": {
 		"name": "Skeleton",
@@ -40,12 +36,8 @@
 		"gold_chance": 45,
 		"gold": [3, 10],
 		"item_chance": 5,
-		"stride": 1.53,
-		"sheets": {
-			"walk": { "image": "res://assets/monsters/skeleton_walk.png", "columns": 11, "feet": 32 },
-			"attack": { "image": "res://assets/monsters/skeleton_attack.png", "columns": 10, "feet": 53 },
-			"die": { "image": "res://assets/monsters/skeleton_die.png", "columns": 9, "feet": 96 }
-		}
+		"stride": 1.93,
+		"sheets": "skeleton"
 	},
 	"ghost": {
 		"name": "Restless Ghost",
@@ -64,13 +56,30 @@
 		"gold_chance": 15,
 		"gold": [5, 15],
 		"item_chance": 7,
-		"stride": 2.13,
+		"stride": 3.2,
 		"through_walls": true,
 		"leaves_body": false,
-		"sheets": {
-			"walk": { "image": "res://assets/monsters/ghost_walk.png", "columns": 11, "feet": 32 },
-			"attack": { "image": "res://assets/monsters/ghost_attack.png", "columns": 10, "feet": 53 },
-			"die": { "image": "res://assets/monsters/ghost_die.png", "columns": 9, "feet": 96 }
-		}
+		"sheets": "ghost"
+	},
+	"corrupted_priest": {
+		"name": "Corrupted Priest",
+		"level": 1,
+		"life": [9, 14],
+		"damage": [1, 2],
+		"damage_kind": "physical",
+		"accuracy": 100,
+		"evasion": 60,
+		"attacks_per_second": 0.6,
+		"reach": 0.55,
+		"size": 0.45,
+		"speed": 2.5,
+		"sight": 7.5,
+		"xp": 10,
+		"gold_chance": 45,
+		"gold": [3, 10],
+		"item_chance": 5,
+		"stride": 1.6,
+		"tinted": false,
+		"sheets": "priest"
 	}
 }
