@@ -2,7 +2,8 @@
 
 They have the same skeleton and way of standing as the Northborn (mocap.py). Each has one slow loop that goes with
 what they do, drawn so that it can be seen from the game's distance. What they hold follows the hand that holds it:
-build it with the slot "held:" and the name of a bone of the recorded skeleton, such as "held:RightHand".
+build it with the slot "held:" and the name of a bone of the recorded skeleton, such as "held:RightHand". Something that
+hangs from a hand, such as a pendant on its chain, has the slot "hung:R" or "hung:L": it stays upright and swings a little.
 """
 import math
 import numpy as np
@@ -16,6 +17,8 @@ V = np.array
 
 class Townsman(mocap.Actor):
     """A dressed body with one movement of its own: plan(actor, t) gives the bones' turns and the hips' place."""
+
+    swing = 11.0                                         # degrees to each side, for what is hung
 
     def __init__(self, shapes, height, build, plan, coarse=1.0):
         super().__init__(shapes, height, build, coarse)
@@ -37,8 +40,28 @@ class Townsman(mocap.Actor):
                 self.weights[i] = np.zeros_like(self.weights[i])
                 self.weights[i][:, self.rig.names.index(q["slot"][5:])] = 1.0
 
+        # Two bones more, which hang from the palms.
+        self.weights = [np.pad(w, ((0, 0), (0, 2))) for w in self.weights]
+        for i, q in enumerate(self.b.joined):
+            if (q["slot"] or "").startswith("hung:"):
+                self.weights[i][:] = 0
+                self.weights[i][:, -2 + "RL".index(q["slot"][5])] = 1.0
+
     def turns(self, name, t):
         return self.plan(self, t % 1.0)
+
+    def bones(self, name, t):
+        m, ours = super().bones(name, t)
+        hung = []
+        for side in "RL":
+            a, b = (math.radians(self.swing * math.sin(4 * math.pi * t + late)) for late in (0, 1.1))
+            r = V([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
+            r = r @ V([[1, 0, 0], [0, math.cos(b * .5), -math.sin(b * .5)], [0, math.sin(b * .5), math.cos(b * .5)]])
+            rest, hand = self.b.j["palm" + side], ours[INDEX["hand" + side]]
+            one = np.eye(4)
+            one[:3, :3], one[:3, 3] = r, hand[:3, :3] @ rest + hand[:3, 3] - r @ rest
+            hung.append(one)
+        return np.concatenate([m, V(hung)]), ours
 
     def place(self, m, bone):
         i = self.rig.names.index(bone)
@@ -114,4 +137,46 @@ def nicklas(a, t):
     point = unit(unit(head - right) * (1 - lift) + unit(V([.42, -.55, .72])) * lift)
     out = a.reach(out, hips, "L", left, (.55, .8, -.8), (.95, -.25, .15), 30)
     out = a.reach(out, hips, "R", right, (-.55, .8, -.75), point, 45)
+    return out, hips
+
+
+# Lucy reads: her right hand runs down the open book on her left, turns the page, and she looks up.
+PAGE = [(0, 0), (.10, 0), (.40, 1), (.46, 1), (.56, 0), (1, 0)]
+TURN = [(0, 0), (.42, 0), (.50, 1), (.62, 0), (1, 0)]
+
+
+def lucy(a, t):
+    out, hips = a.calm(0)
+    out, side, air = a.alive(out, t)
+    down, turn = along(PAGE, t), along(TURN, t)
+    reads = along([(0, 0), (.08, 1), (.60, 1), (.74, 0), (1, 0)], t)
+    a.lean(out, "Neck1", 5.0 * reads)
+    a.lean(out, "Head", 12.0 * reads - 3.0 * (1 - reads))
+    hips = hips + [side * .9, 0, -.006 - .010 * air]
+    out = a.feet(out, hips, {"Left": ((.004, -.030, 0), 12), "Right": ((-.008, .010, 0), -14)})
+    left = V([.062 + side * .7, -.185, .742 + .012 * air])
+    right = left + V([-.085, -.050, .060]) + V([.030, .050, -.006]) * down + V([.090, -.010, .050]) * turn
+    rests = 1 - along([(0, 0), (.08, 1), (.62, 1), (.76, 0), (1, 0)], t)
+    right = right + V([-.030, .010, -.055]) * rests
+    out = a.reach(out, hips, "L", left, (.6, .6, -.9), (.85, -.35, .30), 30)
+    out = a.reach(out, hips, "R", right, (-.7, .7, -.7), (-.30, -.20, .95), 30)
+    return out, hips
+
+
+# The Lorekeeper lifts his pendant before his eyes, lets it swing and lowers it again.
+LIFT = [(0, 0), (.06, 0), (.30, 1), (.58, 1), (.86, 0), (1, 0)]
+
+
+def lorekeeper(a, t):
+    out, hips = a.calm(0)
+    out, side, air = a.alive(out, t)
+    lift = along(LIFT, t)
+    a.lean(out, "Spine1", 3.0)
+    a.lean(out, "Head", 5.0 - 5.0 * lift)
+    hips = hips + [side * .8, 0, -.006 - .010 * air]
+    out = a.feet(out, hips, {"Left": ((.014, -.030, 0), 14), "Right": ((-.018, .012, 0), -16)})
+    right = V([-.150 + side * .7, -.250, .860]) + V([.020, -.035, .140]) * lift
+    out = a.reach(out, hips, "R", right, (-.6, .5, -.9), (.55, -.35, .75), 30)
+    left = V([.215 + side * .7, -.060 - .020 * lift, .560 + .018 * air])
+    out = a.reach(out, hips, "L", left, (.8, .8, -.2), (.15, -.95, -.15), 20)
     return out, hips

@@ -34,7 +34,7 @@ def materials():
         skin_woman=dict(colour="skin_woman.jpg", tint=(.82, .76, .74), rough=.5, round=True, dirt=(.94, 1.03)),
         skin_old=dict(skin, colour="skin_old.jpg", tint=(.66, .63, .62)),
         boot=dict(colour="Leather030.jpg", height="Leather030_h.jpg", size=.14, tint=tinted("Leather030.jpg", "#33241a"), rough=.6),
-        hammer=dict(colour="Metal046B.jpg", size=.15, tint=tinted("Metal046B.jpg", "#8e9194"), rough=.55, metal=.5, dirt=(.7, 1.15)),
+        hammer=dict(colour="Metal046B.jpg", size=.15, tint=tinted("Metal046B.jpg", "#74787b"), rough=.55, metal=.5, dirt=(.7, 1.15)),
         linen=cloth("#86745a"), trousers=cloth("#4a4234"), apron=hide("#3c2a1e"), smith=hide("#54392a", .55), black=cloth("#1c1b1d"),
         blue=cloth("#37375e"), cream=cloth("#a8987a"), navy=cloth("#22243a"),
         wine=cloth("#47181a"), dusk=cloth("#261a1c"))
@@ -149,7 +149,7 @@ def hammers(b, at, size, bones, head="north_steel"):
 
 def hood(b, c, mat, trim=None, room=.012, seed=0):
     """A hood worn up. It lies on the head itself, following it, and falls to the collar."""
-    p, w, ez, face_y = c["p"], c["w"], c["ez"], c["face_y"]
+    p, w, ez, face_y, ear_y = c["p"], c["w"], c["ez"], c["face_y"], c["ear_y"]
     head = p[part(w, "head") > .6]
     head = head[head[:, 2] > ez - .03]
     cz, neck = ez - .004, c["mz"] - .066
@@ -196,6 +196,16 @@ def hood(b, c, mat, trim=None, room=.012, seed=0):
             out = over(out, trim, ((v < .07) | (np.abs(v - .14) < .012)) * .95)
         return out, np.ones(len(u))
     b.surface(at, 64, 30, mat, ["head"], look=look)
+
+    def cowl(u, v):
+        """The cloth that joins it to the collar, at the back and the sides, so that the hood never floats."""
+        a = math.pi / 2 + (u - .5) * math.radians(244)
+        v = v * v * (3 - 2 * v)
+        middle = ear_y + (0 - ear_y) * v
+        rx, ry = (.060 + room * .6) * (1 - v) + .094 * v, (deep + room * .8 - ear_y) * (1 - v) + .090 * v
+        fold = 1 + .035 * np.sin(u * 52 + seed) * v
+        return np.cos(a) * rx * fold, middle + np.sin(a) * ry * fold, (ez - .005) * (1 - v) + (b.j["shoulderL"][2] + .040) * v
+    b.surface(cowl, 60, 16, mat, ["head", "neck", "chest"])
 
 
 def solid_bar(b, points, half, mat, bones, **more):
@@ -256,6 +266,7 @@ def nicklas(coarse=1.0):
     hi = j["pelvis"][2] + .11
     shell(b, c["body"], lambda m, mw: (m[:, 2] < hi) & (m[:, 2] > .10) & (part(mw, "pelvis", "spine", "thighL", "thighR", "shinL", "shinR") > .6), .012, "trousers", smooth=6,
           thick=lambda q: .013 + .017 * np.exp(-((q[:, 2] - .235) / .045) ** 2) + .0035 * np.sin(q[:, 2] * 95 + 3 * np.sin(q[:, 0] * 60)) * ramp(.52 - q[:, 2], 0, .2))
+    shell(b, c["body"], lambda m, mw: (m[:, 2] < .42) & (m[:, 2] > .09) & (part(mw, "shinL", "shinR") > .5), .005, "boot")      # no skin between boots and trousers
     work_boots(b, c)
     shirt(b, c, "linen", to=.84, loose=.016, hem=-.03)
     for s in "LR":
@@ -421,11 +432,9 @@ def lucy(coarse=1.0):
         scalp = (part(w, "head") > .7) & (p[:, 2] > c["ez"] + .054 - .55 * np.clip(p[:, 1] - c["face_y"] - .03, 0, 1))
         out[scalp, :3], out[scalp, 3] = linear("#241612"), .93
         return out
-    b, c = person(LUCY, 1.09, "skin_woman", 22, paint=freckles, shaft=None)
+    b, c = person(LUCY, 1.09, "skin_woman", 22, paint=freckles, fingers=human.LOOSE)
     j, p, f, w = b.j, c["p"], c["f"], c["w"]
     ex, ez, mz, face_y, ear_y, crown = c["ex"], c["ez"], c["mz"], c["face_y"], c["ear_y"], c["crown"]
-    pose = npc_pose("lucy")
-    m = solve(j, pose)
     trousers(b, c, "navy")
     boots(b, c, "apron")
     shirt(b, c, "cream", to=1.82, loose=.012)
@@ -454,14 +463,19 @@ def lucy(coarse=1.0):
         a = k * math.pi / 2 + .4
         side = V([math.cos(a) * .017, math.sin(a) * .017, 0])
         b.band_round([at + side + [0, 0, .024], at + side - [0, 0, .022]], .0022, "gold", ["pelvis"])
-    # The book she holds against her, where her hands are.
-    hands = [apply(m[INDEX["hand" + s]], j["palm" + s]) for s in "RL"]
-    mid = (hands[0] + hands[1]) / 2 + [.004, .012, .022]
-    tilt = unit(V([.20, 0, 1.0]))
-    b.band([mid - tilt * .062, mid, mid + tilt * .062], .092, .032, "north_leather", ["chest"], out=mid + [0, .2, 0])
-    star(b, mid + [0, -.022, .006], .032, ["chest"])
-    for k in (-.048, .048):
-        b.band_round([mid + tilt * k + [-.046, -.019, 0], mid + tilt * k + [.046, -.019, 0]], .0040, "north_hide", ["chest"])
+    # The open book on her left hand. At rest the palm faces her side and the fingers point down.
+    b.slot = "held:LeftHand"
+    at = j["palmL"] + [-.020, 0, .012]
+    for k in (1, -1):
+        slope = lambda y, out: at + [-.012 - .022 * np.sin(np.pi * np.clip(abs(y) / .085, 0, 1) ** .7) * .8 - out, k * abs(y), 0]
+        rows = np.linspace(.002, .082, 7)
+        for out, tall, wide, mat, paint in ((-.006, .066, 1.06, "north_leather", None), (.0, .060, 1.0, "cloth", "#b9a67c"), (.006, .059, .98, "cloth", "#d9cba6")):
+            p_ = V([[slope(y * wide, out) + [0, 0, z] for z in (-tall, tall)] for y in rows]).reshape(-1, 3)
+            f_ = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(rows) - 1)]
+            b.add(p_, V(f_), mat, ["handL"], paint=paint)
+        for i, z in enumerate(np.linspace(-.046, .046, 9)):               # lines of writing
+            b.band_round([slope(y, .0068) + [0, 0, z] for y in (.014, .040, .070 - .012 * (i % 3 == 1))], .0012, "cloth", ["handL"], paint="#4a3626")
+    b.slot = None
     # Her hood and the short cape with the star, and the long one behind.
     sx, top = abs(j["shoulderL"][0]), j["shoulderL"][2]
     cm.collar(b, top + .064, top - .085, "blue", lambda u, v: (over(np.zeros((len(u), 4)), GOLD, ((np.abs(v - .90) < .03) | (np.abs(v - .76) < .012)) * .95), np.ones(len(u))),
@@ -540,10 +554,9 @@ def lorekeeper(coarse=1.0):
         line |= (np.abs(z - ez - .045 - .35 * ax) < .0028) & (ax < ex * 1.3) & (ax > .012)
         out[:, :3], out[:, 3] = linear("#171a20"), face * line * .8
         return out
-    b, c = person(KEEPER, 1.17, "skin_old", 23, paint=marks, shaft=.008)
+    b, c = person(KEEPER, 1.15, "skin_old", 23, paint=marks, shaft={"R": .008}, fingers=human.LOOSE)
     j, p, f, w = b.j, c["p"], c["f"], c["w"]
     ex, ez, mz, face_y, ear_y, crown = c["ex"], c["ez"], c["mz"], c["face_y"], c["ear_y"], c["crown"]
-    m = solve(j, npc_pose("lorekeeper"))
     trousers(b, c, "dusk")
     boots(b, c, "apron")
     shirt(b, c, "dusk", to=1.9, loose=.014)
@@ -590,21 +603,18 @@ def lorekeeper(coarse=1.0):
     paths = b.grow(q, n * .5 + np.stack([side * .1, np.full(len(q), -.5), np.full(len(q), -.3)], 1), .15 * b.r.uniform(.6, 1.1, len(q)), (0, -.1, -1), .3, 12, .1)
     b.strands(paths, .0010, "hair", ["head", "neck", "chest"], paint=grey, soft=.05)
     # -- the pendant that hangs from his raised hand
-    held = apply(m[INDEX["handR"]], j["palmR"])
-    back = np.linalg.inv(m[INDEX["handR"]])
-    local = lambda q: apply(back, q)
-    drop = held + [.008, -.018, -.105]
-    for i in range(9):
-        a = held + (drop - held) * (i / 9)
-        cm.ring(b, local(a + [0, 0, -.004]), .0052, .0052, .0026, .0022, "gold", ["handR"], axis=back[:3, :3] @ V([1.0, 0, 0] if i % 2 else [0, 1.0, 0]), count=12)
-    heart = drop + [0, 0, -.026]
-    face_on = back[:3, :3] @ V([0, -1.0, 0])
-    cm.ring(b, local(heart), .026, .026, .006, .004, "gold", ["handR"], axis=face_on, count=28)
-    b.ball(local(heart), .010, "cloth", ["handR"], n=12, paint="#ffd890")
+    b.slot = "hung:R"
+    held = j["palmR"]
+    for i in range(12):
+        cm.ring(b, held + [0, 0, -.004 - .0095 * i], .0056, .0056, .0028, .0024, "gold", ["handR"], axis=V([1.0, .05, 0] if i % 2 else [.05, 1.0, 0]), count=12)
+    heart = held + [0, 0, -.150]
+    cm.ring(b, heart, .033, .033, .009, .006, "gold", ["handR"], axis=V([0, -1.0, 0]), count=28)
+    b.ball(heart, .015, "cloth", ["handR"], n=12, paint="#ffe09a")
     for i in range(4):
         a = i * math.pi / 4
-        way = V([math.sin(a), 0, math.cos(a)]) * .034
-        b.band_round([local(heart - way), local(heart + way)], .0022, "gold", ["handR"])
+        way = V([math.sin(a), 0, math.cos(a)]) * .044
+        b.band_round([heart - way, heart + way], .0030, "gold", ["handR"])
+    b.slot = None
     return b.finish()
 
 
@@ -625,9 +635,9 @@ NPCS = {"nicklas": nicklas, "lucy": lucy, "lorekeeper": lorekeeper}
 # How much wider and taller than usual they stand.
 STATURE = {"nicklas": (1.06, 1.06)}
 # Those who move: their shape, height and movement. The others still stand in one pose.
-MOVING = {"nicklas": (NICKLAS, 1.15, town_moves.nicklas)}
+MOVING = {"nicklas": (NICKLAS, 1.15, town_moves.nicklas), "lucy": (LUCY, 1.09, town_moves.lucy), "lorekeeper": (KEEPER, 1.15, town_moves.lorekeeper)}
 # How many pictures their movement has. They and the seconds it takes must match data/npcs.json.
-PICTURES_OF = {"nicklas": 48}
+PICTURES_OF = {"nicklas": 48, "lucy": 48, "lorekeeper": 48}
 
 
 def npc_pose(who):
