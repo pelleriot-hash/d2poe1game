@@ -9,6 +9,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 import class_models as cm
 import human
+import town_moves
 from character_parts import Builder, PICTURES, linear, ragged, ramp
 from class_models import over
 from character_rig import INDEX, SIDES, apply, solve, unit
@@ -32,7 +33,9 @@ def materials():
         skin_ginger=dict(skin, colour="skin_ginger.jpg", tint=(.86, .72, .68)),
         skin_woman=dict(colour="skin_woman.jpg", tint=(.82, .76, .74), rough=.5, round=True, dirt=(.94, 1.03)),
         skin_old=dict(skin, colour="skin_old.jpg", tint=(.66, .63, .62)),
-        linen=cloth("#86745a"), trousers=cloth("#4a4234"), apron=hide("#3c2a1e"), black=cloth("#1c1b1d"),
+        boot=dict(colour="Leather030.jpg", height="Leather030_h.jpg", size=.14, tint=tinted("Leather030.jpg", "#33241a"), rough=.6),
+        hammer=dict(colour="Metal046B.jpg", size=.15, tint=tinted("Metal046B.jpg", "#74787b"), rough=.55, metal=.5, dirt=(.7, 1.15)),
+        linen=cloth("#86745a"), trousers=cloth("#4a4234"), apron=hide("#3c2a1e"), smith=hide("#54392a", .55), black=cloth("#1c1b1d"),
         blue=cloth("#37375e"), cream=cloth("#a8987a"), navy=cloth("#22243a"),
         wine=cloth("#47181a"), dusk=cloth("#261a1c"))
 
@@ -54,6 +57,7 @@ def person(shapes, height, skin, seed, paint=None, shaft=None, **hands):
     mid, fn = p[f].mean(1), normals(p, f)[f].mean(1)
     trunk = (part(w[f].mean(1), "pelvis", "spine", "chest", "neck") > .6) & (mid[:, 2] < b.j["neck"][2])
     b.torso_tree = (cKDTree(mid[trunk]), mid[trunk], fn[trunk])
+    b.body_points, b.body_used, b.body_weights = p, used, w
     q, ff, uu, ww = human.proxy(human.os.path.join(human.DATA, "eyes", "low-poly.mhclo"), d)
     b.add(q, ff, "north_eye", w=ww, uv=uu)
     return b, c
@@ -113,13 +117,13 @@ def trousers(b, c, mat, loose=.006):
     shell(b, c["body"], lambda m, mw: (m[:, 2] < hi) & (m[:, 2] > .16) & (part(mw, "pelvis", "spine", "thighL", "thighR", "shinL", "shinR") > .6), loose, mat, smooth=3)
 
 
-def shirt(b, c, mat, to=1.0, loose=.008):
+def shirt(b, c, mat, to=1.0, loose=.008, hem=.03):
     """Trunk and arms in one piece, so the shoulders are closed. to says how far down the arm it goes: 1 is to the elbow, 2 to the wrist."""
     j = b.j
-    low, neck = j["pelvis"][2] + .03, j["neck"][2]
+    low, neck = j["pelvis"][2] + hem, j["neck"][2]
 
     def covered(m, mw):
-        on = (m[:, 2] > low) & (m[:, 2] < neck + .024 - .048 * (m[:, 1] < 0) * (np.abs(m[:, 0]) < .035))
+        on = (m[:, 2] > low + max(0, .05 - hem) * (m[:, 1] < .02) * (hem < 0)) & (m[:, 2] < neck + .024 - .048 * (m[:, 1] < 0) * (np.abs(m[:, 0]) < .035))
         on &= part(mw, "pelvis", "spine", "chest", "neck", "uarmL", "uarmR", "farmL", "farmR", *[n for n in INDEX if n.startswith(("shoulder", "clav"))]) > .5
         for s in "LR":
             sh, el, wr = j["shoulder" + s], j["elbow" + s], j["wrist" + s]
@@ -145,7 +149,7 @@ def hammers(b, at, size, bones, head="north_steel"):
 
 def hood(b, c, mat, trim=None, room=.012, seed=0):
     """A hood worn up. It lies on the head itself, following it, and falls to the collar."""
-    p, w, ez, face_y = c["p"], c["w"], c["ez"], c["face_y"]
+    p, w, ez, face_y, ear_y = c["p"], c["w"], c["ez"], c["face_y"], c["ear_y"]
     head = p[part(w, "head") > .6]
     head = head[head[:, 2] > ez - .03]
     cz, neck = ez - .004, c["mz"] - .066
@@ -193,6 +197,56 @@ def hood(b, c, mat, trim=None, room=.012, seed=0):
         return out, np.ones(len(u))
     b.surface(at, 64, 30, mat, ["head"], look=look)
 
+    def cowl(u, v):
+        """The cloth that joins it to the collar, at the back and the sides, so that the hood never floats."""
+        a = math.pi / 2 + (u - .5) * math.radians(244)
+        v = v * v * (3 - 2 * v)
+        middle = ear_y + (0 - ear_y) * v
+        rx, ry = (.060 + room * .6) * (1 - v) + .094 * v, (deep + room * .8 - ear_y) * (1 - v) + .090 * v
+        fold = 1 + .035 * np.sin(u * 52 + seed) * v
+        return np.cos(a) * rx * fold, middle + np.sin(a) * ry * fold, (ez - .005) * (1 - v) + (b.j["shoulderL"][2] + .040) * v
+    b.surface(cowl, 60, 16, mat, ["head", "neck", "chest"])
+
+
+def solid_bar(b, points, half, mat, bones, **more):
+    """A forged bar with flat sides and sharp edges, such as a hammer's head: half is (one way, the other) at each point."""
+    line = V(points, float)
+    way = unit(line[-1] - line[0])
+    a = unit(np.cross(way, [0, 1.0, 0] if abs(way[1]) < .8 else [0, 0, 1.0]))
+    c = np.cross(way, a)
+    corners = V([(1, .62), (.62, 1), (-.62, 1), (-1, .62), (-1, -.62), (-.62, -1), (.62, -1), (1, -.62)])
+    p = np.concatenate([at + corners[:, :1] * h[0] * a + corners[:, 1:] * h[1] * c for at, h in zip(line, half)] + [line[:1], line[-1:]])
+    n, rows = len(corners), len(line)
+    f = [(i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k) for i in range(rows - 1) for k in range(n)]
+    f += [(n * rows, (k + 1) % n, k, k) for k in range(n)] + [(n * rows + 1, (rows - 1) * n + k, (rows - 1) * n + (k + 1) % n, (rows - 1) * n + (k + 1) % n) for k in range(n)]
+    # Each face has its own corners, so the edges stay sharp.
+    f = V(f)
+    return b.add(p[f].reshape(-1, 3), np.arange(len(f) * 4).reshape(-1, 4), mat, bones, smooth=False, **more)
+
+
+def work_boots(b, c, mat="boot", cuff="north_leather"):
+    """Heavy boots with a thick sole, laced, and no sign of the toes."""
+    from scipy.spatial import ConvexHull
+    j = b.j
+    q, g = shell(b, c["body"], lambda m, mw: (m[:, 2] < .345) & (part(mw, "shinL", "shinR", "footL", "footR") > .5), .012, mat, smooth=14,
+                 thick=lambda q: .013 + .008 * ramp(.075 - q[:, 2], 0, .05) + .004 * ramp(q[:, 2], .15, .215))
+    for s, k in SIDES.items():
+        an, toe = j["ankle" + s], j["toe" + s]
+        foot = q[(np.sign(q[:, 0]) == k) & (q[:, 2] < .055)][:, :2]
+        ring_ = foot[ConvexHull(foot).vertices]
+        ring_ = ring_ + (ring_ - ring_.mean(0)) * .06
+        n = len(ring_)
+        wall = np.concatenate([np.c_[ring_, np.full(n, z)] for z in (.0, .022, .022)])
+        wall[2 * n:, :2] = ring_ + (ring_.mean(0) - ring_) * .12
+        f = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [(n + i, n + (i + 1) % n, 2 * n + (i + 1) % n, 2 * n + i) for i in range(n)]
+        b.add(wall, V(f), "black", ["foot" + s], smooth=False, tone=.7)
+        for t in (.30, .55, .80):                                         # the laces, across the front of the shin
+            z = .075 + t * .12
+            mine = q[np.sign(q[:, 0]) == k]
+            near = mine[np.argsort(np.abs(mine[:, 2] - z))[:24]]
+            y, x = near[:, 1].min(), near[np.argmin(near[:, 1]), 0]
+            b.band_round([(x - .022, y + .010, z - .006), (x, y - .003, z), (x + .022, y + .010, z + .006)], .0032, cuff, ["shin" + s, "foot" + s])
+
 
 # ---------------------------------------------------------------- Nicklas
 
@@ -205,23 +259,16 @@ for _s in "lr":
         NICKLAS[_n % _s] = _a
 
 
-def tattoo(p, w, c):
-    """Knotwork on the right forearm."""
-    out = np.zeros((len(p), 4))
-    on = part(w, "farmR") > .55
-    x, y, z = p.T
-    knot = np.minimum(np.abs(np.sin(z * 260 + 2.4 * np.sin(np.arctan2(y, x + .26) * 5))), np.abs(np.sin(np.arctan2(y, x + .26) * 6 + z * 150)))
-    out[:, :3], out[:, 3] = linear("#24303a"), on * (knot < .38) * .7
-    return out
-
-
 def nicklas(coarse=1.0):
-    b, c = person(NICKLAS, 1.17, "skin_ginger", 21, paint=tattoo, arms=1.08, hands=1.15)
+    b, c = person(NICKLAS, 1.15, "skin_ginger", 21, arms=1.04, hands=1.10, shaft={"R": .0135}, fingers=human.LOOSE)
     j, p, f, w = b.j, c["p"], c["f"], c["w"]
     ex, ez, mz, face_y, ear_y, crown = c["ex"], c["ez"], c["mz"], c["face_y"], c["ear_y"], c["crown"]
-    trousers(b, c, "trousers", .010)
-    boots(b, c, "apron")
-    shirt(b, c, "linen", to=.84, loose=.010)
+    hi = j["pelvis"][2] + .11
+    shell(b, c["body"], lambda m, mw: (m[:, 2] < hi) & (m[:, 2] > .10) & (part(mw, "pelvis", "spine", "thighL", "thighR", "shinL", "shinR") > .6), .012, "trousers", smooth=6,
+          thick=lambda q: .013 + .017 * np.exp(-((q[:, 2] - .235) / .045) ** 2) + .0035 * np.sin(q[:, 2] * 95 + 3 * np.sin(q[:, 0] * 60)) * ramp(.52 - q[:, 2], 0, .2))
+    shell(b, c["body"], lambda m, mw: (m[:, 2] < .42) & (m[:, 2] > .09) & (part(mw, "shinL", "shinR") > .5), .005, "boot")      # no skin between boots and trousers
+    work_boots(b, c)
+    shirt(b, c, "linen", to=.84, loose=.016, hem=-.03)
     for s in "LR":
         sh, el, wr = j["shoulder" + s], j["elbow" + s], j["wrist" + s]
         near = p[part(w, "uarm" + s) > .7]
@@ -230,39 +277,91 @@ def nicklas(coarse=1.0):
             slab = near[np.abs((near - at) @ unit(el - sh)) < .012]
             r = float(np.median(np.linalg.norm(np.cross(slab - at, unit(el - sh)), axis=1))) + extra - .006
             cm.ring(b, at, r, r, .018, .009, "linen", ["uarm" + s], axis=sh - el, count=40)
+    for k in (1, -1):                                                     # the open collar of the shirt
+        b.band([(0, .078, .962), (k * .052, .045, .958), (k * .066, -.010, .940), (k * .050, -.060, .915), (k * .030, -.095, .885)], .030, .007, "linen", ["chest", "neck"], snap=.016, count=40, tone=1.1)
+    el, wr = j["elbowR"], j["wristR"]                                     # the knotwork on his right forearm
+    skin = p[part(w, "farmR") > .5]
+    tree, out_ = cKDTree(skin), normals(p, f)[part(w, "farmR") > .5]
+    ahead = unit(wr - el)
+    one = unit(np.cross(ahead, [0, 1.0, 0]))
+    two = np.cross(ahead, one)
+    for i in range(6):
+        line = []
+        for t in np.linspace(.16, .78, 60):
+            a = i * math.pi / 3 + .62 * math.sin(t * 24 + i * math.pi)
+            at = el + (wr - el) * t + (one * math.cos(a) + two * math.sin(a)) * .034
+            near = tree.query(at, k=5)
+            share = 1 / (near[0] + .002) ** 2
+            line.append(at + unit(out_[near[1]].mean(0)) * float(((skin[near[1]] - at) @ unit(out_[near[1]].mean(0)) * share).sum() / share.sum()))
+        b.band_round(line, .0019, "cloth", ["farmR"], paint="#26323c")
     # A leather bracer on the left forearm.
     el, wr = j["elbowL"], j["wristL"]
     shell(b, c["body"], lambda m, mw: (part(mw, "farmL") > .6) & ((m - el) @ (wr - el) / ((wr - el) @ (wr - el)) > .40), .008, "apron")
+    near = p[part(w, "farmL") > .7]
+    for t in (.46, .70, .93):
+        at = el + (wr - el) * t
+        slab = near[np.abs((near - at) @ unit(wr - el)) < .012]
+        r = float(np.median(np.linalg.norm(np.cross(slab - at, unit(wr - el)), axis=1))) + .010
+        cm.ring(b, at, r, r, .014, .005, "north_leather", ["farmL"], axis=el - wr, count=40)
     # -- the apron: a bib on the chest, a skirt of leather below, straps over the shoulders
     top, low = .910, .70
-    shell(b, c["body"], lambda m, mw: (m[:, 1] < -.01) & (np.abs(m[:, 0]) < .082 + .25 * np.maximum(.80 - m[:, 2], 0)) & (m[:, 2] < top) & (m[:, 2] > low)
-          & (part(mw, "pelvis", "spine", "chest") > .5), .024, "apron", smooth=8)
+    shell(b, c["body"], lambda m, mw: (m[:, 1] < -.01) & (np.abs(m[:, 0]) < .104 + .45 * np.maximum(.83 - m[:, 2], 0)) & (m[:, 2] < top + .012) & (m[:, 2] > low - .03)
+          & (part(mw, "pelvis", "spine", "chest") > .5), .027, "smith", smooth=6)
     rx, ry = waist(p, w, .675)
-    for a, wide, seed in ((-34, .11, 3), (0, .13, 4), (34, .11, 5)):
-        cm.strip(b, a, .705, .30, wide, "apron", seed=seed, flare=.055, waist=(rx + .024, ry + .026), hem=lambda u: 1 - .03 * np.abs(2 * u - 1))
+
+    def around(u, v):                                     # one piece of leather, from hip to hip
+        a = -math.pi / 2 + (u - .5) * np.radians(208 - 26 * v)
+        out = .052 * v ** .8
+        return np.cos(a) * (rx + .024 + out), np.sin(a) * (ry + .026 + out), .712 + (.300 - .712) * v
+
+    def worn(u, v, left=None):
+        edge = np.minimum(u, 1 - u) < .022
+        low = (v > .955)
+        scuffs = .5 + .5 * np.sin(u * 47 + 3 * np.sin(v * 21)) * np.sin(v * 33 + 2 * np.sin(u * 29))
+        paint = over(np.zeros((len(u), 4)), "#1a120d", .45 * ramp(v, .55, 1) + .25 * (scuffs > .86))
+        return over(paint, "#6a4a30", .55 * (edge | low)), 1.05 - .35 * ramp(v, .6, 1)
+    b.cloth(around, 20, 11, (150, 90), "smith", ["pelvis"], lambda v: .20 * v ** 1.2, cm.legs_in_the_way(b, .036), look=worn, hem=ragged(61, .03, 9), stiff=2.0)
     sx = abs(j["shoulderL"][0])
     for k in (1, -1):
         b.band([(k * .070, front(b, k * .07, .90) - .02, .906), (k * sx * .52, -.035, .945), (k * sx * .45, .045, .925), (k * .02, .10, .82), (-k * .06, .09, .72)],
-               .028, .008, "north_leather", cm.TORSO, snap=.016, count=80)
+               .030, .008, "north_leather", cm.TORSO, snap=.022, count=28)
         b.disc((k * .070, front(b, k * .07, .89) - .030, .890), (0, -1, .1), .012, .005, "north_steel", ["chest"], spokes=0)
     hammers(b, (0, front(b, 0, .858) - .034, .858), .066, ["chest"], head="north_leather")
-    cm.belt(b, .700, rx + .030, ry + .032, .040, .010, "north_leather", (0, 0), "north_steel", .026, spokes=4)
+    cm.ring(b, (0, .002, .700), rx + .030, ry + .032, .038, .009, "north_leather", ["pelvis", "spine"], count=70, snap=.033)
+    b.disc((0, front(b, 0, .70) - .046, .700), (0, -1, .1), .024, .007, "north_steel", ["pelvis", "spine"], spokes=4)
     cm.pouch(b, -52, .645, rx + .036, ry + .040, (.028, .018, .036), mat="north_hide")
-    cm.strip(b, 62, .69, .46, .055, "cream", seed=9, flare=.02, waist=(rx + .050, ry + .050))
+    cm.strip(b, 66, .69, .44, .060, "cream", seed=9, flare=.055, waist=(rx + .056, ry + .058), grow=.052)      # outside the apron
     cm.pouch(b, 56, .650, rx + .034, ry + .036, mat="north_leather")
-    for x in (-.035, -.012):                                              # a hammer and tongs in the belt
-        y = -ry - .055
-        b.band_round([(x, y, .600), (x, y, .655), (x, y, .715)], .0055, "north_leather", ["pelvis"])
-    b.band_round([(-.060, -ry - .058, .722), (-.035, -ry - .060, .722), (-.012, -ry - .058, .722)], .012, "north_steel", ["pelvis"])
+    y = -ry - .050                                                        # tongs and a punch in the pocket of the apron
+    b.ball((-.062, y + .012, .625), (.044, .016, .040), "north_hide", ["pelvis"], (0, 0, -18), 12)
+    for x, top_, lean in ((-.078, .735, -.010), (-.066, .742, .008), (-.044, .715, .004)):
+        b.band_round([(x, y + .008, .620), (x + lean * .5, y - .002, .680), (x + lean, y - .004, top_)], .0058, "north_steel", ["pelvis"])
+    # -- the hammer in his hand
+    at, held = j["palmR"], "held:RightHand"
+    b.slot = held
+    b.band_round([at + [0, y_, 0] for y_ in (.072, .060, -.05, -.16, -.262)], V([.0135, .0150, .0125, .0125, .0140]), "north_leather", ["handR"], paint="#7a5c3c", sides=10)
+    block = at + [0, -.240, 0]
+    solid_bar(b, [block + [x, 0, 0] for x in (.066, .060, .030, .024, -.024, -.034, -.062)], [(.027, .027), (.031, .031), (.031, .031), (.026, .026), (.026, .026), (.027, .020), (.030, .007)],
+              "hammer", ["handR"])
+    b.slot = None
     # -- the cap with its hammers, and the ear guards
     brow = ez + .033
-    shell(b, c["body"], lambda m, mw: (part(mw, "head") > .7) & (m[:, 2] > brow + .006 + .55 * np.clip(ear_y - m[:, 1], -1, 0) + .25 * np.clip(m[:, 1] - ear_y, -.06, 0)),
+    cap, _ = shell(b, c["body"], lambda m, mw: (part(mw, "head") > .7) & (m[:, 2] > brow + .006 + .55 * np.clip(ear_y - m[:, 1], -1, 0) + .25 * np.clip(m[:, 1] - ear_y, -.06, 0)),
           .011, "black", smooth=3)
     mid_y = face_y + .075
     front_y = float(p[(part(w, "head") > .7) & (np.abs(p[:, 2] - brow - .014) < .008) & (np.abs(p[:, 0]) < .02)][:, 1].min())
     b.surface(lambda u, v: ((u - .5) * .118 * (1 - .25 * v), front_y - .004 - .050 * v * np.sin(np.pi * (.12 + .76 * u)) ** .6, brow + .013 - .012 * v - .010 * (2 * u - 1) ** 2),
               30, 10, "black", ["head"])
-    hammers(b, (0, front_y - .016, brow + .034), .036, ["head"])
+    fore = cap[cap[:, 1] < ear_y - .03]
+
+    def on_cap(x, z):
+        near = fore[np.argsort((fore[:, 0] - x) ** 2 + (fore[:, 2] - z) ** 2)[:4]]
+        return V([x, near[:, 1].mean() - .0035, z])
+    for k in (1, -1):                                                     # two crossed hammers, sewn on the front
+        low, high = V([-k * .019, brow + .019]), V([k * .017, brow + .046])
+        b.band_round([on_cap(*(low + (high - low) * t)) for t in np.linspace(0, 1, 6)], .0030, "cloth", ["head"], paint="#c9b48a")
+        way = V([(high - low)[1], -(high - low)[0]]) * k
+        b.band_round([on_cap(*(high + way * t)) for t in np.linspace(-.27, .27, 6)], .0058, "cloth", ["head"], paint="#d8cbb0")
     head = p[(part(w, "head") > .7) & (np.abs(p[:, 2] - ez) < .02)]
     half = float(np.abs(head[:, 0]).max())
     for k in (1, -1):
@@ -271,23 +370,26 @@ def nicklas(coarse=1.0):
     b.band_round([(half + .008, ear_y - .004, ez + .026), (half * .72, ear_y + .002, crown + .002), (0, ear_y + .004, crown + .020), (-half * .72, ear_y + .002, crown + .002),
                   (-half - .008, ear_y - .004, ez + .026)], .0060, "black", ["head"])
     # -- red hair at the back of the neck, the beard and its braid
-    red, deep = "#8a4420", "#6a3018"
+    red, deep = "#a04e1e", "#7a3714"
     x, y, z = p[f].mean(1).T
     stubble = (part(w[f].mean(1), "head") > .6) & (y > ear_y - .028) & (z > mz - .012) & (z < brow + .02)
     q, n = b.sample(p, f[stubble][:, [0, 1, 2]], 2600)
     b.strands(b.grow(q, n * .35 + [0, .1, -1], .016 * b.r.uniform(.6, 1.2, len(q)), (0, 0, -1), .25, 4), .0008, "hair", ["head"], paint=deep)
     brows(b, c, "#7a3c1c")
-    beard(b, c, ((1700, deep, .050, .0013), (1100, red, .064, .0011), (500, "#b0663a", .045, .0008)), 1.0, top=.008)
-    b.braid([(0, face_y + .010, mz - .040), (0, face_y - .012, mz - .080), (0, front(b, 0, .87) - .045, mz - .125)], .0095, "hair", ["head", "chest"], paint=red)
-    cm.ring(b, (0, face_y - .020, mz - .105), .0090, .0090, .012, .004, "north_steel", ["chest"], count=16)
+    beard(b, c, ((1700, deep, .050, .0013), (1100, red, .064, .0011), (600, "#c87838", .050, .0008)), 1.1, top=.010)
+    b.braid([(0, face_y + .010, mz - .040), (0, face_y - .012, mz - .080), (0, front(b, 0, .87) - .050, mz - .125)], .0095, "hair", ["head"], paint=red)
+    cm.ring(b, (0, face_y - .024, mz - .108), .0085, .0085, .012, .004, "north_steel", ["head"], count=16)
     return b.finish()
 
 
 # ---------------------------------------------------------------- Lucy
 
 LUCY = {M + "caucasian-female-young": 1.0, M + "universal-female-young-averagemuscle-averageweight": 1.0,
-        "head/head-oval": .4, "nose/nose-scale-horiz-decr": .2, "mouth/mouth-lowerlip-volume-incr": .4, "mouth/mouth-upperlip-volume-incr": .3,
-        "chin/chin-width-decr": .2, "neck/measure-neck-height-incr": .2}
+        "head/head-oval": .7, "nose/nose-scale-horiz-decr": .5, "mouth/mouth-lowerlip-volume-incr": .4, "mouth/mouth-upperlip-volume-incr": .3,
+        "chin/chin-width-decr": .5, "neck/measure-neck-height-incr": .2}
+for _s in "lr":
+    for _n, _a in (("cheek/%s-cheek-bones-incr", .4), ("cheek/%s-cheek-volume-decr", .25), ("eyes/%s-eye-height2-decr", .35)):
+        LUCY[_n % _s] = _a
 GOLD = "#9a7a3a"
 
 
@@ -327,17 +429,15 @@ def lucy(coarse=1.0):
         out = np.zeros((len(p), 4))
         r = np.random.default_rng(3).uniform(0, 1, len(p))
         face = (part(w, "head") > .7) & (p[:, 1] < c["face_y"] + .045)
-        lips = face & (np.abs(p[:, 2] - c["mz"]) < .009) & (np.abs(p[:, 0]) < c["ex"] * .85)
-        out[:, :3], out[:, 3] = linear("#7a4a36"), face * (r > .80) * (np.abs(p[:, 2] - c["ez"] + .020) < .016) * .45
+        lips = face & ((p[:, 0] / (c["ex"] * .72)) ** 2 + ((p[:, 2] - c["mz"]) / .0095) ** 2 < 1)
+        out[:, :3], out[:, 3] = linear("#7a4a36"), face * (r > .80) * (np.abs(p[:, 2] - c["ez"] + .020) < .016) * .16
         out[lips, :3], out[lips, 3] = linear("#8a3a3c"), .55
         scalp = (part(w, "head") > .7) & (p[:, 2] > c["ez"] + .054 - .55 * np.clip(p[:, 1] - c["face_y"] - .03, 0, 1))
         out[scalp, :3], out[scalp, 3] = linear("#241612"), .93
         return out
-    b, c = person(LUCY, 1.09, "skin_woman", 22, paint=freckles, shaft=None)
+    b, c = person(LUCY, 1.09, "skin_woman", 22, paint=freckles, fingers={"L": human.UNDER, "R": human.LOOSE})
     j, p, f, w = b.j, c["p"], c["f"], c["w"]
     ex, ez, mz, face_y, ear_y, crown = c["ex"], c["ez"], c["mz"], c["face_y"], c["ear_y"], c["crown"]
-    pose = npc_pose("lucy")
-    m = solve(j, pose)
     trousers(b, c, "navy")
     boots(b, c, "apron")
     shirt(b, c, "cream", to=1.82, loose=.012)
@@ -349,8 +449,8 @@ def lucy(coarse=1.0):
     shell(b, c["body"], lambda m_, mw: (m_[:, 2] > .66) & (m_[:, 2] < .865 + .06 * np.abs(m_[:, 0])) & (part(mw, "pelvis", "spine", "chest") > .5), .019, "navy", smooth=5)
     rx, ry = waist(p, w, .675)
     look = edged(.035)
-    cm.skirt(b, .70, .055, .105, "cream", None, hem=ragged(71, .05, 26), folds=.012, waves=12, waist=(rx + .010, ry + .010))
-    cm.skirt(b, .71, .15, .135, "blue", look, open_=68, hem=ragged(72, .16, 14), folds=.012, waves=9, waist=(rx + .020, ry + .020), grow=.008)
+    cm.skirt(b, .70, .055, .105, "cream", None, hem=ragged(71, .05, 26), folds=.012, waves=12, waist=(rx + .002, ry + .008), grow=.013)
+    cm.skirt(b, .71, .15, .135, "blue", look, open_=68, hem=ragged(72, .16, 14), folds=.012, waves=9, waist=(rx - .012, ry - .008), grow=.038)
     cm.belt(b, .705, rx + .034, ry + .034, .032, .009, "north_leather", (0, 0), "gold", .022, spokes=8)
     cm.belt(b, .668, rx + .048, ry + .046, .018, .008, "north_hide", (.022, -.006), None)
     cm.pouch(b, -58, .628, rx + .046, ry + .044, (.028, .018, .032), mat="north_leather")
@@ -366,29 +466,46 @@ def lucy(coarse=1.0):
         a = k * math.pi / 2 + .4
         side = V([math.cos(a) * .017, math.sin(a) * .017, 0])
         b.band_round([at + side + [0, 0, .024], at + side - [0, 0, .022]], .0022, "gold", ["pelvis"])
-    # The book she holds against her, where her hands are.
-    hands = [apply(m[INDEX["hand" + s]], j["palm" + s]) for s in "RL"]
-    mid = (hands[0] + hands[1]) / 2 + [.004, .012, .022]
-    tilt = unit(V([.20, 0, 1.0]))
-    b.band([mid - tilt * .062, mid, mid + tilt * .062], .092, .032, "north_leather", ["chest"], out=mid + [0, .2, 0])
-    star(b, mid + [0, -.022, .006], .032, ["chest"])
-    for k in (-.048, .048):
-        b.band_round([mid + tilt * k + [-.046, -.019, 0], mid + tilt * k + [.046, -.019, 0]], .0040, "north_hide", ["chest"])
+    # The open book on her left hand. At rest the palm faces her side and the fingers point down, so -x is up from the book.
+    at, tall, wide = j["palmL"] + [-.009, 0, .004], .066, .086
+    b.j["fold"] = at - [.010, 0, 0]
+    u = np.linspace(0, 1, 11)
+    cover = .002 + .012 * u
+    pages = cover + .002 + .008 * np.minimum(1, u / .12) + .010 * np.sin(np.pi * u ** .55)
+    lay = lambda k, up, wide_, z: at + np.stack([-up, k * u * wide_, np.full(len(u), z)], 1)
+    strip = V([(i, i + 1, i + 12, i + 11) for i in range(10)])
+    b.slot = "held:LeftHand"
+    for k in (1, -1):
+        for lines, mat, paint in (((lay(k, cover, wide * 1.06, -tall * 1.05), lay(k, cover, wide * 1.06, tall * 1.05)), "north_leather", None),
+                                  ((lay(k, pages, wide, -tall), lay(k, pages, wide, tall)), "cloth", "#d9cba6"),
+                                  ((lay(k, cover, wide, -tall), lay(k, pages, wide, -tall)), "cloth", "#a8976c"),
+                                  ((lay(k, cover, wide, tall), lay(k, pages, wide, tall)), "cloth", "#a8976c")):
+            b.add(np.concatenate(lines), strip, mat, ["handL"], paint=paint)
+        edge = [at + [-h, k * wide, z] for h in (cover[-1], pages[-1]) for z in (-tall, tall)]
+        b.add(V(edge), V([(0, 1, 3, 2)]), "cloth", ["handL"], paint="#a8976c")
+        for i, z in enumerate(np.linspace(-.050, .050, 9)):               # lines of writing
+            b.band_round(lay(k, pages - .0002, wide, z)[2:9 - (i % 3 == 1) * 2], .0010, "cloth", ["handL"], paint="#4a3626")
+    b.slot = "page"                                                       # hidden among the others until she turns it
+    b.add(V([at + [-(.010 + .010 * far), far * wide * .98, z] for far in (0, 1) for z in (-tall * .98, tall * .98)]), V([(0, 1, 3, 2)]), "cloth", ["handL"], paint="#e2d6b4")
+    b.slot = None
     # Her hood and the short cape with the star, and the long one behind.
     sx, top = abs(j["shoulderL"][0]), j["shoulderL"][2]
     cm.collar(b, top + .064, top - .085, "blue", lambda u, v: (over(np.zeros((len(u), 4)), GOLD, ((np.abs(v - .90) < .03) | (np.abs(v - .76) < .012)) * .95), np.ones(len(u))),
-              wide=1.0, neck=(.058, .064), out=(sx + .092, .134), folds=.008, waves=7, drop=1.9, hem=lambda u: .72 + .28 * ramp(.5 - np.abs(((u + .5) % 1) - .5), 0, .25))
+              wide=1.0, neck=(.058, .064), out=(sx + .092, .148), folds=.008, waves=7, drop=1.9, hem=lambda u: .72 + .28 * ramp(.5 - np.abs(((u + .5) % 1) - .5), 0, .25))
     cm.cape(b, top + .02, .12, 196, "blue", moon_and_star(edged(.045)), flare=.095, folds=.016, waves=7, hem=ragged(73, .10, 15), grow=.022, neck=(.082, .080), shoulders=(sx + .062, .112), wide=1.0)
     hood(b, c, "blue", GOLD, room=.023)
-    star(b, (0, front(b, 0, .885) - .045, .885), .030, ["chest"])
-    b.band_round([(.048, front(b, .048, .93) - .030, .935), (0, front(b, 0, .895) - .036, .900), (-.048, front(b, -.048, .93) - .030, .935)], .0022, "gold", ["chest"])
+    b.slot = "held:Spine1"                                                # on top of the short cape, like her braid
+    star(b, (0, -.156, .876), .030, ["chest"])
+    for k in (1, -1):
+        b.band_round([(k * .054, -.050, .950), (k * .044, -.094, .936), (k * .020, -.140, .908), (0, -.154, .890)], .0024, "gold", ["chest"])
+    b.slot = None
     for s in (1, -1):
         b.disc((s * .064, face_y + .070, ez - .050), (s * .5, -1, 0), .0085, .004, "gold", ["head"], spokes=8)
     # Dark hair: framing the face, and a thick braid over one shoulder.
     dark, warm = "#241612", "#3c2419"
     x, y, z = p[f].mean(1).T
     head = part(w[f].mean(1), "head") > .7
-    hair = head & ((z > ez + .052 - .6 * np.clip(y - face_y - .03, 0, 1)) | ((y > ear_y + .012) & (z > mz))) & (y < ear_y + .02)
+    hair = head & ((z > ez + .052 - .6 * np.clip(y - face_y - .03, 0, 1)) | ((y > ear_y + .012) & (z > mz))) & (y < ear_y - .006)
     for count, colour in ((1500, dark), (600, warm)):
         q, n = b.sample(p, f[hair][:, [0, 1, 2]], count)
         side = np.where(q[:, 0] > 0, 1.0, -1.0)
@@ -397,10 +514,12 @@ def lucy(coarse=1.0):
         paths = b.grow(q, ways, .052 * b.r.uniform(.7, 1.15, len(q)), (0, .12, -1), .34, 12, .05,
                        [(V([0, face_y + .066, ez - .006]), V([0, face_y + .082, ez - .006]), .067), (V([0, face_y + .012, ez - .012]), V([0, face_y + .012, mz]), .046), (V([0, face_y + .016, ez + .014]), V([0, face_y + .016, ez + .030]), .042)])
         b.strands(paths, .0012, "hair", ["head", "neck", "chest"], paint=colour, soft=.05)
-    b.braid([(.048, face_y + .070, ez - .035), (.062, face_y + .040, mz - .040), (.058, front(b, .058, .90) - .045, .895), (.050, front(b, .05, .82) - .050, .815), (.046, front(b, .046, .76) - .045, .755)],
+    b.slot = "between:Head,Spine1"
+    b.braid([(.048, face_y + .070, ez - .035), (.064, face_y + .034, mz - .040), (.064, -.140, .916), (.060, -.168, .880), (.056, -.172, .850), (.054, -.166, .824)],
             .0145, "hair", ["head", "neck", "chest"], paint=warm)
-    for h in (.80, .765):
-        cm.ring(b, (.048, front(b, .048, h) - .047, h), .015, .015, .011, .004, "silver", ["chest"], count=20)
+    for h in (.858, .838):
+        cm.ring(b, (.056, -.171, h), .015, .015, .010, .004, "silver", ["chest"], count=20)
+    b.slot = None
     brows(b, c, "#2c1c14", .8)
     return b.finish()
 
@@ -421,6 +540,19 @@ def runes(seed, rows=((.90, .035),)):
         band = (np.abs(near - .012) < .006) | (np.abs(near - .085) < .006)
         signs = (near > .025) & (near < .072) & (np.sin(u * 230 + seed) * np.sin(u * 91) + np.sin(near * 260 + u * 60) > .85)
         return over(np.zeros((len(u), 4)), GOLD, (band | signs) * .75), np.ones(len(u))
+    return look
+
+
+def panel(under, wide=.030, long_=.70):
+    """A strip in the colour of his overrobe down the front of the dark one. It is part of the cloth, so they never cross."""
+    def look(u, v, left=None):
+        paint, shade = under(u, v, left)
+        aside = np.minimum(u, 1 - u) * 2 * np.pi * (.135 + .115 * v ** .85)      # from the middle of the front
+        on, near = (aside < wide) & (v < long_), long_ - v
+        signs = (near > .025) & (near < .072) & (np.sin(u * 230 + 7) * np.sin(u * 91) + np.sin(near * 260 + u * 60) > .6)
+        line = (np.abs(near - .014) < .006) | (np.abs(near - .085) < .006) | (np.abs(aside - wide * .84) < .0016)
+        shade = shade * np.where((np.abs(aside - wide - .004) < .005) & (v < long_ + .01) | (np.abs(near + .008) < .008) & (aside < wide), .5, 1)
+        return over(over(paint, "#47181a", on * .96), GOLD, on & (line | signs) & (v > .02)), shade
     return look
 
 
@@ -452,20 +584,18 @@ def lorekeeper(coarse=1.0):
         line |= (np.abs(z - ez - .045 - .35 * ax) < .0028) & (ax < ex * 1.3) & (ax > .012)
         out[:, :3], out[:, 3] = linear("#171a20"), face * line * .8
         return out
-    b, c = person(KEEPER, 1.17, "skin_old", 23, paint=marks, shaft=.008)
+    b, c = person(KEEPER, 1.15, "skin_old", 23, paint=marks, shaft={"R": .008}, fingers=human.LOOSE)
     j, p, f, w = b.j, c["p"], c["f"], c["w"]
     ex, ez, mz, face_y, ear_y, crown = c["ex"], c["ez"], c["mz"], c["face_y"], c["ear_y"], c["crown"]
-    m = solve(j, npc_pose("lorekeeper"))
     trousers(b, c, "dusk")
     boots(b, c, "apron")
-    shirt(b, c, "dusk", to=1.9, loose=.014)
+    shirt(b, c, "dusk", to=1.9, loose=.014, hem=0.0)
     rx, ry = waist(p, w, .675)
-    cm.skirt(b, .70, .035, .115, "dusk", runes(2), hem=ragged(81, .08, 26), folds=.012, waves=11, waist=(rx + .014, ry + .014))
-    cm.skirt(b, .72, .09, .150, "wine", runes(5), open_=60, hem=ragged(82, .14, 18), folds=.013, waves=9, waist=(rx + .026, ry + .026), grow=.010)
-    cm.strip(b, 0, .70, .24, .058, "wine", seed=3, flare=.115, waist=(rx + .030, ry + .032), look=runes(7))
+    cm.skirt(b, .70, .035, .115, "dusk", panel(runes(2)), hem=ragged(81, .08, 26), folds=.012, waves=11, waist=(rx + .010, ry + .010), grow=.006)
+    cm.skirt(b, .72, .09, .150, "wine", runes(5), open_=60, hem=ragged(82, .14, 18), folds=.013, waves=9, waist=(rx + .002, ry + .002), grow=.034)
     for s in "LR":
         el, wr = j["elbow" + s], j["wrist" + s]
-        cm.sleeve(b, s, -.08, 1.82, .050, .060, "wine", runes(9), loose=.12, folds=.006, droop=.055)
+        cm.sleeve(b, s, -.08, 1.82, .064, .070, "wine", runes(9), loose=.12, folds=.006, droop=.055, grow=.020)
         cm.ring(b, el + (wr - el) * .84, .030, .030, .020, .007, "north_leather", ["farm" + s], axis=el - wr, count=30)
     cm.belt(b, .715, rx + .040, ry + .042, .036, .010, "north_leather", (0, 0), "gold", .026, spokes=8)
     cm.belt(b, .680, rx + .054, ry + .054, .022, .008, "north_hide", (-.020, -.004), None)
@@ -502,21 +632,18 @@ def lorekeeper(coarse=1.0):
     paths = b.grow(q, n * .5 + np.stack([side * .1, np.full(len(q), -.5), np.full(len(q), -.3)], 1), .15 * b.r.uniform(.6, 1.1, len(q)), (0, -.1, -1), .3, 12, .1)
     b.strands(paths, .0010, "hair", ["head", "neck", "chest"], paint=grey, soft=.05)
     # -- the pendant that hangs from his raised hand
-    held = apply(m[INDEX["handR"]], j["palmR"])
-    back = np.linalg.inv(m[INDEX["handR"]])
-    local = lambda q: apply(back, q)
-    drop = held + [.008, -.018, -.105]
-    for i in range(9):
-        a = held + (drop - held) * (i / 9)
-        cm.ring(b, local(a + [0, 0, -.004]), .0052, .0052, .0026, .0022, "gold", ["handR"], axis=back[:3, :3] @ V([1.0, 0, 0] if i % 2 else [0, 1.0, 0]), count=12)
-    heart = drop + [0, 0, -.026]
-    face_on = back[:3, :3] @ V([0, -1.0, 0])
-    cm.ring(b, local(heart), .026, .026, .006, .004, "gold", ["handR"], axis=face_on, count=28)
-    b.ball(local(heart), .010, "cloth", ["handR"], n=12, paint="#ffd890")
+    b.slot = "hung:R"
+    held = j["palmR"]
+    for i in range(12):
+        cm.ring(b, held + [0, 0, -.004 - .0095 * i], .0056, .0056, .0028, .0024, "gold", ["handR"], axis=V([1.0, .05, 0] if i % 2 else [.05, 1.0, 0]), count=12)
+    heart = held + [0, 0, -.150]
+    cm.ring(b, heart, .033, .033, .009, .006, "gold", ["handR"], axis=V([0, -1.0, 0]), count=28)
+    b.ball(heart, .015, "cloth", ["handR"], n=12, paint="#ffe09a")
     for i in range(4):
         a = i * math.pi / 4
-        way = V([math.sin(a), 0, math.cos(a)]) * .034
-        b.band_round([local(heart - way), local(heart + way)], .0022, "gold", ["handR"])
+        way = V([math.sin(a), 0, math.cos(a)]) * .044
+        b.band_round([heart - way, heart + way], .0030, "gold", ["handR"])
+    b.slot = None
     return b.finish()
 
 
@@ -535,7 +662,11 @@ POSES = {
 }
 NPCS = {"nicklas": nicklas, "lucy": lucy, "lorekeeper": lorekeeper}
 # How much wider and taller than usual they stand.
-STATURE = {"nicklas": (1.10, 1.01)}
+STATURE = {"nicklas": (1.06, 1.06)}
+# Those who move: their shape, height and movement. The others still stand in one pose.
+MOVING = {"nicklas": (NICKLAS, 1.15, town_moves.nicklas), "lucy": (LUCY, 1.09, town_moves.lucy), "lorekeeper": (KEEPER, 1.15, town_moves.lorekeeper)}
+# How many pictures their movement has. They and the seconds it takes must match data/npcs.json.
+PICTURES_OF = {"nicklas": 48, "lucy": 48, "lorekeeper": 48}
 
 
 def npc_pose(who):
@@ -547,6 +678,10 @@ def register():
     import characters
     for who, build in NPCS.items():
         characters.CLASSES[who] = build
-        characters.STAND[who] = POSES[who]
+        characters.STAND[who] = POSES.get(who, {})
+        if who in MOVING:
+            shapes, height, plan = MOVING[who]
+            characters.RECORDED[who] = 1.0
+            characters.ACTORS[who] = lambda coarse, a=(shapes, height, build, plan): town_moves.Townsman(*a, coarse)
         if who in STATURE:
             characters.STATURE[who] = STATURE[who]

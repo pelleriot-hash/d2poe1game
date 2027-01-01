@@ -152,10 +152,17 @@ RECORDED = {"northborn": 1.08}             # and how much bigger than the others
 _actors = {}
 
 
-def actor(class_id, coarse=1.0):
+def _northborn(coarse):
     import mocap
+    return mocap.Actor(northborn.SHAPES, 1.15, lambda c: northborn.northborn(c, arms=1.04, hands=1.10), coarse)
+
+
+ACTORS = {"northborn": _northborn}         # who makes the actor of each of them
+
+
+def actor(class_id, coarse=1.0):
     if (class_id, coarse) not in _actors:
-        _actors[class_id, coarse] = mocap.Actor(northborn.SHAPES, 1.15, lambda c: northborn.northborn(c, arms=1.04, hands=1.10), coarse)
+        _actors[class_id, coarse] = ACTORS[class_id](coarse)
     return _actors[class_id, coarse]
 
 

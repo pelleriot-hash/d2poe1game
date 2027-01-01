@@ -3,7 +3,8 @@
 		"name": "Nicklas",
 		"map_icon": "anvil",
 		"sprite": "res://assets/npcs/nicklas.png",
-		"columns": 1,
+		"columns": 48,
+		"seconds": 4.4,
 		"tint": "#ffffff",
 		"talk": {
 			"Topic 1": "Placeholder text. You decide what Nicklas says here.",

@@ -1473,6 +1473,9 @@ func check_trade(data: Node) -> void:
 	odd.test_area.npcs[1].id = "nobody"
 	odd.test_area.npcs[2].at = [4.5, 13.5]
 	check(data.validate_npcs(data.npcs, odd).size() == 3, "people in a wall, on the start or not in the file are reported")
+	odd = { "x": data.npcs.merchant_1.duplicate() }
+	odd.x.seconds = 0.0
+	check(data.validate_npcs(odd, {}).size() == 1, "a movement that takes no time is reported")
 	odd = data.npcs.duplicate(true)
 	odd.merchant_1.stock = ["nothing", "short_sword"]
 	odd.merchant_2.magic_stock = ["nothing"]
@@ -1527,6 +1530,13 @@ func check_talking(area: Node) -> void:
 	var trade: Control = hud.trade_view
 	var bag: RefCounted = area.inventory
 	var npc: Node2D = area._npcs[0]
+	var body: Sprite2D = npc._sprite
+	check(body.hframes > 1 and body.texture.get_width() % body.hframes == 0 and body.texture.get_height() % body.vframes == 0, "the blacksmith's pictures fit their columns and rows")
+	var shown := {}
+	for i: int in body.hframes * 2:
+		npc._process(npc._loop / body.hframes / 2.0)
+		shown[body.frame_coords.x] = true
+	check(shown.size() == body.hframes, "he moves while he waits, through all his pictures (%d)" % shown.size())
 	area.player.stop()
 	area.player.grid_position = Vector2(4.5, 13.5)
 	await process_frame

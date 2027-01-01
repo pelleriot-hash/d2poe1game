@@ -15,8 +15,13 @@ const INDOORS := 0.12
 ## The points of the player, above the feet, that should stay visible.
 const WATCHED: Array[Vector2] = [Vector2(0, -20), Vector2(0, -50), Vector2(0, -78)]
 const ORIGINS := "res://assets/camp/origins.json"
+## The sharper look: towns with "sharp": true in areas.json use the pictures in here,
+## which have this many pixels for each of the game's. Made by tools/make_sharp_art.py.
+const SHARP_FOLDER := "res://assets/camp/sharp/"
+const SHARP_DETAIL := 2
 
 static var _origins: Dictionary = {}
+static var _sharp_origins: Dictionary = {}
 ## A forest has hundreds of the same few trees, which can share these.
 static var _images: Dictionary[Texture2D, Image] = {}
 
@@ -30,6 +35,17 @@ static func origins() -> Dictionary:
 	if _origins.is_empty():
 		_origins = JSON.parse_string(FileAccess.get_file_as_string(ORIGINS))
 	return _origins
+
+
+static func sharp_origins() -> Dictionary:
+	if _sharp_origins.is_empty():
+		_sharp_origins = JSON.parse_string(FileAccess.get_file_as_string(SHARP_FOLDER + "origins.json"))
+	return _sharp_origins
+
+
+## Whether all pictures of a thing exist in the sharper look.
+static func has_sharp(thing: Dictionary) -> bool:
+	return parts_of(thing).all(func(part: Dictionary) -> bool: return sharp_origins().has(part.image.get_file().get_basename()))
 
 
 ## The space, in tiles, that the objects of an area really take up. With `only_high`, without
@@ -49,7 +65,7 @@ static func parts_of(thing: Dictionary) -> Array:
 
 
 ## Puts a thing in the area: flat things in `ground`, shadows in `shadows`, the rest in this node.
-func setup(thing: Dictionary, at: Vector2, ground: Node2D, shadows: Node2D) -> void:
+func setup(thing: Dictionary, at: Vector2, ground: Node2D, shadows: Node2D, sharp := false) -> void:
 	y_sort_enabled = true
 	var spot := AreaMap.to_screen(at).round()
 	if thing.has("indoors"):
@@ -61,43 +77,59 @@ func setup(thing: Dictionary, at: Vector2, ground: Node2D, shadows: Node2D) -> v
 		# A part may stand on less ground than the whole, like the side curtain of a tent.
 		var ground_box: Array = part.get("space", thing.space)
 		var space := Rect2(ground_box[0], ground_box[1], ground_box[2] - ground_box[0], ground_box[3] - ground_box[1])
-		if origins().has(id + "_shadow"):
-			_lay(shadows, load(shadow), id + "_shadow", spot)
+		var picture: String = SHARP_FOLDER + id + ".png" if sharp else part.image
+		if sharp:
+			shadow = SHARP_FOLDER + id + "_shadow.png"
+		var known := sharp_origins() if sharp else origins()
+		if known.has(id + "_shadow"):
+			# Shadows are soft, so they are never larger.
+			_lay(shadows, load(shadow), known[id + "_shadow"], spot)
 		if thing.get("flat", false):
-			_lay(ground, load(part.image), id, spot)
+			_lay(ground, load(picture), known[id], spot, SHARP_DETAIL if sharp else 1)
 		else:
-			_stand(load(part.image), id, spot, space, part.get("sort", "middle"))
+			_stand(load(picture), known[id], spot, space, part.get("sort", "middle"), SHARP_DETAIL if sharp else 1)
 
 
-static func _lay(layer: Node2D, texture: Texture2D, id: String, spot: Vector2) -> void:
+static func _lay(layer: Node2D, texture: Texture2D, pixel: Array, spot: Vector2, detail := 1) -> void:
 	var sprite := Sprite2D.new()
 	sprite.texture = texture
 	sprite.centered = false
-	sprite.position = spot - Vector2(origins()[id][0], origins()[id][1])
+	sprite.position = spot - Vector2(pixel[0], pixel[1])
+	_shrink(sprite, detail)
 	layer.add_child(sprite)
 
 
-func _stand(texture: Texture2D, id: String, spot: Vector2, space: Rect2, sort: String) -> void:
-	var origin := Vector2(origins()[id][0], origins()[id][1])
+## Shows a picture with more than one pixel for each of the game's at its right size.
+static func _shrink(sprite: Sprite2D, detail: int) -> void:
+	if detail > 1:
+		sprite.scale = Vector2.ONE / detail
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+## All sizes here are in the game's pixels, of which each may be several in the picture.
+func _stand(texture: Texture2D, pixel: Array, spot: Vector2, space: Rect2, sort: String, detail := 1) -> void:
+	var origin := Vector2(pixel[0], pixel[1])
+	var size := texture.get_size() / detail
 	var piece := Node2D.new()
 	piece.y_sort_enabled = true
 	add_child(piece)
 	var left := -origin.x
-	while left < texture.get_width() - origin.x:
-		var right := minf((floorf(left / STRIP) + 1.0) * STRIP, texture.get_width() - origin.x)
+	while left < size.x - origin.x:
+		var right := minf((floorf(left / STRIP) + 1.0) * STRIP, size.x - origin.x)
 		var base := roundf(ground_line(space, (left + right) / 2.0, sort))
 		var strip := Sprite2D.new()
 		strip.texture = texture
 		strip.centered = false
 		strip.region_enabled = true
-		strip.region_rect = Rect2(left + origin.x, 0, right - left, texture.get_height())
+		strip.region_rect = Rect2((left + origin.x) * detail, 0, (right - left) * detail, texture.get_height())
 		strip.position = spot + Vector2(left, base)
-		strip.offset.y = -origin.y - base
+		strip.offset.y = (-origin.y - base) * detail
+		_shrink(strip, detail)
 		piece.add_child(strip)
 		left = right
 	# Low things never hide enough of a character to matter.
 	if origin.y > 90:
-		_pieces.append({ "node": piece, "image": _image_of(texture), "corner": spot - origin, "reach": Rect2(spot - origin, texture.get_size()), "spot": spot, "space": space, "sort": sort })
+		_pieces.append({ "node": piece, "image": _image_of(texture), "corner": spot - origin, "reach": Rect2(spot - origin, size), "detail": detail, "spot": spot, "space": space, "sort": sort })
 
 
 static func _image_of(texture: Texture2D) -> Image:
@@ -132,13 +164,13 @@ func uncover(feet: Vector2, delta: float) -> void:
 static func _hides(piece: Dictionary, feet: Vector2) -> bool:
 	var image: Image = piece.image
 	var at: Vector2 = feet - piece.corner
-	if at.x < 0 or at.y < 0 or at.x >= image.get_width() or at.y + WATCHED[-1].y >= image.get_height():
+	if at.x < 0 or at.y < 0 or at.x >= piece.reach.size.x or at.y + WATCHED[-1].y >= piece.reach.size.y:
 		return false
 	if feet.y > piece.spot.y + ground_line(piece.space, feet.x - piece.spot.x, piece.sort):
 		return false
 	var hidden := 0
 	for point: Vector2 in WATCHED:
-		var pixel := Vector2i(at + point)
+		var pixel := Vector2i((at + point) * piece.detail)
 		if Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a > 0.5:
 			hidden += 1
 	return hidden >= 2
