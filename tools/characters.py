@@ -158,6 +158,10 @@ def actor(class_id, coarse=1.0):
         kind, shapes, height, build = {
             "northborn": (mocap.Actor, northborn.SHAPES, 1.15, lambda c: northborn.northborn(c, arms=1.04, hands=1.10)),
             "outcast": (class_moves.Outcast, class_bodies.OUTCAST, 1.15, class_bodies.outcast),
+            # Not in RECORDED yet: they wait for the owner's word on the Outcast.
+            "nobleman": (mocap.Actor, class_bodies.NOBLEMAN, 1.16, class_bodies.nobleman),
+            "acolyte": (mocap.Actor, class_bodies.ACOLYTE, 1.14, class_bodies.acolyte),
+            "mystic": (mocap.Actor, class_bodies.MYSTIC, 1.09, class_bodies.mystic),
         }[class_id]
         _actors[class_id, coarse] = kind(shapes, height, build, coarse)
     return _actors[class_id, coarse]
