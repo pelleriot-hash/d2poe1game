@@ -97,27 +97,27 @@ theme_override_font_sizes/font_size = 31
 
 [node name="Resume" type="Button" parent="Interface/PauseMenu/Center/Box"]
 texture_filter = 4
-custom_minimum_size = Vector2(320, 78)
+custom_minimum_size = Vector2(260, 63)
 size_flags_horizontal = 4
 text = "RESUME"
 
 [node name="Keybinds" type="Button" parent="Interface/PauseMenu/Center/Box"]
 texture_filter = 4
-custom_minimum_size = Vector2(320, 78)
+custom_minimum_size = Vector2(260, 63)
 size_flags_horizontal = 4
 text = "KEYBINDS"
 
 [node name="Audio" type="Button" parent="Interface/PauseMenu/Center/Box"]
 texture_filter = 4
-custom_minimum_size = Vector2(320, 78)
+custom_minimum_size = Vector2(260, 63)
 size_flags_horizontal = 4
 text = "AUDIO"
 
 [node name="Leave" type="Button" parent="Interface/PauseMenu/Center/Box"]
 texture_filter = 4
-custom_minimum_size = Vector2(320, 78)
+custom_minimum_size = Vector2(260, 63)
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 16
 text = "BACK TO CHARACTERS"
 
 [node name="KeybindsMenu" parent="Interface/PauseMenu" instance=ExtResource("4")]

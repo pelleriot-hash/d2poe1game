@@ -35,21 +35,34 @@ stretch_mode = 5
 
 [node name="Play" type="Button" parent="Center/Box"]
 texture_filter = 4
-custom_minimum_size = Vector2(320, 78)
+custom_minimum_size = Vector2(260, 63)
 size_flags_horizontal = 4
-text = "PLAY"
+text = "SINGLE PLAYER"
+
+[node name="Multiplayer" type="Button" parent="Center/Box"]
+texture_filter = 4
+custom_minimum_size = Vector2(260, 63)
+size_flags_horizontal = 4
+text = "MULTIPLAYER"
 
 [node name="Settings" type="Button" parent="Center/Box"]
 texture_filter = 4
-custom_minimum_size = Vector2(320, 78)
+custom_minimum_size = Vector2(260, 63)
 size_flags_horizontal = 4
 text = "SETTINGS"
 
 [node name="Quit" type="Button" parent="Center/Box"]
 texture_filter = 4
-custom_minimum_size = Vector2(320, 78)
+custom_minimum_size = Vector2(260, 63)
 size_flags_horizontal = 4
 text = "QUIT"
+
+[node name="Note" type="Label" parent="Center/Box"]
+modulate = Color(1, 1, 1, 0)
+text = "Multiplayer is coming later."
+horizontal_alignment = 1
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.03, 1)
+theme_override_constants/outline_size = 5
 
 [node name="Problems" type="Label" parent="Center/Box"]
 text = ""
@@ -60,5 +73,6 @@ visible = false
 autowrap_mode = 3
 
 [connection signal="pressed" from="Center/Box/Play" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="Center/Box/Multiplayer" to="." method="_on_multiplayer_pressed"]
 [connection signal="pressed" from="Center/Box/Settings" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="Center/Box/Quit" to="." method="_on_quit_pressed"]

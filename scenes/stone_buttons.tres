@@ -25,12 +25,12 @@ modulate_color = Color(1.6, 1.5, 1.35, 0.35)
 
 [sub_resource type="FontVariation" id="spaced"]
 base_font = ExtResource("2")
-spacing_glyph = 3
+spacing_glyph = 2
 
 [resource]
 Button/colors/font_color = Color(0.86, 0.85, 0.82, 1)
 Button/fonts/font = SubResource("spaced")
-Button/font_sizes/font_size = 25
+Button/font_sizes/font_size = 21
 Button/styles/disabled = SubResource("disabled")
 Button/styles/focus = SubResource("focus")
 Button/styles/hover = SubResource("hover")
