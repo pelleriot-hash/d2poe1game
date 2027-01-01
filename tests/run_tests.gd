@@ -118,6 +118,7 @@ func _initialize() -> void:
 	var weapon_tests: RefCounted = load("res://tests/weapon_tests.gd").new()
 	weapon_tests.check_data(self, data)
 	weapon_tests.check_two_weapons(self, data)
+	weapon_tests.check_sheets(self, data)
 	load("res://tests/armour_tests.gd").new().check_data(self, data)
 	load("res://tests/flask_tests.gd").new().check_data(self, data)
 	check_trade(data)
