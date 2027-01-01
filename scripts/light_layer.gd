@@ -53,15 +53,16 @@ func _follow() -> void:
 	if not is_inside_tree():
 		return
 	var viewport := get_viewport()
-	var screen := viewport.get_texture().get_size()
-	var size := Vector2i((screen / SHRINK).ceil()).max(Vector2i.ONE)
+	# In the game's own units. The window's texture can't be asked for its size: on a window larger
+	# than the game's own 1280 x 720 it answers too large, and the lights land in the wrong places.
+	var shown := viewport.get_visible_rect().size
+	var size := Vector2i((shown * viewport.get_final_transform().get_scale() / SHRINK).ceil()).max(Vector2i.ONE)
 	if _picture.size != size:
 		_picture.size = size
 		_dark.size = size
 	# The light picture holds half the brightness, so it can make things up to twice as bright.
 	_dark.color = Color(darkness.r * 0.5, darkness.g * 0.5, darkness.b * 0.5)
-	_picture.canvas_transform = Transform2D().scaled(Vector2(size) / screen) \
-			* viewport.get_final_transform() * viewport.canvas_transform
+	_picture.canvas_transform = Transform2D().scaled(Vector2(size) / shown) * viewport.canvas_transform
 	queue_redraw()
 	var seen := {}
 	for lamp: PointLight2D in get_tree().get_nodes_in_group("lamps"):
