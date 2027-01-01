@@ -56,7 +56,7 @@ func _add_figure(about: Dictionary) -> void:
 		inventory.start_with(about)
 	else:
 		inventory.restore(saved)
-	# The same figure as in the game, standing still, with what it holds and how that glows.
+	# The same figure as in the game, standing still, with what it wears and holds and how that glows.
 	_figure = Player.new()
 	for part: String in ["Sprite", "Weapon", "LeftWeapon"]:
 		var layer := Sprite2D.new()
@@ -68,6 +68,7 @@ func _add_figure(about: Dictionary) -> void:
 	add_child(_figure)
 	_figure.ready.connect(func() -> void:
 		_figure.setup(null, Vector2.ZERO, about, GameData.game)
+		_figure.wear(inventory.worn_look())
 		_figure.hold_weapon(inventory.held_weapon(), inventory.held_weapon(true))
 		_figure.glow(inventory.held_effect(), inventory.held_effect(true))
 		fit_figure())
