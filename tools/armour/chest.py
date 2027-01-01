@@ -843,12 +843,12 @@ def blacksmiths_pride(b):
         (p, t), (q, r) = plain(red, 5, .75)(u, v, left), plain(dark, 8, .75)(u, v, left)
         return np.where(on, p, q), np.where(panel(u), t, r) * (1 - .6 * seam(u))
     def hang(u, v):
-        a, r = u * 2 * np.pi - np.pi / 2, .048 * v ** 1.15
-        return np.cos(a) * (.101 + r), np.sin(a) * (.083 + r), .672 - .352 * v
+        a, r = u * 2 * np.pi - np.pi / 2, .085 * v ** 1.15
+        return np.cos(a) * (.101 + r), np.sin(a) * (.083 + r), .672 - .375 * v
     legs = [("pelvis", V([-.05, 0, .60]), V([.05, 0, .60]), .063)]
     for s in "LR":
         legs += [("thigh" + s, b.j["hip" + s], b.j["knee" + s], .060), ("shin" + s, b.j["knee" + s], b.j["ankle" + s] + V([0, 0, .02]), .050)]
-    b.cloth(hang, 30, 12, (260, 90), "cloth", ["pelvis", "thighL", "thighR"], lambda v: .30 * v ** 1.1, legs, wrap=True, soft=.05, look=cloth, hem=lambda u: tatter(u) * np.where(panel(u), 1, .86),
+    b.cloth(hang, 30, 12, (260, 90), "cloth", ["pelvis"], lambda v: .02 * v + .39 * np.maximum(v - .22, 0) ** 1.1, legs, wrap=True, look=cloth, hem=lambda u: tatter(u) * np.where(panel(u), 1, .88),
             folds=lambda u, v: .008 * ramp(v, .3, .8) * (.75 * np.sin(22 * np.pi * u + 1.3 * ripple(u, 3, 3, 1, 3)) + .5 * ripple(u, 8, 5, 8, 20)))
     belt(b, .690, .134, .112, .032, .008, "leather", buckle=None, paint="#3a2417")
     p, n = on_trunk(b, 0, .690, .042)

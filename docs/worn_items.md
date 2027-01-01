@@ -30,13 +30,32 @@ its own clothes, and show as before.
 the inventory are made from. `tools/worn.py` puts them on a class:
 
 - `Fit` moves every point from the standard joints to those of the class, and lifts what ends up inside the skin.
+- Around the trunk it then gives the body its shape back, see [Shape](#shape).
 - `posed` moves the piece with the same bones as the body, so it follows every recorded movement. Loose cloth is
-  simulated.
+  simulated. What hangs over the hips, plates and cloth alike, gives way to the thighs (`give_way`).
 - The class's own clothes stay on in the slots that nothing is worn in: the Northborn keeps his fur mantle and cloak over
   the Chain Shirt. `COVERS` lists what an armour hides besides its own slot. Blacksmith's Pride has shoulder plates and a
   belt of its own, so the mantle, the cloak and the belt go. Trousers always stay on.
 - `whole` draws the body and what it wears in one picture. What is worn over something else is moved a few centimetres
-  towards the camera (`OVER`), which only decides what hides what, so skin never pokes through a plate.
+  towards the camera (`OVER`), which only decides what hides what, so skin never pokes through a plate. Cloth is moved
+  less (`UNDER`), so it stays under the plates of its own piece.
+
+## Shape
+
+WB wants worn armour streamlined, with a narrow waist and a clear V from the shoulders down. Plates add to a waist much
+more than they add to a chest, so a piece that stands off the same everywhere turns a strong body into a barrel. Two
+tables at the top of `tools/worn.py` see to that for every piece:
+
+- `SNUG`: how much of the room between skin and armour is left at each height. Little at the waist and hips, all of it at
+  the shoulders.
+- `TUCK`: how much the waist is drawn in, body and armour together, because the body under it isn't seen.
+
+The model does the rest. What worked for Blacksmith's Pride:
+
+- Shoulder plates that slope down from the neck and get smaller down the arm, not rings of the same size.
+- Hip plates close to the body, and torn cloth over the thighs, so that he doesn't stand on two thin legs.
+- Thin, dark edges. Broad bright ones turn into stripes across the body at the size of the game.
+- A long hem hides the legs: the Chain Shirt ends higher on the body than in its picture.
 
 ## What a class needs
 

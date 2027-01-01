@@ -77,6 +77,7 @@ class Fit:
             front, back = -np.percentile(q[:, 1], 1), np.percentile(q[:, 1], 99)
             deep.append((front + back) / 2 / DEEP(z))
             middle.append((back - front) / 2)
+        soft = lambda x: np.convolve(np.pad(x, 2, mode="edge"), np.ones(5) / 5, "valid")
         # The same for the skin itself, which the armour keeps close to, see snug().
         self.levels = np.linspace(n["kneeL"][2] + .03, n["shoulderL"][2], 30)
         ring = []
@@ -84,10 +85,8 @@ class Fit:
             q = trunk[np.abs(trunk[:, 2] - z) < .012]
             front, back = np.percentile(q[:, 1], 1), np.percentile(q[:, 1], 99)
             ring.append((np.percentile(np.abs(q[:, 0]), 98), (back - front) / 2, (front + back) / 2))
-        ring = np.array(ring)
-        self.ring = np.stack([np.convolve(np.pad(x, 2, mode="edge"), np.ones(5) / 5, "valid") for x in ring.T], 1)
+        self.ring = np.stack([soft(x) for x in np.array(ring).T], 1)
         self.marks = V([n["kneeL"][2], n["hipL"][2], n["shoulderL"][2]])
-        soft = lambda x: np.convolve(np.pad(x, 2, mode="edge"), np.ones(5) / 5, "valid")
         self.wide, self.deep, self.middle = np.clip(soft(wide), .9, 1.5), np.clip(soft(deep), .9, 1.6), soft(middle)
         # The head: the standard skull sits in an egg around this point.
         top = p[(part("head") > .7)]
@@ -168,6 +167,18 @@ class Fit:
         return p + self.out[i] * np.where(on, np.maximum(new - off, 0), 0)[:, None]
 
 
+def give_way(p, w):
+    """The weights for what hangs over the hips, plates and cloth alike: it gives way to the legs."""
+    low = ease(.615 - p[:, 2], 0, .11) * .75 * w[:, INDEX["pelvis"]]
+    if low.max() > 0:
+        left = ease(p[:, 0], -.035, .035)
+        w = w.copy()
+        w[:, INDEX["pelvis"]] -= low
+        w[:, INDEX["thighL"]] += low * left
+        w[:, INDEX["thighR"]] += low * (1 - left)
+    return w
+
+
 class Worn(Builder):
     """Takes what a piece in tools/armour builds and fits it to a body at once."""
 
@@ -183,15 +194,7 @@ class Worn(Builder):
             self.parts.pop()
             return made
         q = self.parts[-1]
-        w = q["w"]
-        # What hangs over the hips gives way to the legs.
-        low = ease(.615 - q["p"][:, 2], 0, .11) * .75 * w[:, INDEX["pelvis"]]
-        if low.max() > 0:
-            left = ease(q["p"][:, 0], -.035, .035)
-            w = w.copy()
-            w[:, INDEX["pelvis"]] -= low
-            w[:, INDEX["thighL"]] += low * left
-            w[:, INDEX["thighR"]] += low * (1 - left)
+        w = give_way(q["p"], q["w"])
         fitted = self.fit(q["p"], q["w"])
         trunk = sum(q["w"][:, INDEX[x]] for x in TRUNK)
         q["p"] = self.fit.tuck(self.fit.clear(fitted, far=.022 * (1 - trunk * (1 - self.fit.share(fitted[:, 2])))), q["w"])
@@ -211,9 +214,9 @@ class Worn(Builder):
             r *= 1.1
             if bone in self.fit.core:
                 middle, reach = self.fit.core[bone]
-                a, b_, r = a + middle, b_ + middle * .4, max(r, reach + .010)
+                a, b_, r = a + middle, b_ + middle * .4, max(r, reach + .016)
             stops.append((bone, a, b_, r))
-        c["sim"] = Cloth(grid, s.w, s.loose, stops, s.wrap, s.gravity, s.drag, s.stiff)
+        c["sim"] = Cloth(grid, give_way(s.rest.reshape(-1, 3), s.w), s.loose, stops, s.wrap, s.gravity, s.drag, s.stiff)
 
     def fist(self, s, mat, paint=None, lift=.0035):
         """A glove cut from the skin of the closed hand."""
