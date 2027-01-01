@@ -143,20 +143,23 @@ func _add_wide(title: String, place: Rect2) -> void:
 ## A box with the title above the value.
 func _add_tall(title: String, place: Rect2) -> void:
 	var box := _add_panel(place)
-	_titles[title] = _add_label(box, Rect2(0, 3, place.size.x, 16), TITLE_SIZE - 1, TITLE_COLOR)
+	var top := floorf((place.size.y - 34.0) / 2.0)
+	_titles[title] = _add_label(box, Rect2(0, top, place.size.x, 16), TITLE_SIZE - 1, TITLE_COLOR)
 	_titles[title].text = title
-	_values[title] = _add_label(box, Rect2(0, 18, place.size.x, 20), VALUE_SIZE + 1, VALUE_COLOR)
+	_values[title] = _add_label(box, Rect2(0, top + 15.0, place.size.x, 19), VALUE_SIZE + 1, VALUE_COLOR)
 
 
 ## A box for the title with a box for the value right of it.
 func _add_box(title: String, place: Rect2, value_width: float) -> void:
 	var title_width := place.size.x - value_width + 1.0
+	# The capitals of the font sit a pixel high in a line of their own.
+	var lowered := Vector2(0, 1)
 	var box := _add_panel(Rect2(place.position, Vector2(title_width, place.size.y)))
 	_boxes[title] = box
-	_titles[title] = _add_label(box, Rect2(4, 0, title_width - 8, place.size.y), TITLE_SIZE, TITLE_COLORS.get(title, TITLE_COLOR))
+	_titles[title] = _add_label(box, Rect2(lowered + Vector2(4, 0), Vector2(title_width - 8, place.size.y)), TITLE_SIZE, TITLE_COLORS.get(title, TITLE_COLOR))
 	_titles[title].text = title
 	var value := _add_panel(Rect2(place.position + Vector2(title_width, 0), Vector2(value_width - 1.0, place.size.y)))
-	_values[title] = _add_label(value, Rect2(3, 0, value_width - 7.0, place.size.y), VALUE_SIZE, VALUE_COLOR)
+	_values[title] = _add_label(value, Rect2(lowered + Vector2(3, 0), Vector2(value_width - 7.0, place.size.y)), VALUE_SIZE, VALUE_COLOR)
 
 
 func _add_attribute(id: String, top: float) -> void:
@@ -192,9 +195,10 @@ func _add_label(parent: Control, place: Rect2, font_size: int, color: Color) -> 
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	label.set_meta("letters", font_size)
-	label.position = place.position - Vector2(0, 1)
-	label.size = place.size
 	parent.add_child(label)
+	# Sized once it is in the window: before that it can't be lower than a line of the menus' letters.
+	label.position = place.position
+	label.size = place.size
 	return label
 
 

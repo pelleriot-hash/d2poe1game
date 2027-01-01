@@ -724,6 +724,13 @@ func check_stat_boxes(window: Control) -> void:
 			tight.append(title + " with large numbers")
 		window._show(title, before)
 	check(tight.is_empty(), "every text fits its box in the stat window %s" % [tight])
+	# A label that is taller than its box draws its text too low.
+	var off: Array[String] = []
+	for title: String in window._values:
+		for label: Label in [window._values[title], window._titles.get(title)]:
+			if label != null and label.get_parent() is Panel and label.position.y + label.size.y > (label.get_parent() as Panel).size.y + 1.0:
+				off.append(title)
+	check(off.is_empty(), "no text hangs out under its box in the stat window %s" % [off])
 	var boxes: Array = window.board.get_children().filter(func(child: Node) -> bool: return child is Panel)
 	var apart := true
 	for i: int in boxes.size():
