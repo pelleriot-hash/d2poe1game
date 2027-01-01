@@ -308,8 +308,10 @@ static func _bridge(gate: Vector2, height: int) -> Array:
 	found.append({ "id": "bridge_deck", "at": [gate.x, gate.y] })
 	found.append({ "id": "bridge_far", "at": [gate.x, gate.y - 1.6] })
 	found.append({ "id": "bridge_near", "at": [gate.x, gate.y + 1.6] })
-	found.append({ "id": "torch", "at": [gate.x - 3.0, gate.y - 2.1] })
-	found.append({ "id": "torch", "at": [gate.x - 2.9, gate.y + 2.3] })
+	found.append({ "id": "brazier", "at": [gate.x - 2.75, gate.y - 2.15] })
+	found.append({ "id": "brazier", "at": [gate.x - 2.75, gate.y + 2.15] })
+	found.append({ "id": "bank_rocks1", "at": [gate.x - 1.45, gate.y + 2.8] })
+	found.append({ "id": "bank_rocks2", "at": [gate.x + 1.4, gate.y - 2.9] })
 	return found
 
 
