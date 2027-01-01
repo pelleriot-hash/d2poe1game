@@ -700,6 +700,17 @@ func check_pause_menu(area: Node, window: Control) -> void:
 	settings.reset_keys()
 	settings.save_file()
 
+	# The character of this test has no file, so one is made to save into.
+	var characters: Node = root.get_node("Characters")
+	var playing: Dictionary = characters.current
+	characters.current = characters.create("Saver", "northborn")
+	var waited: float = area.stats.death_save_left
+	area.stats.death_save_left = 12.0
+	area._save_all()
+	check(characters.load_progress(characters.current.id).get("death_save_left") == 12.0, "Save and Exit writes what hasn't been saved yet")
+	area.stats.death_save_left = waited
+	characters.delete(characters.current.id)
+	characters.current = playing
 	area.menu_pauses = false
 	await press_key(KEY_ESCAPE)
 	check(menu.visible and not paused, "the pause can be turned off for multiplayer")

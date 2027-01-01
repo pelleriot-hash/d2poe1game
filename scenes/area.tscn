@@ -126,8 +126,7 @@ text = "USER INTERFACE"
 texture_filter = 4
 custom_minimum_size = Vector2(260, 63)
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 14
-text = "BACK TO CHARACTERS"
+text = "SAVE AND EXIT"
 
 [node name="KeybindsMenu" parent="Interface/PauseMenu" instance=ExtResource("4")]
 visible = false
