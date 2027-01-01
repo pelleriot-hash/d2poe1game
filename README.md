@@ -17,6 +17,7 @@ Click or hold the left mouse button to move. The mouse cursor is a pointing gaun
 Click an item on the ground to pick it up. To put a gem or Axiom in a socket, click it and then the item. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
+Whoever the mouse points at gets a soft outline: gold for people, red for enemies and the training dummy.
 Click a person to walk up and talk to them. Nicklas sells weapons and armour. Lucy sells flasks, scrolls and magic items, and does the character reset that a quest gives.
 Click a waypoint to walk to it and travel to another one you have found. B uses a Scroll of Town Portal, or the book, which opens a portal to the camp and back.
 The Lorekeeper lets you choose a subclass from level 30. To try that at once, Shift with L takes you to level 30.
