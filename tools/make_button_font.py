@@ -3,6 +3,7 @@
     python3 tools/make_button_font.py art_sources/fonts/button_font.png      needs numpy, scipy and Pillow
 
 The drawing has the capitals in two rows, then the small letters in two, then the digits and the signs.
+Each letter gets a thin dark outline, so that it stands out from the stone.
 """
 import sys
 
@@ -57,6 +58,7 @@ soft = np.array(Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilte
 soft = np.clip((soft - 0.2) / 0.6, 0, 1)
 rgb = np.clip(a * 1.3 + 12, 0, 255)
 pad = int(4 * k)
+EDGE = 3                        # width of the dark outline, which shows about a pixel wide on a button
 sheet = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
 px, py, row = pad, pad, 0
 lines = []
@@ -64,13 +66,21 @@ base_line = int(round(size * 1.02))
 for c, ((x0, y0, x1, y1), base) in glyphs.items():
     part = np.dstack([rgb[y0:y1, x0:x1], soft[y0:y1, x0:x1] * 255]).astype(np.uint8)
     w, h = max(1, round((x1 - x0) * f)), max(1, round((y1 - y0) * f))
-    part = np.array(Image.fromarray(part).resize((w, h), Image.LANCZOS))
+    part = Image.fromarray(part).resize((w, h), Image.LANCZOS)
+    w, h = w + 2 * EDGE, h + 2 * EDGE
+    letter = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    letter.paste(part, (EDGE, EDGE))
+    yy, xx = np.mgrid[-EDGE:EDGE + 1, -EDGE:EDGE + 1]
+    wide = ndimage.grey_dilation(np.array(letter)[:, :, 3], footprint=xx * xx + yy * yy <= EDGE * EDGE + 1)
+    edge = Image.new('RGBA', (w, h), (12, 9, 8, 0))
+    edge.putalpha(Image.fromarray(wide).filter(ImageFilter.GaussianBlur(0.6)))
+    part = np.array(Image.alpha_composite(edge, letter))
     if px + w + pad > sheet.width:
         px, py, row = pad, py + row + pad, 0
     sheet.paste(Image.fromarray(part), (px, py))
-    yoff = int(round(base_line - (base - y0) * f))
-    lines.append('char id=%d x=%d y=%d width=%d height=%d xoffset=0 yoffset=%d xadvance=%d page=0 chnl=15' %
-                 (ord(c), px, py, w, h, yoff, w + round(size * 0.06)))
+    yoff = int(round(base_line - (base - y0) * f)) - EDGE
+    lines.append('char id=%d x=%d y=%d width=%d height=%d xoffset=%d yoffset=%d xadvance=%d page=0 chnl=15' %
+                 (ord(c), px, py, w, h, -EDGE, yoff, w - 2 * EDGE + round(size * 0.06)))
     px += w + pad
     row = max(row, h)
 lines.append('char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=%d page=0 chnl=15' % round(size * 0.32))

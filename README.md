@@ -165,7 +165,7 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 - **Per class:** each class has its own sheets in `assets/characters`. The bodies hide different parts of a weapon, so the class's
   own picture of it lies there too, with the same file name as in `assets/weapons`.
 
-`tools/make_button_font.py` cuts carved button letters (`assets/fonts/carved.fnt`, not used yet) out of a drawing of them.
+`tools/make_button_font.py` cuts the button letters (`assets/fonts/carved.fnt`) out of a drawing of them and gives them a thin dark outline.
 their look and letters from `scenes/stone_buttons.tres`.
 `tools/make_characters.py` renders the five classes and the weapons in their hands. Give it names to make only those, such as
 `python make_characters.py mystic one_handed`. `class_models.py` has the models, `character_parts.py` the materials, cloth and hair,
