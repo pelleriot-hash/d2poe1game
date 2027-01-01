@@ -740,3 +740,87 @@ def dreadplate(b):
     belt(b, .676, .143, .119, .032, .010, "darkleather", buckle=None)
     chain(b, [trunk(b, a, z, .052) for a, z in ((-62, .672), (-40, .640), (-14, .664), (14, .664), (40, .640), (62, .672))], .0085, "iron", ["pelvis", "spine"], 25)
     b.disc(trunk(b, 0, .672, .046), (0, -1, 0), .028, .010, "iron", ["pelvis", "spine"], spokes=6)
+
+
+# ================================================================ unique
+
+def crossed_hammers(b, at_, facing, size, paint, bones=("chest",)):
+    """The smith's sign: two hammers across each other."""
+    z = unit(facing)
+    x = unit(np.cross([0, 0, 1.0], z))
+    y = np.cross(z, x)
+    for k in (1, -1):
+        way = unit(x * k * .8 + y)
+        side = np.cross(z, way)
+        foot, top = at_ - way * size * .62 + z * .002 * k, at_ + way * size * .50 + z * .002 * k
+        b.band([foot, (foot + top) / 2, top], size * .28, .004, "gold", list(bones), out=at_ - z, count=24, paint=paint)
+        b.band([top - side * size * .42, top, top + side * size * .42], size * .44, .005, "gold", list(bones), out=at_ - z, count=24, paint=paint)
+
+
+@piece
+def blacksmiths_pride(b):
+    """Nicklas's own armour, after WB's artwork in tools/art: black steel edged with bronze, his N over an anvil, and torn red cloth."""
+    black, bronze, red, bright = "#46484e", "#b88646", "#6a1a1e", "#e2b36c"
+    for s in "LR":
+        k = SIDES[s]
+        # Torn red sleeves under the shoulder plates.
+        wrapped(b, s, "arm", "cloth", -.08, .60, (.050, .050), paint=red, nu=90, nv=40, low=lambda u: .14 * np.abs(np.sin(u * 19)) * np.abs(np.sin(u * 7 + 1)),
+                relief=lambda u, v: .004 * np.sin(u * 40 + 2 * np.sin(v * 5)))
+        pauldron(b, s, "blacksteel", 3, .074, .58, first=-.054, flare=.010, grow=.001, rim=.0055, thick=.008, paint=black, edge=bronze, nu=120, nv=40)
+        j = b.j["shoulder" + s]
+        def guard(u, v, k=k):                             # the raised edge beside the neck
+            a = np.radians(-74 + 148 * u)
+            c = V((k * .100, .005, .925))
+            return c[0] - k * .008 * (1 - v), c[1] - np.sin(a) * .080, c[2] + (1 - v) * (.066 - .034 * np.abs(u - .5) * 2)
+        shell(b, guard, 80, 30, "blacksteel", ["chest", "uarm" + s], V((k * .2, 0, .93)), .007, rim=.005, paint=black, edge=bronze)
+        # A round plate with the hammers in front of each shoulder, and one behind.
+        for front in (-1, 1):
+            c, way = j + V([-k * .016, front * (.122 if front < 0 else .100), -.010]), unit((k * .10, front, .25))
+            b.disc(c, way, .042, .008, "gold", ["chest", "uarm" + s], paint=bronze)
+            b.disc(c + way * .005, way, .031, .004, "iron", ["chest", "uarm" + s], paint="#26262a")
+            crossed_hammers(b, c + way * .011, way, .026, bright, ("chest", "uarm" + s))
+
+    def seams(a, z):
+        """How close a place is to the bronze strips on the breastplate."""
+        x = np.abs(a)
+        arch = .748 + .014 * near(a, 0, 9) - .010 * near(x, 38, 12)
+        on = np.maximum(near(z, arch, .0055), near(z, neckline(a) - .006, .0085))
+        on = np.maximum(on, near(z, .696, .007))
+        on = np.maximum(on, near(x, 38 + (z - .74) * 260, 2.6) * (z > .742) * (z < .815))
+        return np.maximum(on, near(x, 180, 2.5) * (z > .75))
+
+    def relief(a, z):
+        return .0040 * (seams(a, z) > .4) + .013 * near(a, 0, 10) * ramp(z, .70, .75) * ramp(.80 - z, 0, .05) + .006 * near(z, .80, .05) * near(a, 0, 50)
+
+    def look(a, z):
+        on = ramp(seams(a, z), .30, .55)
+        return over(cover(len(a), black), bronze, on), 1 + .25 * on
+    cuirass(b, "blacksteel", lambda a: .688 - .022 * near(a, 0, 26), .018, relief=relief, look=look, nu=420, nv=180, rim=.003, thick=.008)
+    # N over an anvil, a little larger than on the artwork so that they can be told at the size of the game.
+    on = lambda a, z: trunk(b, a, z, .034 + .006 * near(z, .80, .05))
+    for line, wide in (([(-9.5, .886), (-9.5, .856), (-9.5, .826)], .0125), ([(-9.5, .884), (0, .856), (9.5, .828)], .0135), ([(9.5, .886), (9.5, .856), (9.5, .826)], .0125),
+                       ([(-15, .811), (0, .811), (17, .811)], .0135), ([(0, .810), (0, .796), (0, .780)], .027), ([(-10, .776), (0, .776), (10, .776)], .0115)):
+        b.band([on(a, z) for a, z in line], wide * 1.15, .007, "gold", ["chest"], count=30, paint=bright)
+    for k in (1, -1):
+        a = V([24, 50, 24, 52, 62])
+        p, n = on_trunk(b, k * a, V([.700, .700, .738, .735, .80]), .030)
+        rivets(b, p, n, .0045, "gold")
+    # The collar of steel and the scarf in it.
+    arc(b, "blacksteel", .968, .893, -180, 180, .010, .012, bones=["neck", "chest"], nu=170, nv=26, rim=.005, paint=black, edge=bronze, low=lambda u: -.020 * near(u, .5, .07))
+    for z, rx, ry, thick in ((.940, .078, .070, .022), (.962, .068, .062, .019)):
+        b.surface(lambda u, v, z=z, rx=rx, ry=ry, thick=thick: (
+            np.cos(u * 2 * np.pi) * (rx + thick * np.cos(v * 2 * np.pi) + .003 * np.sin(u * 44 + v * 5)),
+            np.sin(u * 2 * np.pi) * (ry + thick * np.cos(v * 2 * np.pi) + .003 * np.sin(u * 44 + v * 5)) + .006 - .004 * np.sin(u * 2 * np.pi),
+            z + thick * np.sin(v * 2 * np.pi) - .010 * np.maximum(-np.sin(u * 2 * np.pi), 0) + .004 * np.sin(u * 12.6)), 90, 16, "cloth", ["neck", "chest"], wrap=True, paint=red,
+                  tone=1.0)
+    # Two plates over each hip, in front and behind, and the torn cloth between them.
+    for k in (1, -1):
+        for a0, a1 in ((17, 98), (102, 164)):
+            arc(b, "blacksteel", .650, .505, *sorted((k * (a0 + 3), k * (a1 - 2))), .020, .034, nu=110, nv=50, bones=["pelvis"], rim=.0055, thick=.007, paint=black, edge=bronze, low=lambda u: -.016 * near(u, .5, .4))
+            arc(b, "blacksteel", .668, .590, *sorted((k * a0, k * a1)), .034, .026, nu=110, nv=34, bones=["pelvis"], rim=.0055, thick=.007, paint=black, edge=bronze, low=lambda u: -.012 * near(u, .5, .4))
+    tabard(b, red, None, .665, .345, .118, seed=5)
+    belt(b, .672, .146, .122, .034, .010, "leather", buckle=None, paint="#3a2417")
+    p, n = on_trunk(b, 0, .672, .046)
+    t = np.arange(40) / 40 * 2 * np.pi
+    square = lambda x: np.sign(np.cos(x)) * np.abs(np.cos(x)) ** .3
+    b.band_round(p + n * .008 + np.stack([square(t) * .027, 0 * t, square(t - np.pi / 2) * .023], 1), .0056, "gold", ["pelvis", "spine"], closed=True, paint=bright)

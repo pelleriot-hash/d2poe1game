@@ -22,6 +22,7 @@ var _chosen: CharacterCell
 
 
 func _ready() -> void:
+	Sounds.place("menu")
 	resized.connect(_fit)
 	# The keys move between the window's two buttons and never out behind it.
 	for pair: Array in [[cancel, confirmed], [confirmed, cancel]]:
