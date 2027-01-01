@@ -15,11 +15,7 @@
 			"size": [2, 2],
 			"can_roll": ["evasion"],
 			"pieces": {
-				"leather_cap": {"name": "Leather Cap", "adds": {"evasion": 7}, "requires": {"dexterity": 13}, "price": 120},
-				"hunters_hood": {"name": "Hunter's Hood", "adds": {"evasion": 22}, "requires": {"level": 12, "dexterity": 30}, "price": 1020},
-				"wolfskin_hood": {"name": "Wolfskin Hood", "adds": {"evasion": 45}, "requires": {"level": 28, "dexterity": 60}, "price": 2400},
-				"raven_mask": {"name": "Raven Mask", "adds": {"evasion": 76}, "requires": {"level": 46, "dexterity": 90}, "price": 4500},
-				"nightstalker_hood": {"name": "Nightstalker Hood", "adds": {"evasion": 112}, "requires": {"level": 64, "dexterity": 120}, "price": 7200}
+				"leather_cap": {"name": "Leather Cap", "adds": {"evasion": 7}, "requires": {"dexterity": 13}, "price": 120}
 			}
 		},
 		"light_shoulders": {
@@ -31,11 +27,7 @@
 			"size": [2, 2],
 			"can_roll": ["evasion"],
 			"pieces": {
-				"leather_mantle": {"name": "Leather Mantle", "adds": {"evasion": 6}, "requires": {"dexterity": 13}, "price": 110},
-				"hunters_mantle": {"name": "Hunter's Mantle", "adds": {"evasion": 19}, "requires": {"level": 15, "dexterity": 30}, "price": 940},
-				"wolfskin_mantle": {"name": "Wolfskin Mantle", "adds": {"evasion": 40}, "requires": {"level": 31, "dexterity": 60}, "price": 2200},
-				"raven_mantle": {"name": "Raven Mantle", "adds": {"evasion": 68}, "requires": {"level": 49, "dexterity": 90}, "price": 4120},
-				"nightstalker_mantle": {"name": "Nightstalker Mantle", "adds": {"evasion": 100}, "requires": {"level": 67, "dexterity": 120}, "price": 6600}
+				"leather_mantle": {"name": "Leather Mantle", "adds": {"evasion": 6}, "requires": {"dexterity": 13}, "price": 110}
 			}
 		},
 		"light_chest": {
@@ -47,11 +39,7 @@
 			"size": [2, 3],
 			"can_roll": ["evasion"],
 			"pieces": {
-				"padded_jerkin": {"name": "Padded Jerkin", "adds": {"evasion": 16}, "requires": {"dexterity": 17}, "price": 200},
-				"hunters_leathers": {"name": "Hunter's Leathers", "adds": {"evasion": 48}, "requires": {"level": 14, "dexterity": 40}, "price": 1700},
-				"wolfskin_coat": {"name": "Wolfskin Coat", "adds": {"evasion": 100}, "requires": {"level": 30, "dexterity": 75}, "price": 4000},
-				"raven_coat": {"name": "Raven Coat", "adds": {"evasion": 170}, "requires": {"level": 48, "dexterity": 110}, "price": 7500},
-				"nightstalkers_garb": {"name": "Nightstalker's Garb", "adds": {"evasion": 250}, "requires": {"level": 66, "dexterity": 150}, "price": 12000}
+				"padded_jerkin": {"name": "Padded Jerkin", "adds": {"evasion": 16}, "requires": {"dexterity": 17}, "price": 200}
 			}
 		},
 		"light_gloves": {
@@ -63,11 +51,7 @@
 			"size": [2, 2],
 			"can_roll": ["evasion"],
 			"pieces": {
-				"leather_gloves": {"name": "Leather Gloves", "adds": {"evasion": 5}, "requires": {"dexterity": 12}, "price": 90},
-				"hunters_gloves": {"name": "Hunter's Gloves", "adds": {"evasion": 14}, "requires": {"level": 10, "dexterity": 28}, "price": 760},
-				"wolfskin_gloves": {"name": "Wolfskin Gloves", "adds": {"evasion": 30}, "requires": {"level": 26, "dexterity": 50}, "price": 1800},
-				"raven_gloves": {"name": "Raven Gloves", "adds": {"evasion": 51}, "requires": {"level": 44, "dexterity": 80}, "price": 3370},
-				"nightstalker_grips": {"name": "Nightstalker Grips", "adds": {"evasion": 75}, "requires": {"level": 62, "dexterity": 105}, "price": 5400}
+				"leather_gloves": {"name": "Leather Gloves", "adds": {"evasion": 5}, "requires": {"dexterity": 12}, "price": 90}
 			}
 		},
 		"light_belt": {
@@ -79,11 +63,7 @@
 			"size": [2, 1],
 			"can_roll": ["evasion"],
 			"pieces": {
-				"rope_belt": {"name": "Rope Belt", "adds": {"evasion": 3}, "requires": {"dexterity": 12}, "price": 70},
-				"hunters_belt": {"name": "Hunter's Belt", "adds": {"evasion": 10}, "requires": {"level": 16, "dexterity": 28}, "price": 600},
-				"wolfskin_belt": {"name": "Wolfskin Belt", "adds": {"evasion": 20}, "requires": {"level": 32, "dexterity": 50}, "price": 1400},
-				"raven_sash": {"name": "Raven Sash", "adds": {"evasion": 34}, "requires": {"level": 50, "dexterity": 80}, "price": 2620},
-				"nightstalker_belt": {"name": "Nightstalker Belt", "adds": {"evasion": 50}, "requires": {"level": 68, "dexterity": 105}, "price": 4200}
+				"rope_belt": {"name": "Rope Belt", "adds": {"evasion": 3}, "requires": {"dexterity": 12}, "price": 70}
 			}
 		},
 		"light_boots": {
@@ -95,11 +75,7 @@
 			"size": [2, 2],
 			"can_roll": ["evasion"],
 			"pieces": {
-				"leather_shoes": {"name": "Leather Shoes", "adds": {"evasion": 5}, "requires": {"dexterity": 12}, "price": 90},
-				"hunters_boots": {"name": "Hunter's Boots", "adds": {"evasion": 14}, "requires": {"level": 11, "dexterity": 28}, "price": 760},
-				"wolfskin_boots": {"name": "Wolfskin Boots", "adds": {"evasion": 30}, "requires": {"level": 27, "dexterity": 50}, "price": 1800},
-				"raven_boots": {"name": "Raven Boots", "adds": {"evasion": 51}, "requires": {"level": 45, "dexterity": 80}, "price": 3370},
-				"nightstalker_boots": {"name": "Nightstalker Boots", "adds": {"evasion": 75}, "requires": {"level": 63, "dexterity": 105}, "price": 5400}
+				"leather_shoes": {"name": "Leather Shoes", "adds": {"evasion": 5}, "requires": {"dexterity": 12}, "price": 90}
 			}
 		},
 		"magical_helmet": {
@@ -111,11 +87,7 @@
 			"size": [2, 2],
 			"can_roll": ["magical_shield", "spell"],
 			"pieces": {
-				"linen_cowl": {"name": "Linen Cowl", "adds": {"magical_shield": 7, "armour": 1, "evasion": 1}, "requires": {"intelligence": 13}, "price": 120},
-				"acolytes_hood": {"name": "Acolyte's Hood", "adds": {"magical_shield": 22, "armour": 3, "evasion": 3}, "requires": {"level": 12, "intelligence": 30}, "price": 1020},
-				"seers_circlet": {"name": "Seer's Circlet", "adds": {"magical_shield": 45, "armour": 5, "evasion": 5}, "requires": {"level": 28, "intelligence": 55}, "price": 2400},
-				"bone_crown": {"name": "Bone Crown", "adds": {"magical_shield": 76, "armour": 9, "evasion": 9}, "requires": {"level": 46, "intelligence": 85}, "price": 4500},
-				"archons_mitre": {"name": "Archon's Mitre", "adds": {"magical_shield": 112, "armour": 14, "evasion": 14}, "requires": {"level": 64, "intelligence": 115}, "price": 7200}
+				"linen_cowl": {"name": "Linen Cowl", "adds": {"magical_shield": 7, "armour": 1, "evasion": 1}, "requires": {"intelligence": 13}, "price": 120}
 			}
 		},
 		"magical_shoulders": {
@@ -127,11 +99,7 @@
 			"size": [2, 2],
 			"can_roll": ["magical_shield", "spell"],
 			"pieces": {
-				"linen_shawl": {"name": "Linen Shawl", "adds": {"magical_shield": 6, "armour": 1, "evasion": 1}, "requires": {"intelligence": 13}, "price": 110},
-				"acolytes_mantle": {"name": "Acolyte's Mantle", "adds": {"magical_shield": 19, "armour": 2, "evasion": 2}, "requires": {"level": 15, "intelligence": 30}, "price": 940},
-				"seers_mantle": {"name": "Seer's Mantle", "adds": {"magical_shield": 40, "armour": 5, "evasion": 5}, "requires": {"level": 31, "intelligence": 55}, "price": 2200},
-				"bone_mantle": {"name": "Bone Mantle", "adds": {"magical_shield": 68, "armour": 8, "evasion": 8}, "requires": {"level": 49, "intelligence": 85}, "price": 4120},
-				"archons_mantle": {"name": "Archon's Mantle", "adds": {"magical_shield": 100, "armour": 12, "evasion": 12}, "requires": {"level": 67, "intelligence": 115}, "price": 6600}
+				"linen_shawl": {"name": "Linen Shawl", "adds": {"magical_shield": 6, "armour": 1, "evasion": 1}, "requires": {"intelligence": 13}, "price": 110}
 			}
 		},
 		"magical_chest": {
@@ -143,11 +111,7 @@
 			"size": [2, 3],
 			"can_roll": ["magical_shield", "spell"],
 			"pieces": {
-				"linen_robe": {"name": "Linen Robe", "adds": {"magical_shield": 16, "armour": 2, "evasion": 2}, "requires": {"intelligence": 16}, "price": 200},
-				"acolytes_robe": {"name": "Acolyte's Robe", "adds": {"magical_shield": 48, "armour": 6, "evasion": 6}, "requires": {"level": 14, "intelligence": 40}, "price": 1700},
-				"seers_robe": {"name": "Seer's Robe", "adds": {"magical_shield": 100, "armour": 12, "evasion": 12}, "requires": {"level": 30, "intelligence": 70}, "price": 4000},
-				"bone_vestment": {"name": "Bone Vestment", "adds": {"magical_shield": 170, "armour": 20, "evasion": 20}, "requires": {"level": 48, "intelligence": 105}, "price": 7500},
-				"archons_regalia": {"name": "Archon's Regalia", "adds": {"magical_shield": 250, "armour": 30, "evasion": 30}, "requires": {"level": 66, "intelligence": 145}, "price": 12000}
+				"linen_robe": {"name": "Linen Robe", "adds": {"magical_shield": 16, "armour": 2, "evasion": 2}, "requires": {"intelligence": 16}, "price": 200}
 			}
 		},
 		"magical_gloves": {
@@ -159,11 +123,7 @@
 			"size": [2, 2],
 			"can_roll": ["magical_shield", "spell"],
 			"pieces": {
-				"linen_wraps": {"name": "Linen Wraps", "adds": {"magical_shield": 5, "armour": 1, "evasion": 1}, "requires": {"intelligence": 11}, "price": 90},
-				"acolytes_gloves": {"name": "Acolyte's Gloves", "adds": {"magical_shield": 14, "armour": 2, "evasion": 2}, "requires": {"level": 10, "intelligence": 27}, "price": 760},
-				"seers_gloves": {"name": "Seer's Gloves", "adds": {"magical_shield": 30, "armour": 4, "evasion": 4}, "requires": {"level": 26, "intelligence": 50}, "price": 1800},
-				"bone_gloves": {"name": "Bone Gloves", "adds": {"magical_shield": 51, "armour": 6, "evasion": 6}, "requires": {"level": 44, "intelligence": 75}, "price": 3370},
-				"archons_gloves": {"name": "Archon's Gloves", "adds": {"magical_shield": 75, "armour": 9, "evasion": 9}, "requires": {"level": 62, "intelligence": 100}, "price": 5400}
+				"linen_wraps": {"name": "Linen Wraps", "adds": {"magical_shield": 5, "armour": 1, "evasion": 1}, "requires": {"intelligence": 11}, "price": 90}
 			}
 		},
 		"magical_belt": {
@@ -175,11 +135,7 @@
 			"size": [2, 1],
 			"can_roll": ["magical_shield", "spell"],
 			"pieces": {
-				"cord_belt": {"name": "Cord Belt", "adds": {"magical_shield": 3, "armour": 1, "evasion": 1}, "requires": {"intelligence": 11}, "price": 70},
-				"acolytes_sash": {"name": "Acolyte's Sash", "adds": {"magical_shield": 10, "armour": 1, "evasion": 1}, "requires": {"level": 16, "intelligence": 27}, "price": 600},
-				"seers_sash": {"name": "Seer's Sash", "adds": {"magical_shield": 20, "armour": 2, "evasion": 2}, "requires": {"level": 32, "intelligence": 50}, "price": 1400},
-				"bone_girdle": {"name": "Bone Girdle", "adds": {"magical_shield": 34, "armour": 4, "evasion": 4}, "requires": {"level": 50, "intelligence": 75}, "price": 2620},
-				"archons_girdle": {"name": "Archon's Girdle", "adds": {"magical_shield": 50, "armour": 6, "evasion": 6}, "requires": {"level": 68, "intelligence": 100}, "price": 4200}
+				"cord_belt": {"name": "Cord Belt", "adds": {"magical_shield": 3, "armour": 1, "evasion": 1}, "requires": {"intelligence": 11}, "price": 70}
 			}
 		},
 		"magical_boots": {
@@ -191,11 +147,7 @@
 			"size": [2, 2],
 			"can_roll": ["magical_shield", "spell"],
 			"pieces": {
-				"linen_shoes": {"name": "Linen Shoes", "adds": {"magical_shield": 5, "armour": 1, "evasion": 1}, "requires": {"intelligence": 11}, "price": 90},
-				"acolytes_sandals": {"name": "Acolyte's Sandals", "adds": {"magical_shield": 14, "armour": 2, "evasion": 2}, "requires": {"level": 11, "intelligence": 27}, "price": 760},
-				"seers_slippers": {"name": "Seer's Slippers", "adds": {"magical_shield": 30, "armour": 4, "evasion": 4}, "requires": {"level": 27, "intelligence": 50}, "price": 1800},
-				"bone_slippers": {"name": "Bone Slippers", "adds": {"magical_shield": 51, "armour": 6, "evasion": 6}, "requires": {"level": 45, "intelligence": 75}, "price": 3370},
-				"archons_boots": {"name": "Archon's Boots", "adds": {"magical_shield": 75, "armour": 9, "evasion": 9}, "requires": {"level": 63, "intelligence": 100}, "price": 5400}
+				"linen_shoes": {"name": "Linen Shoes", "adds": {"magical_shield": 5, "armour": 1, "evasion": 1}, "requires": {"intelligence": 11}, "price": 90}
 			}
 		},
 		"medium_helmet": {
@@ -207,11 +159,7 @@
 			"size": [2, 2],
 			"can_roll": ["armour", "evasion"],
 			"pieces": {
-				"studded_cap": {"name": "Studded Cap", "adds": {"evasion": 5, "armour": 4}, "requires": {"strength": 7, "dexterity": 8}, "price": 120},
-				"chain_coif": {"name": "Chain Coif", "adds": {"armour": 15, "evasion": 10}, "requires": {"level": 12, "strength": 22, "dexterity": 15}, "price": 1020},
-				"raiders_helm": {"name": "Raider's Helm", "adds": {"armour": 31, "evasion": 21}, "requires": {"level": 28, "strength": 40, "dexterity": 27}, "price": 2400},
-				"bone_helm": {"name": "Bone Helm", "adds": {"evasion": 53, "armour": 35}, "requires": {"level": 46, "strength": 40, "dexterity": 60}, "price": 4500},
-				"wardens_helm": {"name": "Warden's Helm", "adds": {"armour": 78, "evasion": 52}, "requires": {"level": 64, "strength": 85, "dexterity": 55}, "price": 7200}
+				"studded_cap": {"name": "Studded Cap", "adds": {"evasion": 5, "armour": 4}, "requires": {"strength": 7, "dexterity": 8}, "price": 120}
 			}
 		},
 		"medium_shoulders": {
@@ -223,11 +171,7 @@
 			"size": [2, 2],
 			"can_roll": ["armour", "evasion"],
 			"pieces": {
-				"studded_pads": {"name": "Studded Pads", "adds": {"evasion": 4, "armour": 3}, "requires": {"strength": 7, "dexterity": 8}, "price": 110},
-				"chain_mantle": {"name": "Chain Mantle", "adds": {"armour": 13, "evasion": 9}, "requires": {"level": 15, "strength": 22, "dexterity": 15}, "price": 940},
-				"raiders_pads": {"name": "Raider's Pads", "adds": {"armour": 28, "evasion": 18}, "requires": {"level": 31, "strength": 40, "dexterity": 27}, "price": 2200},
-				"bone_pads": {"name": "Bone Pads", "adds": {"evasion": 47, "armour": 31}, "requires": {"level": 49, "strength": 40, "dexterity": 60}, "price": 4120},
-				"wardens_pauldrons": {"name": "Warden's Pauldrons", "adds": {"armour": 69, "evasion": 46}, "requires": {"level": 67, "strength": 85, "dexterity": 55}, "price": 6600}
+				"studded_pads": {"name": "Studded Pads", "adds": {"evasion": 4, "armour": 3}, "requires": {"strength": 7, "dexterity": 8}, "price": 110}
 			}
 		},
 		"medium_chest": {
@@ -240,10 +184,7 @@
 			"can_roll": ["armour", "evasion"],
 			"pieces": {
 				"studded_jerkin": {"name": "Studded Jerkin", "adds": {"evasion": 10, "armour": 8, "move_penalty": 2}, "requires": {"strength": 9, "dexterity": 11}, "price": 200},
-				"chain_shirt": {"name": "Chain Shirt", "adds": {"armour": 33, "evasion": 22, "move_penalty": 2}, "requires": {"level": 14, "strength": 27, "dexterity": 18}, "price": 1700},
-				"raiders_hauberk": {"name": "Raider's Hauberk", "adds": {"armour": 69, "evasion": 46, "move_penalty": 2}, "requires": {"level": 30, "strength": 50, "dexterity": 35}, "price": 4000},
-				"bone_harness": {"name": "Bone Harness", "adds": {"evasion": 117, "armour": 78, "move_penalty": 2}, "requires": {"level": 48, "strength": 50, "dexterity": 75}, "price": 7500},
-				"wardens_brigandine": {"name": "Warden's Brigandine", "adds": {"armour": 172, "evasion": 115, "move_penalty": 2}, "requires": {"level": 66, "strength": 105, "dexterity": 70}, "price": 12000}
+				"chain_shirt": {"name": "Chain Shirt", "adds": {"armour": 33, "evasion": 22, "move_penalty": 2}, "requires": {"level": 14, "strength": 27, "dexterity": 18}, "price": 1700}
 			}
 		},
 		"medium_gloves": {
@@ -255,11 +196,7 @@
 			"size": [2, 2],
 			"can_roll": ["armour", "evasion"],
 			"pieces": {
-				"studded_gloves": {"name": "Studded Gloves", "adds": {"evasion": 3, "armour": 2}, "requires": {"strength": 6, "dexterity": 7}, "price": 90},
-				"chain_gloves": {"name": "Chain Gloves", "adds": {"armour": 10, "evasion": 7}, "requires": {"level": 10, "strength": 19, "dexterity": 13}, "price": 760},
-				"raiders_gloves": {"name": "Raider's Gloves", "adds": {"armour": 21, "evasion": 14}, "requires": {"level": 26, "strength": 35, "dexterity": 24}, "price": 1800},
-				"bone_grips": {"name": "Bone Grips", "adds": {"evasion": 35, "armour": 23}, "requires": {"level": 44, "strength": 35, "dexterity": 55}, "price": 3370},
-				"wardens_gloves": {"name": "Warden's Gloves", "adds": {"armour": 52, "evasion": 34}, "requires": {"level": 62, "strength": 75, "dexterity": 50}, "price": 5400}
+				"studded_gloves": {"name": "Studded Gloves", "adds": {"evasion": 3, "armour": 2}, "requires": {"strength": 6, "dexterity": 7}, "price": 90}
 			}
 		},
 		"medium_belt": {
@@ -271,11 +208,7 @@
 			"size": [2, 1],
 			"can_roll": ["armour", "evasion"],
 			"pieces": {
-				"studded_belt": {"name": "Studded Belt", "adds": {"evasion": 3, "armour": 2}, "requires": {"strength": 6, "dexterity": 7}, "price": 70},
-				"chain_belt": {"name": "Chain Belt", "adds": {"armour": 7, "evasion": 4}, "requires": {"level": 16, "strength": 19, "dexterity": 13}, "price": 600},
-				"raiders_belt": {"name": "Raider's Belt", "adds": {"armour": 14, "evasion": 9}, "requires": {"level": 32, "strength": 35, "dexterity": 24}, "price": 1400},
-				"bone_belt": {"name": "Bone Belt", "adds": {"evasion": 23, "armour": 16}, "requires": {"level": 50, "strength": 35, "dexterity": 55}, "price": 2620},
-				"wardens_belt": {"name": "Warden's Belt", "adds": {"armour": 34, "evasion": 23}, "requires": {"level": 68, "strength": 75, "dexterity": 50}, "price": 4200}
+				"studded_belt": {"name": "Studded Belt", "adds": {"evasion": 3, "armour": 2}, "requires": {"strength": 6, "dexterity": 7}, "price": 70}
 			}
 		},
 		"medium_boots": {
@@ -287,11 +220,7 @@
 			"size": [2, 2],
 			"can_roll": ["armour", "evasion"],
 			"pieces": {
-				"studded_boots": {"name": "Studded Boots", "adds": {"evasion": 3, "armour": 2}, "requires": {"strength": 6, "dexterity": 7}, "price": 90},
-				"chain_boots": {"name": "Chain Boots", "adds": {"armour": 10, "evasion": 7}, "requires": {"level": 11, "strength": 19, "dexterity": 13}, "price": 760},
-				"raiders_boots": {"name": "Raider's Boots", "adds": {"armour": 21, "evasion": 14}, "requires": {"level": 27, "strength": 35, "dexterity": 24}, "price": 1800},
-				"bone_boots": {"name": "Bone Boots", "adds": {"evasion": 35, "armour": 23}, "requires": {"level": 45, "strength": 35, "dexterity": 55}, "price": 3370},
-				"wardens_boots": {"name": "Warden's Boots", "adds": {"armour": 52, "evasion": 34}, "requires": {"level": 63, "strength": 75, "dexterity": 50}, "price": 5400}
+				"studded_boots": {"name": "Studded Boots", "adds": {"evasion": 3, "armour": 2}, "requires": {"strength": 6, "dexterity": 7}, "price": 90}
 			}
 		},
 		"heavy_helmet": {
@@ -303,11 +232,7 @@
 			"size": [2, 2],
 			"can_roll": ["armour"],
 			"pieces": {
-				"iron_helm": {"name": "Iron Helm", "adds": {"armour": 8, "move_penalty": 1}, "requires": {"strength": 16}, "price": 120},
-				"soldiers_bascinet": {"name": "Soldier's Bascinet", "adds": {"armour": 23, "move_penalty": 1}, "requires": {"level": 12, "strength": 35}, "price": 1020},
-				"knights_great_helm": {"name": "Knight's Great Helm", "adds": {"armour": 47, "move_penalty": 1}, "requires": {"level": 28, "strength": 70}, "price": 2400},
-				"gothic_sallet": {"name": "Gothic Sallet", "adds": {"armour": 80, "move_penalty": 1}, "requires": {"level": 46, "strength": 105}, "price": 4500},
-				"dreadplate_helm": {"name": "Dreadplate Helm", "adds": {"armour": 118, "move_penalty": 1}, "requires": {"level": 64, "strength": 140}, "price": 7200}
+				"iron_helm": {"name": "Iron Helm", "adds": {"armour": 8, "move_penalty": 1}, "requires": {"strength": 16}, "price": 120}
 			}
 		},
 		"heavy_shoulders": {
@@ -319,11 +244,7 @@
 			"size": [2, 2],
 			"can_roll": ["armour"],
 			"pieces": {
-				"iron_pauldrons": {"name": "Iron Pauldrons", "adds": {"armour": 7, "move_penalty": 2}, "requires": {"strength": 16}, "price": 110},
-				"soldiers_pauldrons": {"name": "Soldier's Pauldrons", "adds": {"armour": 20, "move_penalty": 2}, "requires": {"level": 15, "strength": 35}, "price": 940},
-				"knights_pauldrons": {"name": "Knight's Pauldrons", "adds": {"armour": 42, "move_penalty": 2}, "requires": {"level": 31, "strength": 70}, "price": 2200},
-				"gothic_pauldrons": {"name": "Gothic Pauldrons", "adds": {"armour": 71, "move_penalty": 2}, "requires": {"level": 49, "strength": 105}, "price": 4120},
-				"dreadplate_pauldrons": {"name": "Dreadplate Pauldrons", "adds": {"armour": 105, "move_penalty": 2}, "requires": {"level": 67, "strength": 140}, "price": 6600}
+				"iron_pauldrons": {"name": "Iron Pauldrons", "adds": {"armour": 7, "move_penalty": 2}, "requires": {"strength": 16}, "price": 110}
 			}
 		},
 		"heavy_chest": {
@@ -335,11 +256,7 @@
 			"size": [2, 3],
 			"can_roll": ["armour"],
 			"pieces": {
-				"iron_breastplate": {"name": "Iron Breastplate", "adds": {"armour": 17, "move_penalty": 5}, "requires": {"strength": 20}, "price": 200},
-				"soldiers_plate": {"name": "Soldier's Plate", "adds": {"armour": 50, "move_penalty": 5}, "requires": {"level": 14, "strength": 45}, "price": 1700},
-				"knights_plate": {"name": "Knight's Plate", "adds": {"armour": 105, "move_penalty": 5}, "requires": {"level": 30, "strength": 85}, "price": 4000},
-				"gothic_plate": {"name": "Gothic Plate", "adds": {"armour": 178, "move_penalty": 5}, "requires": {"level": 48, "strength": 130}, "price": 7500},
-				"dreadplate": {"name": "Dreadplate", "adds": {"armour": 262, "move_penalty": 5}, "requires": {"level": 66, "strength": 175}, "price": 12000}
+				"iron_breastplate": {"name": "Iron Breastplate", "adds": {"armour": 17, "move_penalty": 5}, "requires": {"strength": 20}, "price": 200}
 			}
 		},
 		"heavy_gloves": {
@@ -351,11 +268,7 @@
 			"size": [2, 2],
 			"can_roll": ["armour"],
 			"pieces": {
-				"iron_gauntlets": {"name": "Iron Gauntlets", "adds": {"armour": 5, "move_penalty": 1}, "requires": {"strength": 14}, "price": 90},
-				"soldiers_gauntlets": {"name": "Soldier's Gauntlets", "adds": {"armour": 15, "move_penalty": 1}, "requires": {"level": 10, "strength": 30}, "price": 760},
-				"knights_gauntlets": {"name": "Knight's Gauntlets", "adds": {"armour": 32, "move_penalty": 1}, "requires": {"level": 26, "strength": 60}, "price": 1800},
-				"gothic_gauntlets": {"name": "Gothic Gauntlets", "adds": {"armour": 54, "move_penalty": 1}, "requires": {"level": 44, "strength": 90}, "price": 3370},
-				"dreadplate_gauntlets": {"name": "Dreadplate Gauntlets", "adds": {"armour": 79, "move_penalty": 1}, "requires": {"level": 62, "strength": 125}, "price": 5400}
+				"iron_gauntlets": {"name": "Iron Gauntlets", "adds": {"armour": 5, "move_penalty": 1}, "requires": {"strength": 14}, "price": 90}
 			}
 		},
 		"heavy_belt": {
@@ -367,11 +280,7 @@
 			"size": [2, 1],
 			"can_roll": ["armour"],
 			"pieces": {
-				"iron_girdle": {"name": "Iron Girdle", "adds": {"armour": 3, "move_penalty": 1}, "requires": {"strength": 14}, "price": 70},
-				"soldiers_girdle": {"name": "Soldier's Girdle", "adds": {"armour": 10, "move_penalty": 1}, "requires": {"level": 16, "strength": 30}, "price": 600},
-				"knights_girdle": {"name": "Knight's Girdle", "adds": {"armour": 21, "move_penalty": 1}, "requires": {"level": 32, "strength": 60}, "price": 1400},
-				"gothic_girdle": {"name": "Gothic Girdle", "adds": {"armour": 36, "move_penalty": 1}, "requires": {"level": 50, "strength": 90}, "price": 2620},
-				"dreadplate_girdle": {"name": "Dreadplate Girdle", "adds": {"armour": 52, "move_penalty": 1}, "requires": {"level": 68, "strength": 125}, "price": 4200}
+				"iron_girdle": {"name": "Iron Girdle", "adds": {"armour": 3, "move_penalty": 1}, "requires": {"strength": 14}, "price": 70}
 			}
 		},
 		"heavy_boots": {
@@ -383,11 +292,7 @@
 			"size": [2, 2],
 			"can_roll": ["armour"],
 			"pieces": {
-				"iron_greaves": {"name": "Iron Greaves", "adds": {"armour": 5, "move_penalty": 2}, "requires": {"strength": 14}, "price": 90},
-				"soldiers_greaves": {"name": "Soldier's Greaves", "adds": {"armour": 15, "move_penalty": 2}, "requires": {"level": 11, "strength": 30}, "price": 760},
-				"knights_sabatons": {"name": "Knight's Sabatons", "adds": {"armour": 32, "move_penalty": 2}, "requires": {"level": 27, "strength": 60}, "price": 1800},
-				"gothic_sabatons": {"name": "Gothic Sabatons", "adds": {"armour": 54, "move_penalty": 2}, "requires": {"level": 45, "strength": 90}, "price": 3370},
-				"dreadplate_sabatons": {"name": "Dreadplate Sabatons", "adds": {"armour": 79, "move_penalty": 2}, "requires": {"level": 63, "strength": 125}, "price": 5400}
+				"iron_greaves": {"name": "Iron Greaves", "adds": {"armour": 5, "move_penalty": 2}, "requires": {"strength": 14}, "price": 90}
 			}
 		},
 		"light_shield": {
@@ -399,11 +304,7 @@
 			"size": [2, 2],
 			"can_roll": ["evasion"],
 			"pieces": {
-				"hide_buckler": {"name": "Hide Buckler", "adds": {"evasion": 10, "block": 16}, "requires": {"dexterity": 14}, "price": 160},
-				"hunters_targe": {"name": "Hunter's Targe", "adds": {"evasion": 29, "block": 18}, "requires": {"level": 13, "dexterity": 34}, "price": 1360},
-				"wolfhide_targe": {"name": "Wolfhide Targe", "adds": {"evasion": 60, "block": 20}, "requires": {"level": 29, "dexterity": 64}, "price": 3200},
-				"raven_targe": {"name": "Raven Targe", "adds": {"evasion": 102, "block": 22}, "requires": {"level": 47, "dexterity": 94}, "price": 6000},
-				"nightstalker_buckler": {"name": "Nightstalker Buckler", "adds": {"evasion": 150, "block": 24}, "requires": {"level": 65, "dexterity": 128}, "price": 9600}
+				"hide_buckler": {"name": "Hide Buckler", "adds": {"evasion": 10, "block": 16}, "requires": {"dexterity": 14}, "price": 160}
 			}
 		},
 		"magical_shield": {
@@ -415,11 +316,7 @@
 			"size": [2, 3],
 			"can_roll": ["magical_shield", "spell"],
 			"pieces": {
-				"carved_ward": {"name": "Carved Ward", "adds": {"magical_shield": 10, "armour": 1, "evasion": 1, "block": 14}, "requires": {"intelligence": 14}, "price": 160},
-				"acolytes_ward": {"name": "Acolyte's Ward", "adds": {"magical_shield": 29, "armour": 4, "evasion": 4, "block": 16}, "requires": {"level": 13, "intelligence": 34}, "price": 1360},
-				"seers_mirror": {"name": "Seer's Mirror", "adds": {"magical_shield": 60, "armour": 7, "evasion": 7, "block": 18}, "requires": {"level": 29, "intelligence": 60}, "price": 3200},
-				"ribcage_ward": {"name": "Ribcage Ward", "adds": {"magical_shield": 102, "armour": 12, "evasion": 12, "block": 20}, "requires": {"level": 47, "intelligence": 89}, "price": 6000},
-				"archons_aegis": {"name": "Archon's Aegis", "adds": {"magical_shield": 150, "armour": 18, "evasion": 18, "block": 22}, "requires": {"level": 65, "intelligence": 123}, "price": 9600}
+				"carved_ward": {"name": "Carved Ward", "adds": {"magical_shield": 10, "armour": 1, "evasion": 1, "block": 14}, "requires": {"intelligence": 14}, "price": 160}
 			}
 		},
 		"medium_shield": {
@@ -431,11 +328,7 @@
 			"size": [2, 3],
 			"can_roll": ["armour", "evasion"],
 			"pieces": {
-				"studded_round_shield": {"name": "Studded Round Shield", "adds": {"evasion": 6, "armour": 5, "block": 20}, "requires": {"strength": 8, "dexterity": 9}, "price": 160},
-				"chainbound_shield": {"name": "Chainbound Shield", "adds": {"armour": 20, "evasion": 13, "block": 22}, "requires": {"level": 13, "strength": 23, "dexterity": 15}, "price": 1360},
-				"raiders_shield": {"name": "Raider's Shield", "adds": {"armour": 41, "evasion": 28, "block": 24}, "requires": {"level": 29, "strength": 42, "dexterity": 30}, "price": 3200},
-				"skullface_shield": {"name": "Skullface Shield", "adds": {"evasion": 70, "armour": 47, "block": 26}, "requires": {"level": 47, "strength": 42, "dexterity": 64}, "price": 6000},
-				"wardens_heater": {"name": "Warden's Heater", "adds": {"armour": 103, "evasion": 69, "block": 28}, "requires": {"level": 65, "strength": 89, "dexterity": 60}, "price": 9600}
+				"studded_round_shield": {"name": "Studded Round Shield", "adds": {"evasion": 6, "armour": 5, "block": 20}, "requires": {"strength": 8, "dexterity": 9}, "price": 160}
 			}
 		},
 		"heavy_shield": {
@@ -447,11 +340,7 @@
 			"size": [2, 4],
 			"can_roll": ["armour"],
 			"pieces": {
-				"iron_kite_shield": {"name": "Iron Kite Shield", "adds": {"armour": 10, "block": 24, "move_penalty": 2}, "requires": {"strength": 17}, "price": 160},
-				"soldiers_kite_shield": {"name": "Soldier's Kite Shield", "adds": {"armour": 30, "block": 26, "move_penalty": 2}, "requires": {"level": 13, "strength": 38}, "price": 1360},
-				"knights_greatshield": {"name": "Knight's Greatshield", "adds": {"armour": 63, "block": 28, "move_penalty": 2}, "requires": {"level": 29, "strength": 72}, "price": 3200},
-				"gothic_pavise": {"name": "Gothic Pavise", "adds": {"armour": 107, "block": 30, "move_penalty": 2}, "requires": {"level": 47, "strength": 110}, "price": 6000},
-				"dreadplate_bulwark": {"name": "Dreadplate Bulwark", "adds": {"armour": 157, "block": 32, "move_penalty": 2}, "requires": {"level": 65, "strength": 149}, "price": 9600}
+				"iron_kite_shield": {"name": "Iron Kite Shield", "adds": {"armour": 10, "block": 24, "move_penalty": 2}, "requires": {"strength": 17}, "price": 160}
 			}
 		},
 		"light_cloak": {
@@ -463,11 +352,7 @@
 			"size": [2, 3],
 			"can_roll": ["evasion"],
 			"pieces": {
-				"travel_cloak": {"name": "Travel Cloak", "adds": {"evasion": 6}, "requires": {"dexterity": 12}, "price": 140},
-				"hunters_cloak": {"name": "Hunter's Cloak", "adds": {"evasion": 17}, "requires": {"level": 15, "dexterity": 28}, "price": 1190},
-				"wolfskin_cloak": {"name": "Wolfskin Cloak", "adds": {"evasion": 35}, "requires": {"level": 31, "dexterity": 52}, "price": 2800},
-				"raven_cloak": {"name": "Raven Cloak", "adds": {"evasion": 59}, "requires": {"level": 49, "dexterity": 77}, "price": 5250},
-				"nightstalker_cloak": {"name": "Nightstalker Cloak", "adds": {"evasion": 88}, "requires": {"level": 67, "dexterity": 105}, "price": 8400}
+				"travel_cloak": {"name": "Travel Cloak", "adds": {"evasion": 6}, "requires": {"dexterity": 12}, "price": 140}
 			}
 		},
 		"magical_cloak": {
@@ -479,11 +364,7 @@
 			"size": [2, 3],
 			"can_roll": ["magical_shield", "spell"],
 			"pieces": {
-				"linen_cape": {"name": "Linen Cape", "adds": {"magical_shield": 6, "armour": 1, "evasion": 1}, "requires": {"intelligence": 11}, "price": 140},
-				"acolytes_cape": {"name": "Acolyte's Cape", "adds": {"magical_shield": 17, "armour": 2, "evasion": 2}, "requires": {"level": 15, "intelligence": 28}, "price": 1190},
-				"seers_cape": {"name": "Seer's Cape", "adds": {"magical_shield": 35, "armour": 4, "evasion": 4}, "requires": {"level": 31, "intelligence": 49}, "price": 2800},
-				"bone_shroud": {"name": "Bone Shroud", "adds": {"magical_shield": 59, "armour": 7, "evasion": 7}, "requires": {"level": 49, "intelligence": 74}, "price": 5250},
-				"archons_shroud": {"name": "Archon's Shroud", "adds": {"magical_shield": 88, "armour": 10, "evasion": 10}, "requires": {"level": 67, "intelligence": 102}, "price": 8400}
+				"linen_cape": {"name": "Linen Cape", "adds": {"magical_shield": 6, "armour": 1, "evasion": 1}, "requires": {"intelligence": 11}, "price": 140}
 			}
 		},
 		"medium_cloak": {
@@ -495,11 +376,7 @@
 			"size": [2, 3],
 			"can_roll": ["armour", "evasion"],
 			"pieces": {
-				"studded_cape": {"name": "Studded Cape", "adds": {"evasion": 4, "armour": 3}, "requires": {"strength": 6, "dexterity": 8}, "price": 140},
-				"chainhemmed_cloak": {"name": "Chainhemmed Cloak", "adds": {"armour": 12, "evasion": 8}, "requires": {"level": 15, "strength": 19, "dexterity": 13}, "price": 1190},
-				"raiders_cloak": {"name": "Raider's Cloak", "adds": {"armour": 24, "evasion": 16}, "requires": {"level": 31, "strength": 35, "dexterity": 24}, "price": 2800},
-				"scaled_cloak": {"name": "Scaled Cloak", "adds": {"evasion": 41, "armour": 27}, "requires": {"level": 49, "strength": 35, "dexterity": 52}, "price": 5250},
-				"wardens_cloak": {"name": "Warden's Cloak", "adds": {"armour": 60, "evasion": 40}, "requires": {"level": 67, "strength": 74, "dexterity": 49}, "price": 8400}
+				"studded_cape": {"name": "Studded Cape", "adds": {"evasion": 4, "armour": 3}, "requires": {"strength": 6, "dexterity": 8}, "price": 140}
 			}
 		},
 		"heavy_cloak": {
@@ -511,11 +388,7 @@
 			"size": [2, 3],
 			"can_roll": ["armour"],
 			"pieces": {
-				"ironlined_cape": {"name": "Ironlined Cape", "adds": {"armour": 6, "move_penalty": 1}, "requires": {"strength": 14}, "price": 140},
-				"soldiers_greatcloak": {"name": "Soldier's Greatcloak", "adds": {"armour": 18, "move_penalty": 1}, "requires": {"level": 15, "strength": 31}, "price": 1190},
-				"knights_greatcloak": {"name": "Knight's Greatcloak", "adds": {"armour": 37, "move_penalty": 1}, "requires": {"level": 31, "strength": 59}, "price": 2800},
-				"gothic_greatcloak": {"name": "Gothic Greatcloak", "adds": {"armour": 62, "move_penalty": 1}, "requires": {"level": 49, "strength": 91}, "price": 5250},
-				"dreadplate_greatcloak": {"name": "Dreadplate Greatcloak", "adds": {"armour": 92, "move_penalty": 1}, "requires": {"level": 67, "strength": 122}, "price": 8400}
+				"ironlined_cape": {"name": "Ironlined Cape", "adds": {"armour": 6, "move_penalty": 1}, "requires": {"strength": 14}, "price": 140}
 			}
 		}
 	}
