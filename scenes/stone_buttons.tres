@@ -4,6 +4,21 @@
 [ext_resource type="FontFile" path="res://assets/fonts/carved.fnt" id="2"]
 [ext_resource type="FontFile" path="res://assets/fonts/cinzel.woff2" id="3"]
 
+[sub_resource type="StyleBoxFlat" id="list"]
+bg_color = Color(0.055, 0.052, 0.05, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4, 0.4, 0.41, 1)
+content_margin_left = 6.0
+content_margin_top = 12.0
+content_margin_right = 6.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="line"]
+bg_color = Color(0.72, 0.76, 0.85, 0.16)
+
 [sub_resource type="StyleBoxTexture" id="normal"]
 texture = ExtResource("1")
 modulate_color = Color(1, 1, 1, 1)
@@ -21,6 +36,36 @@ texture = ExtResource("1")
 modulate_color = Color(0.5, 0.5, 0.5, 1)
 
 [sub_resource type="StyleBoxTexture" id="focus"]
+texture = ExtResource("1")
+modulate_color = Color(1.6, 1.5, 1.35, 0.35)
+
+[sub_resource type="StyleBoxTexture" id="drop_normal"]
+content_margin_left = 16.0
+content_margin_right = 0.0
+texture = ExtResource("1")
+modulate_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxTexture" id="drop_hover"]
+content_margin_left = 16.0
+content_margin_right = 0.0
+texture = ExtResource("1")
+modulate_color = Color(1.35, 1.32, 1.26, 1)
+
+[sub_resource type="StyleBoxTexture" id="drop_pressed"]
+content_margin_left = 16.0
+content_margin_right = 0.0
+texture = ExtResource("1")
+modulate_color = Color(0.7, 0.72, 0.76, 1)
+
+[sub_resource type="StyleBoxTexture" id="drop_disabled"]
+content_margin_left = 16.0
+content_margin_right = 0.0
+texture = ExtResource("1")
+modulate_color = Color(0.5, 0.5, 0.5, 1)
+
+[sub_resource type="StyleBoxTexture" id="drop_focus"]
+content_margin_left = 16.0
+content_margin_right = 0.0
 texture = ExtResource("1")
 modulate_color = Color(1.6, 1.5, 1.35, 0.35)
 
@@ -43,3 +88,20 @@ Button/styles/focus = SubResource("focus")
 Button/styles/hover = SubResource("hover")
 Button/styles/normal = SubResource("normal")
 Button/styles/pressed = SubResource("pressed")
+OptionButton/constants/arrow_margin = 24
+OptionButton/styles/normal = SubResource("drop_normal")
+OptionButton/styles/hover = SubResource("drop_hover")
+OptionButton/styles/pressed = SubResource("drop_pressed")
+OptionButton/styles/disabled = SubResource("drop_disabled")
+OptionButton/styles/focus = SubResource("drop_focus")
+PopupMenu/colors/font_color = Color(0.95, 0.94, 0.91, 1)
+PopupMenu/colors/font_hover_color = Color(1, 1, 1, 1)
+PopupMenu/constants/indent = 1
+PopupMenu/constants/item_end_padding = 0
+PopupMenu/constants/item_start_padding = 0
+PopupMenu/constants/h_separation = 0
+PopupMenu/constants/v_separation = 14
+PopupMenu/fonts/font = SubResource("spaced")
+PopupMenu/font_sizes/font_size = 16
+PopupMenu/styles/hover = SubResource("line")
+PopupMenu/styles/panel = SubResource("list")

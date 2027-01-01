@@ -177,10 +177,6 @@ func _ready() -> void:
 	death_screen.left.connect(_on_return_from_death)
 	$Interface.add_child(death_screen)
 	$Interface/Hud.setup_map(self)
-	var menu_box: Control = $Interface/PauseMenu/Center/Box
-	var opacity := MapOpacityRow.new()
-	menu_box.add_child(opacity)
-	menu_box.move_child(opacity, $Interface/PauseMenu/Center/Box/Leave.get_index())
 
 
 func _add_monster(id: String, at: Vector2, entry: Dictionary = {}) -> void:
@@ -1335,6 +1331,11 @@ func _on_keybinds_pressed() -> void:
 func _on_audio_pressed() -> void:
 	$Interface/PauseMenu/Center.hide()
 	$Interface/PauseMenu/AudioMenu.open()
+
+
+func _on_interface_pressed() -> void:
+	$Interface/PauseMenu/Center.hide()
+	$Interface/PauseMenu/InterfaceMenu.open()
 
 
 func _on_submenu_closed() -> void:

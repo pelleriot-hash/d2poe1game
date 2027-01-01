@@ -4,6 +4,9 @@
 [ext_resource type="PackedScene" path="res://scenes/keybinds_menu.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/audio_menu.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/main_menu_background.tscn" id="4"]
+[ext_resource type="Theme" path="res://scenes/stone_buttons.tres" id="stone"]
+[ext_resource type="PackedScene" path="res://scenes/interface_menu.tscn" id="interface"]
+[ext_resource type="Theme" path="res://scenes/carved_text.tres" id="text"]
 
 [node name="SettingsMenu" type="Control"]
 layout_mode = 3
@@ -11,6 +14,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
+theme = ExtResource("stone")
 
 [node name="Background" parent="." instance=ExtResource("4")]
 
@@ -27,8 +31,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 
 [node name="Box" type="VBoxContainer" parent="Center"]
-custom_minimum_size = Vector2(560, 0)
+custom_minimum_size = Vector2(820, 0)
 theme_override_constants/separation = 14
+theme = ExtResource("text")
 
 [node name="Title" type="Label" parent="Center/Box"]
 text = "Settings"
@@ -36,6 +41,8 @@ horizontal_alignment = 1
 theme_override_font_sizes/font_size = 31
 
 [node name="Options" type="GridContainer" parent="Center/Box"]
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(820, 0)
 columns = 2
 theme_override_constants/h_separation = 20
 theme_override_constants/v_separation = 14
@@ -45,14 +52,20 @@ text = "Display mode"
 size_flags_horizontal = 3
 
 [node name="Mode" type="OptionButton" parent="Center/Box/Options"]
-custom_minimum_size = Vector2(300, 48)
+custom_minimum_size = Vector2(340, 63)
+texture_filter = 4
+alignment = 1
+theme_override_font_sizes/font_size = 16
 
 [node name="ResolutionLabel" type="Label" parent="Center/Box/Options"]
 text = "Resolution"
 size_flags_horizontal = 3
 
 [node name="Resolution" type="OptionButton" parent="Center/Box/Options"]
-custom_minimum_size = Vector2(300, 48)
+custom_minimum_size = Vector2(340, 63)
+texture_filter = 4
+alignment = 1
+theme_override_font_sizes/font_size = 16
 
 [node name="Note" type="Label" parent="Center/Box"]
 horizontal_alignment = 1
@@ -67,22 +80,33 @@ alignment = 1
 theme_override_constants/separation = 20
 
 [node name="Keybinds" type="Button" parent="Center/Box/More"]
-custom_minimum_size = Vector2(170, 48)
-text = "Keybinds"
+custom_minimum_size = Vector2(260, 63)
+text = "KEYBINDS"
+texture_filter = 4
 
 [node name="Audio" type="Button" parent="Center/Box/More"]
-custom_minimum_size = Vector2(170, 48)
-text = "Audio"
+custom_minimum_size = Vector2(260, 63)
+text = "AUDIO"
+texture_filter = 4
+
+[node name="Interface" type="Button" parent="Center/Box/More"]
+custom_minimum_size = Vector2(260, 63)
+text = "USER INTERFACE"
+texture_filter = 4
 
 [node name="Back" type="Button" parent="Center/Box"]
-custom_minimum_size = Vector2(170, 48)
+custom_minimum_size = Vector2(260, 63)
 size_flags_horizontal = 4
-text = "Back"
+text = "BACK"
+texture_filter = 4
 
 [node name="KeybindsMenu" parent="." instance=ExtResource("2")]
 visible = false
 
 [node name="AudioMenu" parent="." instance=ExtResource("3")]
+visible = false
+
+[node name="InterfaceMenu" parent="." instance=ExtResource("interface")]
 visible = false
 
 [connection signal="item_selected" from="Center/Box/Options/Mode" to="." method="_on_mode_item_selected"]
@@ -92,3 +116,5 @@ visible = false
 [connection signal="pressed" from="Center/Box/More/Audio" to="." method="_on_audio_pressed"]
 [connection signal="closed" from="KeybindsMenu" to="." method="_on_submenu_closed"]
 [connection signal="closed" from="AudioMenu" to="." method="_on_submenu_closed"]
+[connection signal="pressed" from="Center/Box/More/Interface" to="." method="_on_interface_pressed"]
+[connection signal="closed" from="InterfaceMenu" to="." method="_on_submenu_closed"]

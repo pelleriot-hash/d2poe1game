@@ -50,7 +50,9 @@ for chars, top, bottom in rows:
         base = boxes[names.index('!')][3]
     for c, b in zip(names, boxes):
         glyphs[c] = (b, base)
+# the colon in the drawing looks like a semicolon, so it is made of two full stops
 cap = np.median([glyphs[c][1] - glyphs[c][0][1] for c in 'EFHIKLTZ'])
+digit = np.median([glyphs[c][1] - glyphs[c][0][1] for c in '0123456789'])
 f = 34.0 / cap                  # shrunk to about the size it is shown at, so that it stays smooth
 size = int(round(34 / 0.70))
 # see-through around the letters, which keep their carved shading
@@ -64,7 +66,19 @@ px, py, row = pad, pad, 0
 lines = []
 base_line = int(round(size * 1.02))
 for c, ((x0, y0, x1, y1), base) in glyphs.items():
+    # the digits are drawn small, and should stand as tall as the capitals
+    f = 34.0 / (digit if c.isdigit() else cap)
+    if c == '%':
+        f = 34.0 / (y1 - y0)
     part = np.dstack([rgb[y0:y1, x0:x1], soft[y0:y1, x0:x1] * 255]).astype(np.uint8)
+    if c == ':':
+        x0, y0, x1, y1 = glyphs['.'][0]
+        dot = np.dstack([rgb[y0:y1, x0:x1], soft[y0:y1, x0:x1] * 255]).astype(np.uint8)
+        y0 = base - int(round(cap * 0.62))
+        part = np.zeros((base - y0, x1 - x0, 4), np.uint8)
+        part[:len(dot)] = dot
+        part[-len(dot):] = dot
+        y1 = base
     w, h = max(1, round((x1 - x0) * f)), max(1, round((y1 - y0) * f))
     part = Image.fromarray(part).resize((w, h), Image.LANCZOS)
     w, h = w + 2 * EDGE, h + 2 * EDGE
