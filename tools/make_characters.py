@@ -23,7 +23,7 @@ LARGER, SAMPLES = 2, 14
 MIDDLE = .3                      # how much nearer the camera a point 0.6 above the feet is than the feet
 BRIGHT = 1.45                    # they stand out a little from the ground
 # How much bigger they are drawn in the world than their weapons. The classes that aren't rebuilt yet have 1.
-WORLD = {"northborn": 1.25}
+WORLD = {"northborn": 1.25, "outcast": 1.25}
 
 
 def size(class_id, style, sheet):

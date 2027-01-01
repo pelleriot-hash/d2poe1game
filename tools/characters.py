@@ -148,14 +148,18 @@ def cloth_frames(class_id, name, coarse):
 
 
 # Classes that move as recorded people do (mocap.py), on a body with a person's own proportions.
-RECORDED = {"northborn": 1.08}             # and how much bigger than the others they are drawn, every way alike
+RECORDED = {"northborn": 1.08, "outcast": 1.0}             # and how much bigger than the others they are drawn, every way alike
 _actors = {}
 
 
 def actor(class_id, coarse=1.0):
-    import mocap
+    import class_bodies, class_moves, mocap
     if (class_id, coarse) not in _actors:
-        _actors[class_id, coarse] = mocap.Actor(northborn.SHAPES, 1.15, lambda c: northborn.northborn(c, arms=1.04, hands=1.10), coarse)
+        kind, shapes, height, build = {
+            "northborn": (mocap.Actor, northborn.SHAPES, 1.15, lambda c: northborn.northborn(c, arms=1.04, hands=1.10)),
+            "outcast": (class_moves.Outcast, class_bodies.OUTCAST, 1.15, class_bodies.outcast),
+        }[class_id]
+        _actors[class_id, coarse] = kind(shapes, height, build, coarse)
     return _actors[class_id, coarse]
 
 
