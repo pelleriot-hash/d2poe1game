@@ -232,8 +232,11 @@ func _columns(action: String) -> int:
 
 
 func _sheet_columns(path: String, action: String) -> int:
+	# Where there is no picture of the action, and in the hand that doesn't swing, it is the one of walking.
+	if path.ends_with("_walk.png"):
+		action = "walk"
 	if path.get_base_dir() == _class.sprite.get_base_dir():
-		return _columns("walk" if action != "attack" and not path.ends_with("_%s.png" % action) else action)
+		return _columns(action)
 	return ATTACK_COLUMNS if action == "attack" else COLUMNS
 
 
