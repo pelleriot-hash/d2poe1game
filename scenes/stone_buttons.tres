@@ -1,7 +1,8 @@
 [gd_resource type="Theme" format=3]
 
 [ext_resource type="Texture2D" path="res://assets/main_menu/button.png" id="1"]
-[ext_resource type="FontFile" path="res://assets/fonts/cinzel.woff2" id="2"]
+[ext_resource type="FontFile" path="res://assets/fonts/carved.fnt" id="2"]
+[ext_resource type="FontFile" path="res://assets/fonts/cinzel.woff2" id="3"]
 
 [sub_resource type="StyleBoxTexture" id="normal"]
 texture = ExtResource("1")
@@ -25,10 +26,16 @@ modulate_color = Color(1.6, 1.5, 1.35, 0.35)
 
 [sub_resource type="FontVariation" id="spaced"]
 base_font = ExtResource("2")
+fallbacks = Array[Font]([ExtResource("3")])
 spacing_glyph = 2
 
 [resource]
-Button/colors/font_color = Color(0.86, 0.85, 0.82, 1)
+Button/colors/font_color = Color(0.95, 0.94, 0.91, 1)
+Button/colors/font_disabled_color = Color(0.45, 0.45, 0.45, 1)
+Button/colors/font_focus_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(1, 1, 1, 1)
 Button/fonts/font = SubResource("spaced")
 Button/font_sizes/font_size = 21
 Button/styles/disabled = SubResource("disabled")
