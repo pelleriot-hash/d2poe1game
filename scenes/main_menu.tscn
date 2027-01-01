@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/main_menu.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/main_menu_background.tscn" id="2"]
 [ext_resource type="Texture2D" path="res://assets/main_menu/button.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/main_menu/title.png" id="4"]
 
 [sub_resource type="StyleBoxTexture" id="normal"]
 texture = ExtResource("3")
@@ -63,12 +64,14 @@ custom_minimum_size = Vector2(360, 0)
 theme_override_constants/separation = 14
 theme = SubResource("buttons")
 
-[node name="Title" type="Label" parent="Center/Box"]
-text = "Metaconceptica"
-horizontal_alignment = 1
-theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.03, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 47
+[node name="Title" type="TextureRect" parent="Center/Box"]
+texture_filter = 4
+custom_minimum_size = Vector2(600, 200)
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Play" type="Button" parent="Center/Box"]
 custom_minimum_size = Vector2(300, 58)
