@@ -662,6 +662,7 @@ func check_pause_menu(area: Node, window: Control) -> void:
 	check(paused and menu.visible and player.is_walking() and player.grid_position == stood, "Esc pauses the game, even in the middle of a walk")
 	await press_key(KEY_C)
 	check(not window.visible, "C does nothing while the menu is open")
+	await check_time_stands_still(area)
 
 	await click(menu.get_node("Center/Box/Keybinds"))
 	check(keybinds.visible and not menu.get_node("Center").visible, "the Esc menu opens the keybinds")
@@ -691,6 +692,7 @@ func check_pause_menu(area: Node, window: Control) -> void:
 	check(not interface.visible and menu.get_node("Center").visible and paused, "Esc goes back from User Interface to the menu")
 	await press_key(KEY_ESCAPE)
 	check(not paused and not menu.visible, "Esc in the menu goes on with the game")
+	check(area.get_node("Interface/Help").visible, "the help text is back after the menu")
 	var bar_buttons: Node = area.get_node("Interface/Hud/Bar/Buttons")
 	check(bar_buttons.get_node("Character").text == "Character (I)" and bar_buttons.get_node("Inventory").text == "Inventory (C)", "the bar's buttons show the new keys")
 	await press_key(KEY_C)
@@ -716,6 +718,21 @@ func check_pause_menu(area: Node, window: Control) -> void:
 	check(menu.visible and not paused, "the pause can be turned off for multiplayer")
 	await press_key(KEY_ESCAPE)
 	area.menu_pauses = true
+
+
+## With the Esc menu open, nothing happens to the character and only Esc does something.
+func check_time_stands_still(area: Node) -> void:
+	var life: int = area.stats.life
+	area.stats.life = 1
+	area._process(60.0)
+	check(area.stats.life == 1, "no life comes back while the game is paused")
+	area.stats.life = life
+	var level: int = area.stats.level
+	var lying: int = area.on_ground.size()
+	await press_key(KEY_L)
+	await press_key(KEY_H)
+	check(area.stats.level == level and area.on_ground.size() == lying, "no other key does anything in the game while the menu is open")
+	check(not area.get_node("Interface/Help").visible, "the help text doesn't show through the menu")
 
 
 func click(button: Control) -> void:
