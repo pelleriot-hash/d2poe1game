@@ -19,9 +19,11 @@ from character_rig import BONES, ENDS, INDEX, SIDES, Cloth, apply, held_axis, jo
 
 V = np.array
 SAMPLES = 8                      # as many as it takes for the grain not to show at the size of the game
+TRUNK = ("pelvis", "spine", "chest", "neck")
 SLOTS = ("boots", "chest", "belt", "gloves", "shoulders", "helmet")
 # How much nearer a slot counts than it is, in tiles: what is worn over something else wins where they touch.
 OVER = {"body": 0.0, "boots": .030, "chest": .030, "belt": .045, "gloves": .040, "shoulders": .045, "helmet": .040, "weapon": .0}
+UNDER = .026                     # and how much less the loose cloth of a piece counts, so that it stays under the plates of the piece
 # How thick the limbs of the standard body are, which the pieces were modelled on.
 THICK = {"uarm": .036, "farm": .027, "hand": .026, "thigh": .056, "shin": .040, "foot": .034}
 
@@ -38,6 +40,13 @@ def covered(pieces):
 def ease(x, a, b):
     t = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
+
+
+# How much of the room between skin and armour is left at a height: 0 is the knee, 1 the hips and 2 the shoulders. The pieces are
+# modelled with the same room all the way down, which hides the waist and makes a barrel of a body that tapers.
+SNUG = ((.40, .55), (.70, .42), (1.0, .36), (1.35, .38), (1.60, .66), (1.80, 1.0))
+# How much narrower the waist gets, body and armour together: plates add to a waist more than they add to a chest.
+TUCK = ((.85, 0), (1.18, .11), (1.42, .11), (1.72, 0))
 
 
 class Fit:
@@ -68,6 +77,16 @@ class Fit:
             front, back = -np.percentile(q[:, 1], 1), np.percentile(q[:, 1], 99)
             deep.append((front + back) / 2 / DEEP(z))
             middle.append((back - front) / 2)
+        # The same for the skin itself, which the armour keeps close to, see snug().
+        self.levels = np.linspace(n["kneeL"][2] + .03, n["shoulderL"][2], 30)
+        ring = []
+        for z in self.levels:
+            q = trunk[np.abs(trunk[:, 2] - z) < .012]
+            front, back = np.percentile(q[:, 1], 1), np.percentile(q[:, 1], 99)
+            ring.append((np.percentile(np.abs(q[:, 0]), 98), (back - front) / 2, (front + back) / 2))
+        ring = np.array(ring)
+        self.ring = np.stack([np.convolve(np.pad(x, 2, mode="edge"), np.ones(5) / 5, "valid") for x in ring.T], 1)
+        self.marks = V([n["kneeL"][2], n["hipL"][2], n["shoulderL"][2]])
         soft = lambda x: np.convolve(np.pad(x, 2, mode="edge"), np.ones(5) / 5, "valid")
         self.wide, self.deep, self.middle = np.clip(soft(wide), .9, 1.5), np.clip(soft(deep), .9, 1.6), soft(middle)
         # The head: the standard skull sits in an egg around this point.
@@ -78,7 +97,7 @@ class Fit:
         size = V([np.abs(skull[:, 0]).max() / .0700, np.ptp(skull[:, 1]) / 2 / .0830])
         self.head = float(size.max())
         self.head1 = V([0, (skull[:, 1].min() + skull[:, 1].max()) / 2, high - .0745 * self.head])
-        self.limbs = {}
+        self.limbs, self.core = {}, {}
         for name in BONES[5:]:
             kind, (a, c) = name[:-1], ENDS[name]
             o0, o1, n0, n1 = o[a], o[c], n[a], n[c]
@@ -89,12 +108,18 @@ class Fit:
             girth = np.median(np.linalg.norm(near - n0 - np.outer((near - n0) @ way, way), axis=1)) if len(near) else THICK[kind]
             thick = float(np.clip(girth / THICK[kind], .95, 1.5))
             self.limbs[name] = o0, unit(o1 - o0), np.linalg.norm(n1 - n0) / np.linalg.norm(o1 - o0), n0, way, thick
+            if kind == "thigh":                          # the flesh lies in front of the bone: where its middle is, and how far it reaches from there
+                side = p[w[:, INDEX[name]] > .4] - n0
+                t = side @ way
+                side = (side - np.outer(t, way))[(t > .05 * np.linalg.norm(n1 - n0)) & (t < .65 * np.linalg.norm(n1 - n0))]
+                middle = (np.percentile(side, 4, axis=0) + np.percentile(side, 96, axis=0)) / 2
+                self.core[name] = middle, np.percentile(np.linalg.norm(side - middle, axis=1), 90)
 
     def bone(self, name, p):
-        if name in ("pelvis", "spine", "chest", "neck"):
+        if name in TRUNK:
             z = p[:, 2]
             s = lambda x: np.interp(z, self.at, x)
-            return np.stack([p[:, 0] * s(self.wide), p[:, 1] * s(self.deep) + s(self.middle), np.interp(z, self.z0, self.z1)], 1)
+            return self.snug(np.stack([p[:, 0] * s(self.wide), p[:, 1] * s(self.deep) + s(self.middle), np.interp(z, self.z0, self.z1)], 1))
         if name == "head":
             return (p - self.head0) * self.head + self.head1
         o0, was, long, n0, way, thick = self.limbs[name]
@@ -105,6 +130,26 @@ class Fit:
         from mocap import align
         side = (d - np.outer(t, was)) @ align(was, way).T
         return n0 + np.outer(t * long, way) + side * thick
+
+    def share(self, z):
+        """How much of the room between skin and armour is left at a height, see SNUG."""
+        return np.ones(len(z)) if SNUG is None else np.interp(np.interp(z, self.marks, [0, 1, 2]), *zip(*SNUG))
+
+    def tuck(self, p, w):
+        """Draws in the waist, see TUCK. For the body as well as for what lies over it, so that all of it still fits."""
+        k = 1 - np.interp(np.interp(p[:, 2], self.marks, [0, 1, 2]), *zip(*TUCK)) * sum(w[:, INDEX[x]] for x in TRUNK)
+        middle = np.interp(p[:, 2], self.levels, self.ring[:, 2])
+        return np.stack([p[:, 0] * k, middle + (p[:, 1] - middle) * k, p[:, 2]], 1)
+
+    def snug(self, p):
+        """Pulls what lies around the trunk in towards the skin, most at the waist. What lies over what stays the same."""
+        if SNUG is None:
+            return p
+        wide, deep, middle = (np.interp(p[:, 2], self.levels, x) for x in self.ring.T)
+        x, y = p[:, 0], p[:, 1] - middle
+        far = np.maximum(np.hypot(x / wide, y / deep), 1e-6)
+        near = np.where(far > 1, 1 + (far - 1) * self.share(p[:, 2]), far) / far
+        return np.stack([x * near, middle + y * near, p[:, 2]], 1)
 
     def __call__(self, p, w):
         p = np.asarray(p, float)
@@ -147,7 +192,9 @@ class Worn(Builder):
             w[:, INDEX["pelvis"]] -= low
             w[:, INDEX["thighL"]] += low * left
             w[:, INDEX["thighR"]] += low * (1 - left)
-        q["p"] = self.fit.clear(self.fit(q["p"], q["w"]))
+        fitted = self.fit(q["p"], q["w"])
+        trunk = sum(q["w"][:, INDEX[x]] for x in TRUNK)
+        q["p"] = self.fit.tuck(self.fit.clear(fitted, far=.022 * (1 - trunk * (1 - self.fit.share(fitted[:, 2])))), q["w"])
         q["w"] = w
         return made
 
@@ -155,13 +202,17 @@ class Worn(Builder):
         super().cloth(fn, *args, **more)
         c = self.cloths[-1]
         s = c["sim"]
-        grid = self.fit(s.rest.reshape(-1, 3), s.w).reshape(s.rest.shape)
+        grid = self.fit.tuck(self.fit(s.rest.reshape(-1, 3), s.w), s.w).reshape(s.rest.shape)
         stops = []
         for bone, a, b_, r in s.capsules:
             one = np.zeros((2, len(BONES)))
             one[:, INDEX[bone]] = 1
             a, b_ = self.fit(V([a, b_]), one)
-            stops.append((bone, a, b_, r * 1.1))
+            r *= 1.1
+            if bone in self.fit.core:
+                middle, reach = self.fit.core[bone]
+                a, b_, r = a + middle, b_ + middle * .4, max(r, reach + .010)
+            stops.append((bone, a, b_, r))
         c["sim"] = Cloth(grid, s.w, s.loose, stops, s.wrap, s.gravity, s.drag, s.stiff)
 
     def fist(self, s, mat, paint=None, lift=.0035):
@@ -250,7 +301,8 @@ def bare(actor, name, t, covered):
         trousers = q["slot"] == "chest" and q["mat"] == "north_wool"
         if q["show"] not in (None, "closedR", "closedL") or q["slot"] in covered and not trousers:
             continue
-        h = np.concatenate([q["p"], np.ones((len(q["p"]), 1))], 1)
+        p = fitting(actor).tuck(q["p"], q["w"]) if "chest" in covered else q["p"]
+        h = np.concatenate([p, np.ones((len(p), 1))], 1)
         out.append((np.einsum("nb,bij,nj->ni", w, m[:, :3], h), q["p"], q["f"], q["mat"], q["paint"], q["tone"], q["smooth"]) + (() if q["uv"] is None else (q["uv"],)))
         slots.append("body" if trousers or q["slot"] is None else q["slot"])
     loose = [c["slot"] for c in b.cloths if c["slot"] not in covered]
@@ -347,6 +399,11 @@ def metal(objects, id):
     return objects
 
 
+def nearer(o, slot):
+    """How much nearer to the camera an object counts than it is."""
+    return OVER[slot] - UNDER * (o.name.split(".")[0].endswith("_cloth"))
+
+
 def simulate(job):
     """The loose cloth of the body and of what it wears through one whole movement, kept in the folder for `whole`."""
     class_id, name, pieces, folder = job
@@ -387,7 +444,8 @@ def whole(job):
     for o, slot in zip(to_blender(body), slots):
         eight([o], OVER[slot])
     for id, slot in pieces.items():
-        eight(metal(to_blender(worn[id], id), id), OVER[slot])
+        for o in metal(to_blender(worn[id], id), id):
+            eight([o], nearer(o, slot))
     file = os.path.join(folder, "%s_%s_%02d" % (style, sheet, col))
     if not only_depth:
         np.save(file + ".npy", shoot())
