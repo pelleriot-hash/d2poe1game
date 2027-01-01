@@ -1476,6 +1476,10 @@ func check_trade(data: Node) -> void:
 	odd = { "x": data.npcs.merchant_1.duplicate() }
 	odd.x.seconds = 0.0
 	check(data.validate_npcs(odd, {}).size() == 1, "a movement that takes no time is reported")
+	var sheet: GDScript = load("res://scripts/player.gd")             # by path: its name can't be used before the game runs
+	for id: String in data.npcs:
+		var pictures: Vector2i = load(data.npcs[id].sprite).get_size()
+		check(pictures.x % int(data.npcs[id].get("columns", sheet.COLUMNS)) == 0 and pictures.y % sheet.ROWS == 0, "%s's pictures fit their columns and rows" % id)
 	odd = data.npcs.duplicate(true)
 	odd.merchant_1.stock = ["nothing", "short_sword"]
 	odd.merchant_2.magic_stock = ["nothing"]
@@ -1531,12 +1535,11 @@ func check_talking(area: Node) -> void:
 	var bag: RefCounted = area.inventory
 	var npc: Node2D = area._npcs[0]
 	var body: Sprite2D = npc._sprite
-	check(body.hframes > 1 and body.texture.get_width() % body.hframes == 0 and body.texture.get_height() % body.vframes == 0, "the blacksmith's pictures fit their columns and rows")
 	var shown := {}
 	for i: int in body.hframes * 2:
 		npc._process(npc._loop / body.hframes / 2.0)
 		shown[body.frame_coords.x] = true
-	check(shown.size() == body.hframes, "he moves while he waits, through all his pictures (%d)" % shown.size())
+	check(body.hframes > 1 and shown.size() == body.hframes, "the blacksmith moves while he waits, through all his pictures (%d)" % shown.size())
 	area.player.stop()
 	area.player.grid_position = Vector2(4.5, 13.5)
 	await process_frame
