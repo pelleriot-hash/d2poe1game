@@ -114,5 +114,25 @@ func _check_grid(characters: Node) -> void:
 		characters.create("Many" + char(65 + i), "outcast")
 	screen._refresh()
 	_tests.check(screen._cells.size() == 11 and screen.grid.get_child_count() == 12, "more than eight characters add rows")
+	_check_portraits(screen._cells[0])
 	screen.queue_free()
 	await _tests.process_frame
+
+
+## No weapon, however long, may reach out of the box.
+func _check_portraits(cell: Button) -> void:
+	var data: Node = _tests.root.get_node("GameData")
+	var weapons: Array = data.items.values().filter(func(item: Dictionary) -> bool: return item.has("in_hand"))
+	var outside: Array[String] = []
+	for id: String in data.starting_classes(data.classes):
+		var other := CharacterCell.new({ "id": "none", "name": "Portrait", "class": id })
+		_tests.root.add_child(other)
+		for item: Dictionary in weapons:
+			other._figure.hold_weapon(item, {} if item.get("two_handed", false) else item)
+			other.fit_figure()
+			var box: Rect2 = other.figure_box()
+			if not CharacterCell.PORTRAIT.grow(0.5).encloses(box) or box.size.y < 60.0:
+				outside.append("%s with %s: %s" % [id, item.name, box])
+		other.queue_free()
+	_tests.check(CharacterCell.PORTRAIT.grow(0.5).encloses(cell.figure_box()) and outside.is_empty(),
+			"every class stays inside its box with each of %d weapons %s" % [weapons.size(), outside.slice(0, 4)])
