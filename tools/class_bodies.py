@@ -224,7 +224,7 @@ def gloves(b, c, mat, lift=.0022):
     shell(b, c["body"], lambda m, mw: part(mw, "handL", "handR") > .45, lift, mat)
 
 
-def hair(b, c, where, layers, comb, turn=.34, curl=.2, points=11, clear=True, bones=("head", "neck", "chest"), out=.15, way=(0, .6, .1), parted=0.0):
+def hair(b, c, where, layers, comb, turn=.34, curl=.2, points=11, clear=True, bones=("head", "neck", "chest"), out=.15, way=(0, .6, .1), parted=0.0, within=None):
     """Hair from the scalp: where(x, y, z) of the head's faces, and layers of (how many, colour, how long, how thick)."""
     p, f, w, ez, face_y, k = c["p"], c["f"], c["w"], c["ez"], c["face_y"], b.coarse
     x, y, z = p[f].mean(1).T
@@ -234,7 +234,10 @@ def hair(b, c, where, layers, comb, turn=.34, curl=.2, points=11, clear=True, bo
         q, n = b.sample(p, f[on][:, [0, 1, 2]], int(count / k ** 1.6))
         side = np.sign(q[:, 0] + .004)
         ways = n * out + V(way) + np.stack([side * parted, 0 * side, 0 * side], 1)
-        b.strands(b.grow(q, ways, long * b.r.uniform(.6, 1.12, len(q)), comb, turn, points, curl, skull), radius * k ** .6, "hair", list(bones), paint=colour, soft=.05)
+        paths = b.grow(q, ways, long * b.r.uniform(.6, 1.12, len(q)), comb, turn, points, curl, skull)
+        if within:                                       # without the locks that would come through a hood this wide
+            paths = paths[~((np.abs(paths[..., 0]) > within) & (paths[..., 2] > c["mz"] - .035)).any(1)]
+        b.strands(paths, radius * k ** .6, "hair", list(bones), paint=colour, soft=.05)
 
 
 # ---------------------------------------------------------------- the Nobleman
@@ -350,7 +353,7 @@ def nobleman(coarse=1.0):
     k = coarse ** 1.4
     folk.beard(b, c, ((int(1100 / k), dark, .017, .0011 * coarse ** .5), (int(500 / k), warm, .019, .0009 * coarse ** .5)), 1.0)
     b.slot = "helmet"
-    hair(b, c, lambda x, y, z: (z > ez + .052 - .9 * (y - face_y - .035).clip(0, 1)) | ((y > ear_y + .004) & (z > mz + .004)), ((3600, dark, .105, .0018), (1300, warm, .100, .0012)), (0, .10, -1), .30, .45, 12, out=.2, way=(0, .62, .30), parted=.42)
+    hair(b, c, lambda x, y, z: (z > ez + .052 - .9 * (y - face_y - .035).clip(0, 1)) | ((y > ear_y + .004) & (z > mz + .004)), ((3600, dark, .092, .0018), (1300, warm, .088, .0012)), (0, .10, -1), .32, .22, 12, out=.2, way=(0, .62, .30), parted=.42)
     return b.finish()
 
 
@@ -404,8 +407,8 @@ def acolyte(coarse=1.0):
     b.slot = "chest"
     cm.skirt(b, .70, .075, .100, "aco_habit", worn(.55), hem=ragged(32, .10, 30), folds=.012, waves=11, fine=(300, 170), down=16, grow=.010, loose=.34, waist=(rx + .016, ry + .016))
     for angle in (0, 180):
-        cm.strip(b, angle, .70, .13, .125, "aco_linen", seed=3 + angle, flare=.118, waist=(rx + .030, ry + .032), look=lambda u, v, left=None: (red_cross(np.zeros((len(u), 4)), u, v, left), 1 - .5 * ramp(v, .5, 1.05)),
-                 hem=ragged(35 + angle, .10, 9), fine=(70, 170), grow=.040)
+        cm.strip(b, angle, .70, .13, .125, "aco_linen", seed=3 + angle, flare=.145, waist=(rx + .038, ry + .042), look=lambda u, v, left=None: (red_cross(np.zeros((len(u), 4)), u, v, left), 1 - .5 * ramp(v, .5, 1.05)),
+                 hem=ragged(35 + angle, .10, 9), fine=(70, 170), grow=.062)
     shell(b, body, lambda m, mw: (np.abs(m[:, 0]) < .070) & (m[:, 2] > .69) & (m[:, 2] < top + .03) & (part(mw, "pelvis", "spine", "chest") > .5), .024, "aco_linen", smooth=8)
     b.slot = "belt"
     cm.belt(b, .706, rx + .034, ry + .037, .034, .009, "north_leather", (0, 0), "silver", .026, spokes=2)
@@ -510,14 +513,14 @@ def mystic(coarse=1.0):
     b.slot = "shoulders"
     # -- the mantle with its sun brooch, and the long cape
     cm.cape(b, top + .022, .10, 196, "mys_violet", brocade(5, True, .045, .80, sun_sign), flare=.100, folds=.015, waves=7, hem=ragged(53, .12, 20), grow=.020, neck=(.074, .076), shoulders=(sx + .050, .108), wide=1.0)
-    cm.collar(b, top + .050, top - .100, "mys_violet", lambda u, v: brocade(7, False, .030, .17)(u, v, v - 1), wide=1.0, neck=(.056, .060), out=(sx + .072, .124), folds=.006, waves=9, drop=1.9, fine=(300, 80),
+    cm.collar(b, top + .078, top - .100, "mys_violet", lambda u, v: brocade(7, False, .030, .17)(u, v, v - 1), wide=1.0, neck=(.056, .060), out=(sx + .072, .124), folds=.006, waves=9, drop=1.9, fine=(300, 80),
               hem=lambda u: .55 + .45 * ramp(cm.FRONT(u), .03, .28))
     cm.sun(b, (0, folk.front(b, 0, top - .055) - .040, top - .045), .026, ["chest"])
     # -- long black hair out of the hood, two thin braids with gold
     raven, cool = "#171012", "#2a1e24"
     b.slot = "helmet"
-    hair(b, c, lambda x, y, z: (z > ez + .040 - .6 * np.clip(y - face_y - .03, 0, 1)) & (y < ear_y - .004), ((1900, raven, .26, .0017), (700, cool, .25, .0012)), (0, -.16, -1), .34, .18, 15, out=.05, way=(0, -.10, -.25), parted=.95)
-    folk.hood(b, c, "mys_violet", GOLD, room=.032, seed=4)
+    hair(b, c, lambda x, y, z: (z > ez + .040 - .6 * np.clip(y - face_y - .03, 0, 1)) & (y < ear_y - .004), ((3800, raven, .26, .0017), (1400, cool, .25, .0012)), (0, -.16, -1), .34, .12, 15, out=.02, way=(0, -.10, -.35), parted=.80, within=.070)
+    folk.hood(b, c, "mys_violet", GOLD, room=.030, seed=4)
     for k in (1, -1):
         b.braid([(k * .050, face_y + .040, ez - .020), (k * .060, face_y + .020, mz - .045), (k * .062, folk.front(b, k * .06, .84) - .045, .84), (k * .066, folk.front(b, k * .06, .76) - .050, .74)], .0080, "hair", ["head", "chest"], paint=cool)
         cm.ring(b, (k * .065, folk.front(b, k * .06, .76) - .050, .762), .0090, .0090, .010, .004, "gold", ["chest"], count=16)

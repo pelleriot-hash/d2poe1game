@@ -1,7 +1,8 @@
 """How the rebuilt classes move. They play the same recordings as the Northborn (mocap.py), each in its own way.
 
-The Outcast keeps low: knees bent, leaning forward, a blade in each hand. He shifts from foot to foot while he
-waits, and cuts flat and fast across with a small step of the hips, where the Northborn chops down.
+The Outcast keeps low, with a blade in each hand, and cuts flat and fast across. The Nobleman stands side-on like a
+fencer, a hand behind his back, and thrusts. The Acolyte stands square and brings his mace down from above.
+The Mystic hardly bends her knees: she stands tall with a hand raised, and strikes as if she pushed the air away.
 """
 import math
 import numpy as np
@@ -29,7 +30,8 @@ def facing(way):
     return unit((-way[1], -way[0], way[2]))
 
 
-class Outcast(Actor):
+class Own(Actor):
+    """A fighter with a guard, a strike and a bearing of its own. The numbers below are the Outcast's."""
     # The guard of each arm: upper arm, forearm and blade, as forward, right, up.
     RIGHT = ((-.08, .36, -.93), (.80, .10, -.42), (.84, -.12, .52))
     LEFT = ((.08, -.44, -.89), (.74, .12, -.60), (.80, .28, .52))
@@ -50,6 +52,14 @@ class Outcast(Actor):
     HEEL = [(0, .25), (.20, .1), (.42, 1.0), (.60, .9), (1, .25)]
     LOW = .050                                             # how far the knees let him down on guard
     FEET = {"Left": ((.030, -.105, 0), 10), "Right": ((-.040, .085, 0), -48)}
+    REAR, LIFTED = "Right", .25                            # the foot whose heel lifts in a strike, and how far on guard
+    BENT = (5, 10, 6, -2)                                  # how far the waist, chest, neck and head lean forward
+    LOOK = 14                                              # how far he looks about, in degrees
+    SWAY = .026                                            # how far his weight goes from foot to foot
+    GIVE = 32                                              # how far the wrists give in a strike, in degrees
+    # Walking and running: how much lower, how far forward he leans, how much the arms are held still, which way the blades point.
+    GO = {"walk": (.030, 9, .55, (.20, -.92, -.20)), "run": (.022, 7, 0, (.16, -.86, .42))}
+    ARMS = ((.02, .30, -.95), (.50, .16, -.85))            # where the arms are held then
 
     def place(self, m, n):
         i = self.rig.names.index(n)
@@ -77,11 +87,11 @@ class Outcast(Actor):
         return out
 
     def turns(self, name, t):
-        if name in ("stand", "attack"):
-            return self.ready(t) if name == "stand" else self.strike(t)
-        if name in ("run", "walk"):
-            return self.go(name, t)
-        return super().turns(name, t)
+        kind = name.replace("_two_handed", "")
+        if kind not in ("stand", "attack", "run", "walk"):
+            return super().turns(name, t)
+        out, hips = self.ready(t) if kind == "stand" else self.strike(t) if kind == "attack" else self.go(kind, t)
+        return (self.two_hands(kind, t, out, hips), hips) if name != kind else (out, hips)
 
     def go(self, kind, t):
         """Walking and running: what was recorded, but lower and bent forward, the blades held clear of the legs."""
@@ -95,15 +105,14 @@ class Outcast(Actor):
             way = unit(goals[s] - root)
             off = (knee - root) - way * float((knee - root) @ way)
             knees[s] = unit(off + V([0, -.02, 0]))
-        down, lean = (.030, 9) if kind == "walk" else (.022, 7)
+        down, lean, still, wants = self.GO[kind]
         hips = hips + [0, -.012, -down]
         out = self.trunk(out, Spine=(lean * .6, 0, 0), Spine1=(lean, 0, 0), LeftShoulder=(lean, 0, 0), RightShoulder=(lean, 0, 0), Neck1=(lean * .4, 0, 0), Head=(-lean * .2, 0, 0),
                          LeftArm=(lean * .3, 0, 0), RightArm=(lean * .3, 0, 0))
         out = self.legs(out, hips, goals, knees)
-        if kind == "walk":                                # he prowls: the arms hang a little out and hardly swing
-            out = self.arm(out, "Right", (.02, .30, -.95), (.50, .16, -.85), .55)
-            out = self.arm(out, "Left", (.02, -.30, -.95), (.50, -.16, -.85), .55)
-        wants = {"run": (.16, -.86, .42), "walk": (.20, -.92, -.20)}[kind]
+        if still:
+            for side, k in (("Right", 1), ("Left", -1)):
+                out = self.arm(out, side, *(V(way) * [1, k, 1] for way in self.ARMS), still)
         out = self.wrist(out, (-wants[0], wants[1], wants[2]))
         return self.wrist(out, wants, side="Left"), hips
 
@@ -114,7 +123,7 @@ class Outcast(Actor):
         hips = hips + [sway, -forward, -(self.LOW + drop)]
         goals, knees = {}, {}
         for side, (move, turn) in self.FEET.items():
-            lift = heel if side == "Right" else 0.0
+            lift = heel if side == self.REAR else 0.0
             goals[side] = self.place(stand, side + "Foot") + move + V([0, 0, .025 * lift])
             spin = spun(turn, "z")
             knees[side] = spin @ V([0, -1.0, 0])
@@ -130,22 +139,24 @@ class Outcast(Actor):
         out = out.copy()
         a = 2 * math.pi * t
         air, sway = (1 - math.cos(a)) / 2, math.sin(a)
-        out = self.trunk(out, Spine=(5, 0, 4), Spine1=(10 - 4 * air, -2 * sway, 10 + 3 * sway), LeftShoulder=(8 - 4 * air, 0, 10 + 3 * sway), RightShoulder=(8 - 4 * air, 0, 10 + 3 * sway),
-                         Neck1=(6, 0, 5 + 5 * sway), Head=(-2 + 2 * air, 0, 14 * math.sin(a + .6) - 14 * math.sin(.6)))
+        (waist, chest, neck, head), turn = self.BENT, self.TWIST[0][1]
+        out = self.trunk(out, Spine=(waist, 0, turn * .4), Spine1=(chest - 4 * air, -2 * sway, turn + 3 * sway), LeftShoulder=(chest * .8 - 4 * air, 0, turn + 3 * sway),
+                         RightShoulder=(chest * .8 - 4 * air, 0, turn + 3 * sway), Neck1=(neck, 0, turn * .4 + 5 * sway), Head=(head + 2 * air, 0, self.LOOK * (math.sin(a + .6) - math.sin(.6))))
         swell = lambda way, by: unit(V(way) + V(by) * air)
         out = self.arm(out, "Right", swell(self.RIGHT[0], (0, .11, 0)), swell(self.RIGHT[1], (0, 0, .22)))
         out = self.arm(out, "Left", swell(self.LEFT[0], (.05, -.10, 0)), swell(self.LEFT[1], (0, 0, .20)))
-        out, hips = self.footing(out, hips, 0, .026 * air, .25, .026 * sway)
+        out, hips = self.footing(out, hips, 0, .026 * air, self.LIFTED, self.SWAY * sway)
         out = self.wrist(out, facing(self.RIGHT[2]), 25)
         return self.wrist(out, facing(self.LEFT[2]), 25, side="Left"), hips
 
     def strike(self, t):
-        """A flat cut across from the right, the hips going in behind it, while the left blade comes back to guard his side.
-        It hits at 0.4, like everyone's. With the left hand the game shows it mirrored."""
+        """From the guard through the keys above, the hips going in behind the blow. It hits at 0.4, like everyone's. With the left hand the game shows it mirrored."""
         out, hips = self.calm(0)
         out = out.copy()
         twist, bow = between(self.TWIST, t), between(self.BOW, t)
-        out = self.trunk(out, Spine=(5 + bow * .5, 0, twist * .4), Spine1=(10 + bow, 0, twist), LeftShoulder=(8 + bow, 0, twist), RightShoulder=(8 + bow, 0, twist), Neck1=(6 + bow * .4, 0, twist * .4), Head=(-2, 0, twist * .05))
+        waist, chest, neck, head = self.BENT
+        out = self.trunk(out, Spine=(waist + bow * .5, 0, twist * .4), Spine1=(chest + bow, 0, twist), LeftShoulder=(chest * .8 + bow, 0, twist), RightShoulder=(chest * .8 + bow, 0, twist),
+                         Neck1=(neck + bow * .4, 0, twist * .4), Head=(head, 0, 0))
         blades = {}
         for side, keys in (("Right", self.RIGHT_CUT), ("Left", self.LEFT_CUT)):
             upper, lower, blade = between(keys, t)
@@ -153,5 +164,73 @@ class Outcast(Actor):
             blades[side] = blade
         out, hips = self.footing(out, hips, between(self.SHIFT, t), between(self.SINK, t), between(self.HEEL, t))
         for side, blade in blades.items():
-            out = self.wrist(out, facing(blade), 32, side=side)
+            out = self.wrist(out, facing(blade), self.GIVE, side=side)
         return out, hips
+
+
+class Outcast(Own):
+    """Low and quick: what Own describes."""
+
+
+class Nobleman(Own):
+    RIGHT = ((.30, .20, -.93), (.80, .02, -.58), (.96, .00, .18))
+    LEFT = ((-.52, -.42, -.74), (-.30, .74, -.45), (-.20, .90, .20))           # behind his back
+    RIGHT_CUT = [(0, *RIGHT),
+                 (.20, (-.32, .36, -.88), (.76, .06, -.62), (.95, .00, .22)),
+                 (.40, (.90, .06, -.38), (.90, .00, -.42), (1.0, -.02, .06)),
+                 (.56, (.90, .06, -.38), (.90, .00, -.42), (1.0, -.02, .04)),
+                 (1.0, *RIGHT)]
+    LEFT_CUT = [(0, *LEFT), (.20, *LEFT), (.42, (-.62, -.50, -.58), (-.72, -.10, -.60), (-.3, .5, -.6)), (.58, (-.62, -.50, -.58), (-.72, -.10, -.60), (-.3, .5, -.6)), (1.0, *LEFT)]
+    TWIST = [(0, 30), (.20, 16), (.40, 46), (.58, 46), (1, 30)]
+    BOW = [(0, 0), (.20, -2), (.40, 7), (.58, 7), (1, 0)]
+    SHIFT = [(0, 0), (.20, -.035), (.40, .115), (.58, .110), (1, 0)]
+    SINK = [(0, 0), (.20, .005), (.40, .045), (.58, .042), (1, 0)]
+    HEEL = [(0, .1), (.20, 0), (.40, .9), (.58, .9), (1, .1)]
+    LOW, REAR, LIFTED = .030, "Left", .1
+    FEET = {"Right": ((.030, -.120, 0), -4), "Left": ((-.020, .095, 0), 62)}
+    BENT, LOOK, SWAY = (0, -3, -2, -3), 9, .018
+    GIVE = 38
+    GO = {"walk": (.0, -2, .25, (-.10, -.95, -.25)), "run": (.0, 1, 0, (.12, -.88, .40))}
+    ARMS = ((.02, .20, -.97), (.34, .06, -.93))
+
+
+class Acolyte(Own):
+    RIGHT = ((.04, .32, -.95), (.74, .00, -.62), (.52, .10, .85))
+    LEFT = ((.16, -.30, -.94), (.72, .30, -.45), (.60, .60, .40))
+    RIGHT_CUT = [(0, *RIGHT),
+                 (.22, (.28, .52, .78), (-.28, -.12, .95), (-.90, .00, .40)),
+                 (.42, (.86, .16, -.42), (.86, -.10, -.50), (.80, -.10, .10)),
+                 (.58, (.62, .08, -.78), (.74, -.18, -.64), (.76, -.20, -.30)),
+                 (1.0, *RIGHT)]
+    LEFT_CUT = [(0, *LEFT), (.22, (.60, -.40, -.68), (.85, .10, .30), (.50, .60, .60)), (.46, (-.10, -.45, -.88), (.60, -.10, -.78), (.70, .20, .30)), (.60, (-.10, -.45, -.88), (.60, -.10, -.78), (.70, .20, .30)), (1.0, *LEFT)]
+    TWIST = [(0, 0), (.22, -14), (.42, 14), (.60, 16), (1, 0)]
+    BOW = [(0, 0), (.22, -7), (.42, 15), (.60, 17), (1, 0)]
+    SHIFT = [(0, 0), (.22, -.030), (.42, .060), (.60, .060), (1, 0)]
+    SINK = [(0, 0), (.22, -.010), (.42, .050), (.60, .050), (1, 0)]
+    HEEL = [(0, 0), (.22, 0), (.42, .8), (.60, .8), (1, 0)]
+    LOW, LIFTED = .026, 0
+    FEET = {"Left": ((.010, -.070, 0), 10), "Right": ((-.015, .055, 0), -30)}
+    BENT, LOOK, SWAY = (2, 3, 5, 3), 10, .022
+    GO = {"walk": (.0, 3, .35, (-.10, -.95, .10)), "run": (.008, 4, 0, (.16, -.80, .55))}
+    ARMS = ((.06, .20, -.97), (.52, .02, -.85))
+
+
+class Mystic(Own):
+    RIGHT = ((.00, .26, -.96), (.66, .14, -.66), (.42, .10, .90))
+    LEFT = ((.20, -.36, -.91), (.78, -.16, .18), (.30, .50, .80))               # a hand raised, as if she held a flame in it
+    RIGHT_CUT = [(0, *RIGHT),
+                 (.20, (-.10, .62, -.10), (.20, .25, .94), (-.60, .20, .76)),
+                 (.42, (.88, .16, -.28), (.94, -.06, -.12), (.40, -.10, .90)),
+                 (.58, (.84, .10, -.40), (.92, -.10, -.20), (.50, -.15, .84)),
+                 (1.0, *RIGHT)]
+    LEFT_CUT = [(0, *LEFT), (.20, (-.15, -.45, -.86), (.66, .10, .30), (.20, .50, .80)), (.42, (.62, -.34, -.60), (.90, -.10, .24), (.20, .40, .90)), (.58, (.60, -.34, -.62), (.90, -.10, .20), (.20, .40, .90)), (1.0, *LEFT)]
+    TWIST = [(0, -4), (.20, -18), (.42, 12), (.58, 14), (1, -4)]
+    BOW = [(0, 0), (.20, -5), (.42, 5), (.58, 5), (1, 0)]
+    SHIFT = [(0, 0), (.20, -.025), (.42, .050), (.58, .045), (1, 0)]
+    SINK = [(0, 0), (.20, 0), (.42, .012), (.58, .010), (1, 0)]
+    HEEL = [(0, 0), (.20, 0), (.42, .7), (.58, .6), (1, 0)]
+    LOW, LIFTED = .008, 0
+    FEET = {"Left": ((-.010, -.055, 0), 8), "Right": ((.008, .040, 0), -16)}
+    BENT, LOOK, SWAY = (0, -2, 0, -1), 12, .020
+    GO = {"walk": (.0, -1, .45, (-.10, -.60, .75)), "run": (.0, 3, .25, (.05, -.60, .78))}
+    ARMS = ((.05, .16, -.98), (.55, .06, -.80))
