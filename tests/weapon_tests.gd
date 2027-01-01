@@ -200,13 +200,16 @@ func check_turns(tests: SceneTree, area: Node) -> void:
 	player.cancel_attack()
 	player.struck.disconnect(note)
 	player.face(Vector2(1, -1))
-	_check(player.sprite.frame_coords.y == 6 and player.left_weapon.frame_coords.y == 6 and not player.left_weapon.flip_h and player.left_weapon.texture.resource_path.ends_with("_left_walk.png"), "the Northborn has pictures of what its left hand holds")
+	_check(player.sprite.frame_coords.y == 6 and player.left_weapon.frame_coords.y == 6 and not player.left_weapon.flip_h and player.left_weapon.texture.resource_path.ends_with("_left_idle.png"), "the Northborn has pictures of what its left hand holds")
 	var northborn: Dictionary = player._class
 	player._class = tests.root.get_node("GameData").classes.nobleman
+	var gait := player._gait
+	player._gait = "walk"
 	player._show_sheets(false)
 	player.face(Vector2(1, -1))
 	_check(player.sprite.frame_coords.y == 6 and player.weapon.frame_coords.y == 6 and player.left_weapon.frame_coords.y == 2 and player.left_weapon.flip_h and not player.sprite.flip_h, "facing right, the left hand shows the mirrored picture of facing left")
 	player._class = northborn
+	player._gait = gait
 	player._show_sheets(false)
 	_clear(area)
 	area.inventory.equipped.clear()
