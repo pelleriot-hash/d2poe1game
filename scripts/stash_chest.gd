@@ -17,7 +17,7 @@ var _name := Label.new()
 
 
 ## `closed` is the scenery of the closed chest, which this takes over.
-func setup(thing: Dictionary, at: Vector2, closed: Scenery) -> void:
+func setup(thing: Dictionary, at: Vector2, closed: Scenery, sharp := false) -> void:
 	y_sort_enabled = true
 	grid_position = at
 	_ground = Rect2(at.x + thing.space[0], at.y + thing.space[1], thing.space[2] - thing.space[0], thing.space[3] - thing.space[1])
@@ -25,7 +25,7 @@ func setup(thing: Dictionary, at: Vector2, closed: Scenery) -> void:
 	add_child(_closed)
 	var opened := thing.duplicate()
 	opened.image = thing.open_image
-	_open.setup(opened, at, self, self)
+	_open.setup(opened, at, self, self, sharp)
 	_open.hide()
 	add_child(_open)
 	var spot := AreaMap.to_screen(at).round()

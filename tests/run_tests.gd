@@ -417,9 +417,9 @@ func check_inventory(data: Node) -> void:
 	check(start.grids.bag == [{ "item": { "id": "two_handed_axe" }, "at": Vector2i.ZERO }], "a new character has the axe in the bag")
 	check(start.equipped == { "chest": { "id": "peasant_tunic" }, "weapon": { "id": "short_sword" } }, "Northborn starts wearing the tunic and the sword")
 	check(start.worn_sum() == { "armour": 5 }, "the tunic adds 5 armour")
-	check(start.describe({ "id": "short_sword" }) == "Short Sword\nShort sword\nDamage: 2-5\nAttack speed: Fast (x1.15)\nReach: 0.5", "the sword shows its damage and speed")
+	check(start.describe({ "id": "short_sword" }) == "Short Sword\nShort sword\nDamage: 2-5\nAttack speed: Fast (+15%)\nReach: 0.5", "the sword shows its damage and speed")
 	check(start.describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nLight chest armour\nArmour: 5", "the tunic shows its armour")
-	check(start.describe({ "id": "two_handed_axe" }) == "Great Axe\nTwo-handed axe\nDamage: 6-11\nAttack speed: Fast (x1.15)\nReach: 0.7\nRequires 20 strength", "the axe shows its damage, speed and what it requires")
+	check(start.describe({ "id": "two_handed_axe" }) == "Great Axe\nTwo-handed axe\nDamage: 6-11\nAttack speed: Fast (+15%)\nReach: 0.7\nRequires 20 strength", "the axe shows its damage, speed and what it requires")
 	check(start.worn_weapon() == { "class": "sword", "damage": [2.0, 5.0], "speed": 1.15 }, "the sword's damage and speed reach the character")
 	start.click_slot("weapon")
 	check(start.worn_weapon().is_empty(), "empty hands have no weapon")
@@ -562,7 +562,7 @@ func check_interface(data: Node, characters: Node) -> void:
 	check(window._values["Armour"].text == "5" and window._values["Block"].text == "0%", "the stat window shows armour from worn items")
 	check_stat_boxes(window)
 	var hover: String = window._boxes["Damage"].tooltip_text
-	check(hover.contains("Attacks per second") and hover.contains("Attack rating") and not window._values.has("Attack rating"),
+	check(hover.contains("Attacks per minute") and hover.contains("Attack rating") and not window._values.has("Attack rating"),
 			"attack speed and rating show on hover over damage")
 	await check_spending(area, window)
 	check(window.get_global_rect().end.x < root.get_visible_rect().get_center().x - 30.0, "the stat window leaves the character in view")
@@ -1473,6 +1473,9 @@ func check_trade(data: Node) -> void:
 	odd.test_area.npcs[1].id = "nobody"
 	odd.test_area.npcs[2].at = [4.5, 13.5]
 	check(data.validate_npcs(data.npcs, odd).size() == 3, "people in a wall, on the start or not in the file are reported")
+	odd = { "x": data.npcs.merchant_1.duplicate() }
+	odd.x.seconds = 0.0
+	check(data.validate_npcs(odd, {}).size() == 1, "a movement that takes no time is reported")
 	odd = data.npcs.duplicate(true)
 	odd.merchant_1.stock = ["nothing", "short_sword"]
 	odd.merchant_2.magic_stock = ["nothing"]
@@ -1527,6 +1530,13 @@ func check_talking(area: Node) -> void:
 	var trade: Control = hud.trade_view
 	var bag: RefCounted = area.inventory
 	var npc: Node2D = area._npcs[0]
+	var body: Sprite2D = npc._sprite
+	check(body.hframes > 1 and body.texture.get_width() % body.hframes == 0 and body.texture.get_height() % body.vframes == 0, "the blacksmith's pictures fit their columns and rows")
+	var shown := {}
+	for i: int in body.hframes * 2:
+		npc._process(npc._loop / body.hframes / 2.0)
+		shown[body.frame_coords.x] = true
+	check(shown.size() == body.hframes, "he moves while he waits, through all his pictures (%d)" % shown.size())
 	area.player.stop()
 	area.player.grid_position = Vector2(4.5, 13.5)
 	await process_frame
@@ -1705,7 +1715,7 @@ func check_admin_vendor(area: Node, data: Node) -> void:
 	check(not hud.question.visible and bag.gold == gold and bag.grids.bag.size() == before + 1, "a click takes an item for free")
 	check(shop.tabs[1].size() == count, "and the vendor still has it")
 	var got: Dictionary = bag.grids.bag[-1].item
-	check(got.id == last.item.id and not bag.meets_requirements({ "id": got.id }) and bag.meets_requirements(got), "it can be worn whatever it requires")
+	check(got.id == last.item.id and got.has(AdminShop.ANY_LEVEL) and bag.meets_requirements(got), "it can be worn whatever it requires")
 	check(area._npcs[0].shop.sell_price(got) == 0, "it can't be sold for gold")
 	var taken: Vector2 = hud.inventory_view.global_position + hud.inventory_view._spaces_rect("bag", bag.grids.bag[-1].at, got).get_center()
 	await press_at(taken, MOUSE_BUTTON_LEFT, true)

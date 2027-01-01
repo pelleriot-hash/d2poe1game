@@ -83,12 +83,15 @@ def follow():
 ARM = {"uarm": unit((.058, .017, -.163)), "farm": unit((.037, -.026, -.150)), "hand": unit((.012, -.010, -.060))}     # how an arm hangs
 FIST = {1: (28, 30, 34), 2: (72, 88, 48), 3: (76, 90, 50), 4: (80, 90, 50), 5: (84, 88, 50)}
 LOOSE = {1: (4, 8, 8), 2: (12, 18, 10), 3: (18, 24, 14), 4: (22, 28, 16), 5: (26, 30, 18)}
+UNDER = {1: (0, 4, 4), 2: (2, 6, 6), 3: (2, 8, 6), 4: (3, 8, 7), 5: (4, 10, 8)}                  # nearly flat, with something lying on it
 
 
 def body(shapes, height=1.15, fingers=FIST, arms=1.0, hands=1.0, shaft=None):
     """shapes: how much of each of MakeHuman's shapes. Returns p, uv, faces and texture faces of all of the mesh,
     its groups, the joints, and the weights for BONES. arms thickens them and hands enlarges them. With shaft, the radius of a handle
-    in the fist, the fingers curl until they touch it and no further."""
+    in the fist, the fingers curl until they touch it and no further. shaft can also be a dictionary by side, "L" and "R",
+    for someone who holds something in one hand only: the other one then takes the shape of fingers, which can be a
+    dictionary by side too."""
     v, uv, f, ft, g = base()
     p = v + sum(a * target(n) for n, a in shapes.items())
     p = np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)
@@ -108,7 +111,9 @@ def body(shapes, height=1.15, fingers=FIST, arms=1.0, hands=1.0, shaft=None):
             t = np.eye(4)
             t[:3, :3], t[:3, 3] = r, end - r @ start
             m[names.index(name)] = t
+    shafts = shaft if isinstance(shaft, dict) else dict.fromkeys(SIDES, shaft)
     for s, k in SIDES.items():
+        shaft, curl = shafts.get(s), fingers.get(s, fingers)
         q = lambda n: cube(s.lower() + "-" + n)
         a = [q("shoulder"), q("elbow"), q("hand"), q("finger-3-1")]
         new, r = [a[0]], None
@@ -168,7 +173,7 @@ def body(shapes, height=1.15, fingers=FIST, arms=1.0, hands=1.0, shaft=None):
                         best = degrees
                     turn = rotate(math.radians(best), around) @ turn
                 else:
-                    turn = rotate(math.radians(fingers[d][i])) @ turn
+                    turn = rotate(math.radians(curl[d][i])) @ turn
                 put("finger%d-%d%s" % (d, i + 1, s), turn, knuckles[i], at)
                 if d in (3, 4):
                     fist.append(at)
