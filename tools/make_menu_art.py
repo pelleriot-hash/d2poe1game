@@ -365,7 +365,7 @@ def make_scene():
 
 # ---------------------------------------------------------------- the classes
 
-FRAMES = {"idle": 16, "selected": 40, "hold": 16}      # pictures of each movement; the game blends from one to the next
+FRAMES = {"idle": 24, "selected": 40, "hold": 24}      # pictures of each movement; the game blends from one to the next
 
 
 def points_of(objects):
@@ -401,6 +401,17 @@ def path_of(class_id):
     return (x, y), (x + step * math.sin(math.radians(turn)), y + step * math.cos(math.radians(turn)))
 
 
+def to_viewer(class_id, pose, t):
+    """The way from a class's face to whoever looks at the screen, as its own model sees it."""
+    done = {"idle": 0.0, "selected": t, "hold": 1.0}[pose]
+    way = min(done / 0.62, 1.0)
+    way = way * way * (3 - 2 * way)
+    (x0, y0), (x1, y1) = path_of(class_id)
+    x, y = x0 + (x1 - x0) * way, y0 + (y1 - y0) * way
+    yaw = math.atan2(-x, FAR - y) - math.radians(PLACES[class_id][1] * (1 - 0.6 * way))
+    return (math.sin(yaw), -math.cos(yaw), math.atan2(EYE - 1.2, FAR - y) - 0.07)
+
+
 def pose_figure(class_id, pose, t):
     """Puts a class in its place for one frame. Returns its objects and how brightly it is lit, from 0 to 1."""
     import bpy
@@ -409,6 +420,8 @@ def pose_figure(class_id, pose, t):
         if "--stand-ins" in sys.argv:
             raise ImportError
         import characters
+        if class_id in characters.RECORDED:
+            characters.actor(class_id).look = to_viewer(class_id, pose, t)
         objects = characters.figure(class_id, pose, t)
     except ImportError:
         objects = stand_in(class_id, pose, t)
@@ -503,6 +516,10 @@ def make_figure(class_id, only=None):
                        "shadow_at": under[:2], "shadow_size": [under[2] - under[0], under[3] - under[1]],
                        "shadow_columns": shadow_columns}
     entry["depth"] = [y0, y1]
+    if "--stand-ins" not in sys.argv:
+        import characters
+        if class_id in characters.RECORDED:
+            entry["step_seconds"] = 2.2                   # long, heavy paces take their time
     with open("/tmp/menu_%s.json" % class_id, "w") as f:
         json.dump(entry, f)
 
