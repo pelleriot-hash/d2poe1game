@@ -1476,9 +1476,10 @@ func check_trade(data: Node) -> void:
 	odd = { "x": data.npcs.merchant_1.duplicate() }
 	odd.x.seconds = 0.0
 	check(data.validate_npcs(odd, {}).size() == 1, "a movement that takes no time is reported")
+	var sheet: GDScript = load("res://scripts/player.gd")             # by path: its name can't be used before the game runs
 	for id: String in data.npcs:
 		var pictures: Vector2i = load(data.npcs[id].sprite).get_size()
-		check(pictures.x % int(data.npcs[id].get("columns", Player.COLUMNS)) == 0 and pictures.y % Player.ROWS == 0, "%s's pictures fit their columns and rows" % id)
+		check(pictures.x % int(data.npcs[id].get("columns", sheet.COLUMNS)) == 0 and pictures.y % sheet.ROWS == 0, "%s's pictures fit their columns and rows" % id)
 	odd = data.npcs.duplicate(true)
 	odd.merchant_1.stock = ["nothing", "short_sword"]
 	odd.merchant_2.magic_stock = ["nothing"]
