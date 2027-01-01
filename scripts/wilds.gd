@@ -213,6 +213,8 @@ static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chos
 	_plant(made, rules, objects, random, walkable, from_road, bare, gate, full)
 	if not town.is_empty():
 		_add_town(made, town, by, town_ground, waypoint)
+		if town.get("sharp", false):
+			made.sharp_from = gate.x - 3.0 # The stream and the bridge belong to the town's look.
 	made.solids.append_array(Scenery.solids_of(made, objects))
 	made.walls = Scenery.solids_of(made, objects, true)
 	var map := AreaMap.new(made)
@@ -265,7 +267,7 @@ static func _add_town(made: Dictionary, town: Dictionary, by: Vector2, ground: R
 		var at := Vector2(placed.at[0], placed.at[1]) + by
 		if at.x < ground.position.x + 0.5 or placed.id.begins_with("stream") or placed.id.begins_with("bridge"):
 			continue
-		made.objects.append({ "id": placed.id, "at": [at.x, at.y], "sharp": placed.get("sharp", false) })
+		made.objects.append({ "id": placed.id, "at": [at.x, at.y] })
 	for list: String in ["npcs", "targets"]:
 		made[list] = town.get(list, []).map(func(entry: Dictionary) -> Dictionary:
 			return { "id": entry.id, "at": _shifted(entry.at, by) })

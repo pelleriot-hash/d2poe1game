@@ -13,10 +13,10 @@ func run(tests: SceneTree, data: Node, characters: Node) -> void:
 	odd.campfire.fire.erase("light")
 	check.call(data.validate_objects(odd, data.areas).size() == 2, "wrong objects are reported")
 
-	check.call(lacking(camp, data.objects).is_empty(), "everything with the sharper look has its pictures %s" % [lacking(camp, data.objects)])
+	check.call(lacking(camp, data.objects).is_empty(), "everything in the camp has its sharper pictures %s" % [lacking(camp, data.objects)])
 	var joined: Dictionary = data.make_area(data.host_of("camp"))
-	var sharp := func(placed: Dictionary) -> bool: return placed.get("sharp", false)
-	check.call(joined.objects.filter(sharp).size() == camp.objects.filter(sharp).size(), "the sharper look is kept in the map the camp is a part of")
+	var deck: Dictionary = joined.objects.filter(func(placed: Dictionary) -> bool: return placed.id == "bridge_deck")[0]
+	check.call(is_equal_approx(joined.sharp_from, deck.at[0] - 3.0), "the sharper look begins at the bridge")
 
 	var began := Time.get_ticks_usec()
 	var map := AreaMap.new(camp)
@@ -89,14 +89,14 @@ func wrongly_drawn(objects: Dictionary) -> Array[String]:
 	return wrong
 
 
-## The pictures that things with "sharp" in areas.json should have, but don't.
+## The pictures of the sharper look that are missing for things in the camp.
 static func lacking(camp: Dictionary, objects: Dictionary) -> Array[String]:
 	var found: Array[String] = []
 	for placed: Dictionary in camp.objects:
-		if not placed.get("sharp", false):
-			continue
-		for part: Dictionary in Scenery.parts_of(objects[placed.id]):
-			var id: String = part.image.get_file().get_basename()
+		for picture: String in Scenery.parts_of(objects[placed.id]).map(func(part: Dictionary) -> String: return part.image) + [objects[placed.id].get("open_image", "")]:
+			if picture == "":
+				continue
+			var id := picture.get_file().get_basename()
 			if not (Scenery.sharp_origins().has(id) and ResourceLoader.exists(Scenery.SHARP_FOLDER + id + ".png")) and not id in found:
 				found.append(id)
 	return found
@@ -130,7 +130,7 @@ func check_fading(tests: SceneTree, camp: Dictionary, data: Node, characters: No
 	tests.check(top.modulate.a == 1.0, "and is solid again outside")
 	# A picture with more pixels hides the same spots and is shown just as large.
 	for i: int in area._area.objects.size():
-		if area._area.objects[i].id == "cottage_side" and area._area.objects[i].sharp:
+		if area._area.objects[i].id == "cottage_side":
 			var spot: Vector2 = Vector2(area._area.objects[i].at[0], area._area.objects[i].at[1])
 			var cottage: Scenery = area._scenery[i]
 			var walls: Dictionary = cottage._pieces[0]

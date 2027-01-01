@@ -13,7 +13,7 @@ func setup(area: Dictionary) -> void:
 	var size := Vector2i(area.map[0].length(), area.map.size())
 	var look := ShaderMaterial.new()
 	look.shader = preload("res://scripts/ground.gdshader")
-	var sharp: bool = area.get("objects", []).any(func(placed: Dictionary) -> bool: return placed.get("sharp", false))
+	var sharp: bool = area.has("sharp_from")
 	for kind: String in KINDS:
 		look.set_shader_parameter(kind, load("res://assets/camp/ground_%s.png" % kind))
 		if sharp:
@@ -36,19 +36,12 @@ func setup(area: Dictionary) -> void:
 
 
 ## Red is how much dirt there is, green how much mud and blue how much cobbled stone.
-## Opacity is how much of the sharper look there is: all of it around the things that have it.
+## Opacity is how much of the sharper look there is: all of it from "sharp_from" on.
 static func _mask(area: Dictionary, size: Vector2i) -> Image:
 	var mask := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
 	for y: int in size.y:
 		for x: int in size.x:
 			var kind: String = area.tiles[area.map[y][x]].get("ground", "grass")
-			mask.set_pixel(x, y, Color(1.0 if kind == "dirt" else 0.0, 1.0 if kind == "mud" else 0.0, 1.0 if kind == "cobble" else 0.0, 0.0))
-	for placed: Dictionary in area.get("objects", []):
-		if placed.get("sharp", false):
-			var near := Rect2i(Vector2i(placed.at[0], placed.at[1]) - Vector2i(2, 2), Vector2i(5, 5)).intersection(Rect2i(Vector2i.ZERO, size))
-			for y: int in range(near.position.y, near.end.y):
-				for x: int in range(near.position.x, near.end.x):
-					var kinds := mask.get_pixel(x, y)
-					mask.set_pixel(x, y, Color(kinds.r, kinds.g, kinds.b, 1.0))
+			mask.set_pixel(x, y, Color(1.0 if kind == "dirt" else 0.0, 1.0 if kind == "mud" else 0.0, 1.0 if kind == "cobble" else 0.0, 1.0 if x >= area.get("sharp_from", INF) else 0.0))
 	mask.resize(size.x * PIXELS_PER_TILE, size.y * PIXELS_PER_TILE, Image.INTERPOLATE_CUBIC)
 	return mask

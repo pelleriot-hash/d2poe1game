@@ -15,7 +15,7 @@ const INDOORS := 0.12
 ## The points of the player, above the feet, that should stay visible.
 const WATCHED: Array[Vector2] = [Vector2(0, -20), Vector2(0, -50), Vector2(0, -78)]
 const ORIGINS := "res://assets/camp/origins.json"
-## The sample of a sharper look: things in areas.json with "sharp": true use the pictures in here,
+## The sharper look: towns with "sharp": true in areas.json use the pictures in here,
 ## which have this many pixels for each of the game's. Made by tools/make_sharp_art.py.
 const SHARP_FOLDER := "res://assets/camp/sharp/"
 const SHARP_DETAIL := 2
@@ -41,6 +41,11 @@ static func sharp_origins() -> Dictionary:
 	if _sharp_origins.is_empty():
 		_sharp_origins = JSON.parse_string(FileAccess.get_file_as_string(SHARP_FOLDER + "origins.json"))
 	return _sharp_origins
+
+
+## Whether all pictures of a thing exist in the sharper look.
+static func has_sharp(thing: Dictionary) -> bool:
+	return parts_of(thing).all(func(part: Dictionary) -> bool: return sharp_origins().has(part.image.get_file().get_basename()))
 
 
 ## The space, in tiles, that the objects of an area really take up. With `only_high`, without

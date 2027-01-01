@@ -1,11 +1,12 @@
-"""The sharper look of the sample corner in the camp, after a picture Pelle sent. Pictures go to assets/camp/sharp.
+"""The sharper look of the camp, after a picture Pelle sent. Pictures go to assets/camp/sharp.
 
 Uses the models of make_camp_art.py, but with
 - pictures twice as large (two pixels for each of the game's), so that they stay sharp on a large window,
 - surfaces with real grain: fibres and cracks in wood, chips in stone, weave and stains in cloth,
   worn light edges and dirt in the corners,
 - a neutral daylight instead of a warm one. Warmth is left to the fires.
-The cottage, the small tent, the fences, the torch and the ground have new models here.
+The cottages, the small tent, the fences, the torch, the ground and the roofs of the smithy and the store shed
+have new models here.
 
 Run like make_camp_art.py: python make_sharp_art.py [names ...]
 """
@@ -22,6 +23,7 @@ SAMPLES = int(os.environ.get("SAMPLES", 48))
 WOOD = ("wood", "greywood", "plank", "shingle", "brownwood", "bark", "char", "cut")
 STONE = ("stone", "block", "hearth", "fieldstone", "bridge_stone", "flag", "clay")
 CLOTH = ("canvas", "cover", "sack", "red", "blue", "night", "linen", "hide", "drape")
+COATS = ("coat", "red_coat", "white_coat", "black_coat", "bay", "muzzle")
 EARTH = ("dirt", "soil", "wetmud", "ash")
 
 #      dark, middle and light colour
@@ -51,6 +53,13 @@ COLOURS = {
     "leaf": ("#10150b", "#2f3b20", "#56633a"),
     "straw": ("#221c12", "#5a4d35", "#85765a"),
     "iron": ("#0b0c0d", "#2f3133", "#7c7f82"),
+    "hair_red": ("#180f09", "#43301f", "#674d36"),
+    "coat": ("#120c09", "#33261c", "#54422f"),
+    "red_coat": ("#1b120c", "#49341f", "#6d5138"),
+    "white_coat": ("#3a342c", "#726a5d", "#9a9182"),
+    "black_coat": ("#080706", "#1a1715", "#39322c"),
+    "bay": ("#150e09", "#37261a", "#5a4431"),
+    "muzzle": ("#2a1f1a", "#57443a", "#7a6355"),
     "water": ("#04070a", "#10181d", "#22303a"),
 }
 for _n, _c in COLOURS.items():
@@ -120,7 +129,7 @@ def material(name):
     import bpy
     if name in bpy.data.materials:
         return bpy.data.materials[name]
-    kind = "wood" if name in WOOD else "stone" if name in STONE else "cloth" if name in CLOTH else "earth" if name in EARTH \
+    kind = "wood" if name in WOOD else "stone" if name in STONE else "cloth" if name in CLOTH else "earth" if name in EARTH else "coat" if name in COATS \
         else "iron" if name == "iron" else None
     if kind is None:
         return plain_material(name)
@@ -165,6 +174,14 @@ def material(name):
         high = g.math("ADD", g.times(weave, 0.6), g.times(worn, 0.5))
         grime, edge_light = 0.7, 0.2
         deep = 0.008
+    elif kind == "coat":                                # short hair lying down and back, with mud and rubbed patches
+        hair = g.noise(spot, (38, 120, 30), 4, 0.65, 1.7, 0.5)
+        patch = g.noise(spot, 7, 6, 0.65, 5.1)
+        gaps = g.span(g.noise(spot, 4, 7, 0.7, 9.9), 0.34, 0.44, 0.55, 0.0)
+        tint = g.math("ADD", g.times(hair, 0.62), g.times(patch, 0.40))
+        high = g.math("ADD", g.times(hair, 0.9), g.times(patch, 0.3))
+        grime, edge_light = 0.75, 0.0
+        deep = 0.012
     else:
         big = g.noise(spot, 5, 9, 0.7)
         grain = g.noise(spot, 42, 6, 0.75, 3.3)
@@ -316,7 +333,35 @@ def save(name, image, left, top):
 
 
 C.material, C.scene, C.shoot, C.old_school, C.crop, C.save = material, scene, shoot, finish, crop, save
-render, piece = C.render, C.piece
+plain_render, piece = C.render, C.piece
+
+
+def render(name, model, rest=None, shadow=True, hole=None, feather=None, post=None):
+    """Like make_camp_art's, with soft edges worked out for every one of the smaller pixels."""
+    def finer(gx, gy):
+        out = np.zeros((gx.shape[0] * DETAIL, gx.shape[1] * DETAIL))
+        for i in range(DETAIL):
+            for j in range(DETAIL):
+                down, right = ((k + 0.5) / DETAIL - 0.5 for k in (i, j))
+                out[i::DETAIL, j::DETAIL] = feather(gx + (down / 32 + right / 64) / 2, gy + (down / 32 - right / 64) / 2)
+        return out
+    plain_render(name, model, rest, shadow, hole, finer if feather else None, post)
+
+
+C.render = render
+
+
+def stream(n):
+    """The stream lies below the ground, so the ground that catches the shadows must be open above it."""
+    def opened(name, model, shadow, feather):
+        render(name, model, shadow=shadow, feather=feather, hole=(-2.3, 2.3))
+    C.render = opened
+    plain_stream(n)
+    C.render = render
+
+
+plain_stream = C.PIECES["stream"]
+C.PIECES["stream"] = C.PIECES["stream_bridged"] = stream
 
 
 # ---------------------------------------------------------------- the new models
@@ -698,6 +743,61 @@ def torch(n):
     render(n, m)
 
 
+@piece
+def smithy_roof_top(n):
+    """The whole roof of Nicklas's workshop, with split shingles. It is drawn over everything inside, and fades when the character walks in.
+    The spot is (17.9, 7.1) of the camp: the walls run from x -3.75 to 3.75 and from y -2.6 to 2.5 around it."""
+    m = Model(121)
+    x0, x1, back, front, ridge = -3.95, 3.95, -2.75, 2.72, -0.1
+    low_back, low_front, top = 2.5, 2.3, 3.75
+    for edge, low in ((back, low_back), (front, low_front)):
+        s = 1 if edge > ridge else -1
+        roof_side(m, x0, x1, (edge, low), (ridge, top + 0.02), 14, 420 + s)
+        m.add([(x0 + 0.05, edge, low - 0.05), (x1 - 0.05, edge, low - 0.05), (x1 - 0.05, ridge, top - 0.05),
+               (x0 + 0.05, ridge, top - 0.05)], [[0, 1, 2, 3]], "char", None, 0.9, False)
+        for x in (x0, x1):
+            m.log((x, edge, low), (x, ridge, top + 0.08), 0.07, mat="wood")
+        m.log((x0, edge - s * 0.12, low - 0.04), (x1, edge - s * 0.12, low - 0.04), 0.075, mat="wood")
+    m.log((x0 - 0.1, ridge, top + 0.1), (x1 + 0.1, ridge, top + 0.1), 0.095, mat="wood")
+    for x in (x0 + 0.25, x1 - 0.25):                     # the gable ends, boarded, with a tie beam
+        for k in range(10):
+            z = 2.38 + k * 0.13
+            t = (z + 0.07 - 2.38) / (top - 2.38)
+            a, b = back + (ridge - back) * t + 0.1, front + (ridge - front) * t - 0.1
+            if b - a > 0.15:
+                m.box((x, (a + b) / 2, z), (0.07, b - a, 0.12), "plank", jitter=0.008, tone=m.r.uniform(0.6, 1.1))
+        m.log((x, back + 0.15, 2.32), (x, front - 0.2, 2.3), 0.07, mat="wood")
+        m.log((x + 0.04, ridge, 2.32), (x + 0.04, ridge, top), 0.055, mat="wood")
+    cx, cy = -2.2, -1.5                                  # the forge's chimney comes out through the roof
+    for k in range(8):
+        z = 2.75 + k * 0.19
+        for dx, dy, sx, sy in ((0, 0.24, 0.66, 0.18), (0, -0.24, 0.66, 0.18), (0.24, 0, 0.18, 0.3), (-0.24, 0, 0.18, 0.3)):
+            m.box((cx + dx, cy + dy, z), (sx, sy, 0.18), "hearth", jitter=0.014, tone=m.r.uniform(0.55, 0.95), bevel=0.03)
+    m.box((cx, cy, 4.27), (0.82, 0.82, 0.08), "hearth", tone=0.7, bevel=0.025)
+    m.box((cx, cy, 4.3), (0.4, 0.4, 0.04), "dark")
+    render(n, m, shadow=False)
+
+
+@piece
+def store_shed(n):
+    """An open store under a shingled lean-to: crates, sacks and barrels, piled up."""
+    m = Model(143)
+    for x in (-1.25, 0.0, 1.25):
+        m.log((x, -0.65, 0), (x, -0.65, 1.55), 0.06, mat="wood")
+        m.log((x, 0.6, 0), (x, 0.6, 1.25), 0.055, mat="wood")
+        m.log((x, -0.75, 1.58), (x, 0.75, 1.24), 0.04, mat="wood")
+    m.planks((-1.3, -0.7, 0.05), (0, 0, 1.2), (2.6, 0, 0), 14)
+    for x, y, z, s, turn in ((-0.95, -0.3, 0, 0.55, 5), (-0.98, -0.32, 0.55, 0.42, -12), (-0.35, -0.38, 0, 0.48, -6),
+                             (0.95, -0.35, 0, 0.5, 9)):
+        C.crate(m, x, y, s, z, turn)
+    C.barrel(m, 0.3, -0.35, 1.15)
+    C.barrel(m, 0.68, 0.1, 1.0)
+    for x, y, z in ((-0.55, 0.18, 0), (-0.25, 0.28, 0), (-0.4, 0.2, 0.22), (1.05, 0.22, 0)):
+        m.drape((x, y, z), (0.2, 0.17, 0.15))
+    roof_side(m, -1.45, 1.42, (0.84, 1.28), (-0.86, 1.67), 8, 443)
+    render(n, m)
+
+
 # ---------------------------------------------------------------- ground
 
 PATCH = C.PATCH
@@ -790,6 +890,11 @@ def ground(n):
 
 for _k in ("grass", "dirt", "mud", "cobble"):
     C.PIECES["ground_" + _k] = ground
+
+
+import make_travel_art                                   # its models are rendered through make_camp_art, so they get this look too
+for _k in ("waypoint", "waypoint_bowl"):
+    C.PIECES[_k] = make_travel_art.PIECES[_k]
 
 
 if __name__ == "__main__":

@@ -40,8 +40,8 @@ void fragment() {
 	vec4 about = texture(mask, tile / map_size);
 	vec3 amount = about.rgb;
 	vec3 cobble_color = texture(cobble, uv).rgb;
-	// The sample of a sharper look.
-	float sharp = smoothstep(0.15, 0.85, about.a);
+	// The sharper look of the camp, with a ragged edge to the land beyond it.
+	float sharp = smoothstep(0.2, 0.8, about.a + wave * 0.3 * smoothstep(0.0, 0.2, about.a) * smoothstep(1.0, 0.8, about.a));
 	grass_color = mix(grass_color, texture(sharp_grass, uv).rgb, sharp);
 	dirt_color = mix(dirt_color, texture(sharp_dirt, uv).rgb, sharp);
 	mud_color = mix(mud_color, worn(texture(sharp_mud, uv).rgb), sharp);

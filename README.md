@@ -128,12 +128,12 @@ In `data/objects.json`, all boxes are left, top, right, bottom in tiles, measure
 - `fire` gives it a flame and a light: `light` is how many tiles far it shines, `strength` how bright.
 - `sharp_fire` is what changes in its light when it has the sharper look (see below).
 
-### The sample corner
+### The sharper look
 
-Around the cottage, the small tent and Lucy's tent the camp has a sharper look, as a sample. Lines in `objects` with
-`"sharp": true` use the pictures in `assets/camp/sharp`, which are twice as large, and the ground around them is sharper too.
-Take `"sharp": true` away to get the old look back. The pictures are made by `tools/make_sharp_art.py`, in which
-only the cottage, small tent, fence, torch and ground have new models. The rest are the models of `tools/make_camp_art.py` with new surfaces and light.
+A town with `"sharp": true` uses the pictures in `assets/camp/sharp`, which are twice as large, from its bridge on, the ground
+and the nearby forest included. Take it away to get the old look back. The wild areas and the cathedral still have the old one.
+`tools/make_sharp_art.py` makes the pictures: the models of `tools/make_camp_art.py` with new surfaces and light, and new models
+for the cottages, small tents, fences, torches, ground and shingle roofs. Anything you add to the camp needs a picture from both tools.
 New pictures there need **Mipmaps > Generate** switched on in Godot's Import tab, or they shimmer when zoomed out.
 
 ## Replace the placeholder art

@@ -42,12 +42,12 @@
 	"cart": { "low": true, "image": "res://assets/camp/cart.png", "space": [-1, -0.7, 1, 0.7], "solid": [[-1, -0.55, 1, 0.55], [-0.4, -0.72, 0.4, 0.72], [1, 0.32, 2.05, 0.46], [1, -0.46, 2.05, -0.32]] },
 	"stall": { "image": "res://assets/camp/stall.png", "space": [-1.07, -0.45, 1.07, 0.54], "solid": [[-1.07, -0.45, 1.07, 0.54]] },
 
-	"furnace": { "image": "res://assets/camp/furnace.png", "space": [-0.9, -1.0, 0.9, 0.15], "solid": [[-0.9, -1.0, 0.9, 0.16]], "fire": { "image": "res://assets/camp/flame_torch.png", "scale": 1.3, "height": 0.62, "light": 5.6, "color": "#f07a40", "strength": 0.42 } },
+	"furnace": { "image": "res://assets/camp/furnace.png", "space": [-0.9, -1.0, 0.9, 0.15], "solid": [[-0.9, -1.0, 0.9, 0.16]], "fire": { "image": "res://assets/camp/flame_torch.png", "scale": 1.3, "height": 0.62, "light": 5.6, "color": "#f07a40", "strength": 0.42 }, "sharp_fire": { "light": 3.6, "strength": 0.66, "color": "#ff8c44" } },
 	"spear_rack": { "image": "res://assets/camp/spear_rack.png", "space": [-0.7, -0.22, 0.7, 0.3], "solid": [[-0.66, -0.22, 0.66, 0.28]] },
 	"smith_floor": { "flat": true, "image": "res://assets/camp/smith_floor.png", "space": [-3.9, -2.55, 3.9, 2.55] },
 	"house_back": { "image": "res://assets/camp/house_back.png", "space": [-3.75, -0.2, 3.75, 0.2], "solid": [[-3.7, -0.2, 3.7, 0.2]] },
 	"house_side": { "image": "res://assets/camp/house_side.png", "space": [-0.2, -2.5, 0.2, 2.5], "solid": [[-0.2, -2.45, 0.2, 2.45]] },
-	"house_post": { "image": "res://assets/camp/house_post.png", "space": [-0.16, -0.16, 0.16, 0.16], "solid": [[-0.16, -0.16, 0.16, 0.16]], "fire": { "height": 1.66, "light": 3.6, "color": "#f2b070", "strength": 0.3 } },
+	"house_post": { "image": "res://assets/camp/house_post.png", "space": [-0.16, -0.16, 0.16, 0.16], "solid": [[-0.16, -0.16, 0.16, 0.16]], "fire": { "height": 1.66, "light": 3.6, "color": "#f2b070", "strength": 0.3 }, "sharp_fire": { "light": 2.2, "strength": 0.36, "color": "#ffb468" } },
 	"house_sill": { "low": true, "image": "res://assets/camp/house_sill.png", "space": [-0.85, -0.17, 0.85, 0.17], "solid": [[-0.82, -0.16, 0.82, 0.16]] },
 	"house_sill_y": { "low": true, "image": "res://assets/camp/house_sill_y.png", "space": [-0.17, -1.25, 0.17, 1.25], "solid": [[-0.16, -1.22, 0.16, 1.22]] },
 	"workbench": { "low": true, "image": "res://assets/camp/workbench.png", "space": [-1.0, -0.3, 1.0, 0.3], "solid": [[-1.0, -0.3, 1.0, 0.3]] },
@@ -86,7 +86,7 @@
 
 	"campfire": { "low": true, "image": "res://assets/camp/campfire.png", "space": [-0.6, -0.6, 0.6, 0.6], "solid": [[-0.6, -0.35, 0.6, 0.35], [-0.35, -0.6, 0.35, 0.6], [-0.5, -0.5, 0.5, 0.5]], "fire": { "image": "res://assets/camp/flame_campfire.png", "height": -0.06, "light": 9.5, "color": "#f39a5c", "strength": 0.44 }, "sharp_fire": { "light": 5.2, "strength": 0.85, "color": "#ff9a50" } },
 	"embers": { "image": "res://assets/camp/embers.png", "flat": true, "space": [-0.5, -0.45, 0.5, 0.45], "fire": { "height": 0, "light": 3.4, "color": "#f0743c", "strength": 0.32 }, "sharp_fire": { "light": 2.2, "strength": 0.4, "color": "#f0743c" } },
-	"cauldron": { "low": true, "image": "res://assets/camp/cauldron.png", "space": [-0.5, -0.5, 0.55, 0.55], "solid": [[-0.45, -0.45, 0.5, 0.5]], "fire": { "height": 0.1, "light": 4.6, "color": "#f08048", "strength": 0.32 } },
+	"cauldron": { "low": true, "image": "res://assets/camp/cauldron.png", "space": [-0.5, -0.5, 0.55, 0.55], "solid": [[-0.45, -0.45, 0.5, 0.5]], "fire": { "height": 0.1, "light": 4.6, "color": "#f08048", "strength": 0.32 }, "sharp_fire": { "light": 2.4, "strength": 0.45, "color": "#ff8c48" } },
 	"torch": { "low": true, "image": "res://assets/camp/torch.png", "space": [-0.2, -0.2, 0.2, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]], "fire": { "image": "res://assets/camp/flame_torch.png", "height": 1.33, "light": 6.5, "color": "#f2a066", "strength": 0.31 }, "sharp_fire": { "light": 3.3, "strength": 0.6, "color": "#ffa05a" } },
 	"forge": { "image": "res://assets/camp/forge.png", "space": [-0.6, -0.52, 0.6, 0.52], "solid": [[-0.6, -0.4, 0.6, 0.4], [-0.45, -0.52, 0.45, 0.52], [-0.92, -0.14, -0.6, 0.24]], "fire": { "height": 0.5, "light": 4.6, "color": "#f07a40", "strength": 0.4 } },
 
@@ -100,7 +100,7 @@
 	"chest": { "low": true, "image": "res://assets/camp/chest.png", "space": [-0.38, -0.25, 0.38, 0.27], "solid": [[-0.38, -0.25, 0.38, 0.27]] },
 	"stash_floor": { "image": "res://assets/camp/stash_floor.png", "flat": true, "space": [-0.85, -0.75, 0.85, 0.75] },
 	"stash": { "low": true, "stash": true, "image": "res://assets/camp/stash.png", "open_image": "res://assets/camp/stash_open.png", "space": [-0.41, -0.27, 0.43, 0.27], "solid": [[-0.41, -0.27, 0.43, 0.27]] },
-	"well": { "image": "res://assets/camp/well.png", "space": [-1.2, -0.7, 1.05, 1.0], "solid": [[-0.72, -0.72, 0.72, 0.72], [-1.2, -0.05, -0.72, 0.45], [-0.95, 0.72, -0.3, 1.02], [0.72, 0.18, 1.04, 0.52]], "fire": { "height": 1.5, "light": 3.6, "color": "#f2b070", "strength": 0.28 } },
+	"well": { "image": "res://assets/camp/well.png", "space": [-1.2, -0.7, 1.05, 1.0], "solid": [[-0.72, -0.72, 0.72, 0.72], [-1.2, -0.05, -0.72, 0.45], [-0.95, 0.72, -0.3, 1.02], [0.72, 0.18, 1.04, 0.52]], "fire": { "height": 1.5, "light": 3.6, "color": "#f2b070", "strength": 0.28 }, "sharp_fire": { "light": 2.2, "strength": 0.34, "color": "#ffb468" } },
 	"trough": { "low": true, "image": "res://assets/camp/trough.png", "space": [-0.72, -0.27, 0.72, 0.27], "solid": [[-0.72, -0.27, 0.72, 0.27]] },
 	"drying_rack": { "image": "res://assets/camp/drying_rack.png", "space": [-0.95, -0.3, 0.95, 0.3], "solid": [[-0.9, -0.3, -0.7, 0.3], [0.7, -0.3, 0.9, 0.3], [-0.7, -0.1, 0.7, 0.1]] },
 	"stump": { "low": true, "image": "res://assets/camp/stump.png", "space": [-0.27, -0.27, 0.27, 0.27], "solid": [[-0.27, -0.27, 0.27, 0.27]] },
@@ -119,7 +119,7 @@
 
 	"bank_rocks1": { "image": "res://assets/camp/bank_rocks1.png", "space": [-0.6, -0.6, 0.75, 0.55], "solid": [[-0.5, -0.5, 0.65, 0.45]] },
 	"bank_rocks2": { "image": "res://assets/camp/bank_rocks2.png", "space": [-0.6, -0.6, 0.75, 0.55], "solid": [[-0.5, -0.5, 0.65, 0.45]] },
-	"brazier": { "low": true, "image": "res://assets/camp/brazier.png", "space": [-0.22, -0.22, 0.22, 0.22], "solid": [[-0.2, -0.2, 0.2, 0.2]], "fire": { "image": "res://assets/camp/flame_torch.png", "scale": 1.15, "height": 1.24, "light": 6.5, "color": "#f2a066", "strength": 0.34 } },
+	"brazier": { "low": true, "image": "res://assets/camp/brazier.png", "space": [-0.22, -0.22, 0.22, 0.22], "solid": [[-0.2, -0.2, 0.2, 0.2]], "fire": { "image": "res://assets/camp/flame_torch.png", "scale": 1.15, "height": 1.24, "light": 6.5, "color": "#f2a066", "strength": 0.34 }, "sharp_fire": { "light": 3.6, "strength": 0.62, "color": "#ffa05a" } },
 	"boulder": { "image": "res://assets/camp/boulder.png", "space": [-0.5, -0.42, 0.62, 0.44], "solid": [[-0.48, -0.4, 0.5, 0.4], [0.3, 0.1, 0.62, 0.44]] },
 	"rocks": { "image": "res://assets/camp/rocks.png", "flat": true, "space": [-0.3, -0.3, 0.3, 0.3] },
 	"dead_tree1": { "image": "res://assets/camp/dead_tree1.png", "space": [-0.2, -0.2, 0.2, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]] },
