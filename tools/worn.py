@@ -7,7 +7,7 @@ and every helmet goes with every mantle. See docs/worn_items.md.
 The pieces in tools/armour are modelled around the joints of a standard body. Fit takes them to another body by its
 joints and its skin, so a new body needs nothing but a Builder with `j` and a skin.
 """
-import json, math, os, sys, tempfile, time
+import math, os, pickle, sys, tempfile
 from multiprocessing import get_context
 import numpy as np
 from PIL import Image
@@ -18,6 +18,7 @@ from character_parts import Builder, to_blender
 from character_rig import BONES, ENDS, INDEX, SIDES, Cloth, apply, held_axis, joints, skin, unit, weights
 
 V = np.array
+SAMPLES = 8                      # as many as it takes for the grain not to show at the size of the game
 SLOTS = ("boots", "chest", "belt", "gloves", "shoulders", "helmet")
 # How much nearer a slot counts than it is, in tiles: what is worn over something else wins where they touch.
 OVER = {"body": 0.0, "boots": .030, "chest": .030, "belt": .045, "gloves": .040, "shoulders": .045, "helmet": .040, "weapon": .0}
@@ -26,7 +27,7 @@ THICK = {"uarm": .036, "farm": .027, "hand": .026, "thigh": .056, "shin": .040, 
 
 
 # Pieces that also take the place of the class's own clothes in other slots, because they bring their own.
-COVERS = {"blacksmiths_pride": ("shoulders", "belt")}
+COVERS = {"blacksmiths_pride": ("shoulders", "belt"), "chain_shirt": ("belt",)}
 
 
 def covered(pieces):
@@ -218,62 +219,81 @@ def posed(actor, b, name, t):
     if b.cloths:
         held, actor.b = actor.b, b                       # the actor simulates whatever cloths its Builder has
         kept, actor.cloth = actor.cloth, b.__dict__.setdefault("moving", {})
+        b.j_old, b.j = b.j, held.j
         try:
-            kind = name.replace("_two_handed", "")
-            count = {"stand": 24, "idle": 24, "hold": 24, "selected": 40, "run": 24, "walk": 32, "attack": 30}[kind]
-            b.j_old, b.j = b.j, held.j
-            frames = actor.cloth_frames(name, count)
+            out += hanging(actor, b, name, t)
         finally:
             actor.b, actor.cloth = held, kept
             b.j = b.j_old
-        loop = kind != "attack" and kind != "selected"
-        x = (t % 1.0 if loop else min(max(t, 0), 1)) * (len(frames) if loop else len(frames) - 1)
-        i = min(int(x), len(frames) - 1)
-        j = (i + 1) % len(frames) if loop else min(i + 1, len(frames) - 1)
-        for c, g, h in zip(b.cloths, frames[i], frames[j]):
-            out.append((b.drape(c, g + (h - g) * (x - i)), c["rest"], c["f"], c["mat"], c["paint"], c["tone"], True))
     return out, ours
 
 
+def hanging(actor, b, name, t, covered=()):
+    """The simulated cloth of a Builder, apart from that in the covered slots."""
+    kind = name.replace("_two_handed", "")
+    frames = actor.cloth_frames(name, {"stand": 24, "idle": 24, "hold": 24, "selected": 40, "run": 24, "walk": 32, "attack": 30}[kind])
+    loop = kind != "attack" and kind != "selected"
+    x = (t % 1.0 if loop else min(max(t, 0), 1)) * (len(frames) if loop else len(frames) - 1)
+    i = min(int(x), len(frames) - 1)
+    j = (i + 1) % len(frames) if loop else min(i + 1, len(frames) - 1)
+    return [(b.drape(c, g + (h - g) * (x - i)), c["rest"], c["f"], c["mat"], c["paint"], c["tone"], True)
+            for c, g, h in zip(b.cloths, frames[i], frames[j]) if c["slot"] not in covered]
+
+
 def bare(actor, name, t, covered):
-    """The body itself with the class's own clothes in the slots that nothing covers. Trousers always stay on."""
+    """The body itself with the class's own clothes in the slots that nothing covers. Trousers always stay on.
+    Returns the meshes, the slot of each ("body" for skin and trousers) and the bones."""
     b = actor.b
     m, ours = actor.bones(name, t)
-    out = []
+    out, slots = [], []
     for q, w in zip(b.joined, actor.weights):
         trousers = q["slot"] == "chest" and q["mat"] == "north_wool"
         if q["show"] not in (None, "closedR", "closedL") or q["slot"] in covered and not trousers:
             continue
         h = np.concatenate([q["p"], np.ones((len(q["p"]), 1))], 1)
         out.append((np.einsum("nb,bij,nj->ni", w, m[:, :3], h), q["p"], q["f"], q["mat"], q["paint"], q["tone"], q["smooth"]) + (() if q["uv"] is None else (q["uv"],)))
-    return out, ours
+        slots.append("body" if trousers or q["slot"] is None else q["slot"])
+    loose = [c["slot"] for c in b.cloths if c["slot"] not in covered]
+    if loose:
+        out += hanging(actor, b, name, t, covered)
+        slots += loose
+    return out, slots, ours
 
 
 _dressed = {}
+_recalled = set()
 
 
-def studio(class_id, style, sheet):
-    """The scene with eight places side by side, one for each direction, and what it takes to fill and picture it."""
+def studio(class_id, style, sheet, *reach):
+    """The scene with eight places side by side, one for each direction, and what it takes to fill and picture it.
+    Reach are all the points that will be in it, so that no empty air is drawn: most of a frame is that."""
     import bpy
     from mathutils import Matrix, Vector
     from make_camp_art import scene
     s = scene()
     s.render.threads_mode, s.render.threads = "FIXED", 1
-    s.cycles.samples = sheets.SAMPLES
+    s.cycles.samples = SAMPLES
     w, h = sheets.size(class_id, style, int(sheet == "attack"))
     c = math.cos(math.radians(30)) / math.sqrt(2)
     back, side = Vector((c, -c, .5)), Vector((1, 1, 0)).normalized()
     up = back.cross(side)
+    turns = [Matrix.Rotation(math.radians(45 - 45 * row), 4, "Z") for row in range(8)]
+    # In pixels from the middle of a frame: how wide what is drawn is at most, its highest and its lowest line.
+    flat = np.concatenate([np.concatenate(reach) @ np.array(t.to_3x3()).T @ V([side, up]).T for t in turns]) * sheets.UNIT
+    half = min(int(np.abs(flat[:, 0]).max()) + 3, w // 2)
+    top = max(h - sheets.FEET - int(flat[:, 1].max()) - 3, 0)
+    low = min(h - sheets.FEET - int(flat[:, 1].min()) + 3, h)
+    cw, ch = half * 2, low - top
     places = []
     for row in range(8):
-        turn = Matrix.Rotation(math.radians(45 - 45 * row), 4, "Z")
-        spot = side * ((row - 3.5) * w / sheets.UNIT) + up * ((sheets.FEET - h / 2) / sheets.UNIT) + back * (row * 7 - 25)
-        places.append(Matrix.Translation(spot) @ turn)
+        spot = side * ((row - 3.5) * cw / sheets.UNIT) + up * (((top + low) / 2 - h + sheets.FEET) / sheets.UNIT) + back * (row * 7 - 25)
+        places.append(Matrix.Translation(spot) @ turns[row])
     cam = s.camera
     cam.matrix_world = Matrix((side, up, back)).transposed().to_4x4()
     cam.location = back * 100
-    cam.data.ortho_scale, cam.data.clip_end = w * 8 / sheets.UNIT, 500
-    s.render.resolution_x, s.render.resolution_y = w * 8 * sheets.LARGER, h * sheets.LARGER
+    cam.data.sensor_fit = "HORIZONTAL"
+    cam.data.ortho_scale, cam.data.clip_end = cw * 8 / sheets.UNIT, 500
+    s.render.resolution_x, s.render.resolution_y = cw * 8 * sheets.LARGER, ch * sheets.LARGER
 
     def eight(objects, nearer=0.0):
         """Puts objects in all eight places. Nearer moves them towards the camera, which only changes what hides what."""
@@ -287,39 +307,91 @@ def studio(class_id, style, sheet):
             bpy.data.objects.remove(o)
         return out
 
+    def framed(a):
+        """The eight in frames of the size that the game has."""
+        out = np.zeros((h, w * 8) + a.shape[2:], np.uint8)
+        for row in range(8):
+            out[top:low, row * w + w // 2 - half:row * w + w // 2 + half] = a[:, row * cw:(row + 1) * cw]
+        return out
+
     def shoot():
         path = os.path.join(tempfile.gettempdir(), "worn_%d.png" % os.getpid())
         s.render.filepath = path
         bpy.ops.render.render(write_still=True)
         a = np.asarray(Image.open(path).convert("RGBA"), float) / 255
         a[..., :3] *= a[..., 3:]
-        a = a.reshape(h, sheets.LARGER, w * 8, sheets.LARGER, 4).mean((1, 3))
+        a = a.reshape(ch, sheets.LARGER, cw * 8, sheets.LARGER, 4).mean((1, 3))
         a[..., :3] /= np.maximum(a[..., 3:], 1e-4)
-        return (a * 255).astype(np.uint8)
-    return s, w, h, back, eight, shoot
+        return framed((a * 255).astype(np.uint8))
+
+    def near():
+        return framed(sheets.depth(s, cw, ch, back))
+    return s, eight, shoot, near
 
 
-def worn_objects(actor, id, slot, name, t, grow, coarse):
-    """One worn piece in a moment of a movement, ready for the scene."""
-    from make_armour_art import surface
+def scaled(meshes, grow):
+    return [(p * grow, *rest) for p, *rest in meshes]
+
+
+def dressed(actor, id, slot):
     if id not in _dressed:
-        _dressed[id] = dress(actor, id, slot, coarse)
-    made = to_blender([(p * grow, *rest) for p, *rest in posed(actor, _dressed[id], name, t)[0]], id)
-    for o in made:
+        _dressed[id] = dress(actor, id, slot, sheets.COARSE)
+    return _dressed[id]
+
+
+def metal(objects, id):
+    """Gives the meshes of a worn piece the surfaces that the pictures in the inventory have."""
+    from make_armour_art import surface
+    for o in objects:
         o.data.materials[0] = surface(o.name.split(id + "_")[1].split(".")[0])
-    return made
+    return objects
+
+
+def simulate(job):
+    """The loose cloth of the body and of what it wears through one whole movement, kept in the folder for `whole`."""
+    class_id, name, pieces, folder = job
+    actor = characters.actor(class_id, sheets.COARSE)
+    bare(actor, name, 0, covered(pieces))
+    for id, slot in pieces.items():
+        posed(actor, dressed(actor, id, slot), name, 0)
+    found = actor.cloth, {id: _dressed[id].__dict__.get("moving", {}) for id in pieces}
+    with open(os.path.join(folder, name + ".cloth"), "wb") as f:
+        pickle.dump([{k: v for k, v in one.items() if k[0] == name} for one in (found[0], *found[1].values())], f)
+    return name
+
+
+def recall(actor, name, pieces, folder):
+    """Takes the cloth that `simulate` made, so that not every process has to work it out."""
+    path = os.path.join(folder, name + ".cloth")
+    if (name, folder) in _recalled or not os.path.exists(path):
+        return
+    _recalled.add((name, folder))
+    with open(path, "rb") as f:
+        own, *worn = pickle.load(f)
+    actor.cloth.update(own)
+    for (id, slot), moving in zip(pieces.items(), worn):
+        dressed(actor, id, slot).__dict__.setdefault("moving", {}).update(moving)
 
 
 def whole(job):
-    """One pose from eight sides with everything on, in a single picture. Much quicker than one picture per layer."""
-    class_id, style, sheet, col, name, t, pieces, folder = job
+    """One pose from eight sides with everything on, in a single picture, and how near all of it is. Much quicker
+    than one picture per layer. With only_depth the colours are left out."""
+    class_id, style, sheet, col, name, t, pieces, folder, only_depth = job
     actor = characters.actor(class_id, sheets.COARSE)
-    s, w, h, back, eight, shoot = studio(class_id, style, sheet)
+    recall(actor, name, pieces, folder)
     grow = sheets.WORLD.get(class_id, 1.0) * characters.stature(class_id)
-    eight(to_blender([(p * grow, *rest) for p, *rest in bare(actor, name, t, covered(pieces))[0]]))
+    body, slots, _ = bare(actor, name, t, covered(pieces))
+    body = scaled(body, grow)
+    worn = {id: scaled(posed(actor, dressed(actor, id, slot), name, t)[0], grow) for id, slot in pieces.items()}
+    s, eight, shoot, near = studio(class_id, style, sheet, *(q[0] for q in sum(worn.values(), body)))
+    for o, slot in zip(to_blender(body), slots):
+        eight([o], OVER[slot])
     for id, slot in pieces.items():
-        eight(worn_objects(actor, id, slot, name, t, grow, sheets.COARSE), OVER[slot])
-    np.save(os.path.join(folder, "%s_%s_%02d.npy" % (style, sheet, col)), shoot())
+        eight(metal(to_blender(worn[id], id), id), OVER[slot])
+    file = os.path.join(folder, "%s_%s_%02d" % (style, sheet, col))
+    if not only_depth:
+        np.save(file + ".npy", shoot())
+    np.save(file + "_depth.npy", near())
     return job[1:4]
 
 
@@ -329,29 +401,30 @@ def column(job):
     import bpy
     from mathutils import Matrix, Vector
     import make_weapon_art as armoury
-    coarse = sheets.COARSE
-    actor = characters.actor(class_id, coarse)
-    s, w, h, back, eight, shoot = studio(class_id, style, sheet)
+    actor = characters.actor(class_id, sheets.COARSE)
     grow = sheets.WORLD.get(class_id, 1.0) * characters.stature(class_id)
-
-    def save(layer):
-        np.savez_compressed(os.path.join(folder, "%s_%s_%02d_%s.npz" % (style, sheet, col, layer)), rgba=shoot(), near=sheets.depth(s, w, h, back))
-    meshes, ours = bare(actor, name, t, covered(pieces))
-    body = eight(to_blender([(p * grow, *rest) for p, *rest in meshes]))
-    save("body")
-    for o in body:                                       # from here on it only throws its shadow on what is worn
-        o.visible_camera = False
-    for id, slot in pieces.items():
-        made = worn_objects(actor, id, slot, name, t, grow, coarse)
-        worn = eight(made)
-        save(id)
-        for o in worn:
-            bpy.data.objects.remove(o)
+    meshes, _, ours = bare(actor, name, t, covered(pieces))
+    body = scaled(meshes, grow)
+    worn = {id: scaled(posed(actor, dressed(actor, id, slot), name, t)[0], grow) for id, slot in pieces.items()}
     z = Vector(held_axis(ours)).normalized()
     n = Vector(actor.flat(name, t))
     n = (n - n.dot(z) * z).normalized()
-    palm = Vector(characters.grip(class_id, ours, coarse) * sheets.WORLD.get(class_id, 1.0))
+    palm = Vector(characters.grip(class_id, ours, sheets.COARSE) * sheets.WORLD.get(class_id, 1.0))
     held = Matrix.Translation(palm + z * characters.FIST_ROOM) @ Matrix((n.cross(z), n, z)).transposed().to_4x4()
+    tips = [V([held @ (Vector((0, 0, 1)) * d) for d in (-.9, 1.9)])] if arms else []
+    s, eight, shoot, near = studio(class_id, style, sheet, *(q[0] for q in sum(worn.values(), body)), *tips)
+
+    def save(layer):
+        np.savez_compressed(os.path.join(folder, "%s_%s_%02d_%s.npz" % (style, sheet, col, layer)), rgba=shoot(), near=near())
+    made = eight(to_blender(body))
+    save("body")
+    for o in made:                                       # from here on it only throws its shadow on what is worn
+        o.visible_camera = False
+    for id in pieces:
+        made = eight(metal(to_blender(worn[id], id), id))
+        save(id)
+        for o in made:
+            bpy.data.objects.remove(o)
     for id in arms:
         weapon, _ = armoury.model(id)
         weapon.data.transform(held)
@@ -392,39 +465,39 @@ def together(layers, w, h, grow):
     return np.clip(np.concatenate([out / np.maximum(all_, 1e-4)[..., None], all_[..., None] * 255], -1), 0, 255).astype(np.uint8)
 
 
-def save_look(class_id, look, folder):
-    """Puts the pictures of `whole` together to the sheets the game shows: assets/characters/<class>/<look>/<as the body's>.png."""
+def save_look(class_id, look, folder, only_depth):
+    """Puts the pictures of `whole` together to the sheets the game shows, named as the body's: assets/characters/<class>/<look>/."""
     made = []
     for style in sheets.SIZES:
         for action, count in sheets.columns(class_id).items():
-            files = [os.path.join(folder, "%s_%s_%02d.npy" % (style, action, col)) for col in range(count)]
-            if not all(map(os.path.exists, files)):
-                continue
             w, h = sheets.size(class_id, style, int(action == "attack"))
-            sheet = np.zeros((h * 8, w * count, 4), np.uint8)
-            for col, file in enumerate(files):
-                a = np.load(file) / 255.0
-                a = sheets.finish(a, w, h, True, sheets.WORLD.get(class_id, 1.0))
-                for row in range(8):
-                    sheet[row * h:(row + 1) * h, col * w:(col + 1) * w] = a[:, row * w:(row + 1) * w]
-            path = os.path.join(sheets.OUT, class_id, look, ("two_handed_" if style == "two_handed" else "") + action + ".png")
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            Image.fromarray(sheet).save(path, optimize=True)
-            made.append(path)
+            for kind in ("_depth",) if only_depth else ("", "_depth"):
+                sheet = np.zeros((h * 8, w * count) + (() if kind else (4,)), np.uint8)
+                for col in range(count):
+                    a = np.load(os.path.join(folder, "%s_%s_%02d%s.npy" % (style, action, col, kind)))
+                    if not kind:
+                        a = sheets.finish(a / 255, w, h, True, sheets.WORLD.get(class_id, 1.0))
+                    for row in range(8):
+                        sheet[row * h:(row + 1) * h, col * w:(col + 1) * w] = a[:, row * w:(row + 1) * w]
+                path = os.path.join(sheets.OUT, class_id, look, ("two_handed_" if style == "two_handed" else "") + action + kind + ".png")
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                Image.fromarray(sheet).save(path, optimize=True)
+                made.append(path)
     return made
 
 
 def main(class_id, look, *pieces):
-    """python3 tools/worn.py northborn blacksmiths_pride blacksmiths_pride:chest"""
-    from multiprocessing import get_context
-    worn = dict(p.split(":") for p in pieces)
+    """python3 tools/worn.py northborn blacksmiths_pride blacksmiths_pride:chest [depth]"""
+    only_depth = "depth" in pieces
+    worn = dict(p.split(":") for p in pieces if p != "depth")
     with tempfile.TemporaryDirectory() as folder:
-        jobs = [(class_id, style, *f, worn, folder) for style in sheets.SIZES for f in sheets.frames(class_id, style)]
-        jobs.sort(key=lambda j: (j[4], j[3]))            # cloth is simulated once per process and movement
+        jobs = [(class_id, style, *f, worn, folder, only_depth) for style in sheets.SIZES for f in sheets.frames(class_id, style)]
         with get_context("spawn").Pool(os.cpu_count()) as pool:
-            for done in pool.imap_unordered(whole, jobs, chunksize=4):
+            for name in pool.imap_unordered(simulate, [(class_id, n, worn, folder) for n in {j[4]: 0 for j in jobs}]):
+                print("cloth of", name, flush=True)
+            for done in pool.imap_unordered(whole, jobs):
                 print(*done, flush=True)
-        print(*save_look(class_id, look, folder), sep="\n")
+        print(*save_look(class_id, look, folder, only_depth), sep="\n")
 
 
 if __name__ == "__main__":

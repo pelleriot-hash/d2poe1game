@@ -71,7 +71,8 @@ pictures are made by `tools/make_jewellery_art.py`.
 ## Pictures
 
 Helmets, shoulders, chests, gloves, belts and boots are modelled in `tools/armour` and rendered by
-`tools/make_armour_art.py`, in the look of the weapons and a little darker. Their look on the character is not done yet.
+`tools/make_armour_art.py`, in the look of the weapons and a little darker. How they get onto the
+characters, and which ones are drawn so far, is in [worn_items.md](worn_items.md).
 
 ## Still open
 
