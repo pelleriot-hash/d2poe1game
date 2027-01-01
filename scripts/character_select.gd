@@ -1,21 +1,33 @@
 extends Control
-## The saved characters, in a grid. The campfire burns behind it.
+## The saved characters, in a grid in a stone frame, before the main menu's castle.
+## Everything in front is laid out at the size of Stage and scaled to fit the screen.
 
 const COLUMNS := 2
 ## At least this many places are shown, empty ones too.
 const PLACES := 8
+## The part of the stage's width that must be on screen: the frame and the buttons.
+const NEEDED_WIDTH := 1180.0
 
 var _cells: Array[CharacterCell] = []
 var _chosen: CharacterCell
 
-@onready var grid: GridContainer = $Center/Panel/Box/Scroll/Grid
-@onready var play: Button = $Buttons/Play
-@onready var delete: Button = $Buttons/Delete
+@onready var grid: GridContainer = $Stage/Scroll/Grid
+@onready var stage: Control = $Stage
+@onready var play: Button = $Stage/Play
+@onready var delete: Button = $Stage/Delete
 @onready var confirm: ConfirmationDialog = $ConfirmDelete
 
 
 func _ready() -> void:
+	resized.connect(_fit)
+	_fit()
 	_refresh()
+
+
+func _fit() -> void:
+	var zoom := minf(size.y / stage.size.y, size.x / NEEDED_WIDTH)
+	stage.scale = Vector2.ONE * zoom
+	stage.position = (size - stage.size * zoom) / 2.0
 
 
 func _refresh() -> void:
@@ -36,12 +48,12 @@ func _refresh() -> void:
 	var places := maxi(PLACES, ceili(_cells.size() / float(COLUMNS)) * COLUMNS)
 	for i: int in places - _cells.size():
 		grid.add_child(CharacterCell.new({}))
-	$Center/Panel/Box/Empty.text = "" if not _cells.is_empty() else "You have no characters yet."
+	$Stage/Empty.text = "" if not _cells.is_empty() else "You have no characters yet."
 	if not _cells.is_empty():
 		_cells[0].grab_focus()
 		_choose(_cells[0])
 	else:
-		$Buttons/New.grab_focus()
+		$Stage/New.grab_focus()
 	_update_buttons()
 
 

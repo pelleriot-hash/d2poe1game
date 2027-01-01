@@ -1,0 +1,38 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/main_menu/button.png" id="1"]
+[ext_resource type="FontFile" path="res://assets/fonts/cinzel.woff2" id="2"]
+
+[sub_resource type="StyleBoxTexture" id="normal"]
+texture = ExtResource("1")
+modulate_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxTexture" id="hover"]
+texture = ExtResource("1")
+modulate_color = Color(1.35, 1.32, 1.26, 1)
+
+[sub_resource type="StyleBoxTexture" id="pressed"]
+texture = ExtResource("1")
+modulate_color = Color(0.7, 0.72, 0.76, 1)
+
+[sub_resource type="StyleBoxTexture" id="disabled"]
+texture = ExtResource("1")
+modulate_color = Color(0.5, 0.5, 0.5, 1)
+
+[sub_resource type="StyleBoxTexture" id="focus"]
+texture = ExtResource("1")
+modulate_color = Color(1.6, 1.5, 1.35, 0.35)
+
+[sub_resource type="FontVariation" id="spaced"]
+base_font = ExtResource("2")
+spacing_glyph = 2
+
+[resource]
+Button/colors/font_color = Color(0.86, 0.85, 0.82, 1)
+Button/fonts/font = SubResource("spaced")
+Button/font_sizes/font_size = 21
+Button/styles/disabled = SubResource("disabled")
+Button/styles/focus = SubResource("focus")
+Button/styles/hover = SubResource("hover")
+Button/styles/normal = SubResource("normal")
+Button/styles/pressed = SubResource("pressed")
