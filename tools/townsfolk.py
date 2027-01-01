@@ -37,11 +37,13 @@ def materials():
         wine=cloth("#47181a"), dusk=cloth("#261a1c"))
 
 
-def person(shapes, height, skin, seed, paint=None, shaft=None, **hands):
-    """A naked body with eyes. Returns the builder and what the clothes are cut from."""
+def person(shapes, height, skin, seed, paint=None, shaft=None, change=None, **hands):
+    """A naked body with eyes. Returns the builder and what the clothes are cut from. change(body) can still bend its points."""
     materials()
     b = Builder(seed=seed)
     d = human.body(shapes, height=height, shaft=shaft, **hands)
+    if change:
+        change(d)
     b.j = d["j"]
     p, f, w, uv, used = human.tidy(d)
     eye = d["marks"]["eyeL"]
@@ -113,8 +115,9 @@ def trousers(b, c, mat, loose=.006):
     shell(b, c["body"], lambda m, mw: (m[:, 2] < hi) & (m[:, 2] > .16) & (part(mw, "pelvis", "spine", "thighL", "thighR", "shinL", "shinR") > .6), loose, mat, smooth=3)
 
 
-def shirt(b, c, mat, to=1.0, loose=.008):
-    """Trunk and arms in one piece, so the shoulders are closed. to says how far down the arm it goes: 1 is to the elbow, 2 to the wrist."""
+def shirt(b, c, mat, to=1.0, loose=.008, torn=None, **more):
+    """Trunk and arms in one piece, so the shoulders are closed. to says how far down the arm it goes: 1 is to the elbow, 2 to the wrist.
+    torn(points) picks where the cloth is gone."""
     j = b.j
     low, neck = j["pelvis"][2] + .03, j["neck"][2]
 
@@ -128,8 +131,8 @@ def shirt(b, c, mat, to=1.0, loose=.008):
             on &= ~((part(mw, "uarm" + s) > .5) & (upper > to))
             on &= ~((part(mw, "farm" + s) > .5) & (fore > to - 1))
             on |= (part(mw, "uarm" + s) > .5) & (upper <= to) & (to < 1)
-        return on
-    shell(b, c["body"], covered, loose, mat, smooth=2)
+        return on & ~torn(m) if torn else on
+    shell(b, c["body"], covered, loose, mat, smooth=2, **more)
 
 
 def hammers(b, at, size, bones, head="north_steel"):
@@ -143,20 +146,21 @@ def hammers(b, at, size, bones, head="north_steel"):
         b.band_round([mid - across, mid, mid + across], size * .14, head, bones, paint="#b09a78" if head != "north_steel" else None)
 
 
-def hood(b, c, mat, trim=None, room=.012, seed=0):
-    """A hood worn up. It lies on the head itself, following it, and falls to the collar."""
+def hood(b, c, mat, trim=None, room=.012, seed=0, past=0.0, look=None):
+    """A hood worn up. It lies on the head itself, following it, and falls to the collar. past is how far it is drawn
+    beyond the face."""
     p, w, ez, face_y = c["p"], c["w"], c["ez"], c["face_y"]
     head = p[part(w, "head") > .6]
     head = head[head[:, 2] > ez - .03]
     cz, neck = ez - .004, c["mz"] - .066
-    front, deep = face_y + .016, float(head[:, 1].max())
+    front, deep = face_y + .016 - past, float(head[:, 1].max())
     back = deep + room + .012
 
     # How far the head reaches from the middle, for each distance back and each angle from straight up.
     ys, angles = np.linspace(front, back, 24), np.linspace(-1.85, 1.85, 75)
     reach = np.zeros((len(ys), len(angles)))
     for i, y in enumerate(ys):
-        near = head[np.abs(head[:, 1] - min(y, deep - .014)) < .016]
+        near = head[np.abs(head[:, 1] - np.clip(y, face_y + .020 if past else front, deep - .014)) < .016]
         out = np.stack([near[:, 0], near[:, 2] - cz], 1) @ np.stack([np.sin(angles), np.cos(angles)])
         reach[i] = out.max(0)
     for _ in range(4):                                   # cloth bridges the hollows
@@ -186,12 +190,12 @@ def hood(b, c, mat, trim=None, room=.012, seed=0):
         y = y * (1 - low) + (front + .030 + (back - front - .020) * v) * low
         return x, y, z
 
-    def look(u, v, left=None):
-        out = np.zeros((len(u), 4))
+    def plain(u, v, left=None):
+        paint = np.zeros((len(u), 4))
         if trim:
-            out = over(out, trim, ((v < .07) | (np.abs(v - .14) < .012)) * .95)
-        return out, np.ones(len(u))
-    b.surface(at, 64, 30, mat, ["head"], look=look)
+            paint = over(paint, trim, ((v < .07) | (np.abs(v - .14) < .012)) * .95)
+        return paint, np.ones(len(u))
+    b.surface(at, 64, 30, mat, ["head"], look=look or plain)
 
 
 # ---------------------------------------------------------------- Nicklas

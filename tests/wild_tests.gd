@@ -13,8 +13,12 @@ func run(tests: SceneTree, data: Node, characters: Node) -> void:
 func check_wrong_data(tests: SceneTree, data: Node) -> void:
 	var odd: Dictionary = data.monsters.duplicate(true)
 	odd.skeleton.life = [9.0, 3.0]
-	odd.ghost.sheets.erase("die")
-	tests.check(data.validate_monsters(odd).size() == 2, "wrong monsters are reported")
+	odd.ghost.sheets = "nobody"
+	tests.check(data.validate_monsters(odd, data.monster_sheets).size() == 2, "wrong monsters are reported")
+	var cut: Dictionary = data.monster_sheets.duplicate(true)
+	cut.ghost.erase("die")
+	cut.skeleton.walk.cells.pop_back()
+	tests.check(data.validate_monsters(data.monsters, cut).size() == 2, "missing pictures of monsters are reported")
 	odd = data.areas.duplicate(true)
 	odd.camp.exits[0].to = "nowhere"
 	odd.grave_fields.random.monsters = { "dragon": 1.0 }
