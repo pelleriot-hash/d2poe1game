@@ -63,6 +63,35 @@ def worn(dirt=.4, seed=2):
     return lambda u, v, left=None: (None, 1 - dirt * ramp(v, .45, 1.05) + .10 * cm.ripple(u, seed, 6, 4, 25))
 
 
+def fitted(b, c, bone, at, axis, lift, width, thick, mat, tilt=(0, 0)):
+    """A strap around a limb, as wide and as deep as the limb is there."""
+    near = c["p"][part(c["w"], bone) > .3]
+    far = np.abs((near - at) @ unit(axis))
+    slab = near[far < max(.012, np.sort(far)[24])]
+    low, high = np.percentile(slab, 2, axis=0), np.percentile(slab, 98, axis=0)
+    mid = (low + high) / 2
+    cm.ring(b, (mid[0], mid[1], at[2]), (high[0] - low[0]) / 2 + lift, (high[1] - low[1]) / 2 + lift, width, thick, mat, [bone], tilt)
+
+
+def shoe(b, c, s, mat, fat=.006):
+    """The foot of a boot, with a sole and no toes, around the foot of the body."""
+    q = c["p"][part(c["w"], "foot" + s) > .6]
+    an = b.j["ankle" + s]
+    low = q[q[:, 2] < .045]
+    heel, tip = low[:, 1].max(), low[:, 1].min()
+    at = lambda y: float(np.median(low[np.abs(low[:, 1] - y) < .014][:, 0]))
+    half = lambda y: float(np.ptp(low[np.abs(low[:, 1] - y) < .014][:, 0])) / 2 + fat
+    back, ball, toe = heel - .028, tip + .055, tip + .024
+    def build(k):
+        k.limb(an + [0, .002, .045], (an[0], an[1] + .004, .040), .032 + fat, .032 + fat, .015)
+        k.limb((at(back), back, .030), (at(ball), ball, .026), half(back), half(ball) * .92, .02)
+        k.limb((at(ball), ball, .024), (at(toe), toe, .020), half(ball) * .92, .026 + fat, .015)
+        k.limb((an[0], an[1] - .010, .070), (at(ball), ball + .010, .034), .027 + fat, .026 + fat, .02)
+        k.limb((an[0] - .15, 0, -.1), (an[0] + .15, 0, -.1), .1, .1, .004, cut=True)        # a flat sole
+    lo, hi = q.min(0) - .05, q.max(0) + .05
+    b.solid(build, (lo[0], lo[1], 0), (hi[0], hi[1], an[2] + .10), .0042, mat, ["foot" + s, "shin" + s], tone=lambda p: .55 + .5 * ramp(p[:, 2], .0, .03))
+
+
 def forearm(b, c, s, start, end, lift, mat, rings, ring_mat, studs=None):
     """A bracer cut from the forearm, with straps around it."""
     el, wr = b.j["elbow" + s], b.j["wrist" + s]
@@ -94,6 +123,7 @@ def outcast(coarse=1.0):
         jaw = ramp(c["mz"] + .010 - z, -.012, .016) * (z > c["mz"] - .06)
         lips = np.exp(-((z - c["mz"]) / .005) ** 4) * (np.abs(x) < c["ex"] * .8)
         out = over(out, "#1b1513", np.clip(jaw - lips, 0, 1) * face * .55)
+        out = over(out, "#15100e", .95 * (part(w, "head") > .6) * ramp(z - .5 * (c["ear_y"] - .03 - y).clip(-1, 0) * -1, c["ez"] + .036, c["ez"] + .046))      # his hair under the hood
         out = over(out, "#1a1210", face * .45 * np.exp(-((np.abs(x) - c["ex"]) / .016) ** 2 - ((z - c["ez"] + .002) / .010) ** 2))
         return over(out, "#5a2a26", face * .8 * np.exp(-((x + c["ex"] * 1.15 - .35 * (z - c["ez"])) / .0016) ** 2) * (z < c["ez"] + .03) * (z > c["mz"] - .004))
     b, c = person(OUTCAST, 1.15, "out_skin", 15, coarse, stubble, arms=1.0, hands=1.06)
@@ -105,12 +135,12 @@ def outcast(coarse=1.0):
     folk.shirt(b, c, "out_shirt", to=1.45, loose=.007)
     shell(b, body, lambda m, mw: (m[:, 2] < j["pelvis"][2] + .05) & (m[:, 2] > .22) & (part(mw, "pelvis", "spine", "thighL", "thighR", "shinL", "shinR") > .6), .006, "out_wool", smooth=2)
     b.slot = "boots"
-    shell(b, body, lambda m, mw: (m[:, 2] < .315) & (part(mw, "shinL", "shinR", "footL", "footR", "thighL", "thighR") > .5), .011, "out_boot", smooth=4)
+    shell(b, body, lambda m, mw: (m[:, 2] < .315) & (part(mw, "shinL", "shinR", "footL", "footR", "thighL", "thighR") > .5), .014, "out_boot", smooth=6)
     for s in "LR":
         kn, an = j["knee" + s], j["ankle" + s]
-        for i, t in enumerate((.12, .34, .56, .80)):
-            r = .037 + .018 * t
-            cm.ring(b, an + (kn - an) * t + [0, .004, 0], r, r * 1.08, .013, .006, "out_strap", ["shin" + s], (.008 * (-1) ** i, .005))
+        for i, t in enumerate((.20, .40, .60, .80)):
+            fitted(b, c, "shin" + s, an + (kn - an) * t, kn - an, .012, .013, .006, "out_strap", (.006 * (-1) ** i, .004))
+        shoe(b, c, s, "out_boot")
         b.ball(kn + V([0, -.034, .004]), (.034, .020, .040), "out_plate", ["shin" + s, "thigh" + s], n=12)
     b.slot = "gloves"
     for s in "LR":
@@ -139,10 +169,12 @@ def outcast(coarse=1.0):
     for s in "LR":
         for i in range(3):
             cm.plate(b, j["shoulder" + s] + [0, 0, .004], j["elbow" + s], s, i)
+            q = b.parts[-1]["p"]                         # closer to his own shoulders, which are lean
+            q += (j["shoulder" + s] - q) * .10
     # -- the torn cloak, its mantle, the scarf with its two ends, and the hood
-    cm.cape(b, top + .024, .22, 176, "out_cloak", worn(.35), flare=.085, folds=.014, waves=7, hem=ragged(64, .30, 15), grow=.018, neck=(.074, .076), shoulders=(sx + .052, .112), wide=1.0)
-    cm.collar(b, top + .060, top - .070, "out_cloak", lambda u, v: (None, 1.1 - .2 * v), wide=1.0, neck=(.058, .062), out=(sx + .070, .122), folds=.007, waves=8, drop=2.1,
-              hem=lambda u: ragged(65, .28, 20)(u) * (1 - .45 * ramp(cm.FRONT(u), .0, .25) * 0 - .35 * (1 - ramp(cm.FRONT(u), .05, .22))), fine=(280, 70))
+    cm.cape(b, top + .024, .22, 176, "out_cloak", worn(.35), flare=.085, folds=.014, waves=7, hem=ragged(64, .30, 15), grow=.018, neck=(.074, .076), shoulders=(sx + .046, .106), wide=1.0)
+    cm.collar(b, top + .060, top - .095, "out_cloak", lambda u, v: (None, 1.1 - .2 * v), wide=1.0, neck=(.058, .062), out=(sx + .070, .122), folds=.007, waves=8, drop=2.1,
+              hem=lambda u: ragged(65, .20, 20)(u) * (1 - .45 * ramp(cm.FRONT(u), .0, .25) * 0 - .35 * (1 - ramp(cm.FRONT(u), .05, .22))), fine=(280, 70))
     a = np.linspace(0, 2 * np.pi, 90, endpoint=False)
     ny = float(j["neck"][1])
     for i, (r, z, t) in enumerate(((.062, top + .052, .017), (.076, top + .032, .019), (.070, top + .012, .017))):
@@ -153,7 +185,14 @@ def outcast(coarse=1.0):
         b.cloth(lambda u, v, x=x, long=long, k=k: (x + (u - .5) * (.046 + .02 * v), chest_y - .040 - .006 * k - .022 * np.sin(v * 1.8) - .008 * np.cos(u * 9), top - .005 - long * v),
                 4, 9, (30, 80), "out_wine", ["chest", "spine"], lambda v: .16 * v, cm.trunk_in_the_way(b, .020, False) + cm.legs_in_the_way(b, .03, False), look=worn(.4), hem=ragged(seed, .22, 5), folds=lambda u, v: .003 * np.sin(u * 16))
     b.slot = "helmet"
-    folk.hood(b, c, "out_cloak", None, room=.024, seed=3)
+    folk.hood(b, c, "out_cloak", None, room=.030, seed=3)
+    q = b.parts[-1]["p"]                                 # drawn forward over the brow, with a slack point behind
+    up = ramp(q[:, 2], ez, c["crown"] + .02)
+    q[:, 1] -= .030 * up * ramp(-q[:, 1], -face_y - .09, -face_y - .01)
+    q[:, 2] -= .010 * up * ramp(-q[:, 1], -face_y - .05, -face_y + .01)
+    back = up * ramp(q[:, 1], .01, .09)
+    q[:, 1] += .034 * back
+    q[:, 2] += .010 * back
     b.slot = None
     # -- dark locks beside the face, and the brows
     dark = "#1d1512"

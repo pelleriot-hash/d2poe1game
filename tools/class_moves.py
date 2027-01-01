@@ -32,14 +32,14 @@ def facing(way):
 class Outcast(Actor):
     # The guard of each arm: upper arm, forearm and blade, as forward, right, up.
     RIGHT = ((-.08, .36, -.93), (.80, .10, -.42), (.84, -.12, .52))
-    LEFT = ((.34, -.34, -.88), (.90, .16, -.06), (.72, .30, .62))
+    LEFT = ((.08, -.44, -.89), (.74, .12, -.60), (.80, .28, .52))
     RIGHT_CUT = [(0, *RIGHT),
                  (.20, (-.30, .84, -.42), (.30, .80, .44), (-.10, .86, .50)),
                  (.42, (.82, .30, -.50), (.94, -.20, -.14), (.90, -.40, .06)),
                  (.58, (.62, -.22, -.74), (.52, -.84, -.12), (.05, -.98, .05)),
                  (1.0, *RIGHT)]
     LEFT_CUT = [(0, *LEFT),
-                (.20, (.52, -.24, -.80), (.90, .24, .20), (.66, .40, .62)),
+                (.20, (.40, -.30, -.86), (.84, .24, -.26), (.76, .36, .54)),
                 (.44, (-.40, -.40, -.82), (.74, -.06, -.52), (.80, .10, .55)),
                 (.60, (-.36, -.40, -.84), (.76, -.04, -.48), (.80, .12, .55)),
                 (1.0, *LEFT)]
@@ -130,12 +130,12 @@ class Outcast(Actor):
         out = out.copy()
         a = 2 * math.pi * t
         air, sway = (1 - math.cos(a)) / 2, math.sin(a)
-        out = self.trunk(out, Spine=(5, 0, 4), Spine1=(10 - 2.6 * air, 1.5 * sway, 10 + 2 * sway), LeftShoulder=(8 - 2.6 * air, 0, 10 + 2 * sway), RightShoulder=(8 - 2.6 * air, 0, 10 + 2 * sway),
-                         Neck1=(6, 0, 5), Head=(-2 + 1.5 * air, 0, 7 * math.sin(a + .9)))
+        out = self.trunk(out, Spine=(5, 0, 4), Spine1=(10 - 4 * air, -2 * sway, 10 + 3 * sway), LeftShoulder=(8 - 4 * air, 0, 10 + 3 * sway), RightShoulder=(8 - 4 * air, 0, 10 + 3 * sway),
+                         Neck1=(6, 0, 5 + 5 * sway), Head=(-2 + 2 * air, 0, 14 * math.sin(a + .6) - 14 * math.sin(.6)))
         swell = lambda way, by: unit(V(way) + V(by) * air)
-        out = self.arm(out, "Right", swell(self.RIGHT[0], (0, .07, 0)), swell(self.RIGHT[1], (0, 0, .13)))
-        out = self.arm(out, "Left", swell(self.LEFT[0], (.05, -.05, 0)), swell(self.LEFT[1], (0, 0, .12)))
-        out, hips = self.footing(out, hips, 0, .014 * air, .25, .013 * sway)
+        out = self.arm(out, "Right", swell(self.RIGHT[0], (0, .11, 0)), swell(self.RIGHT[1], (0, 0, .22)))
+        out = self.arm(out, "Left", swell(self.LEFT[0], (.05, -.10, 0)), swell(self.LEFT[1], (0, 0, .20)))
+        out, hips = self.footing(out, hips, 0, .026 * air, .25, .026 * sway)
         out = self.wrist(out, facing(self.RIGHT[2]), 25)
         return self.wrist(out, facing(self.LEFT[2]), 25, side="Left"), hips
 
