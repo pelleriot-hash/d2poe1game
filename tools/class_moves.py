@@ -7,7 +7,7 @@ The Mystic hardly bends her knees: she stands tall with a hand raised, and strik
 import math
 import numpy as np
 from character_rig import bend, unit
-from mocap import Actor, align, smooth
+from mocap import STEP, Actor, align, smooth, spin, tipped
 
 V = np.array
 
@@ -23,6 +23,15 @@ def between(keys, t):
     if np.ndim(keys[0][1]) == 0:
         return float(np.interp(t, times, [k[1] for k in keys]))
     return [V([np.interp(t, times, [k[1 + j][i] for k in keys]) for i in range(3)]) for j in range(len(keys[0]) - 1)]
+
+
+def eased(keys, t):
+    """The same, but slowing down into each key and away from it."""
+    times = [k[0] for k in keys]
+    for a, b in zip(times, times[1:]):
+        if a <= t < b:
+            return between(keys, a + (b - a) * smooth((t - a) / (b - a)))
+    return between(keys, t)
 
 
 def facing(way):
@@ -60,6 +69,19 @@ class Own(Actor):
     # Walking and running: how much lower, how far forward he leans, how much the arms are held still, which way the blades point.
     GO = {"walk": (.030, 9, .55, (.20, -.92, -.20)), "run": (.022, 7, 0, (.16, -.86, .42))}
     ARMS = ((.02, .30, -.95), (.50, .16, -.85))            # where the arms are held then
+    # By the fire. Each foot as (to the left, forward, turned to the left): while he waits, and where his paces put it,
+    # with the times at which it is lifted and put down.
+    WAITS = {"Right": (-.016, -.050, -32), "Left": (.018, .030, 6)}
+    PACES = {"Right": ((.06, .31, (-.022, .42, -14)), (.60, .83, (-.050, STEP - .090, -46))), "Left": ((.33, .60, (.034, STEP + .100, 8)),)}
+    # The arms from waiting to on guard: upper arm, forearm and blade.
+    RIGHT_DRAWN = [(0, (-.06, .28, -.95), (.30, .16, -.93), (.78, .46, -.42)),
+                   (.50, (-.10, .34, -.93), (.52, .22, -.82), (.66, .62, -.40)),
+                   (.93, (.30, .58, -.75), (.84, -.36, .20), (-.10, -.88, .44))]
+    LEFT_DRAWN = [(0, (.04, -.28, -.95), (.34, -.14, -.92), (.72, -.54, -.42)),
+                  (.50, (.16, -.34, -.92), (.62, -.20, -.75), (.62, -.64, -.42)),
+                  (.93, (-.16, -.46, -.87), (.88, -.44, -.10), (.16, -.76, -.62))]
+    SLOUCH, READY = (3, 7, 10, 0), (8, 13, 2, -16)         # waist, chest and neck forward and the chest's turn, waiting and on guard
+    STALK, CROUCH = .065, .070                             # how far he sinks as he comes, and on guard
 
     def place(self, m, n):
         i = self.rig.names.index(n)
@@ -166,6 +188,73 @@ class Own(Actor):
         for side, blade in blades.items():
             out = self.wrist(out, facing(blade), self.GIVE, side=side)
         return out, hips
+
+
+    # ---------------------------------------------------------------- by the fire
+
+    def tread(self, side, t):
+        """Where a foot is at t: (to the left, forward, turned), how high from 0 to 1, and its share of the screen's turn."""
+        here, up, turned = V(self.WAITS[side], float), 0.0, 0.0
+        for lift, land, there in self.PACES[side]:
+            u = min(max((t - lift) / (land - lift), 0.0), 1.0)
+            if u > 0:
+                here = here + (V(there, float) - here) * smooth(u)
+                turned += (self.way(land) - turned) * smooth(u)
+                up = math.sin(math.pi * u ** .8) if u < 1 else 0.0
+        return here, up, turned
+
+    def campfire(self, name, t):
+        """Waiting by the fire, blades low. Chosen, he comes in three long, low paces that make no noise, his eyes
+        never leaving whoever chose him, and ends on guard with both blades raised."""
+        on = {"idle": 0.0, "selected": t, "hold": 1.0}[name]
+        a = 0.0 if name == "selected" else 2 * math.pi * t
+        air, sway = (1 - math.cos(a)) / 2, math.sin(a)
+        walking = min(smooth(on / .12), smooth((.96 - on) / .20))
+        guard = smooth((on - .58) / .34)
+        out, place = self.calm(0)
+        out = out.copy()
+        steps = {s: self.tread(s, on)[0][1] for s in ("Right", "Left")}
+        gone, lead = (steps["Right"] + steps["Left"]) / 2, (steps["Right"] - steps["Left"]) / .45
+        waist, chest, neck, turn = (x * (1 - guard) + y * guard for x, y in zip(self.SLOUCH, self.READY))
+        waist, chest, turn = waist + 8 * walking * (1 - guard), chest + 12 * walking * (1 - guard), turn - 9 * lead * walking
+        out = self.trunk(out, Spine=(waist, 0, turn * .4), Spine1=(chest - 4 * air, -2 * sway, turn + 3 * sway), LeftShoulder=(chest * .8 - 4 * air, 0, turn + 3 * sway),
+                         RightShoulder=(chest * .8 - 4 * air, 0, turn + 3 * sway), Neck1=(neck, 0, turn * .4))
+        for side, keys, k in (("Right", self.RIGHT_DRAWN, 1), ("Left", self.LEFT_DRAWN, -1)):
+            upper, lower, blade = eased(keys, on)
+            swing = -.30 * k * max(-1.0, min(1.0, lead)) * walking       # each arm goes against the leg on its side
+            out = self.arm(out, side, unit(upper + [swing, .08 * k * air, 0]), unit(lower + [swing, 0, .10 * air]))
+            out = self.wrist(out, facing(blade), 26, side=side)
+        out = self.gaze(out, 6 * sway if name == "idle" else 0.0)
+        carried = STEP * self.way(on)
+        low = .008 * (1 - guard) + self.CROUCH * guard + self.STALK * walking * (1 - guard)
+        hips = place + spin(-self.veer * self.way(on)) @ [0, -(gone - carried), 0] + [self.SWAY * sway, 0, -low - .020 * air]
+        return self.walked(out, hips, on, carried), hips
+
+    def walked(self, out, hips, t, carried):
+        """Sets the legs so that each foot stays exactly where tread() puts it while the selection screen carries
+        and turns him. A foot behind him peels off from the heel when the leg can't reach further."""
+        calm, place = self.calm(0)
+        stand = self.rig.pose(calm, place)
+        names, joint = self.rig.names, self.rig.joint
+        body = self.veer * carried / STEP
+        goals, knees = {}, {}
+        for side in ("Right", "Left"):
+            (left, far, degrees), up, turned = self.tread(side, t)
+            heel, tip = self.place(stand, side + "Foot"), self.place(stand, side + "ToeBase")
+            own = spun(degrees, "z")
+            at = lambda q: spin(-body) @ (spin(self.veer * turned) @ (heel + own @ (q - heel) + [left, 0, 0]) - [0, far - carried, 0]) + [0, 0, .075 * up]
+            ankle, ball, across = at(heel), at(tip), spin(self.veer * turned - body) @ own
+            root = self.place(self.rig.pose(out, hips), side + "UpLeg")
+            reach = .995 * (np.linalg.norm(joint[side + "Leg"] - joint[side + "UpLeg"]) + np.linalg.norm(joint[side + "Foot"] - joint[side + "Leg"]))
+            peel = 0.0
+            while np.linalg.norm(root - (goal := ball + across @ tipped(peel) @ across.T @ (ankle - ball))) > reach and peel < 50:
+                peel += 1.0
+            goals[side], knees[side] = goal, across @ V([0, -1.0, 0])
+            for bone in ("UpLeg", "Leg"):
+                out[names.index(side + bone)] = across @ calm[names.index(side + bone)]
+            for bone, tilt in (("Foot", 26 * up + peel), ("ToeBase", 26 * up)):
+                out[names.index(side + bone)] = across @ tipped(tilt) @ calm[names.index(side + bone)]
+        return self.legs(out, hips, goals, knees)
 
 
 class Outcast(Own):

@@ -13,7 +13,7 @@ import townsfolk as folk
 from character_parts import Builder, PICTURES, linear, ragged, ramp
 from class_models import over
 from character_rig import SIDES, unit
-from northborn import M, SHAFT, normals, part, shell, waist
+from northborn import M, SHAFT, normals, part, scowl, shell, waist
 
 V = np.array
 
@@ -35,7 +35,7 @@ def sided(shapes, **both):
     return shapes
 
 
-def person(shapes, height, skin, seed, coarse, paint=None, arms=1.0, hands=1.0):
+def person(shapes, height, skin, seed, coarse, paint=None, arms=1.0, hands=1.0, grim=False):
     """A naked body with eyes, and what the clothes are cut from. Like townsfolk.person, for a body that moves."""
     materials()
     b = Builder(seed=seed, coarse=coarse)
@@ -46,6 +46,8 @@ def person(shapes, height, skin, seed, coarse, paint=None, arms=1.0, hands=1.0):
     eye = d["marks"]["eyeL"]
     ex, ez = abs(eye[0]), eye[2]
     mz = ez - .046 * height / 1.15
+    if grim:
+        scowl(p, part(w, "head") > .7, ex, ez)
     face_y = float(p[(np.abs(p[:, 2] - mz) < .006) & (np.abs(p[:, 0]) < .01)][:, 1].min())
     c = dict(p=p, f=f, w=w, ex=ex, ez=ez, mz=mz, face_y=face_y, crown=p[part(w, "head") > .7][:, 2].max(),
              ear_y=float(d["marks"]["head"][1]) + .012, body=(p, f, w))
@@ -56,6 +58,20 @@ def person(shapes, height, skin, seed, coarse, paint=None, arms=1.0, hands=1.0):
     q, ff, uu, ww = human.proxy(human.os.path.join(human.DATA, "eyes", "low-poly.mhclo"), d)
     b.add(q, ff, "north_eye", w=ww, uv=uu)
     return b, c
+
+
+def knitted_brows(b, c, colour, count=170, thick=.00046):
+    """Eyebrows low at the nose and rising outwards, for a face that means it."""
+    near = c["p"][part(c["w"], "head") > .7]
+    near = near[(near[:, 1] < c["face_y"] + .06) & (np.abs(near[:, 2] - c["ez"] - .015) < .025)]
+    for k in SIDES.values():
+        n = int(count / b.coarse)
+        t = b.r.uniform(0, 1, n)
+        x = k * (c["ex"] * .28 + c["ex"] * 1.36 * t)
+        z = c["ez"] + .0085 + .0115 * t - .008 * np.clip(t - .65, 0, 1) + b.r.uniform(-.0024, .0024, n) * (1.15 - .7 * t)
+        y = np.array([near[np.argsort((near[:, 0] - a) ** 2 + (near[:, 2] - h) ** 2)[:3], 1].min() for a, h in zip(x, z)])
+        ways = np.stack([np.full(n, k * 1.0), np.full(n, .10), .5 - .5 * t], 1)
+        b.strands(b.grow(np.stack([x, y - .0012, z], 1), ways, .0100, (k, .3, .1), .2, 4), thick * b.coarse ** .55, "hair", ["head"], paint=colour)
 
 
 def worn(dirt=.4, seed=2):
@@ -130,7 +146,7 @@ def outcast(coarse=1.0):
         out = over(out, "#15100e", .95 * (part(w, "head") > .6) * ramp(z - .5 * (c["ear_y"] - .03 - y).clip(-1, 0) * -1, c["ez"] + .036, c["ez"] + .046))      # his hair under the hood
         out = over(out, "#1a1210", face * .45 * np.exp(-((np.abs(x) - c["ex"]) / .016) ** 2 - ((z - c["ez"] + .002) / .010) ** 2))
         return over(out, "#5a2a26", face * .8 * np.exp(-((x + c["ex"] * 1.15 - .35 * (z - c["ez"])) / .0016) ** 2) * (z < c["ez"] + .03) * (z > c["mz"] - .004))
-    b, c = person(OUTCAST, 1.15, "out_skin", 15, coarse, stubble, arms=1.0, hands=1.06)
+    b, c = person(OUTCAST, 1.15, "out_skin", 15, coarse, stubble, arms=1.0, hands=1.06, grim=True)
     j, p, f, w, body = b.j, c["p"], c["f"], c["w"], c["body"]
     ex, ez, mz, face_y, ear_y = c["ex"], c["ez"], c["mz"], c["face_y"], c["ear_y"]
     sx, top = abs(j["shoulderL"][0]), j["shoulderL"][2]
@@ -193,14 +209,14 @@ def outcast(coarse=1.0):
     q = b.parts[-1]["p"]                                 # drawn forward over the brow, with a slack point behind
     up = ramp(q[:, 2], ez, c["crown"] + .02)
     brim = up * ramp(-q[:, 1], -face_y - .10, -face_y)
-    q[:, 1] -= .026 * brim
-    q[:, 2] -= .008 * brim
+    q[:, 1] -= .032 * brim
+    q[:, 2] -= .020 * brim
     low = ramp(q[:, 2], ez - .03, ez + .02) * (1 - ramp(q[:, 2], ez + .035, c["crown"] + .02))
     q[:, 1] += .030 * low * ramp(q[:, 1], .0, .09)
     b.slot = None
     # -- dark locks beside the face, and the brows
     dark = "#1d1512"
-    folk.brows(b, c, dark, 1.3 * coarse ** .5)
+    knitted_brows(b, c, dark)
     x, y, z = p[f].mean(1).T
     temple = (part(w[f].mean(1), "head") > .7) & (np.abs(x) > ex * 1.2) & (z > ez + .022) & (z < ez + .055) & (y < ear_y - .02)
     if temple.any():
