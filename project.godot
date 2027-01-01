@@ -14,6 +14,7 @@ GameData="*res://scripts/game_data.gd"
 Characters="*res://scripts/characters.gd"
 Sounds="*res://scripts/sounds.gd"
 Loading="*res://scripts/loading.gd"
+MouseCursor="*res://scripts/mouse_cursor.gd"
 
 [display]
 

@@ -13,10 +13,11 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 When you enter the world, a loading bar shows over the main menu background while it loads. There is also a door that
 opens instead, switched off for now with `DOOR` in `scripts/loading.gd`; its pictures are made by `tools/make_loading_art.py`.
 
-Click or hold the left mouse button to move. Z changes between running and walking, for the Northborn so far. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. The + and - on its frame zoom the corner map, and the button under them does the same as Tab. C opens the stat window. I opens the inventory. T opens the skills, with your class and your subclass as two tabs at the top. J opens the quest journal. N shows and hides the frames per second. Esc opens the menu, which pauses the game.
+Click or hold the left mouse button to move. The mouse cursor is a pointing gauntlet, made by `tools/make_cursor_art.py`; it points with the tip of its finger. Z changes between running and walking, for the Northborn so far. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. The + and - on its frame zoom the corner map, and the button under them does the same as Tab. C opens the stat window. I opens the inventory. T opens the skills, with your class and your subclass as two tabs at the top. J opens the quest journal. N shows and hides the frames per second. Esc opens the menu, which pauses the game.
 Click an item on the ground to pick it up. To put a gem or Axiom in a socket, click it and then the item. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds** or **Audio**, changes the keys and the volumes. Both are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
+Whoever the mouse points at gets a soft outline: gold for people, red for enemies and the training dummy.
 Click a person to walk up and talk to them. Nicklas sells weapons and armour. Lucy sells flasks, scrolls and magic items, and does the character reset that a quest gives.
 Click a waypoint to walk to it and travel to another one you have found. B uses a Scroll of Town Portal, or the book, which opens a portal to the camp and back.
 The Lorekeeper lets you choose a subclass from level 30. To try that at once, Shift with L takes you to level 30.
@@ -142,7 +143,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   cycle of two steps, covering 1.6 tiles. If the art covers another distance, change `STRIDE`
   in `scripts/player.gd` to match, or the feet will slide. A class with smoother pictures sets `columns`,
   `attack_columns` and `stride` in `classes.json`. With `stroll_sprite` and `two_handed_stroll_sprite`
-  (and `stroll_columns`, `stroll_stride`) it can also walk. The Northborn does, and has `_left` pictures of
+  (and `stroll_columns`, `stroll_stride`) it can also walk, and with
+  `idle_sprite`, `two_handed_idle_sprite`, `idle_columns` and `idle_seconds` it breathes while standing. The Northborn does, and has `_left` pictures of
   what is in the left hand, since its arms don't mirror each other.
 - **Attacks:** a second sheet (`attack_sprite` in `classes.json`) with the same 8 rows and 10 columns: one swing.
   The blow has to land 40% of the way through. Placeholder frames are 192 x 176 pixels.
@@ -163,6 +165,8 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 - **Per class:** each class has its own sheets in `assets/characters`. The bodies hide different parts of a weapon, so the class's
   own picture of it lies there too, with the same file name as in `assets/weapons`.
 
+`tools/make_button_font.py` cuts the button letters (`assets/fonts/carved.fnt`) out of a drawing of them and gives them a thin dark outline.
+their look and letters from `scenes/stone_buttons.tres`.
 `tools/make_characters.py` renders the five classes and the weapons in their hands. Give it names to make only those, such as
 `python make_characters.py mystic one_handed`. `class_models.py` has the models, `character_parts.py` the materials, cloth and hair,
 `character_rig.py` the skeleton, `game_poses.py` the movements in the game and `characters.py` the poses for the character screen.
