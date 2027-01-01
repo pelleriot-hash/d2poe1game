@@ -183,6 +183,7 @@ func is_under(screen_point: Vector2) -> bool:
 ## Its name and life are shown at the top of the screen instead of above it.
 func highlight(pointed_at: bool) -> void:
 	_lit = pointed_at and not is_dead()
+	HoverOutline.show_on(_sprite, _lit, HoverOutline.ENEMY)
 
 
 func roll_damage() -> int:
@@ -261,6 +262,7 @@ func _out_of_reach() -> bool:
 
 func _die(from: Vector2) -> void:
 	state = DEAD
+	highlight(false)
 	_age = 0.0
 	_face(from - grid_position)
 	_show_sheet("die")

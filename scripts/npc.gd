@@ -67,10 +67,11 @@ func mark(on: bool) -> void:
 	_mark.visible = on
 
 
-## Lights them up and shows their name while the cursor is on them.
+## Lights them up, outlines them and shows their name while the cursor is on them.
 func highlight(on: bool) -> void:
 	_sprite.modulate = HOVER_COLOR if on else Color.WHITE
 	_name.visible = on
+	HoverOutline.show_on(_sprite, on, HoverOutline.PERSON)
 
 
 func face(point: Vector2) -> void:
