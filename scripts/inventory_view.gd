@@ -19,6 +19,8 @@ const LIT_COLOR := Color(0.8, 0.85, 1.0, 0.12)
 const VALUE_COLOR := Color(0.95, 0.95, 0.93)
 ## The pictures in the empty equipment slots.
 const EMPTY_SLOT := "res://assets/ui/empty_slots/%s.png"
+## Faint, so that an empty slot looks empty.
+const EMPTY_TINT := Color(1.0, 1.0, 1.0, 0.35)
 const ITEM_COLOR := Color(0.2, 0.22, 0.3, 0.4)
 const TITLE_COLOR := Color(0.72, 0.72, 0.7)
 const GOLD_COLOR := Color(0.92, 0.77, 0.42)
@@ -323,7 +325,7 @@ func _draw_slot(id: String) -> void:
 		else:
 			var picture := EMPTY_SLOT % inventory.rules.slots[id].accepts
 			if ResourceLoader.exists(picture):
-				_draw_fitted(picture, rect.grow(-2.0), Color.WHITE)
+				_draw_fitted(picture, rect.grow(-2.0), EMPTY_TINT)
 
 
 func _draw_grid(grid: String) -> void:
