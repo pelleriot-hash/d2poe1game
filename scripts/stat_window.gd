@@ -249,7 +249,7 @@ func _describe(id: String) -> String:
 		lines.append("+%d mana" % _stats.max_mana())
 	var effects: Dictionary = GameData.stats.per_point.get(id, {})
 	for effect: String in effects:
-		lines.append(CharacterStats.EFFECTS[effect] % _short(_stats.total(id) * effects[effect]))
+		lines.append(CharacterStats.EFFECTS[effect] % _whole(_stats.total(id) * effects[effect]))
 	return "\n".join(lines)
 
 
@@ -265,8 +265,8 @@ func _describe_damage() -> String:
 				lines.append("Two weapons: +%d%% %s" % [_stats.dual_wield(id), _title(id).to_lower()])
 	else:
 		_describe_hand(lines, "From the weapon" if _stats.in_hand(false).has("damage") else "Bare hands", false)
-	lines.append("Critical hits do %s%% damage" % _short(_stats.critical_multiplier() * 100.0))
-	lines.append("Attacks per second: %.2f" % _stats.attacks_per_second())
+	lines.append("Critical hits do %s%% damage" % _whole(_stats.critical_multiplier() * 100.0))
+	lines.append("Attacks per minute: %s" % _per_minute(_stats.attacks_per_second()))
 	lines.append("Attack rating: %d" % _stats.accuracy())
 	lines.append("%d%% chance to hit an enemy of your level (%d)" % [Defence.chance_to_hit_equal(_stats), _stats.level])
 	return "\n".join(lines)
@@ -277,15 +277,20 @@ func _describe_hand(lines: PackedStringArray, title: String, left: bool) -> void
 	var physical := _stats.damage(left)
 	for element: String in elements:
 		physical -= Vector2(elements[element][0], elements[element][1])
-	lines.append("%s: %s-%s" % [title, _short(physical.x), _short(physical.y)])
+	lines.append("%s: %s-%s" % [title, _whole(physical.x), _whole(physical.y)])
 	for element: String in elements:
-		lines.append("%s: %d-%d" % [_title(element), elements[element][0], elements[element][1]])
-	lines.append("%s%% chance of a critical hit" % _short(_stats.critical_chance(left)))
+		lines.append("%s: %s-%s" % [_title(element), _whole(elements[element][0]), _whole(elements[element][1])])
+	lines.append("%s%% chance of a critical hit" % _whole(_stats.critical_chance(left)))
 
 
-## A number with one decimal, or none when it is whole.
-static func _short(number: float) -> String:
-	return String.num(snappedf(number, 0.1), 1).trim_suffix(".0")
+## Stats are shown as whole numbers. The sums behind them keep their fractions.
+static func _whole(number: float) -> String:
+	return str(roundi(number))
+
+
+## Rates are counted by the minute, where a second would round most of them to the same number.
+static func _per_minute(per_second: float) -> String:
+	return str(roundi(per_second * 60.0))
 
 
 ## Fills in a value, in smaller letters when it is too long for its box.
@@ -309,7 +314,7 @@ func _refresh() -> void:
 	_show("Life", "%d / %d" % [_stats.life, _stats.max_life()])
 	_show("Mana", "%d / %d" % [_stats.mana, _stats.max_mana()])
 	for id: String in CharacterStats.ATTRIBUTES:
-		_show(_title(id), _short(_stats.total(id)))
+		_show(_title(id), _whole(_stats.total(id)))
 		_boxes[_title(id)].tooltip_text = _describe(id)
 		# Invisible instead of hidden, so nothing moves when points are gained or spent.
 		_buttons[id].modulate.a = 1.0 if _stats.unspent_points() > 0 else 0.0
@@ -317,14 +322,14 @@ func _refresh() -> void:
 	_show("Points to spend", str(_stats.unspent_points()))
 	_values["Points to spend"].modulate = POINTS_COLOR if _stats.unspent_points() > 0 else Color.WHITE
 	var damage := _stats.average_damage()
-	_show("Damage", "-" if damage == Vector2.ZERO else "%s-%s" % [_short(damage.x), _short(damage.y)])
+	_show("Damage", "-" if damage == Vector2.ZERO else "%s-%s" % [_whole(damage.x), _whole(damage.y)])
 	_boxes["Damage"].tooltip_text = _describe_damage()
 	for id: String in CharacterStats.BONUSES:
 		# Gold and magic find are only in the details.
 		if not _values.has(_title(id)):
 			continue
 		var unit := "" if id in CharacterStats.PLAIN_BONUSES else "%"
-		_show(_title(id), _short(_stats.total(id)) + unit)
+		_show(_title(id), _whole(_stats.total(id)) + unit)
 	_explain("Armour", "armour", "physical")
 	_explain("Magical shield", "magical_shield", "fire, cold and lightning")
 
@@ -333,7 +338,7 @@ func _refresh() -> void:
 func _explain(title: String, id: String, types: String) -> void:
 	var lines: PackedStringArray = ["%s weakens %s damage" % [title, types]]
 	for hit: int in [5 + _stats.level, 3 * (5 + _stats.level)]:
-		lines.append("A hit of %d: %s%% less" % [hit, _short(_stats.damage_reduction(id, hit))])
+		lines.append("A hit of %d: %s%% less" % [hit, _whole(_stats.damage_reduction(id, hit))])
 	_boxes[title].tooltip_text = "\n".join(lines)
 
 
