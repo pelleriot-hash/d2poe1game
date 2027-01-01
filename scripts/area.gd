@@ -164,10 +164,11 @@ func _ready() -> void:
 	$Interface/Hud.setup_skills(skills, binds, GameData.classes[character.class])
 	$Interface/Hud.skill_bar.used.connect(_on_slot_used)
 	$Interface/Hud.skill_bar.released.connect(_on_slot_released)
-	# These two windows reach down to where the help text is.
-	var windows: Array[Control] = [$Interface/Hud/InventoryWindow, $Interface/Hud/SkillWindow]
+	# These windows reach down to where the help text is, and it would show through the pages of the Esc menu.
+	var windows: Array[Control] = [$Interface/Hud/InventoryWindow, $Interface/Hud/SkillWindow, pause_menu]
 	for window: Control in windows:
-		window.visibility_changed.connect(func() -> void: $Interface/Help.visible = not (windows[0].visible or windows[1].visible))
+		window.visibility_changed.connect(func() -> void:
+			$Interface/Help.visible = not windows.any(func(other: Control) -> bool: return other.visible))
 	if GameData.game.get("test_keys", false):
 		$Interface/Help.offset_top -= 54.0
 	Settings.keys_changed.connect(_show_help)
@@ -917,7 +918,10 @@ func _reach_for_item() -> void:
 
 
 func _process(delta: float) -> void:
-	flasks.advance(delta)
+	# This script also runs while the game is paused, for the menu and the controls.
+	var paused := get_tree().paused
+	if not paused:
+		flasks.advance(delta)
 	for scenery: Scenery in _scenery:
 		scenery.uncover(player.position, delta)
 	var mouse := get_global_mouse_position()
@@ -940,7 +944,7 @@ func _process(delta: float) -> void:
 			spot.highlight(spot == pointed_spot)
 	var watched := pointed_target as Monster if pointed_target is Monster else player.attacked_monster()
 	target_bar.show_monster(watched)
-	if player.is_dead():
+	if player.is_dead() or paused:
 		return
 	_advance_heartbeat(delta)
 	if not player.is_dead():
@@ -1170,6 +1174,9 @@ func zoom_by(steps: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# With the Esc menu open, only the key that closes it does something in the game.
+	if pause_menu.visible and not event.is_action_pressed("ui_cancel"):
+		return
 	_zoom_input(event)
 	if player.is_dead():
 		return
@@ -1297,6 +1304,7 @@ func _on_progressed() -> void:
 func _on_stats_changed() -> void:
 	player.speed = GameData.game.walk_speed * stats.move_multiplier()
 	player.attacks_per_second = stats.attacks_per_second()
+	player.wear(inventory.worn_look())
 	player.hold_weapon(inventory.held_weapon(), inventory.held_weapon(true))
 	player.glow(inventory.held_effect(), inventory.held_effect(true))
 

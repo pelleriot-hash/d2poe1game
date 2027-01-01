@@ -11,71 +11,72 @@
 		"northborn": {
 			"idle": {
 				"at": [
-					716,
-					208
-				],
-				"size": [
-					324,
-					568
-				],
-				"frames": 16,
-				"columns": 12,
-				"shadow_at": [
-					576,
-					704
-				],
-				"shadow_size": [
-					604,
-					112
-				],
-				"shadow_columns": 16
-			},
-			"selected": {
-				"at": [
-					712,
-					196
-				],
-				"size": [
-					400,
-					608
-				],
-				"frames": 40,
-				"columns": 10,
-				"shadow_at": [
-					572,
-					704
-				],
-				"shadow_size": [
-					680,
-					140
-				],
-				"shadow_columns": 24
-			},
-			"hold": {
-				"at": [
-					720,
+					700,
 					200
 				],
 				"size": [
-					392,
-					600
+					368,
+					584
 				],
-				"frames": 16,
-				"columns": 10,
+				"frames": 24,
+				"columns": 11,
 				"shadow_at": [
-					580,
+					560,
 					704
 				],
 				"shadow_size": [
-					672,
-					136
+					648,
+					120
 				],
-				"shadow_columns": 16
+				"shadow_columns": 24
+			},
+			"selected": {
+				"at": [
+					700,
+					192
+				],
+				"size": [
+					440,
+					652
+				],
+				"frames": 40,
+				"columns": 9,
+				"shadow_at": [
+					560,
+					704
+				],
+				"shadow_size": [
+					720,
+					180
+				],
+				"shadow_columns": 22
+			},
+			"hold": {
+				"at": [
+					708,
+					196
+				],
+				"size": [
+					452,
+					628
+				],
+				"frames": 24,
+				"columns": 9,
+				"shadow_at": [
+					568,
+					704
+				],
+				"shadow_size": [
+					732,
+					160
+				],
+				"shadow_columns": 22
 			},
 			"depth": [
 				-0.18,
-				0.3481997043962551
-			]
+				0.5806075743306074
+			],
+			"step_seconds": 2.2
 		},
 		"acolyte": {
 			"idle": {
