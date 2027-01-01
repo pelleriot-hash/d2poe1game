@@ -38,7 +38,8 @@ func _add_row(action: String) -> void:
 	title.text = Settings.KEY_ACTIONS[action]
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(140, 40)
+	button.custom_minimum_size = Vector2(160, 40)
+	button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	button.pressed.connect(_wait_for_key.bind(action))
 	buttons[action] = button
 	var grid: Control = $Center/Box/Columns/Others
@@ -53,7 +54,7 @@ func _add_row(action: String) -> void:
 
 func _show_keys() -> void:
 	for action: String in buttons:
-		buttons[action].text = Settings.key_name(action)
+		buttons[action].text = Settings.key_name(action).to_upper()
 
 
 func _wait_for_key(action: String) -> void:

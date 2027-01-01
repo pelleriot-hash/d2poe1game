@@ -675,7 +675,7 @@ func check_pause_menu(area: Node, window: Control) -> void:
 	check(keybinds.visible and keybinds.buttons.skill_q.text == "Q", "Esc cancels choosing a key and stays in the keybinds")
 	await click(keybinds.buttons.skill_q)
 	await press_key(KEY_SPACE)
-	check(keybinds.buttons.skill_q.text == "Space" and keybinds._waiting == "", "Space can be chosen without pressing the button again")
+	check(keybinds.buttons.skill_q.text == "SPACE" and keybinds._waiting == "", "Space can be chosen without pressing the button again")
 	await press_key(KEY_ESCAPE)
 	check(not keybinds.visible and menu.get_node("Center").visible and paused, "Esc goes back from the keybinds to the menu")
 
@@ -684,6 +684,11 @@ func check_pause_menu(area: Node, window: Control) -> void:
 	audio.sliders.Effects.value = 30.0
 	check(is_equal_approx(settings.volumes.Effects, 0.3), "moving a slider changes the volume")
 	await press_key(KEY_ESCAPE)
+	await click(menu.get_node("Center/Box/Interface"))
+	var interface: Control = menu.get_node("InterfaceMenu")
+	check(interface.visible and interface.opacity.slider.is_visible_in_tree(), "the Esc menu opens the map opacity under User Interface")
+	await press_key(KEY_ESCAPE)
+	check(not interface.visible and menu.get_node("Center").visible and paused, "Esc goes back from User Interface to the menu")
 	await press_key(KEY_ESCAPE)
 	check(not paused and not menu.visible, "Esc in the menu goes on with the game")
 	var bar_buttons: Node = area.get_node("Interface/Hud/Bar/Buttons")

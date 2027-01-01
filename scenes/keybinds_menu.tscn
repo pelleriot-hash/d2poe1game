@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/keybinds_menu.gd" id="1"]
+[ext_resource type="Theme" path="res://scenes/stone_buttons.tres" id="stone"]
+[ext_resource type="Theme" path="res://scenes/carved_text.tres" id="text"]
 
 [node name="KeybindsMenu" type="Control"]
 layout_mode = 3
@@ -8,6 +10,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
+theme = ExtResource("stone")
 
 [node name="Center" type="CenterContainer" parent="."]
 anchors_preset = 15
@@ -17,6 +20,7 @@ anchor_bottom = 1.0
 [node name="Box" type="VBoxContainer" parent="Center"]
 custom_minimum_size = Vector2(1160, 0)
 theme_override_constants/separation = 14
+theme = ExtResource("text")
 
 [node name="Title" type="Label" parent="Center/Box"]
 text = "Keybinds"
@@ -50,13 +54,15 @@ alignment = 1
 theme_override_constants/separation = 20
 
 [node name="Reset" type="Button" parent="Center/Box/Buttons"]
-custom_minimum_size = Vector2(170, 48)
-text = "Reset all keys"
+custom_minimum_size = Vector2(260, 63)
+text = "RESET ALL KEYS"
+texture_filter = 4
 
 [node name="Back" type="Button" parent="Center/Box/Buttons"]
-custom_minimum_size = Vector2(170, 48)
+custom_minimum_size = Vector2(260, 63)
 size_flags_horizontal = 4
-text = "Back"
+text = "BACK"
+texture_filter = 4
 
 [connection signal="pressed" from="Center/Box/Buttons/Reset" to="." method="_on_reset_pressed"]
 [connection signal="pressed" from="Center/Box/Buttons/Back" to="." method="close"]
