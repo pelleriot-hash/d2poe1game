@@ -213,6 +213,8 @@ static func _try(area: Dictionary, places: Dictionary, objects: Dictionary, chos
 	_plant(made, rules, objects, random, walkable, from_road, bare, gate, full)
 	if not town.is_empty():
 		_add_town(made, town, by, town_ground, waypoint)
+		if town.get("sharp", false):
+			made.sharp_from = gate.x - 3.0 # The stream and the bridge belong to the town's look.
 	made.solids.append_array(Scenery.solids_of(made, objects))
 	made.walls = Scenery.solids_of(made, objects, true)
 	var map := AreaMap.new(made)

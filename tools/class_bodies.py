@@ -125,6 +125,58 @@ def forearm(b, c, s, start, end, lift, mat, rings, ring_mat, studs=None):
         cm.ring(b, at, r, r, .011, .004, ring_mat, ["farm" + s], axis=el - wr, count=40)
 
 
+def hood(b, c, mat, trim=None, room=.012, seed=0):
+    """A hood worn up, lying on the head and falling to the collar. The Outcast's own copy of the one the
+    townspeople had when the owner approved the look, so that their hoods can change without changing the Outcast's."""
+    p, w, ez, face_y = c["p"], c["w"], c["ez"], c["face_y"]
+    head = p[part(w, "head") > .6]
+    head = head[head[:, 2] > ez - .03]
+    cz, neck = ez - .004, c["mz"] - .066
+    front, deep = face_y + .016, float(head[:, 1].max())
+    back = deep + room + .012
+
+    # How far the head reaches from the middle, for each distance back and each angle from straight up.
+    ys, angles = np.linspace(front, back, 24), np.linspace(-1.85, 1.85, 75)
+    reach = np.zeros((len(ys), len(angles)))
+    for i, y in enumerate(ys):
+        near = head[np.abs(head[:, 1] - min(y, deep - .014)) < .016]
+        out = np.stack([near[:, 0], near[:, 2] - cz], 1) @ np.stack([np.sin(angles), np.cos(angles)])
+        reach[i] = out.max(0)
+    for _ in range(4):                                   # cloth bridges the hollows
+        for axis in (0, 1):
+            soft = (np.roll(reach, 1, axis) + reach * 2 + np.roll(reach, -1, axis)) / 4
+            for edge in (0, -1):
+                np.moveaxis(soft, axis, 0)[edge] = np.moveaxis(reach, axis, 0)[edge]
+            reach = np.maximum(reach, soft)
+
+    def at(u, v):
+        s = u * 2 - 1
+        top, fall = np.clip(s / .68, -1, 1), np.clip((np.abs(s) - .68) / .32, 0, 1)
+        a = top * 1.85
+        y = front + (back - front) * v
+        i = np.clip(v * (len(ys) - 1), 0, len(ys) - 1.001)
+        k = np.clip((a + 1.85) / 3.7 * (len(angles) - 1), 0, len(angles) - 1.001)
+        i0, k0 = i.astype(int), k.astype(int)
+        r = sum(reach[i0 + di, k0 + dk] * (1 - abs(i - i0 - di)) * (1 - abs(k - k0 - dk)) for di in (0, 1) for dk in (0, 1)) + room
+        close = np.sqrt(np.clip(1 - (np.clip(v - .78, 0, 1) / .22) ** 2, 0, 1))      # shut behind
+        fold = .0035 * np.sin(u * 41 + seed + 5 * v) * np.sin(np.clip(v * 1.2, 0, 1) * math.pi)
+        x = np.sin(a) * (r + fold) * close
+        z = cz + np.cos(a) * (r + fold) * (.25 + .75 * close)
+        # Below the ears it leaves the head and runs down to the collar.
+        low = fall * fall * (3 - 2 * fall)
+        x = x * (1 - low) + np.sign(s) * (.076 - .040 * v) * low
+        z = z * (1 - low) + neck * low
+        y = y * (1 - low) + (front + .030 + (back - front - .020) * v) * low
+        return x, y, z
+
+    def look(u, v, left=None):
+        out = np.zeros((len(u), 4))
+        if trim:
+            out = over(out, trim, ((v < .07) | (np.abs(v - .14) < .012)) * .95)
+        return out, np.ones(len(u))
+    b.surface(at, 64, 30, mat, ["head"], look=look)
+
+
 # ---------------------------------------------------------------- the Outcast
 
 OUTCAST = sided({M + "caucasian-male-young": .75, M + "caucasian-male-old": .25, M + "universal-male-young-maxmuscle-averageweight": .45, M + "universal-male-old-averagemuscle-averageweight": .35,
@@ -205,7 +257,7 @@ def outcast(coarse=1.0):
         b.cloth(lambda u, v, x=x, long=long, k=k: (x + (u - .5) * (.046 + .02 * v), chest_y - .040 - .006 * k - .022 * np.sin(v * 1.8) - .008 * np.cos(u * 9), top - .005 - long * v),
                 4, 9, (30, 80), "out_wine", ["chest", "spine"], lambda v: .16 * v, cm.trunk_in_the_way(b, .020, False) + cm.legs_in_the_way(b, .03, False), look=worn(.4), hem=ragged(seed, .22, 5), folds=lambda u, v: .003 * np.sin(u * 16))
     b.slot = "helmet"
-    folk.hood(b, c, "out_cloak", None, room=.030, seed=3)
+    hood(b, c, "out_cloak", None, room=.030, seed=3)
     q = b.parts[-1]["p"]                                 # drawn forward over the brow, with a slack point behind
     up = ramp(q[:, 2], ez, c["crown"] + .02)
     brim = up * ramp(-q[:, 1], -face_y - .10, -face_y)

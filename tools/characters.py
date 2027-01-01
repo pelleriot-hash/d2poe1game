@@ -152,18 +152,30 @@ RECORDED = {"northborn": 1.08, "outcast": 1.0}             # and how much bigger
 _actors = {}
 
 
+def _northborn(coarse):
+    import mocap
+    return mocap.Actor(northborn.SHAPES, 1.15, lambda c: northborn.northborn(c, arms=1.04, hands=1.10), coarse)
+
+
+def _rebuilt(kind, shapes, height, build):
+    """The makers of the classes rebuilt after the Northborn: their movements, shapes and clothes by name."""
+    def make(coarse):
+        import class_bodies, class_moves
+        return getattr(class_moves, kind)(getattr(class_bodies, shapes), height, getattr(class_bodies, build), coarse)
+    return make
+
+
+ACTORS = {"northborn": _northborn,         # who makes the actor of each of them
+          "outcast": _rebuilt("Outcast", "OUTCAST", 1.15, "outcast"),
+          # Not in RECORDED yet: first versions, on hold until the owner takes them up again.
+          "nobleman": _rebuilt("Nobleman", "NOBLEMAN", 1.16, "nobleman"),
+          "acolyte": _rebuilt("Acolyte", "ACOLYTE", 1.14, "acolyte"),
+          "mystic": _rebuilt("Mystic", "MYSTIC", 1.09, "mystic")}
+
+
 def actor(class_id, coarse=1.0):
-    import class_bodies, class_moves, mocap
     if (class_id, coarse) not in _actors:
-        kind, shapes, height, build = {
-            "northborn": (mocap.Actor, northborn.SHAPES, 1.15, lambda c: northborn.northborn(c, arms=1.04, hands=1.10)),
-            "outcast": (class_moves.Outcast, class_bodies.OUTCAST, 1.15, class_bodies.outcast),
-            # Not in RECORDED yet: first versions, on hold until the owner takes them up again.
-            "nobleman": (class_moves.Nobleman, class_bodies.NOBLEMAN, 1.16, class_bodies.nobleman),
-            "acolyte": (class_moves.Acolyte, class_bodies.ACOLYTE, 1.14, class_bodies.acolyte),
-            "mystic": (class_moves.Mystic, class_bodies.MYSTIC, 1.09, class_bodies.mystic),
-        }[class_id]
-        _actors[class_id, coarse] = kind(shapes, height, build, coarse)
+        _actors[class_id, coarse] = ACTORS[class_id](coarse)
     return _actors[class_id, coarse]
 
 
@@ -220,12 +232,9 @@ def figure(class_id, pose="idle", t=0.0, coarse=1.0, weapon=True):
         if about["style"] != "two_handed":
             slide = 0.0
         elif class_id in RECORDED:
-            # The hand keeps its place on the shaft: where it is when the end rests on the ground. Only the arm lifts it.
+            # The hand keeps its place on the shaft: where it is when the end rests on the ground. The arm does the moving.
             low = meshes(class_id, "idle", 0.0, coarse)[1]
-            if pose in ("idle", "hold"):                # standing, the end stays on the ground as he breathes
-                slide = palm.z / max(z.z, .5) - about["grip"] / 1000
-            else:
-                slide = grip(class_id, low, coarse)[2] / max(held_axis(low)[2], .5) - about["grip"] / 1000
+            slide = grip(class_id, low, coarse)[2] / max(held_axis(low)[2], .5) - about["grip"] / 1000
         else:
             # Standing at rest its end is on the ground, so the hand is wherever it reaches up the shaft.
             rest = 1.0 if pose == "idle" else max(0.0, 1.0 - t / .5) if pose == "selected" else 0.0

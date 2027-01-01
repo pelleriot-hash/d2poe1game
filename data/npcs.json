@@ -3,7 +3,8 @@
 		"name": "Nicklas",
 		"map_icon": "anvil",
 		"sprite": "res://assets/npcs/nicklas.png",
-		"columns": 1,
+		"columns": 48,
+		"seconds": 4.4,
 		"tint": "#ffffff",
 		"talk": {
 			"Topic 1": "Placeholder text. You decide what Nicklas says here.",
@@ -15,20 +16,22 @@
 		"name": "Lucy",
 		"map_icon": "flask",
 		"sprite": "res://assets/npcs/lucy.png",
-		"columns": 1,
+		"columns": 48,
+		"seconds": 6.0,
 		"tint": "#ffffff",
 		"talk": {
 			"Topic 1": "Placeholder text. You decide what Lucy says here."
 		},
 		"stock": ["small_life_flask", "small_life_flask", "small_mana_flask", "small_mana_flask", "identification_scroll", "town_portal_scroll", "identification_book", "town_portal_book"],
-		"magic_stock": ["yew_wand", "willow_wand", "gnarled_staff", "iron_ring", "ruby_ring", "amber_amulet", "knucklebone_charm"],
+		"magic_stock": ["yew_wand", "gnarled_staff", "iron_ring", "ruby_ring", "amber_amulet", "knucklebone_charm"],
 		"resets_character": true,
 		"gambles": true
 	},
 	"lorekeeper": {
 		"name": "The Lorekeeper",
 		"sprite": "res://assets/npcs/lorekeeper.png",
-		"columns": 1,
+		"columns": 48,
+		"seconds": 6.0,
 		"tint": "#ffffff",
 		"talk": {
 			"Who are you?": "I am the keeper of knowledge, of paths and hidden potentials. The forgotten histories, voices and disciplines of the world are written in my books, so that they are not lost.",

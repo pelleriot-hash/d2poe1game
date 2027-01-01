@@ -303,6 +303,7 @@ class Actor:
             self.weights.append(own)
         self.moves, self.cloth, self._plane = {}, {}, {}
         self.veer = 0.0                                              # how far the selection screen turns him during his step
+        self._stood = {}
         self.look = None
 
     def move(self, name):
@@ -589,8 +590,39 @@ class Actor:
                 out[self.rig.names.index(n)] = swell(self.rig.names.index(n))
             hips = hips + [side * .8, 0, -.004 - .018 * air]
             out = self.gaze(self.holding(out), 5 * math.sin(2 * math.pi * t) if name == "idle" else 0.0)
-            return self.planted(out, hips, 0.0, 0.0), hips
+            out = self.planted(out, hips, 0.0, 0.0)
+            return self.keep_grip(out, hips, self.stood(name == "hold")[0], self.stood()[1]), hips
         return self.stride(t)
+
+    def stood(self, proud=False):
+        """Where his right wrist is, and how that hand is turned, while what he holds stands on the ground. Always
+        equally high, so the hand keeps its place on the shaft."""
+        if proud not in self._stood:
+            out, hips = self.calm(0)
+            out = self.holding(self.proud(out) if proud else out)
+            names = self.rig.names
+            m = self.rig.pose(out, hips - [0, 0, .004])
+            i = names.index("RightHand")
+            wrist = m[i, :3, :3] @ self.rig.joint["RightHand"] + m[i, :3, 3]
+            if proud:
+                wrist[2] = self.stood()[0][2]
+            self._stood[proud] = wrist, out[i]
+        return self._stood[proud]
+
+    def keep_grip(self, out, hips, wrist, hand):
+        """Bends the right arm so that the hand is exactly there: the body moves, and the hand stays on the shaft."""
+        names, joint, out = self.rig.names, self.rig.joint, out.copy()
+        m = self.rig.pose(out, hips)
+        at = lambda n: m[names.index(n), :3, :3] @ joint[n] + m[names.index(n), :3, 3]
+        root, elbow = at("RightArm"), at("RightForeArm")
+        one, two = np.linalg.norm(joint["RightForeArm"] - joint["RightArm"]), np.linalg.norm(joint["RightHand"] - joint["RightForeArm"])
+        mid, end = bend(root, wrist, one, two, unit(elbow - (root + at("RightHand")) / 2))
+        for bone, child, a, b in (("RightArm", "RightForeArm", root, mid), ("RightForeArm", "RightHand", mid, end)):
+            i = names.index(bone)
+            out[i] = align(unit(out[i] @ (joint[child] - joint[bone])), unit(b - a)) @ out[i]
+        for n in ("RightHand", "RightFingerBase", "RightHandFinger1", "RThumb"):
+            out[names.index(n)] = hand
+        return out
 
     def stride(self, t):
         """Chosen by the fire, he comes forward as a warrior does: three long, heavy paces, his weight landing
@@ -618,7 +650,15 @@ class Actor:
         carried = STEP * self.way(t)
         thud = sum(math.exp(-((t - land) / .035) ** 2) for _, land, _, _ in PACES["Right"] + PACES["Left"])
         hips = place + spin(-self.veer * self.way(t)) @ [0, -(gone - carried), 0] - [0, 0, .004 + .040 * walking + .022 * thud * walking]
-        return self.planted(self.gaze(out), hips, t, carried), hips
+        out = self.planted(self.gaze(out), hips, t, carried)
+        # He lifts the axe, brings it along and sets it down when he stands. The hand never moves on the shaft.
+        up = min(smooth(t / .07), smooth((.97 - t) / .15))
+        (here, hand), (there, _) = self.stood(), self.stood(True)
+        put = smooth((t - .55) / .27)
+        ahead = V([0, -(gone - carried), 0])
+        wrist = here * (1 - put) + there * put + spin(-self.veer * self.way(t)) @ ahead * .8
+        wrist = wrist + [0, -.03 * up, up * (.030 - .010 * thud)]
+        return self.keep_grip(out, hips, wrist, tipped(-4 * up) @ hand), hips
 
     @staticmethod
     def way(t):
