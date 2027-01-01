@@ -265,6 +265,7 @@ func check_blacksmiths_pride(area: Node) -> void:
 	var item: Dictionary = area.roller.roll_unique("blacksmiths_pride", 6)
 	check.call(inventory.data(item).icon.ends_with("blacksmiths_pride.png") and ResourceLoader.exists(inventory.data(item).icon), "it has a picture of its own")
 	check.call(inventory.requirements(item).level == 6 and inventory.data(item).armour_class == "heavy", "it is heavy chest armour for level 6")
+	_check_worn_look(area, item)
 	inventory.equipped = { "chest": item }
 	inventory.changed.emit()
 	stats.temper = 0
@@ -288,6 +289,31 @@ func check_blacksmiths_pride(area: Node) -> void:
 	stats.life = stats.max_life()
 	inventory.restore(JSON.parse_string(JSON.stringify(before)))
 	inventory.changed.emit()
+
+
+## Worn armour shows on the body in every movement, with one-handed and two-handed weapons, and comes off again.
+func _check_worn_look(area: Node, item: Dictionary) -> void:
+	var player: Player = area.player
+	var inventory: Inventory = area.inventory
+	var own := player._class
+	player._class = area.get_node("/root/GameData").classes.northborn
+	var folder: String = player._class.sprite.get_base_dir()
+	inventory.equipped = {}
+	inventory.changed.emit()
+	check.call(player.sprite.texture.resource_path.get_base_dir() == folder, "without armour the body has its own clothes")
+	inventory.equipped = { "chest": item }
+	inventory.changed.emit()
+	var missing: Array[String] = []
+	for style: String in ["", "two_handed_"]:
+		for body: String in ["sprite", "attack_sprite", "stroll_sprite", "idle_sprite"]:
+			var plain: String = player._class[style + body]
+			var worn := player._body_sheet(style + body)
+			if worn != folder.path_join("blacksmiths_pride").path_join(plain.get_file()) or load(worn).get_size() != load(plain).get_size():
+				missing.append(style + body)
+	check.call(missing.is_empty(), "Blacksmith's Pride shows in every movement %s" % [missing])
+	check.call(player.sprite.texture.resource_path.get_base_dir() == folder.path_join("blacksmiths_pride"), "and the character wears it at once")
+	player._class = own
+	player.wear("")
 
 
 ## Unidentified items, scrolls and books.

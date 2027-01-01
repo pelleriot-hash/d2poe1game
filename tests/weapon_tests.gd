@@ -438,3 +438,33 @@ func _fly(area: Node, map: AreaMap, row: Array[Target], shot: Dictionary, worn: 
 				flying._process(1.0 / 60.0)
 	holder.free()
 	return hit
+
+
+## A picture is cut into the same number of columns whenever it is shown, also in the hand that doesn't swing.
+func check_sheets(tests: SceneTree, data: Node) -> void:
+	var seen := {}
+	for item: Dictionary in data.items.values():
+		if item.has("in_hand") and not item.get("two_handed", false):
+			seen[item.in_hand] = item
+	var columns := {}
+	var wrong: Array[String] = []
+	for id: String in GameData.starting_classes(data.classes):
+		var player := Player.new()
+		for part: String in ["Sprite", "Weapon", "LeftWeapon"]:
+			var layer := Sprite2D.new()
+			layer.name = part
+			player.add_child(layer)
+		player.process_mode = Node.PROCESS_MODE_DISABLED
+		tests.root.add_child(player)
+		player.setup(null, Vector2.ZERO, data.classes[id], data.game)
+		for item: Dictionary in seen.values():
+			player.hold_weapon(item, item)
+			for state: Array in [[false, false], [true, false], [true, true]]:
+				player.left_swing = state[1]
+				player._show_sheets(state[0])
+				for layer: Sprite2D in [player.sprite, player.weapon, player.left_weapon]:
+					var path := layer.texture.resource_path
+					if columns.get_or_add(path, layer.hframes) != layer.hframes:
+						wrong.append("%s: %s in %d and %d" % [id, path.get_file(), columns[path], layer.hframes])
+		player.free()
+	tests.check(not seen.is_empty() and wrong.is_empty(), "the hand that doesn't swing shows whole pictures of its weapon %s" % [wrong.slice(0, 4)])
