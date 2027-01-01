@@ -49,21 +49,16 @@ static func converted(damages: Dictionary, rule: Dictionary) -> Dictionary:
 	return found
 
 
-## 5.0 is "5" and 10.75 is "10.8".
-static func _short(number: float) -> String:
-	return ("%.1f" % number).trim_suffix(".0")
-
-
 ## The numbers at one level, for a tooltip.
 static func lines(about: Dictionary, level: int, stats: CharacterStats) -> PackedStringArray:
 	var now := strike(about, level, stats)
 	return PackedStringArray([
 		"+%d%% attack rating" % now.attack_rating,
 		"%d%% of %s damage becomes %s" % [now.convert.percent, now.convert.from, now.convert.to],
-		"Pulses every %.2f s for %s s after a hit" % [now.every, _short(now.seconds)],
+		"Pulses %s times a minute for %s s after a hit" % [StatWindow._per_minute(1.0 / now.every), StatWindow._whole(now.seconds)],
 		"A pulse does %d%% weapon damage" % now.damage,
 		"Radius: %.1f tiles" % now.radius,
-		"%d%% chance to chill: %s%% slower for %s s" % [now.chill.chance, _short(now.chill.slow), _short(now.chill.seconds)],
+		"%d%% chance to chill: %s%% slower for %s s" % [now.chill.chance, StatWindow._whole(now.chill.slow), StatWindow._whole(now.chill.seconds)],
 	]) + PackedStringArray(_strike_damage(now, stats))
 
 
@@ -115,14 +110,14 @@ static func _by_type(types: Dictionary, times := 1.0) -> String:
 	var order := types.keys()
 	order.sort_custom(func(a: String, b: String) -> bool: return types[a].y > types[b].y)
 	for type: String in order:
-		if types[type].y > 0.0:
-			found.append("%s-%s %s" % [_short(types[type].x * times), _short(types[type].y * times), type])
+		if roundi(types[type].y * times) > 0:
+			found.append("%s-%s %s" % [StatWindow._whole(types[type].x * times), StatWindow._whole(types[type].y * times), type])
 	return "  " + ", ".join(found)
 
 
 ## "Critical hits: 5% chance, 150% damage".
 static func _critical_line(stats: CharacterStats, chance: float) -> String:
-	return "Critical hits: %s%% chance, %s%% damage" % [_short(chance), _short(stats.critical_multiplier() * 100.0)]
+	return "Critical hits: %s%% chance, %s%% damage" % [StatWindow._whole(chance), StatWindow._whole(stats.critical_multiplier() * 100.0)]
 
 
 static func _total(types: Dictionary) -> Vector2:
@@ -141,10 +136,10 @@ static func _per_second(stats: CharacterStats, average: float, raised := 0) -> f
 static func attack_lines(stats: CharacterStats) -> PackedStringArray:
 	var hit := _hit(stats)
 	var total := _total(hit.types)
-	var lines: PackedStringArray = ["DPS: %s" % _short(_per_second(stats, hit.average)),
-			"Damage per hit: %s-%s" % [_short(total.x), _short(total.y)]]
+	var lines: PackedStringArray = ["DPS: %s" % StatWindow._whole(_per_second(stats, hit.average)),
+			"Damage per hit: %s-%s" % [StatWindow._whole(total.x), StatWindow._whole(total.y)]]
 	lines.append(_by_type(hit.types))
-	lines.append("Attacks per second: %.2f" % stats.attacks_per_second())
+	lines.append("Attacks per minute: %s" % StatWindow._per_minute(stats.attacks_per_second()))
 	lines.append(_critical_line(stats, hit.critical))
 	lines.append("Attack rating: %d" % stats.accuracy())
 	lines.append("Chance to hit: %d%% (enemy of your level)" % Defence.chance_to_hit_equal(stats))
@@ -163,12 +158,12 @@ static func _strike_damage(now: Dictionary, stats: CharacterStats) -> Array:
 	var strike_dps := _per_second(stats, hit.average, now.attack_rating)
 	# The pulses go on as long as the attacks do, and can't miss.
 	var pulse_dps: float = pulse_average / now.every
-	var lines := ["", "DPS per enemy: %s (strike %s, pulses %s)" % [_short(strike_dps + pulse_dps), _short(strike_dps), _short(pulse_dps)],
-			"Strike damage: %s-%s" % [_short(strike.x), _short(strike.y)]]
+	var lines := ["", "DPS per enemy: %s (strike %s, pulses %s)" % [StatWindow._whole(strike_dps + pulse_dps), StatWindow._whole(strike_dps), StatWindow._whole(pulse_dps)],
+			"Strike damage: %s-%s" % [StatWindow._whole(strike.x), StatWindow._whole(strike.y)]]
 	lines.append(_by_type(hit.types))
-	lines.append("Pulse damage: %s-%s" % [_short(maxf(1.0, strike.x * part)), _short(maxf(1.0, strike.y * part))])
+	lines.append("Pulse damage: %s-%s" % [StatWindow._whole(maxf(1.0, strike.x * part)), StatWindow._whole(maxf(1.0, strike.y * part))])
 	lines.append(_by_type(hit.types, part))
-	lines.append("Attacks per second: %.2f" % stats.attacks_per_second())
+	lines.append("Attacks per minute: %s" % StatWindow._per_minute(stats.attacks_per_second()))
 	lines.append(_critical_line(stats, hit.critical))
 	lines.append("Chance to hit: %d%% (enemy of your level)" % Defence.chance_to_hit_equal(stats, now.attack_rating))
 	return lines

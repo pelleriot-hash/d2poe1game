@@ -563,7 +563,8 @@ func describe_lines(item: Dictionary) -> Array[Dictionary]:
 		lines.append({ "text": "%s damage: %d-%d" % ([element.capitalize()] + weapon.elements[element]), "color": ELEMENT_COLORS[element] })
 	if about.has("attack_speed"):
 		var speed: Dictionary = rules.attack_speeds[about.attack_speed]
-		add.call("Attack speed: %s (x%.2f)" % [speed.name, speed.multiplier * weapon.speed], weapon.speed > 1.0)
+		var faster := roundi((speed.multiplier * weapon.speed - 1.0) * 100.0)
+		add.call("Attack speed: %s%s" % [speed.name, "" if faster == 0 else " (%+d%%)" % faster], weapon.speed > 1.0)
 	if about.has("reach"):
 		add.call("%s: %s" % ["Range" if about.has("projectile") else "Reach", String.num(about.reach, 2)])
 	var adds: Dictionary = about.get("adds", {})
@@ -653,7 +654,7 @@ func _describe_insert(about: Dictionary, add: Callable) -> void:
 func _describe_flask(item: Dictionary, about: Dictionary, add: Callable) -> void:
 	var flask := modifiers.flask(item, about)
 	add.call("Recovers %d %s" % [flask.recovers, flask.kind], flask.recovers != int(about.recovers))
-	add.call("Over %s seconds" % String.num(flask.seconds, 1).trim_suffix(".0"), flask.seconds < about.seconds)
+	add.call("Over %d seconds" % roundi(flask.seconds), flask.seconds < about.seconds)
 	add.call("A drink uses %d of %d charges" % [flask.use, flask.charges], flask.use != int(about.per_drink) or flask.charges != int(about.charges))
 	if item.has("charges"):
 		add.call("Has %d charges" % item.charges)
