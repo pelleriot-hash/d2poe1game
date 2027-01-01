@@ -232,7 +232,7 @@ class Figure extends Node2D:
 			if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
 				_sheets[path] = _fetch(path)
 		_time += delta
-		forward = move_toward(forward, 1.0 if chosen else 0.0, delta / STEP_SECONDS * (1.0 if chosen else BACK_SPEED))
+		forward = move_toward(forward, 1.0 if chosen else 0.0, delta / float(_about.get("step_seconds", STEP_SECONDS)) * (1.0 if chosen else BACK_SPEED))
 		if forward == 0.0:
 			_play("idle", _breath(_about.idle.frames))
 		elif forward == 1.0:
