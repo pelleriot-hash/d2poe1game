@@ -350,6 +350,8 @@ MATERIALS = {
     "grass": ("#0f1207", "#262c14", "#414420", (3, 3), 0.0, 0.9, 0, 0),
     "leaf": ("#0e1407", "#2b3c17", "#526328", (3, 3), 0.0, 0.7, 0, 0),
     "needle": ("#080d08", "#1b2b1a", "#36492c", (3, 3), 0.0, 0.8, 0, 0),
+    "bridge_stone": ("#121111", "#33302e", "#5a5551", (8, 8), 0.7, 0.75, 0.0, 0),
+    "flag": ("#0f0e0e", "#2c2927", "#514b45", (5, 5), 0.45, 0.28, 0.0, 0),
     "water": ("#04080a", "#0d1719", "#1b2a2a", (2, 2), 0.25, 0.08, 0, 0),
     "emblem": ("#5c4620", "#9a7c3c", "#c4a55e", (20, 20), 0.2, 0.6, 0, 0),
     "hearth": ("#161514", "#45423d", "#6a665e", (7, 7), 0.7, 0.9, 0.12, 0),
@@ -408,7 +410,7 @@ def material(name):
     uv, place = n.new("ShaderNodeUVMap"), n.new("ShaderNodeMapping")
     place.inputs["Scale"].default_value = (grain[0], grain[1], 1)
     source = uv.outputs[0]
-    if name in ("cathstone", "cathtrim", "crypt", "crypt_floor", "slate", "blood", "greystone", "fieldstone", "wetmud", "stone", "block", "dirt", "soil", "ash", "ember", "water", "clay", "bone", "iron", "steel", "gold"):
+    if name in ("cathstone", "cathtrim", "crypt", "crypt_floor", "slate", "blood", "greystone", "fieldstone", "bridge_stone", "flag", "wetmud", "stone", "block", "dirt", "soil", "ash", "ember", "water", "clay", "bone", "iron", "steel", "gold"):
         source = n.new("ShaderNodeNewGeometry").outputs["Position"]
         place.inputs["Scale"].default_value = (grain[0],) * 3
     link(source, place.inputs[0])
@@ -3124,71 +3126,121 @@ def stream(n):
 
 
 def parapet(near):
-    """A low bridge wall along x. The near one shows its arch down to the water."""
+    """A bridge wall of cut stone along x, with square corner pillars. The near one shows its arch down to the water."""
     m = Model(65 if near else 66)
     r = m.r
-    L, thick = 2.1, 0.2
-    bottom = -0.55 if near else 0.0
-    z = bottom
-    while z < 0.52:
-        h = r.uniform(0.14, 0.18)
-        x = -L + r.uniform(-0.1, 0.0)
+    L, thick = 2.0, 0.2
+    bottom, spring = (-0.62 if near else 0.0), -0.35
+    rows = 6 if near else 3
+    h = (0.52 - bottom) / rows
+
+    def stone(c, size, turn=(0, 0, 0), tone=None, bevel=0.022):
+        m.box(c, size, "bridge_stone", turn, jitter=0.006, tone=tone or r.uniform(0.7, 1.15), bevel=bevel)
+
+    for row in range(rows):
+        z = bottom + row * h
+        x = -L - (0.17 if row % 2 else 0)
         while x < L:
-            w = r.uniform(0.24, 0.44)
-            c = x + w / 2
-            arch = near and z < 0 and abs(c) < 0.78 * math.sqrt(max(0, 1 - ((z + h / 2 + 0.6) / 0.62) ** 2)) + 0.08
-            if not arch:
-                m.box((c, 0, z + h / 2), (w - 0.012, thick * 2, h - 0.012), "block", jitter=0.008, tone=r.uniform(0.65, 1.2), bevel=0.02)
+            w = r.uniform(0.32, 0.4)
+            spans = [(max(x, -L), min(x + w, L))]
+            low = max(z, spring)
+            if near and low - spring < 0.6:                   # cut the stones to the arch
+                half = 1.14 * math.sqrt(1 - ((low - spring) / 0.6) ** 2)
+                x0, x1 = spans[0]
+                spans = [(x0, min(x1, -half)), (max(x0, half), x1)]
+            for x0, x1 in spans:
+                if x1 - x0 > 0.06:
+                    stone(((x0 + x1) / 2, 0, z + h / 2), (x1 - x0 - 0.012, thick * 2, h - 0.012))
             x += w
-        z += h
     if near:
-        for i in range(13):
-            a = math.pi * (i + 0.5) / 13
-            m.box((math.cos(a) * 0.84, 0.02, -0.58 + math.sin(a) * 0.62), (0.13, thick * 2 + 0.05, 0.19), "block",
-                  (0, 90 - math.degrees(a), 0), tone=r.uniform(0.8, 1.2), bevel=0.02)
-        m.add([(-0.9, 0.0, -0.6), (0.9, 0.0, -0.6), (0.9, 0.0, 0.05), (-0.9, 0.0, 0.05)], [[0, 1, 2, 3]], "dark")
+        for i in range(15):                                   # the ring of the arch
+            a = math.pi * (i + 0.5) / 15
+            cx, cz = math.cos(a) * 1.05, spring + math.sin(a) * 0.52
+            tilt = math.degrees(math.atan2(math.sin(a) / 0.52, math.cos(a) / 1.05))
+            stone((cx, 0.03, cz), (0.19, thick * 2 + 0.06, 0.2), (0, 90 - tilt, 0), r.uniform(0.95, 1.3), 0.025)
+        for s_ in (1, -1):
+            stone((s_ * 1.06, 0.03, (spring + bottom) / 2), (0.2, thick * 2 + 0.06, spring - bottom - 0.01), tone=1.1)
+        m.add([(-1.0, -0.05, bottom), (1.0, -0.05, bottom), (0.7, -0.05, 0.02), (-0.7, -0.05, 0.02)], [[0, 1, 2, 3]], "dark")
     x = -L
-    while x < L:                                         # coping stones
-        w = r.uniform(0.3, 0.46)
-        m.box((x + w / 2, 0, 0.6), (w - 0.015, thick * 2 + 0.12, 0.13), "block", jitter=0.012, tone=r.uniform(0.9, 1.35), bevel=0.025)
+    while x < L - 0.05:                                       # coping stones
+        w = min(r.uniform(0.38, 0.46), L - x)
+        stone((x + w / 2, 0, 0.59), (w - 0.014, thick * 2 + 0.1, 0.14), tone=r.uniform(1.05, 1.4), bevel=0.028)
         x += w
-    for s in (1, -1):
-        for i in range(4):
-            m.box((s * (L + 0.12), 0, 0.12 + i * 0.22), (0.5, 0.54, 0.21), "block", tone=r.uniform(0.7, 1.1), bevel=0.025)
-        m.box((s * (L + 0.12), 0, 0.95), (0.62, 0.66, 0.13), "block", (0, 0, 2), tone=1.3, bevel=0.03)
-    for c0, spread in ((-1.7, 0.42), (1.2, 0.5), (2.2, 0.25)):   # ivy
-        k = 700
-        x = r.normal(c0, spread, k)
-        zz = 0.68 - np.abs(r.normal(0, 0.28, k)) * (1.1 - np.abs(x - c0))
-        m.leaves(np.stack([x, np.where(r.random(k) < 0.8, thick + 0.05, r.uniform(-0.2, 0.2, k)), np.maximum(zz, 0.0)], 1), 0.05, up=0.1)
-    m.tufts([(r.uniform(-L, L) , 0.3, 0) for _ in range(16) ] if not near else
-            [(s * r.uniform(1.3, 2.3), 0.3, 0) for s in (1, -1) for _ in range(9)])
+    for s_ in (1, -1):                                        # the corner pillars
+        cx = s_ * (L + 0.22)
+        z = bottom
+        k = 0
+        while z < 0.97:
+            hh = min(0.2, 1.0 - z)
+            cut = 0.06 if k % 2 else -0.06
+            stone((cx - 0.13 + cut / 2, 0, z + hh / 2), (0.26 + cut - 0.012, 0.54, hh - 0.012))
+            stone((cx + 0.13 + cut / 2, 0, z + hh / 2), (0.26 - cut - 0.012, 0.54, hh - 0.012))
+            z += hh
+            k += 1
+        stone((cx, 0, 1.07), (0.66, 0.68, 0.15), tone=1.35, bevel=0.035)
+    m.tufts([(r.uniform(-L, L), 0.3, 0) for _ in range(6)] if not near else
+            [(s_ * r.uniform(1.4, 2.4), 0.32, 0) for s_ in (1, -1) for _ in range(4)])
     return m
 
 
 PIECES["bridge_far"] = lambda n: render(n, parapet(False))
-PIECES["bridge_near"] = lambda n: render(n, parapet(True), hole=(-1.12, 1.12))
+PIECES["bridge_near"] = lambda n: render(n, parapet(True), hole=(-1.14, 1.14))
 
 
 @piece
 def bridge_deck(n):
     m = Model(67)
     r = m.r
-    m.box((0, 0, -0.06), (4.6, 2.9, 0.08), "dirt")
-    y = -1.4
-    while y < 1.4:
-        h = r.uniform(0.2, 0.3)
-        x = -2.3
-        while x < 2.3:
-            w = r.uniform(0.22, 0.44)
-            m.box((x + w / 2, y + h / 2, -0.03 + r.uniform(-0.012, 0.012)), (w - 0.03, h - 0.03, 0.08), "block",
-                  jitter=0.016, tone=r.uniform(0.55, 0.95), bevel=0.03)
+    m.box((0, 0, -0.07), (5.1, 2.9, 0.08), "dirt", tone=0.5)
+    side = 2.9 / 6
+    for row in range(6):                                      # big worn paving slabs
+        x = -2.6 - (side / 2 if row % 2 else 0)
+        while x < 2.6:
+            w = r.uniform(0.42, 0.56)
+            m.box((x + w / 2, -1.45 + (row + 0.5) * side, -0.018 + r.uniform(-0.006, 0.006)), (w - 0.028, side - 0.028, 0.08),
+                  "flag", (r.uniform(-1.2, 1.2), r.uniform(-1.2, 1.2), r.uniform(-1.2, 1.2)), jitter=0.008,
+                  tone=r.uniform(0.65, 1.3), bevel=0.025)
             x += w
-        y += h
     edge = noise2(256, 20, 19)
     render(n, m, shadow=False, feather=lambda gx, gy: np.clip(
-        (2.0 - np.abs(gx) + edge[(gx * 32).astype(int) % 256, np.floor(gy * 32).astype(int) % 256] * 0.22) / 0.35, 0, 1)
-        * (np.abs(gy) < 1.4))
+        (2.6 - np.abs(gx) + edge[(gx * 32).astype(int) % 256, np.floor(gy * 32).astype(int) % 256] * 0.22) / 0.35, 0, 1)
+        * (np.abs(gy) < 1.45))
+
+
+def bank_rocks(n):
+    """Big wet boulders where the stream passes under a bridge."""
+    m = Model(150 + int(n[-1]))
+    r = m.r
+    for x, y, s in ((0, 0, 0.42), (0.48, 0.18, 0.28), (-0.4, 0.26, 0.22), (0.12, -0.42, 0.24), (-0.3, -0.3, 0.15), (0.55, -0.25, 0.13)):
+        x, y = x + r.uniform(-0.08, 0.08), y + r.uniform(-0.08, 0.08)
+        m.stone((x, y, s * 0.3), (s, s * r.uniform(0.8, 1.0), s * r.uniform(0.6, 0.8)), "bridge_stone", rough=0.16,
+                tone=r.uniform(0.4, 0.65))
+    render(n, m)
+
+
+PIECES["bank_rocks1"] = PIECES["bank_rocks2"] = bank_rocks
+
+
+@piece
+def brazier(n):
+    """An iron fire basket on three legs."""
+    m = Model(152)
+    for a in (0.5, 2.6, 4.7):
+        m.log((math.cos(a) * 0.26, math.sin(a) * 0.26, 0), (0, 0, 0.6), 0.024, 0.022, "iron", wobble=0.02)
+    m.log((0, 0, 0.5), (0, 0, 1.02), 0.034, 0.03, "iron", wobble=0.02)
+    m.ring((0, 0, 0.6), (0, 0, 1), 0.05, 0.018, "iron")
+    m.lathe((0, 0, 1.0), [(0, 0), (0.1, 0.02), (0.12, 0.07), (0, 0.08)], "iron", 14)
+    for k in range(9):
+        a = k / 9 * 2 * np.pi
+        m.log((math.cos(a) * 0.11, math.sin(a) * 0.11, 1.04), (math.cos(a) * 0.17, math.sin(a) * 0.17, 1.36), 0.013, 0.013,
+              "iron", wobble=0)
+    m.ring((0, 0, 1.18), (0, 0, 1), 0.138, 0.013, "iron")
+    m.ring((0, 0, 1.34), (0, 0, 1), 0.167, 0.016, "iron")
+    for _ in range(40):
+        a, d = m.r.uniform(0, 6.3), m.r.uniform(0, 0.1)
+        m.stone((math.cos(a) * d, math.sin(a) * d, 1.1 + m.r.uniform(0, 0.14)), m.r.uniform(0.03, 0.045),
+                "ember" if m.r.random() < 0.7 else "char")
+    render(n, m)
 
 
 # ---------------------------------------------------------------- ground

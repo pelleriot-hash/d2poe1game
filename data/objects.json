@@ -117,6 +117,9 @@
 	"bridge_far": { "low": true, "image": "res://assets/camp/bridge_far.png", "space": [-2.4, -0.26, 2.4, 0.26], "solid": [[-2.12, -0.24, 2.12, 0.24], [-2.52, -0.31, -1.92, 0.31], [1.92, -0.31, 2.52, 0.31]] },
 	"bridge_near": { "low": true, "image": "res://assets/camp/bridge_near.png", "space": [-2.4, -0.26, 2.4, 0.26], "solid": [[-2.12, -0.24, 2.12, 0.24], [-2.52, -0.31, -1.92, 0.31], [1.92, -0.31, 2.52, 0.31]] },
 
+	"bank_rocks1": { "image": "res://assets/camp/bank_rocks1.png", "space": [-0.6, -0.6, 0.75, 0.55], "solid": [[-0.5, -0.5, 0.65, 0.45]] },
+	"bank_rocks2": { "image": "res://assets/camp/bank_rocks2.png", "space": [-0.6, -0.6, 0.75, 0.55], "solid": [[-0.5, -0.5, 0.65, 0.45]] },
+	"brazier": { "low": true, "image": "res://assets/camp/brazier.png", "space": [-0.22, -0.22, 0.22, 0.22], "solid": [[-0.2, -0.2, 0.2, 0.2]], "fire": { "image": "res://assets/camp/flame_torch.png", "scale": 1.15, "height": 1.24, "light": 6.5, "color": "#f2a066", "strength": 0.34 } },
 	"boulder": { "image": "res://assets/camp/boulder.png", "space": [-0.5, -0.42, 0.62, 0.44], "solid": [[-0.48, -0.4, 0.5, 0.4], [0.3, 0.1, 0.62, 0.44]] },
 	"rocks": { "image": "res://assets/camp/rocks.png", "flat": true, "space": [-0.3, -0.3, 0.3, 0.3] },
 	"dead_tree1": { "image": "res://assets/camp/dead_tree1.png", "space": [-0.2, -0.2, 0.2, 0.2], "solid": [[-0.2, -0.2, 0.2, 0.2]] },
