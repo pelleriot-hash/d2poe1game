@@ -477,19 +477,20 @@ def lucy(coarse=1.0):
     pages = cover + .002 + .008 * np.minimum(1, u / .12) + .010 * np.sin(np.pi * u ** .55)
     lay = lambda k, up, wide_, z: at + np.stack([-up, k * u * wide_, np.full(len(u), z)], 1)
     strip = V([(i, i + 1, i + 12, i + 11) for i in range(10)])
+    paper = np.concatenate([np.stack([np.interp(u, (0, .05, .2, .9, 1), [linear(h)[i] for h in ("#2c2016", "#4c3c28", "#b3a27c", "#b3a27c", "#8c7c5a")]) for i in range(3)], 1), np.ones((11, 1))], 1)
     b.slot = "held:LeftHand"
     for k in (1, -1):
         for lines, mat, paint in (((lay(k, cover, wide * 1.12, -tall * 1.12), lay(k, cover, wide * 1.12, tall * 1.12)), "north_leather", None),
-                                  ((lay(k, pages, wide, -tall), lay(k, pages, wide, tall)), "cloth", "#efe4c8"),
+                                  ((lay(k, pages, wide, -tall), lay(k, pages, wide, tall)), "cloth", np.tile(paper, (2, 1))),
                                   ((lay(k, cover, wide, -tall), lay(k, pages, wide, -tall)), "cloth", "#a8976c"),
                                   ((lay(k, cover, wide, tall), lay(k, pages, wide, tall)), "cloth", "#a8976c")):
             b.add(np.concatenate(lines), strip, mat, ["handL"], paint=paint)
         edge = [at + [-h, k * wide, z] for h in (cover[-1], pages[-1]) for z in (-tall, tall)]
         b.add(V(edge), V([(0, 1, 3, 2)]), "cloth", ["handL"], paint="#a8976c")
-        for i, z in enumerate(np.linspace(-.050, .050, 9)):               # lines of writing
-            b.band_round(lay(k, pages - .0002, wide, z)[2:9 - (i % 3 == 1) * 2], .0010, "cloth", ["handL"], paint="#4a3626")
+        for i, z in enumerate(np.linspace(-.050, .050, 7)):               # lines of writing, thick enough to be seen in the game
+            b.band_round(lay(k, pages - .0012, wide, z)[2:10 - (i % 3 == 1) * 3], .0024, "cloth", ["handL"], paint="#54422e")
     b.slot = "page"                                                       # hidden among the others until she turns it
-    b.add(V([at + [-(.010 + .010 * far), far * wide * .98, z] for far in (0, 1) for z in (-tall * .98, tall * .98)]), V([(0, 1, 3, 2)]), "cloth", ["handL"], paint="#f4ead0")
+    b.add(V([at + [-(.010 + .010 * far), far * wide * .98, z] for far in (0, 1) for z in (-tall * .98, tall * .98)]), V([(0, 1, 3, 2)]), "cloth", ["handL"], paint="#b8a780")
     b.slot = None
     # Her hood and the short cape with the star, and the long one behind.
     sx, top = abs(j["shoulderL"][0]), j["shoulderL"][2]

@@ -16,7 +16,8 @@
 		"name": "Lucy",
 		"map_icon": "flask",
 		"sprite": "res://assets/npcs/lucy.png",
-		"columns": 1,
+		"columns": 48,
+		"seconds": 6.0,
 		"tint": "#ffffff",
 		"talk": {
 			"Topic 1": "Placeholder text. You decide what Lucy says here."
@@ -29,7 +30,8 @@
 	"lorekeeper": {
 		"name": "The Lorekeeper",
 		"sprite": "res://assets/npcs/lorekeeper.png",
-		"columns": 1,
+		"columns": 48,
+		"seconds": 6.0,
 		"tint": "#ffffff",
 		"talk": {
 			"Who are you?": "I am the keeper of knowledge, of paths and hidden potentials. The forgotten histories, voices and disciplines of the world are written in my books, so that they are not lost.",
