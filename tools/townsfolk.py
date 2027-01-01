@@ -330,7 +330,7 @@ def nicklas(coarse=1.0):
     cm.ring(b, (0, .002, .700), rx + .030, ry + .032, .038, .009, "north_leather", ["pelvis", "spine"], count=70, snap=.033)
     b.disc((0, front(b, 0, .70) - .046, .700), (0, -1, .1), .024, .007, "north_steel", ["pelvis", "spine"], spokes=4)
     cm.pouch(b, -52, .645, rx + .036, ry + .040, (.028, .018, .036), mat="north_hide")
-    cm.strip(b, 62, .69, .46, .055, "cream", seed=9, flare=.02, waist=(rx + .050, ry + .050))
+    cm.strip(b, 66, .69, .44, .060, "cream", seed=9, flare=.055, waist=(rx + .056, ry + .058), grow=.052)      # outside the apron
     cm.pouch(b, 56, .650, rx + .034, ry + .036, mat="north_leather")
     y = -ry - .050                                                        # tongs and a punch in the pocket of the apron
     b.ball((-.062, y + .012, .625), (.044, .016, .040), "north_hide", ["pelvis"], (0, 0, -18), 12)
@@ -385,8 +385,11 @@ def nicklas(coarse=1.0):
 # ---------------------------------------------------------------- Lucy
 
 LUCY = {M + "caucasian-female-young": 1.0, M + "universal-female-young-averagemuscle-averageweight": 1.0,
-        "head/head-oval": .4, "nose/nose-scale-horiz-decr": .2, "mouth/mouth-lowerlip-volume-incr": .4, "mouth/mouth-upperlip-volume-incr": .3,
-        "chin/chin-width-decr": .2, "neck/measure-neck-height-incr": .2}
+        "head/head-oval": .7, "nose/nose-scale-horiz-decr": .5, "mouth/mouth-lowerlip-volume-incr": .4, "mouth/mouth-upperlip-volume-incr": .3,
+        "chin/chin-width-decr": .5, "neck/measure-neck-height-incr": .2}
+for _s in "lr":
+    for _n, _a in (("cheek/%s-cheek-bones-incr", .4), ("cheek/%s-cheek-volume-decr", .25), ("eyes/%s-eye-height2-decr", .35)):
+        LUCY[_n % _s] = _a
 GOLD = "#9a7a3a"
 
 
@@ -426,13 +429,13 @@ def lucy(coarse=1.0):
         out = np.zeros((len(p), 4))
         r = np.random.default_rng(3).uniform(0, 1, len(p))
         face = (part(w, "head") > .7) & (p[:, 1] < c["face_y"] + .045)
-        lips = face & (np.abs(p[:, 2] - c["mz"]) < .009) & (np.abs(p[:, 0]) < c["ex"] * .85)
-        out[:, :3], out[:, 3] = linear("#7a4a36"), face * (r > .80) * (np.abs(p[:, 2] - c["ez"] + .020) < .016) * .45
+        lips = face & ((p[:, 0] / (c["ex"] * .72)) ** 2 + ((p[:, 2] - c["mz"]) / .0095) ** 2 < 1)
+        out[:, :3], out[:, 3] = linear("#7a4a36"), face * (r > .80) * (np.abs(p[:, 2] - c["ez"] + .020) < .016) * .16
         out[lips, :3], out[lips, 3] = linear("#8a3a3c"), .55
         scalp = (part(w, "head") > .7) & (p[:, 2] > c["ez"] + .054 - .55 * np.clip(p[:, 1] - c["face_y"] - .03, 0, 1))
         out[scalp, :3], out[scalp, 3] = linear("#241612"), .93
         return out
-    b, c = person(LUCY, 1.09, "skin_woman", 22, paint=freckles, fingers=human.LOOSE)
+    b, c = person(LUCY, 1.09, "skin_woman", 22, paint=freckles, fingers={"L": human.UNDER, "R": human.LOOSE})
     j, p, f, w = b.j, c["p"], c["f"], c["w"]
     ex, ez, mz, face_y, ear_y, crown = c["ex"], c["ez"], c["mz"], c["face_y"], c["ear_y"], c["crown"]
     trousers(b, c, "navy")
@@ -446,8 +449,8 @@ def lucy(coarse=1.0):
     shell(b, c["body"], lambda m_, mw: (m_[:, 2] > .66) & (m_[:, 2] < .865 + .06 * np.abs(m_[:, 0])) & (part(mw, "pelvis", "spine", "chest") > .5), .019, "navy", smooth=5)
     rx, ry = waist(p, w, .675)
     look = edged(.035)
-    cm.skirt(b, .70, .055, .105, "cream", None, hem=ragged(71, .05, 26), folds=.012, waves=12, waist=(rx + .010, ry + .010))
-    cm.skirt(b, .71, .15, .135, "blue", look, open_=68, hem=ragged(72, .16, 14), folds=.012, waves=9, waist=(rx + .020, ry + .020), grow=.008)
+    cm.skirt(b, .70, .055, .105, "cream", None, hem=ragged(71, .05, 26), folds=.012, waves=12, waist=(rx + .002, ry + .008), grow=.013)
+    cm.skirt(b, .71, .15, .135, "blue", look, open_=68, hem=ragged(72, .16, 14), folds=.012, waves=9, waist=(rx - .012, ry - .008), grow=.038)
     cm.belt(b, .705, rx + .034, ry + .034, .032, .009, "north_leather", (0, 0), "gold", .022, spokes=8)
     cm.belt(b, .668, rx + .048, ry + .046, .018, .008, "north_hide", (.022, -.006), None)
     cm.pouch(b, -58, .628, rx + .046, ry + .044, (.028, .018, .032), mat="north_leather")
@@ -463,34 +466,46 @@ def lucy(coarse=1.0):
         a = k * math.pi / 2 + .4
         side = V([math.cos(a) * .017, math.sin(a) * .017, 0])
         b.band_round([at + side + [0, 0, .024], at + side - [0, 0, .022]], .0022, "gold", ["pelvis"])
-    # The open book on her left hand. At rest the palm faces her side and the fingers point down.
+    # The open book on her left hand. At rest the palm faces her side and the fingers point down, so -x is up from the book.
+    at, tall, wide = j["palmL"] + [-.009, 0, .004], .066, .086
+    b.j["fold"] = at - [.010, 0, 0]
+    u = np.linspace(0, 1, 11)
+    cover = .002 + .012 * u
+    pages = cover + .002 + .008 * np.minimum(1, u / .12) + .010 * np.sin(np.pi * u ** .55)
+    lay = lambda k, up, wide_, z: at + np.stack([-up, k * u * wide_, np.full(len(u), z)], 1)
+    strip = V([(i, i + 1, i + 12, i + 11) for i in range(10)])
     b.slot = "held:LeftHand"
-    at = j["palmL"] + [-.020, 0, .012]
     for k in (1, -1):
-        slope = lambda y, out: at + [-.012 - .022 * np.sin(np.pi * np.clip(abs(y) / .085, 0, 1) ** .7) * .8 - out, k * abs(y), 0]
-        rows = np.linspace(.002, .082, 7)
-        for out, tall, wide, mat, paint in ((-.006, .066, 1.06, "north_leather", None), (.0, .060, 1.0, "cloth", "#b9a67c"), (.006, .059, .98, "cloth", "#d9cba6")):
-            p_ = V([[slope(y * wide, out) + [0, 0, z] for z in (-tall, tall)] for y in rows]).reshape(-1, 3)
-            f_ = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(rows) - 1)]
-            b.add(p_, V(f_), mat, ["handL"], paint=paint)
-        for i, z in enumerate(np.linspace(-.046, .046, 9)):               # lines of writing
-            b.band_round([slope(y, .0068) + [0, 0, z] for y in (.014, .040, .070 - .012 * (i % 3 == 1))], .0012, "cloth", ["handL"], paint="#4a3626")
+        for lines, mat, paint in (((lay(k, cover, wide * 1.06, -tall * 1.05), lay(k, cover, wide * 1.06, tall * 1.05)), "north_leather", None),
+                                  ((lay(k, pages, wide, -tall), lay(k, pages, wide, tall)), "cloth", "#d9cba6"),
+                                  ((lay(k, cover, wide, -tall), lay(k, pages, wide, -tall)), "cloth", "#a8976c"),
+                                  ((lay(k, cover, wide, tall), lay(k, pages, wide, tall)), "cloth", "#a8976c")):
+            b.add(np.concatenate(lines), strip, mat, ["handL"], paint=paint)
+        edge = [at + [-h, k * wide, z] for h in (cover[-1], pages[-1]) for z in (-tall, tall)]
+        b.add(V(edge), V([(0, 1, 3, 2)]), "cloth", ["handL"], paint="#a8976c")
+        for i, z in enumerate(np.linspace(-.050, .050, 9)):               # lines of writing
+            b.band_round(lay(k, pages - .0002, wide, z)[2:9 - (i % 3 == 1) * 2], .0010, "cloth", ["handL"], paint="#4a3626")
+    b.slot = "page"                                                       # hidden among the others until she turns it
+    b.add(V([at + [-(.010 + .010 * far), far * wide * .98, z] for far in (0, 1) for z in (-tall * .98, tall * .98)]), V([(0, 1, 3, 2)]), "cloth", ["handL"], paint="#e2d6b4")
     b.slot = None
     # Her hood and the short cape with the star, and the long one behind.
     sx, top = abs(j["shoulderL"][0]), j["shoulderL"][2]
     cm.collar(b, top + .064, top - .085, "blue", lambda u, v: (over(np.zeros((len(u), 4)), GOLD, ((np.abs(v - .90) < .03) | (np.abs(v - .76) < .012)) * .95), np.ones(len(u))),
-              wide=1.0, neck=(.058, .064), out=(sx + .092, .134), folds=.008, waves=7, drop=1.9, hem=lambda u: .72 + .28 * ramp(.5 - np.abs(((u + .5) % 1) - .5), 0, .25))
+              wide=1.0, neck=(.058, .064), out=(sx + .092, .148), folds=.008, waves=7, drop=1.9, hem=lambda u: .72 + .28 * ramp(.5 - np.abs(((u + .5) % 1) - .5), 0, .25))
     cm.cape(b, top + .02, .12, 196, "blue", moon_and_star(edged(.045)), flare=.095, folds=.016, waves=7, hem=ragged(73, .10, 15), grow=.022, neck=(.082, .080), shoulders=(sx + .062, .112), wide=1.0)
     hood(b, c, "blue", GOLD, room=.023)
-    star(b, (0, front(b, 0, .885) - .045, .885), .030, ["chest"])
-    b.band_round([(.048, front(b, .048, .93) - .030, .935), (0, front(b, 0, .895) - .036, .900), (-.048, front(b, -.048, .93) - .030, .935)], .0022, "gold", ["chest"])
+    b.slot = "held:Spine1"                                                # on top of the short cape, like her braid
+    star(b, (0, -.156, .876), .030, ["chest"])
+    for k in (1, -1):
+        b.band_round([(k * .054, -.050, .950), (k * .044, -.094, .936), (k * .020, -.140, .908), (0, -.154, .890)], .0024, "gold", ["chest"])
+    b.slot = None
     for s in (1, -1):
         b.disc((s * .064, face_y + .070, ez - .050), (s * .5, -1, 0), .0085, .004, "gold", ["head"], spokes=8)
     # Dark hair: framing the face, and a thick braid over one shoulder.
     dark, warm = "#241612", "#3c2419"
     x, y, z = p[f].mean(1).T
     head = part(w[f].mean(1), "head") > .7
-    hair = head & ((z > ez + .052 - .6 * np.clip(y - face_y - .03, 0, 1)) | ((y > ear_y + .012) & (z > mz))) & (y < ear_y + .02)
+    hair = head & ((z > ez + .052 - .6 * np.clip(y - face_y - .03, 0, 1)) | ((y > ear_y + .012) & (z > mz))) & (y < ear_y - .006)
     for count, colour in ((1500, dark), (600, warm)):
         q, n = b.sample(p, f[hair][:, [0, 1, 2]], count)
         side = np.where(q[:, 0] > 0, 1.0, -1.0)
@@ -499,10 +514,12 @@ def lucy(coarse=1.0):
         paths = b.grow(q, ways, .052 * b.r.uniform(.7, 1.15, len(q)), (0, .12, -1), .34, 12, .05,
                        [(V([0, face_y + .066, ez - .006]), V([0, face_y + .082, ez - .006]), .067), (V([0, face_y + .012, ez - .012]), V([0, face_y + .012, mz]), .046), (V([0, face_y + .016, ez + .014]), V([0, face_y + .016, ez + .030]), .042)])
         b.strands(paths, .0012, "hair", ["head", "neck", "chest"], paint=colour, soft=.05)
-    b.braid([(.048, face_y + .070, ez - .035), (.062, face_y + .040, mz - .040), (.058, front(b, .058, .90) - .045, .895), (.050, front(b, .05, .82) - .050, .815), (.046, front(b, .046, .76) - .045, .755)],
+    b.slot = "between:Head,Spine1"
+    b.braid([(.048, face_y + .070, ez - .035), (.064, face_y + .034, mz - .040), (.064, -.140, .916), (.060, -.168, .880), (.056, -.172, .850), (.054, -.166, .824)],
             .0145, "hair", ["head", "neck", "chest"], paint=warm)
-    for h in (.80, .765):
-        cm.ring(b, (.048, front(b, .048, h) - .047, h), .015, .015, .011, .004, "silver", ["chest"], count=20)
+    for h in (.858, .838):
+        cm.ring(b, (.056, -.171, h), .015, .015, .010, .004, "silver", ["chest"], count=20)
+    b.slot = None
     brows(b, c, "#2c1c14", .8)
     return b.finish()
 
@@ -523,6 +540,19 @@ def runes(seed, rows=((.90, .035),)):
         band = (np.abs(near - .012) < .006) | (np.abs(near - .085) < .006)
         signs = (near > .025) & (near < .072) & (np.sin(u * 230 + seed) * np.sin(u * 91) + np.sin(near * 260 + u * 60) > .85)
         return over(np.zeros((len(u), 4)), GOLD, (band | signs) * .75), np.ones(len(u))
+    return look
+
+
+def panel(under, wide=.030, long_=.70):
+    """A strip in the colour of his overrobe down the front of the dark one. It is part of the cloth, so they never cross."""
+    def look(u, v, left=None):
+        paint, shade = under(u, v, left)
+        aside = np.minimum(u, 1 - u) * 2 * np.pi * (.135 + .115 * v ** .85)      # from the middle of the front
+        on, near = (aside < wide) & (v < long_), long_ - v
+        signs = (near > .025) & (near < .072) & (np.sin(u * 230 + 7) * np.sin(u * 91) + np.sin(near * 260 + u * 60) > .6)
+        line = (np.abs(near - .014) < .006) | (np.abs(near - .085) < .006) | (np.abs(aside - wide * .84) < .0016)
+        shade = shade * np.where((np.abs(aside - wide - .004) < .005) & (v < long_ + .01) | (np.abs(near + .008) < .008) & (aside < wide), .5, 1)
+        return over(over(paint, "#47181a", on * .96), GOLD, on & (line | signs) & (v > .02)), shade
     return look
 
 
@@ -559,14 +589,13 @@ def lorekeeper(coarse=1.0):
     ex, ez, mz, face_y, ear_y, crown = c["ex"], c["ez"], c["mz"], c["face_y"], c["ear_y"], c["crown"]
     trousers(b, c, "dusk")
     boots(b, c, "apron")
-    shirt(b, c, "dusk", to=1.9, loose=.014)
+    shirt(b, c, "dusk", to=1.9, loose=.014, hem=0.0)
     rx, ry = waist(p, w, .675)
-    cm.skirt(b, .70, .035, .115, "dusk", runes(2), hem=ragged(81, .08, 26), folds=.012, waves=11, waist=(rx + .014, ry + .014))
-    cm.skirt(b, .72, .09, .150, "wine", runes(5), open_=60, hem=ragged(82, .14, 18), folds=.013, waves=9, waist=(rx + .026, ry + .026), grow=.010)
-    cm.strip(b, 0, .70, .24, .058, "wine", seed=3, flare=.115, waist=(rx + .030, ry + .032), look=runes(7))
+    cm.skirt(b, .70, .035, .115, "dusk", panel(runes(2)), hem=ragged(81, .08, 26), folds=.012, waves=11, waist=(rx + .010, ry + .010), grow=.006)
+    cm.skirt(b, .72, .09, .150, "wine", runes(5), open_=60, hem=ragged(82, .14, 18), folds=.013, waves=9, waist=(rx + .002, ry + .002), grow=.034)
     for s in "LR":
         el, wr = j["elbow" + s], j["wrist" + s]
-        cm.sleeve(b, s, -.08, 1.82, .050, .060, "wine", runes(9), loose=.12, folds=.006, droop=.055)
+        cm.sleeve(b, s, -.08, 1.82, .064, .070, "wine", runes(9), loose=.12, folds=.006, droop=.055, grow=.020)
         cm.ring(b, el + (wr - el) * .84, .030, .030, .020, .007, "north_leather", ["farm" + s], axis=el - wr, count=30)
     cm.belt(b, .715, rx + .040, ry + .042, .036, .010, "north_leather", (0, 0), "gold", .026, spokes=8)
     cm.belt(b, .680, rx + .054, ry + .054, .022, .008, "north_hide", (-.020, -.004), None)

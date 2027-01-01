@@ -4,13 +4,15 @@ They have the same skeleton and way of standing as the Northborn (mocap.py). Eac
 what they do, drawn so that it can be seen from the game's distance. What they hold follows the hand that holds it:
 build it with the slot "held:" and the name of a bone of the recorded skeleton, such as "held:RightHand". Something that
 hangs from a hand, such as a pendant on its chain, has the slot "hung:R" or "hung:L": it stays upright and swings a little.
+A braid has the slot "between:" and two bones: its upper end follows the first one and its lower end the second. A page
+that turns in a book on the left hand has the slot "page": it turns around joint "fold" by the actor's `page` degrees.
 """
 import math
 import numpy as np
 from scipy.spatial import cKDTree
 import mocap
 from character_rig import INDEX, bend, unit
-from mocap import align, smooth
+from mocap import align, smooth, spin
 
 V = np.array
 
@@ -22,7 +24,7 @@ class Townsman(mocap.Actor):
 
     def __init__(self, shapes, height, build, plan, coarse=1.0):
         super().__init__(shapes, height, build, coarse)
-        self.plan = plan
+        self.plan, self.page = plan, 0.0
         # At rest the hands hang beside the belt and the apron. Those follow the trunk all the same, not the hands.
         arms = [INDEX[n + s] for n in ("uarm", "farm", "hand") for s in "LR"]
         skin = self.b.body_points
@@ -39,13 +41,20 @@ class Townsman(mocap.Actor):
             if (q["slot"] or "").startswith("held:"):
                 self.weights[i] = np.zeros_like(self.weights[i])
                 self.weights[i][:, self.rig.names.index(q["slot"][5:])] = 1.0
+            if (q["slot"] or "").startswith("between:"):
+                upper, lower = (self.rig.names.index(n) for n in q["slot"][8:].split(","))
+                z = np.concatenate([o["p"][:, 2] for o in self.b.joined if o["slot"] == q["slot"]])
+                share = V([smooth(x) for x in (q["p"][:, 2] - z.min()) / np.ptp(z)])
+                self.weights[i] = np.zeros_like(self.weights[i])
+                self.weights[i][:, upper], self.weights[i][:, lower] = share, 1 - share
 
-        # Two bones more, which hang from the palms.
-        self.weights = [np.pad(w, ((0, 0), (0, 2))) for w in self.weights]
+        # Three bones more: one hanging from each palm, and the page.
+        self.weights = [np.pad(w, ((0, 0), (0, 3))) for w in self.weights]
         for i, q in enumerate(self.b.joined):
-            if (q["slot"] or "").startswith("hung:"):
+            extra = {"hung:R": -3, "hung:L": -2, "page": -1}.get(q["slot"])
+            if extra:
                 self.weights[i][:] = 0
-                self.weights[i][:, -2 + "RL".index(q["slot"][5])] = 1.0
+                self.weights[i][:, extra] = 1.0
 
     def turns(self, name, t):
         return self.plan(self, t % 1.0)
@@ -61,7 +70,10 @@ class Townsman(mocap.Actor):
             one = np.eye(4)
             one[:3, :3], one[:3, 3] = r, hand[:3, :3] @ rest + hand[:3, 3] - r @ rest
             hung.append(one)
-        return np.concatenate([m, V(hung)]), ours
+        page, fold = np.eye(4), self.b.j.get("fold", V([0.0, 0, 0]))
+        page[:3, :3] = spin(math.radians(self.page))
+        page[:3, 3] = fold - page[:3, :3] @ fold
+        return np.concatenate([m, V(hung), [m[self.rig.names.index("LeftHand")] @ page]]), ours
 
     def place(self, m, bone):
         i = self.rig.names.index(bone)
@@ -94,16 +106,15 @@ class Townsman(mocap.Actor):
         stand, names, joint = self.rig.pose(calm, at), self.rig.names, self.rig.joint
         out = out.copy()
         for side, (move, turn) in places.items():
-            goal, a = self.place(stand, side + "Foot") + V(move, float), math.radians(turn)
-            spin = V([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.0]])
+            goal, out_ = self.place(stand, side + "Foot") + V(move, float), spin(math.radians(turn))
             up, low, foot = side + "UpLeg", side + "Leg", side + "Foot"
             root = self.place(self.rig.pose(out, hips), up)
-            mid, end = bend(root, goal, np.linalg.norm(joint[low] - joint[up]), np.linalg.norm(joint[foot] - joint[low]), spin @ V([0, -1.0, 0]))
+            mid, end = bend(root, goal, np.linalg.norm(joint[low] - joint[up]), np.linalg.norm(joint[foot] - joint[low]), out_ @ V([0, -1.0, 0]))
             for bone, child, a_, b in ((up, low, root, mid), (low, foot, mid, end)):
                 i = names.index(bone)
-                out[i] = align(spin @ calm[i] @ (joint[child] - joint[bone]), b - a_) @ spin @ calm[i]
+                out[i] = align(out_ @ calm[i] @ (joint[child] - joint[bone]), b - a_) @ out_ @ calm[i]
             for bone in (foot, side + "ToeBase"):
-                out[names.index(bone)] = spin @ calm[names.index(bone)]
+                out[names.index(bone)] = out_ @ calm[names.index(bone)]
         return out
 
 
@@ -141,21 +152,23 @@ def nicklas(a, t):
 
 
 # Lucy reads: her right hand runs down the open book on her left, turns the page, and she looks up.
-PAGE = [(0, 0), (.10, 0), (.40, 1), (.46, 1), (.56, 0), (1, 0)]
-TURN = [(0, 0), (.42, 0), (.50, 1), (.62, 0), (1, 0)]
+PAGE = [(0, 0), (.10, 0), (.36, 1), (.40, 1), (.60, 0), (1, 0)]
+TURN = [(0, 0), (.41, 0), (.54, 1), (.57, 1), (.72, 0), (1, 0)]
 
 
 def lucy(a, t):
     out, hips = a.calm(0)
     out, side, air = a.alive(out, t)
     down, turn = along(PAGE, t), along(TURN, t)
+    over = along([(0, 0), (.41, 0), (.54, 1), (1, 1)], t)                      # the page: once over, it lies there until the loop starts again
+    a.page = 165.0 * over
     reads = along([(0, 0), (.08, 1), (.60, 1), (.74, 0), (1, 0)], t)
     a.lean(out, "Neck1", 5.0 * reads)
     a.lean(out, "Head", 12.0 * reads - 3.0 * (1 - reads))
     hips = hips + [side * .9, 0, -.006 - .010 * air]
     out = a.feet(out, hips, {"Left": ((.004, -.030, 0), 12), "Right": ((-.008, .010, 0), -14)})
-    left = V([.062 + side * .7, -.185, .742 + .012 * air])
-    right = left + V([-.085, -.050, .060]) + V([.030, .050, -.006]) * down + V([.090, -.010, .050]) * turn
+    left = V([.062 + side * .7, -.198, .730 + .012 * air])
+    right = left + V([-.085, -.050, .060]) + V([.030, .050, -.006]) * down + V([.090, -.010, .010]) * turn + V([0, 0, .060]) * math.sin(math.pi * turn)
     rests = 1 - along([(0, 0), (.08, 1), (.62, 1), (.76, 0), (1, 0)], t)
     right = right + V([-.030, .010, -.055]) * rests
     out = a.reach(out, hips, "L", left, (.6, .6, -.9), (.85, -.35, .30), 30)
