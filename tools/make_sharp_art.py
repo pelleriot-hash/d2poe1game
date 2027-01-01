@@ -10,7 +10,7 @@ have new models here.
 
 Run like make_camp_art.py: python make_sharp_art.py [names ...]
 """
-import math, os, sys
+import json, math, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 import make_camp_art as C
@@ -20,7 +20,7 @@ C.OUT = os.path.join(C.OUT, "sharp")
 DETAIL = 2                         # pixels for each of the game's
 SAMPLES = int(os.environ.get("SAMPLES", 48))
 
-WOOD = ("wood", "greywood", "plank", "shingle", "brownwood", "bark", "char", "cut")
+WOOD = ("wood", "greywood", "oldwood", "plank", "shingle", "brownwood", "bark", "char", "cut")
 STONE = ("stone", "block", "hearth", "fieldstone", "bridge_stone", "flag", "clay")
 CLOTH = ("canvas", "cover", "sack", "red", "blue", "night", "linen", "hide", "drape")
 COATS = ("coat", "red_coat", "white_coat", "black_coat", "bay", "muzzle")
@@ -30,6 +30,7 @@ EARTH = ("dirt", "soil", "wetmud", "ash")
 COLOURS = {
     "wood": ("#17130f", "#4a4036", "#7d7061"),
     "greywood": ("#1a1714", "#544b41", "#8a7e6f"),
+    "oldwood": ("#16110d", "#4a3c2f", "#7c6a56"),
     "plank": ("#16110d", "#473a2e", "#776755"),
     "shingle": ("#15110e", "#4b4138", "#7e7265"),
     "brownwood": ("#1a120c", "#4d3a2a", "#7a624b"),
@@ -62,6 +63,7 @@ COLOURS = {
     "muzzle": ("#2a1f1a", "#57443a", "#7a6355"),
     "water": ("#04070a", "#10181d", "#22303a"),
 }
+C.MATERIALS["oldwood"] = C.MATERIALS["greywood"]
 for _n, _c in COLOURS.items():
     C.MATERIALS[_n] = _c + C.MATERIALS[_n][3:]
 C.MATERIALS["shingle"] = C.MATERIALS["shingle"][:6] + (0.22, 0)          # moss on the roof
@@ -421,43 +423,205 @@ def weeds(m, spots, size=0.15):
         m.blades(V(s) + np.concatenate([m.r.normal(0, 0.05, (16, 2)), np.zeros((16, 1))], 1), size, 0.011, "grass", 0.8)
 
 
-def fence(seed):
-    """Split boards between blunt posts, tied with rope. Takes the same room as the old fence of logs."""
+# The wall around Saivon, after a second picture from Pelle: upright planks under a cap beam, square posts, stones along the foot.
+# It takes the same room as the logs of the old look.
+WALL_BACK, WALL_FRONT = 1.85, 1.22
+POST = 2.45
+
+
+def timber(m, centre, size, tone=None, mat="oldwood", turn=(0, 0, 0)):
+    m.box(centre, size, mat, turn, jitter=0.007, tone=m.r.uniform(0.8, 1.1) if tone is None else tone, bevel=0.016)
+
+
+def boards_up(m, x0, x1, z0, z1, y, thick=0.05, mat="oldwood"):
+    """Upright planks side by side, each with its own width, colour and wear."""
+    r, x = m.r, x0
+    while x < x1 - 0.01:
+        w = r.uniform(0.13, 0.21)
+        if x1 - x - w < 0.09:
+            w = x1 - x
+        timber(m, (x + w / 2, y + r.uniform(-0.012, 0.012), (z0 + z1) / 2), (w - 0.012, thick, z1 - z0), r.uniform(0.55, 1.05), mat,
+               (0, r.uniform(-0.35, 0.35), 0))
+        x += w
+
+
+def foot_stones(m, x0, x1, side, many=1.0):
+    """Stones thrown up against the foot of a wall, in heaps with gaps between."""
+    r = m.r
+    x = x0 + r.uniform(0, 0.12)
+    while x < x1:
+        s = r.uniform(0.07, 0.135)
+        if r.random() < 0.82 * many:
+            m.stone((x, side * (0.13 + s * r.uniform(0.5, 1.0)), s * 0.45), (s * 1.15, s * 0.85, s * 0.8), "fieldstone", tone=r.uniform(0.5, 0.95))
+            if r.random() < 0.45:
+                m.stone((x + r.uniform(-0.08, 0.08), side * 0.13, s * 1.3), (s * 0.8, s * 0.6, s * 0.6), "fieldstone", tone=r.uniform(0.5, 0.9))
+        else:
+            x += r.uniform(0.05, 0.2)
+        x += s * 1.55
+
+
+def wall(seed, height, rubble=False):
+    """Two tiles of wall along x, with a narrow post in the middle. Great posts stand where walls meet."""
     m = Model(seed)
     r = m.r
-    z = 0.10
-    for k in range(4):
-        w = r.uniform(0.15, 0.20)
-        a, b = -r.uniform(0.04, 0.12), 2 + r.uniform(0.04, 0.12)
-        if k == 3 and r.random() < 0.35:
-            a = r.uniform(0.0, 0.05)
-        y = r.uniform(-0.02, 0.02)
-        board(m, (a, y, z + w / 2 + r.uniform(-0.02, 0.02)), (b, y, z + w / 2 + r.uniform(-0.025, 0.025)), w, 0.055, "greywood",
-              r.uniform(0.62, 1.1))
-        z += w + r.uniform(0.012, 0.035)
-    for x, h, rad in ((0.0, 1.12, 0.088), (1.02, 1.0, 0.072)):
-        h += r.uniform(-0.05, 0.07)
-        post(m, x, 0.10, h, rad, tone=r.uniform(0.8, 1.1))
-        post(m, x + r.uniform(-0.03, 0.03), -0.10, h - r.uniform(0.12, 0.3), rad * 0.85, tone=0.8)
-        lashing(m, x, 0.10, r.uniform(0.66, 0.78), rad * 1.12)
-        if x == 0:
-            lashing(m, x, 0.10, r.uniform(0.22, 0.3), rad * 1.12, 4)
-    weeds(m, [(r.uniform(0, 2), r.choice([-1, 1]) * r.uniform(0.1, 0.26), 0) for _ in range(20)], 0.14)
+    boards_up(m, 0.0, 2.0, 0.02, height - 0.05, 0.0)
+    for side in (1, -1):
+        for z in ((0.24, 0.66) if height < 1.5 else (0.3, 1.22)):
+            timber(m, (1.0, side * 0.05, z + r.uniform(-0.015, 0.015)), (2.02, 0.055, 0.1), r.uniform(0.8, 1.05), turn=(0, r.uniform(-0.4, 0.4), 0))
+            for x in np.arange(0.28, 2, 0.44):
+                m.stone((x + r.uniform(-0.05, 0.05), side * 0.08, z), (0.014, 0.009, 0.014), "iron", rough=0.05)
+    cut = r.uniform(0.3, 1.7)                             # the cap beam is laid in two lengths
+    for a, b in ((-0.02, cut - 0.006), (cut + 0.006, 2.02)):
+        timber(m, ((a + b) / 2, 0, height), (b - a, 0.22, 0.13), r.uniform(0.95, 1.2), turn=(0, r.uniform(-0.3, 0.3), 0))
+    timber(m, (1, 0, height / 2 + 0.05), (0.22, 0.27, height + 0.12), 0.95)
+    timber(m, (1, 0, height + 0.14), (0.30, 0.35, 0.1), 1.15)
+    timber(m, (1, 0, 0.09), (0.28, 0.33, 0.18), 0.8)
+    foot_stones(m, 0.1, 0.8, 1)
+    foot_stones(m, 1.22, 1.95, 1)
+    if rubble:
+        for _ in range(26):
+            t = r.uniform(0, 1) ** 1.5
+            x, s = np.clip(r.normal(1.0, 0.38), 0.2, 1.8), r.uniform(0.08, 0.15)
+            m.stone((x, 0.17 + (1 - t) * 0.2, 0.05 + t * 0.4 * max(0, 1 - abs(x - 1))), (s, s * 0.9, s * 0.7), "fieldstone", tone=r.uniform(0.5, 0.95))
+    weeds(m, [(r.uniform(0, 2), r.choice([-1, 1]) * r.uniform(0.14, 0.34), 0) for _ in range(20)], 0.14)
     return m
 
 
+for _i in range(3):
+    C.PIECES["palisade_x%d" % (_i + 1)] = lambda n, s=_i: render(n, wall(211 + s, WALL_BACK, s == 2))
+    C.PIECES["palisade_y%d" % (_i + 1)] = lambda n, s=_i: render(n, wall(221 + s, WALL_BACK, s == 2).swapped())
 for _i in range(2):
-    C.PIECES["fence_x%d" % (_i + 1)] = lambda n, s=_i: render(n, fence(241 + s))
-    C.PIECES["fence_y%d" % (_i + 1)] = lambda n, s=_i: render(n, fence(251 + s).swapped())
+    C.PIECES["fence_x%d" % (_i + 1)] = lambda n, s=_i: render(n, wall(241 + s, WALL_FRONT))
+    C.PIECES["fence_y%d" % (_i + 1)] = lambda n, s=_i: render(n, wall(251 + s, WALL_FRONT).swapped())
+
+
+def great_post(seed, height=POST, stones=True):
+    """A thick square post of planks between corner timbers, with an iron band, a foot and a heavy cap."""
+    m = Model(seed)
+    r = m.r
+    half = 0.25
+    m.box((0, 0, height / 2), (half * 1.84, half * 1.84, height), "char", tone=0.8)
+    for side in (-1, 1):
+        sheet = Model(seed + 7 + side)
+        boards_up(sheet, -half + 0.06, half - 0.06, 0.1, height - 0.1, side * (half - 0.02), 0.04)
+        m.join(sheet)
+        m.join(sheet.swapped())
+        for other in (-1, 1):
+            timber(m, (side * half, other * half, height / 2), (0.1, 0.1, height - 0.04), r.uniform(0.95, 1.15))
+    timber(m, (0, 0, 0.13), (0.66, 0.66, 0.26), 0.85)
+    timber(m, (0, 0, 0.285), (0.60, 0.60, 0.05), 1.0)
+    m.box((0, 0, height - 0.17), (0.625, 0.625, 0.075), "iron", jitter=0.002, tone=0.9)
+    timber(m, (0, 0, height - 0.07), (0.64, 0.64, 0.07), 0.85)
+    timber(m, (0, 0, height + 0.05), (0.74, 0.74, 0.17), 1.1)
+    for side in (-1, 1):                                   # a frame around the top, with a sunken middle
+        timber(m, (0, side * 0.3, height + 0.15), (0.72, 0.12, 0.05), 1.2)
+        timber(m, (side * 0.3, 0, height + 0.15), (0.12, 0.48, 0.05), 1.15)
+    if stones:
+        for _ in range(9):
+            a, s = r.uniform(-0.6, 2.2), r.uniform(0.06, 0.11)
+            m.stone((math.cos(a) * 0.44, math.sin(a) * 0.44, s * 0.4), (s, s, s * 0.75), "fieldstone", tone=r.uniform(0.5, 0.9))
+    weeds(m, [(r.choice([-1, 1]) * r.uniform(0.3, 0.45), r.uniform(-0.4, 0.4), 0) for _ in range(8)])
+    return m
 
 
 @piece
-def fence_post(n):
-    m = Model(206)
-    post(m, 0, 0, 1.28, 0.115)
-    lashing(m, 0, 0, 0.62, 0.126, 6)
-    weeds(m, [(m.r.normal(0, 0.14), m.r.normal(0, 0.14), 0) for _ in range(7)])
+def wall_post(n):
+    render(n, great_post(261))
+
+
+@piece
+def wall_post_banner(n):
+    """With a red banner with a golden cross on its outer side."""
+    m = great_post(262)
+    m.log((-0.25, 0.37, POST - 0.3), (0.25, 0.37, POST - 0.3), 0.022, mat="iron", wobble=0)
+    for x in (-0.16, 0.16):
+        m.log((x, 0.25, POST - 0.3), (x, 0.37, POST - 0.3), 0.014, mat="iron", wobble=0)
+    C.banner(m, 0, 0.37, POST - 0.3, 0.42, 1.5, "red", ragged=0.14)
+    for centre, size in (((0, 0.395, 1.42), (0.05, 0.012, 0.52)), ((0, 0.395, 1.5), (0.24, 0.012, 0.05)),
+                         ((-0.12, 0.395, 1.5), (0.03, 0.012, 0.13)), ((0.12, 0.395, 1.5), (0.03, 0.012, 0.13)),
+                         ((0, 0.395, 1.69), (0.12, 0.012, 0.03)), ((0, 0.395, 1.16), (0.12, 0.012, 0.03))):
+        m.box(centre, size, "gold", jitter=0.002, tone=1.7, bevel=0.004)
     render(n, m)
+
+
+@piece
+def palisade_post(n):
+    """A small post for where two walls meet on the inside."""
+    m = Model(263)
+    timber(m, (0, 0, 1.0), (0.32, 0.32, 2.0))
+    timber(m, (0, 0, 0.12), (0.4, 0.4, 0.24), 0.85)
+    m.box((0, 0, 1.86), (0.35, 0.35, 0.06), "iron", jitter=0.002, tone=0.9)
+    timber(m, (0, 0, 2.03), (0.44, 0.44, 0.13), 1.15)
+    render(n, m)
+
+
+C.PIECES["fence_post"] = wall_post
+
+
+# The gate stands open. The way through runs along x, and the gate reaches 1.6 to both sides of it.
+GATE = 1.62
+
+
+@piece
+def gate_arch(n):
+    """Two jambs with a double arch over the way, high enough to walk under."""
+    m = Model(264)
+    r = m.r
+    for side in (-1, 1):
+        y = side * GATE
+        timber(m, (0, y, 1.12), (0.3, 0.24, 2.24))
+        timber(m, (0, y, 0.12), (0.38, 0.32, 0.24), 0.85)
+        timber(m, (0, y, 2.22), (0.46, 0.34, 0.12), 1.1)
+        m.box((0, y, 1.9), (0.325, 0.265, 0.06), "iron", jitter=0.002, tone=0.9)
+    for x in (-0.15, 0.15):
+        for low, high, reach, thick in ((2.24, 0.42, GATE + 0.06, 0.13), (2.32, 0.74, GATE + 0.16, 0.16)):
+            ts = np.linspace(-1, 1, 12)
+            pts = [V([x, t * reach, low + high * (1 - t * t)]) for t in ts]
+            for a, b in zip(pts[:-1], pts[1:]):
+                d = b - a
+                timber(m, (a + b) / 2, (0.11, np.linalg.norm(d) + 0.025, thick), r.uniform(0.9, 1.15),
+                       turn=(math.degrees(math.atan2(d[2], d[1])), 0, 0))
+        for t in (-0.6, -0.3, 0, 0.3, 0.6):
+            timber(m, (x, t * GATE, 2.44 + 0.55 * (1 - t * t)), (0.07, 0.08, 0.34 - 0.2 * abs(t)), 0.85)
+    for t in (-0.75, -0.38, 0, 0.38, 0.75):
+        timber(m, (0, t * (GATE + 0.16), 2.33 + 0.74 * (1 - t * t) + 0.07), (0.44, 0.1, 0.06), 1.05)
+    render(n, m)
+
+
+def gate_leaf(seed, length=1.5):
+    """Half of the gate, along x from its hinge, with braces and iron bands on both sides."""
+    m = Model(seed)
+    r = m.r
+    top = 2.0
+    boards_up(m, 0.02, length, 0.09, top, 0.0, 0.055)
+    for side in (1, -1):
+        y = side * 0.05
+        for x in (0.07, length - 0.05):
+            timber(m, (x, y, top / 2 + 0.05), (0.12, 0.045, top - 0.08), 1.0)
+        for z in (0.24, 1.08, top - 0.09):
+            timber(m, (length / 2, y * 1.05, z), (length, 0.05, 0.12), r.uniform(0.9, 1.1))
+        for z in (0.24, top - 0.09):
+            m.box((length * 0.36, side * 0.079, z), (length * 0.7, 0.012, 0.045), "iron", tone=1.0)
+            for x in np.linspace(0.1, length * 0.66, 5):
+                m.stone((x, side * 0.087, z), 0.016, "iron", rough=0.05)
+    m.ring((length - 0.16, 0.10, 1.1), (0, 1, 0.1), 0.06, 0.012, mat="iron")
+    return m
+
+
+def turned(model, degrees):
+    m = Model()
+    m.join(model, turn=degrees)
+    return m
+
+
+@piece
+def gate_leaf_far(n):
+    render(n, turned(gate_leaf(266), -7))
+
+
+@piece
+def gate_leaf_near(n):
+    render(n, turned(gate_leaf(267), 7))
 
 
 def rubble_wall(m, x0, x1, z0, z1, y, depth, gaps=()):
@@ -897,6 +1061,25 @@ for _k in ("waypoint", "waypoint_bowl"):
     C.PIECES[_k] = make_travel_art.PIECES[_k]
 
 
+NEW = ("wall_post", "wall_post_banner", "gate_arch", "gate_leaf_far", "gate_leaf_near")      # things that the old look never had
+
+
+def for_old_look(name):
+    """Every object needs a picture in assets/camp too, so these get a smaller copy there."""
+    from PIL import Image
+    here, there = C.OUT, os.path.dirname(C.OUT.rstrip("/"))
+    spots = json.load(open(os.path.join(here, "origins.json")))
+    for n in (name, name + "_shadow"):
+        image = Image.open(os.path.join(here, n + ".png"))
+        if not n.endswith("_shadow"):
+            image = image.resize((image.width // DETAIL, image.height // DETAIL), Image.LANCZOS)
+        C.OUT = there
+        plain_save(n, np.asarray(image), -spots[n][0], -spots[n][1])
+        C.OUT = here
+
+
 if __name__ == "__main__":
     for name in sys.argv[1:]:
         C.PIECES[name](name)
+        if name in NEW:
+            for_old_look(name)
