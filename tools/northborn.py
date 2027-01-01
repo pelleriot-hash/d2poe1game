@@ -20,7 +20,7 @@ SHAPES = {M + "caucasian-male-young": .45, M + "caucasian-male-old": .55, M + "u
           "neck/neck-scale-horiz-incr": .6, "neck/neck-scale-depth-incr": .5, "neck/measure-neck-height-decr": .4,
           "head/head-square": .35, "head/head-scale-depth-incr": .2, "chin/chin-width-incr": .45, "chin/chin-prominent-incr": .4, "chin/chin-bones-incr": .5,
           "nose/nose-hump-incr": .45, "nose/nose-scale-vert-incr": .15, "nose/nose-scale-horiz-incr": .35, "nose/nose-base-down": .2,
-          "eyebrows/eyebrows-angle-down": .5, "eyebrows/eyebrows-trans-down": .4, "eyebrows/eyebrows-trans-forward": .6, "forehead/forehead-temple-decr": .3,
+          "eyebrows/eyebrows-angle-down": .9, "eyebrows/eyebrows-trans-down": .7, "eyebrows/eyebrows-trans-forward": .6, "forehead/forehead-temple-decr": .3,
           "mouth/mouth-angles-down": .4, "mouth/mouth-lowerlip-volume-decr": .3, "mouth/mouth-upperlip-volume-decr": .4, "mouth/mouth-laugh-lines-in": .6}
 for _s in "lr":
     for _n, _a in (("arms/%s-upperarm-muscle-incr", .9), ("arms/%s-upperarm-shoulder-muscle-incr", .9), ("arms/%s-lowerarm-muscle-incr", .8), ("legs/%s-upperleg-muscle-incr", .5),
@@ -53,6 +53,16 @@ def normals(p, f):
     for i in range(4):
         np.add.at(n, f[:, i], face)
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+
+def scowl(p, head, ex, ez):
+    """Knits the brows in place: down and forward towards the nose, up at the temples, and the lids half closed."""
+    x, up = np.abs(p[:, 0]) / ex, p[:, 2] - ez
+    on = head * (p[:, 1] < p[head, 1].min() + .07)
+    ridge = on * np.exp(-((up - .014) / .0085) ** 2)
+    inner, outer = np.exp(-((x - .45) / .5) ** 2), np.exp(-((x - 1.75) / .45) ** 2)
+    p[:, 2] += ridge * (.0035 * outer - .0060 * inner)
+    p[:, 1] -= ridge * .0035 * inner
 
 
 def shell(b, body, where, off, mat, smooth=0, thick=None, tone=None, paint=None):
@@ -102,6 +112,7 @@ def northborn(coarse=1.0, arms=1.24, hands=1.34):
     ez = eye[2]
     mz = ez - .046                                       # the line between the lips
     front = p[:, 1].copy()
+    scowl(p, part(w, "head") > .5, ex, ez)
     face_y = float(p[(np.abs(p[:, 2] - mz) < .006) & (np.abs(p[:, 0]) < .01)][:, 1].min())
     woad = linear("#1d2f42")
 
@@ -248,18 +259,18 @@ def northborn(coarse=1.0, arms=1.24, hands=1.34):
         b.strands(b.grow(q, ways, .030 * b.r.uniform(.6, 1.2, len(q)), (0, -.05, -1), .28, 6), .0011 * coarse ** .55, "hair", ["head"], paint=dark)
     b.braid([(0, face_y + .012, mz - .040), (0, face_y - .006, mz - .075), (0, face_y - .014, mz - .110)], .0085, "hair", ["head", "chest"], paint=blond)
     cm.ring(b, (0, face_y - .010, mz - .098), .0078, .0078, .012, .004, "north_steel", ["chest"], count=16)
-    # Eyebrows: short hairs on the ridge above each eye.
+    # Eyebrows: short hairs on the ridge above each eye, low at the nose and rising outwards.
     for s, k in SIDES.items():
-        n_brow = int(95 / coarse)
+        n_brow = int(190 / coarse)
         t = b.r.uniform(0, 1, n_brow)
-        x = k * (ex * .35 + ex * 1.35 * t)
-        z = ez + .0150 + .006 * np.sin(t * math.pi * .85) - .003 * t + b.r.uniform(-.0032, .0032, n_brow)
+        x = k * (ex * .26 + ex * 1.40 * t)
+        z = ez + .0085 + .0125 * t - .007 * np.clip(t - .7, 0, 1) + b.r.uniform(-.0030, .0030, n_brow) * (1.15 - .6 * t)
         near = p[part(w, "head") > .7]
         near = near[(near[:, 1] < face_y + .06) & (np.abs(near[:, 2] - ez - .015) < .025)]
         y = np.array([near[np.argsort((near[:, 0] - a) ** 2 + (near[:, 2] - c) ** 2)[:3], 1].min() for a, c in zip(x, z)])
         start = np.stack([x, y - .0012, z], 1)
-        ways = np.stack([np.full(n_brow, k * 1.0), np.full(n_brow, .15), .45 - .8 * t], 1)
-        b.strands(b.grow(start, ways, .0105, (k, .3, -.2), .2, 4), .00036 * coarse ** .55, "hair", ["head"], paint=dark)
+        ways = np.stack([np.full(n_brow, k * 1.0), np.full(n_brow, .10), .55 - .5 * t], 1)
+        b.strands(b.grow(start, ways, .0105, (k, .3, .1), .2, 4), .00048 * coarse ** .55, "hair", ["head"], paint=dark)
     return b.finish()
 
 
