@@ -18,12 +18,12 @@ var _signs := Sprite2D.new()
 
 
 ## `ground` and `shadows` are the layers of the area for flat things and shadows.
-func setup(at: Vector2, objects: Dictionary, ground: Node2D, shadows: Node2D) -> void:
+func setup(at: Vector2, objects: Dictionary, ground: Node2D, shadows: Node2D, sharp := false) -> void:
 	_set_up(at, "Waypoint", 62.0)
 	y_sort_enabled = true
 	var before := ground.get_child_count()
 	var paving := Scenery.new()
-	paving.setup(objects.waypoint, at, ground, shadows)
+	paving.setup(objects.waypoint, at, ground, shadows, sharp)
 	paving.free()
 	for i: int in range(before, ground.get_child_count()):
 		_floor.append(ground.get_child(i))
@@ -37,7 +37,7 @@ func setup(at: Vector2, objects: Dictionary, ground: Node2D, shadows: Node2D) ->
 	ground.add_child(_signs)
 	for spot: Vector2 in BOWLS:
 		var bowl := Scenery.new()
-		bowl.setup(objects.waypoint_bowl, at + spot, ground, shadows)
+		bowl.setup(objects.waypoint_bowl, at + spot, ground, shadows, sharp)
 		# Scenery places itself on the whole map, but this node already stands at its own spot.
 		bowl.position = -position
 		add_child(bowl)

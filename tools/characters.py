@@ -214,12 +214,9 @@ def figure(class_id, pose="idle", t=0.0, coarse=1.0, weapon=True):
         n = (n - n.dot(z) * z).normalized()
         palm = Vector(grip(class_id, bones, coarse))
         if class_id in RECORDED:
-            # The hand keeps its place on the shaft: where it is when the end rests on the ground. Only the arm lifts it.
+            # The hand keeps its place on the shaft: where it is when the end rests on the ground. The arm does the moving.
             low = meshes(class_id, "idle", 0.0, coarse)[1]
-            if pose in ("idle", "hold"):                # standing, the end stays on the ground as he breathes
-                slide = palm.z / max(z.z, .5) - about["grip"] / 1000
-            else:
-                slide = grip(class_id, low, coarse)[2] / max(held_axis(low)[2], .5) - about["grip"] / 1000
+            slide = grip(class_id, low, coarse)[2] / max(held_axis(low)[2], .5) - about["grip"] / 1000
         else:
             # Standing at rest its end is on the ground, so the hand is wherever it reaches up the shaft.
             rest = 1.0 if pose == "idle" else max(0.0, 1.0 - t / .5) if pose == "selected" else 0.0

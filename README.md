@@ -128,6 +128,16 @@ In `data/objects.json`, all boxes are left, top, right, bottom in tiles, measure
 - `stash` things open the stash when clicked, and need an `open_image`. Put a `stash` in every town: they all hold the same things.
 - `flat` things lie on the ground, under everyone's feet.
 - `fire` gives it a flame and a light: `light` is how many tiles far it shines, `strength` how bright.
+- `sharp_fire` is what changes in its light when it has the sharper look (see below).
+
+### The sharper look
+
+A town with `"sharp": true` uses the pictures in `assets/camp/sharp`, which are twice as large, from its bridge on, the ground
+and the nearby forest included. Take it away to get the old look back. The wild areas and the cathedral still have the old one.
+`tools/make_sharp_art.py` makes the pictures: the models of `tools/make_camp_art.py` with new surfaces and light, and new models
+for the cottages, small tents, torches, ground, shingle roofs and the wall with its gate. Anything you add to the camp needs a
+picture in both folders; list things that only the sharper look has in `NEW`, and the tool makes both.
+New pictures there need **Mipmaps > Generate** switched on in Godot's Import tab, or they shimmer when zoomed out.
 
 ## Replace the placeholder art
 

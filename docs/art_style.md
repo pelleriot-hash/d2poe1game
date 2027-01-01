@@ -22,6 +22,10 @@ What WB has decided. Read this before making art for any area, creature, item or
 - **Less yellow and red does not mean grey.** WB found a grey and blue version of the camp far too grey.
   Deep, dark browns are good: wood, thatch, roofs, mud and stone keep their warmth.
 
+- **The newest look, chosen by Pelle in January 2027** from a painted picture of the camp: sharp surfaces (wood grain, single shingles,
+  worn stone), a neutral brown and grey base, and warm light only near the fires. The camp has it. Make new scenery with
+  `tools/make_sharp_art.py`. Where this disagrees with what is below, this counts.
+
 ## The mood
 
 In December 2026 WB shared five pictures as the general feel of the game. They are other artists' work, so they
