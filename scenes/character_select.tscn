@@ -57,7 +57,7 @@ offset_right = 520.0
 offset_bottom = 879.0
 texture_filter = 4
 theme = ExtResource("4")
-theme_override_font_sizes/font_size = 27
+theme_override_font_sizes/font_size = 24
 text = "BACK"
 
 [node name="Delete" type="Button" parent="Stage"]
@@ -67,7 +67,7 @@ offset_right = 801.0
 offset_bottom = 879.0
 texture_filter = 4
 theme = ExtResource("4")
-theme_override_font_sizes/font_size = 27
+theme_override_font_sizes/font_size = 24
 text = "DELETE"
 
 [node name="New" type="Button" parent="Stage"]
@@ -77,7 +77,7 @@ offset_right = 1123.0
 offset_bottom = 879.0
 texture_filter = 4
 theme = ExtResource("4")
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 18
 text = "NEW CHARACTER"
 
 [node name="Play" type="Button" parent="Stage"]
@@ -87,7 +87,7 @@ offset_right = 1409.0
 offset_bottom = 879.0
 texture_filter = 4
 theme = ExtResource("4")
-theme_override_font_sizes/font_size = 27
+theme_override_font_sizes/font_size = 24
 text = "PLAY"
 
 [node name="ConfirmDelete" type="ConfirmationDialog" parent="."]
