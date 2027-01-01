@@ -1017,6 +1017,25 @@ func check_map(area: Node) -> void:
 		check(not map.has_seen(far), "and not what they haven't been near")
 		map.reveal(far)
 		check(map.has_seen(far) and map.has_seen(here), "which is added when they get there, and the rest stays")
+	var camera: Camera2D = area.player.get_node("Camera")
+	var was: Vector2 = camera.zoom
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	# An earlier click may have left the mouse on a window, which keeps the wheel for itself.
+	var away := InputEventMouseMotion.new()
+	away.position = root.get_visible_rect().get_center()
+	root.push_input(away, true)
+	area._unhandled_input(wheel)
+	check(camera.zoom.x < was.x, "the wheel zooms out")
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	area._unhandled_input(wheel)
+	check(camera.zoom.is_equal_approx(was), "and back in")
+	area.zoom_by(100)
+	check(is_equal_approx(camera.zoom.x, area.ZOOM_IN_LIMIT), "the camera zooms in no further than it can")
+	area.zoom_by(-100)
+	check(is_equal_approx(camera.zoom.x, area.ZOOM_OUT_LIMIT), "and out no further either")
+	camera.zoom = was
 	var zoom: int = map.zoom
 	map.zoom_by(100)
 	check(map.zoom == map.ZOOMS.size() - 1, "the map zooms in no further than it can")

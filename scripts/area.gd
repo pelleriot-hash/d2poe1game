@@ -16,6 +16,12 @@ const MOST_ON_GROUND := 40
 ## What one press of the test key drops, and the item level with Shift, which allows every tier.
 const TEST_DROPS := 6
 const TEST_TOP_LEVEL := 80
+## CHANGE BEFORE RELEASE: how far the scroll wheel zooms. Lower shows more, and the game starts at
+## `camera_zoom` in game.json. Very wide on purpose, for development.
+const ZOOM_OUT_LIMIT := 0.15
+const ZOOM_IN_LIMIT := 4.0
+## How much one notch of the wheel zooms.
+const ZOOM_STEP := 1.15
 ## The variables that belong to one area. travel() puts them away, and takes out those of the other area.
 ## Whatever is added here has to start empty in _forget_place().
 const PLACE: Array[String] = ["floor_layer", "shadows", "objects", "_weather", "map", "targets", "on_ground",
@@ -1147,7 +1153,25 @@ func _shoot(weapon: Dictionary, target: Target, hit: Dictionary, left: bool) -> 
 		objects.add_child(more)
 
 
+## The scroll wheel zooms the camera. Wheel over a window is for that window.
+func _zoom_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed):
+		return
+	var steps: int = { MOUSE_BUTTON_WHEEL_UP: 1, MOUSE_BUTTON_WHEEL_DOWN: -1 }.get(event.button_index, 0)
+	if steps == 0 or get_viewport().gui_get_hovered_control() != null:
+		return
+	zoom_by(steps)
+	get_viewport().set_input_as_handled()
+
+
+## One step in with 1, out with -1.
+func zoom_by(steps: int) -> void:
+	var camera: Camera2D = player.get_node("Camera")
+	camera.zoom = Vector2.ONE * clampf(camera.zoom.x * pow(ZOOM_STEP, steps), ZOOM_OUT_LIMIT, ZOOM_IN_LIMIT)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	_zoom_input(event)
 	if player.is_dead():
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
