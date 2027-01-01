@@ -158,7 +158,7 @@ def actor(class_id, coarse=1.0):
         kind, shapes, height, build = {
             "northborn": (mocap.Actor, northborn.SHAPES, 1.15, lambda c: northborn.northborn(c, arms=1.04, hands=1.10)),
             "outcast": (class_moves.Outcast, class_bodies.OUTCAST, 1.15, class_bodies.outcast),
-            # Not in RECORDED yet: they wait for the owner's word on the Outcast.
+            # Not in RECORDED yet: first versions, on hold until the owner takes them up again.
             "nobleman": (class_moves.Nobleman, class_bodies.NOBLEMAN, 1.16, class_bodies.nobleman),
             "acolyte": (class_moves.Acolyte, class_bodies.ACOLYTE, 1.14, class_bodies.acolyte),
             "mystic": (class_moves.Mystic, class_bodies.MYSTIC, 1.09, class_bodies.mystic),

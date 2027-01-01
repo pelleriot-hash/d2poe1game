@@ -242,7 +242,8 @@ class Own(Actor):
             (left, far, degrees), up, turned = self.tread(side, t)
             heel, tip = self.place(stand, side + "Foot"), self.place(stand, side + "ToeBase")
             own = spun(degrees, "z")
-            at = lambda q: spin(-body) @ (spin(self.veer * turned) @ (heel + own @ (q - heel) + [left, 0, 0]) - [0, far - carried, 0]) + [0, 0, .075 * up]
+            ground = joint[side + "ToeBase"][2] - tip[2]           # the one who was recorded had a foot a little off the ground
+            at = lambda q: spin(-body) @ (spin(self.veer * turned) @ (heel + own @ (q - heel) + [left, 0, 0]) - [0, far - carried, 0]) + [0, 0, .075 * up + ground]
             ankle, ball, across = at(heel), at(tip), spin(self.veer * turned - body) @ own
             root = self.place(self.rig.pose(out, hips), side + "UpLeg")
             reach = .995 * (np.linalg.norm(joint[side + "Leg"] - joint[side + "UpLeg"]) + np.linalg.norm(joint[side + "Foot"] - joint[side + "Leg"]))
