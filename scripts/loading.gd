@@ -8,6 +8,9 @@ signal finished
 ## When true, the screen shows a door that opens instead. Its pictures are made by tools/make_loading_art.py.
 const DOOR := false
 const BACKGROUND := preload("res://scenes/main_menu_background.tscn")
+const BAR_SIZE := Vector2(760, 253)
+## Where the channel of the bar starts and ends, as parts of the width of its picture.
+const CHANNEL := Vector2(281.0, 1891.0) / 2172.0
 const STEPS := 9
 const FOLDER := "res://assets/loading/step_%d.png"
 ## The pictures of now have "Loading..." and the bar painted on them. When false, the game draws both.
@@ -31,7 +34,7 @@ var shown := 0.0
 var _screen := Control.new()
 var _door := TextureRect.new()
 var _next := TextureRect.new()
-var _bar := ProgressBar.new()
+var _bar := TextureProgressBar.new()
 var _steps: Array[Texture2D] = []
 
 
@@ -68,8 +71,8 @@ func _add_bar() -> void:
 	box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	box.offset_bottom = -48.0
-	box.add_theme_constant_override("separation", 10)
+	box.offset_bottom = -12.0
+	box.add_theme_constant_override("separation", 0)
 	var label := Label.new()
 	label.text = "LOADING..."
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -77,20 +80,13 @@ func _add_bar() -> void:
 	label.add_theme_constant_override("outline_size", 6)
 	label.add_theme_font_size_override("font_size", 24)
 	box.add_child(label)
-	_bar.custom_minimum_size = Vector2(520, 18)
-	var trough := StyleBoxFlat.new()
-	trough.bg_color = Color(0.04, 0.036, 0.033, 0.9)
-	trough.border_color = Color(0.55, 0.53, 0.5)
-	trough.set_border_width_all(2)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.72, 0.36, 0.1)
-	fill.border_color = Color(0.04, 0.036, 0.033)
-	fill.set_border_width_all(3)
-	_bar.add_theme_stylebox_override("background", trough)
-	_bar.add_theme_stylebox_override("fill", fill)
+	_bar.custom_minimum_size = BAR_SIZE
+	_bar.nine_patch_stretch = true
+	_bar.texture_under = load("res://assets/main_menu/bar_frame.png")
+	_bar.texture_progress = load("res://assets/main_menu/bar_fill.png")
+	_bar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_bar.max_value = 1.0
 	_bar.step = 0.0
-	_bar.show_percentage = false
 	box.add_child(_bar)
 	_screen.add_child(box)
 
@@ -170,7 +166,7 @@ func _process(delta: float) -> void:
 
 ## Shows the step the door is at, blending into the next one.
 func _show_door() -> void:
-	_bar.value = shown
+	_bar.value = lerpf(CHANNEL.x, CHANNEL.y, shown)
 	if not DOOR:
 		return
 	var at := shown * (STEPS - 1)
