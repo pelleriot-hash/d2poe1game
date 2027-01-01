@@ -15,11 +15,22 @@ var _chosen: CharacterCell
 @onready var stage: Control = $Stage
 @onready var play: Button = $Stage/Play
 @onready var delete: Button = $Stage/Delete
-@onready var confirm: ConfirmationDialog = $ConfirmDelete
+@onready var confirm: Control = $ConfirmDelete
+@onready var question: Label = $ConfirmDelete/Center/Panel/Box/Question
+@onready var cancel: Button = $ConfirmDelete/Center/Panel/Box/Buttons/Cancel
+@onready var confirmed: Button = $ConfirmDelete/Center/Panel/Box/Buttons/Delete
 
 
 func _ready() -> void:
 	resized.connect(_fit)
+	# The keys move between the window's two buttons and never out behind it.
+	for pair: Array in [[cancel, confirmed], [confirmed, cancel]]:
+		var from: Button = pair[0]
+		var other := from.get_path_to(pair[1])
+		for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			from.set_focus_neighbor(side, other)
+		from.focus_next = other
+		from.focus_previous = other
 	_fit()
 	_refresh()
 
@@ -83,7 +94,10 @@ func _on_cell_input(event: InputEvent, cell: CharacterCell) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		_on_back_pressed()
+		if confirm.visible:
+			_close_confirm()
+		else:
+			_on_back_pressed()
 
 
 func _on_play_pressed() -> void:
@@ -96,12 +110,18 @@ func _on_new_pressed() -> void:
 
 
 func _on_delete_pressed() -> void:
-	confirm.dialog_text = "Delete %s? This cannot be undone." % _chosen.character.name
-	confirm.popup_centered()
-	confirm.get_cancel_button().grab_focus()
+	question.text = 'Are you sure you wish to delete this character:\n"%s"?' % _chosen.character.name
+	confirm.show()
+	cancel.grab_focus()
+
+
+func _close_confirm() -> void:
+	confirm.hide()
+	delete.grab_focus()
 
 
 func _on_confirm_delete_confirmed() -> void:
+	confirm.hide()
 	Characters.delete(_chosen.character.id)
 	_refresh()
 

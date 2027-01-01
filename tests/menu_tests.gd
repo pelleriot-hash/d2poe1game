@@ -108,7 +108,15 @@ func _check_grid(characters: Node) -> void:
 	_tests.check(not screen.play.disabled, "the first character is chosen and can be played")
 	screen._cells[2].grab_focus()
 	_tests.check(screen.play.disabled and not screen.delete.disabled, "a character without a class can only be deleted")
-	screen._on_confirm_delete_confirmed()
+	var doomed: String = screen._chosen.character.name
+	screen._on_delete_pressed()
+	_tests.check(screen.confirm.visible and screen.question.text == 'Are you sure you wish to delete this character:\n"%s"?' % doomed, "Delete first asks, naming the character")
+	_tests.check(screen.cancel.has_focus(), "Cancel is the safe choice")
+	await _tests.press_key(KEY_ESCAPE)
+	_tests.check(not screen.confirm.visible and screen._cells.size() == 3, "Esc cancels and keeps the character")
+	screen._on_delete_pressed()
+	screen.confirmed.pressed.emit()
+	_tests.check(not screen.confirm.visible, "the window closes after deleting")
 	_tests.check(screen._cells.size() == 2 and screen.grid.get_child_count() == 8, "a deleted character leaves the grid")
 	for i: int in 9:
 		characters.create("Many" + char(65 + i), "outcast")
