@@ -700,6 +700,17 @@ func check_pause_menu(area: Node, window: Control) -> void:
 	settings.reset_keys()
 	settings.save_file()
 
+	# The character of this test has no file, so one is made to save into.
+	var characters: Node = root.get_node("Characters")
+	var playing: Dictionary = characters.current
+	characters.current = characters.create("Saver", "northborn")
+	var waited: float = area.stats.death_save_left
+	area.stats.death_save_left = 12.0
+	area._save_all()
+	check(characters.load_progress(characters.current.id).get("death_save_left") == 12.0, "Save and Exit writes what hasn't been saved yet")
+	area.stats.death_save_left = waited
+	characters.delete(characters.current.id)
+	characters.current = playing
 	area.menu_pauses = false
 	await press_key(KEY_ESCAPE)
 	check(menu.visible and not paused, "the pause can be turned off for multiplayer")
@@ -1040,6 +1051,16 @@ func check_map(area: Node) -> void:
 	check(is_equal_approx(camera.zoom.x, area.ZOOM_IN_LIMIT), "the camera zooms in no further than it can")
 	area.zoom_by(-100)
 	check(is_equal_approx(camera.zoom.x, area.ZOOM_OUT_LIMIT), "and out no further either")
+	# The light picture must line up with the screen on a window larger than the game's own size too.
+	var window_size := root.size
+	root.size = Vector2i(2560, 1440)
+	area._light_layer._follow()
+	var lamp: PointLight2D = area.player.get_node("Light")
+	var copy: Sprite2D = area._light_layer._copies[lamp.get_instance_id()]
+	var in_picture: Vector2 = copy.get_global_transform_with_canvas().origin / Vector2(area._light_layer._picture.size)
+	var on_screen: Vector2 = lamp.get_global_transform_with_canvas().origin / root.get_visible_rect().size
+	check(in_picture.distance_to(on_screen) < 0.01, "a light falls where its lamp is on a large window")
+	root.size = window_size
 	camera.zoom = was
 	var zoom: int = map.zoom
 	map.zoom_by(100)

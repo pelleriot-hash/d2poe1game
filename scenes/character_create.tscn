@@ -2,6 +2,23 @@
 
 [ext_resource type="Script" path="res://scripts/character_create.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/campfire.gd" id="2"]
+[ext_resource type="Theme" path="res://scenes/stone_buttons.tres" id="stone"]
+[ext_resource type="Theme" path="res://scenes/carved_text.tres" id="text"]
+[ext_resource type="Texture2D" path="res://assets/main_menu/button.png" id="box"]
+[ext_resource type="FontFile" path="res://assets/fonts/carved.fnt" id="carved"]
+[ext_resource type="FontFile" path="res://assets/fonts/cinzel.woff2" id="cinzel"]
+
+[sub_resource type="FontVariation" id="typed"]
+base_font = ExtResource("carved")
+fallbacks = Array[Font]([ExtResource("cinzel")])
+spacing_glyph = 1
+
+[sub_resource type="StyleBoxTexture" id="field"]
+texture = ExtResource("box")
+content_margin_left = 24.0
+content_margin_right = 24.0
+
+[sub_resource type="StyleBoxEmpty" id="none"]
 
 [node name="CharacterCreate" type="Control"]
 layout_mode = 3
@@ -9,6 +26,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
+theme = ExtResource("stone")
 
 [node name="Campfire" type="Control" parent="."]
 layout_mode = 1
@@ -18,19 +36,20 @@ anchor_bottom = 1.0
 script = ExtResource("2")
 
 [node name="Heading" type="Label" parent="."]
+theme = ExtResource("text")
 layout_mode = 1
 anchor_right = 1.0
 offset_top = 22.0
 offset_bottom = 74.0
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 39
-theme_override_colors/font_color = Color(0.86, 0.79, 0.66, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
 theme_override_constants/shadow_offset_x = 2
 theme_override_constants/shadow_offset_y = 2
 theme_override_constants/shadow_outline_size = 5
 
 [node name="Description" type="Label" parent="."]
+theme = ExtResource("text")
 layout_mode = 1
 anchor_left = 0.5
 anchor_right = 0.5
@@ -40,8 +59,7 @@ offset_right = 400.0
 offset_bottom = 130.0
 horizontal_alignment = 1
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 16
-theme_override_colors/font_color = Color(0.74, 0.70, 0.63, 1)
+theme_override_font_sizes/font_size = 19
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
 theme_override_constants/shadow_outline_size = 5
 
@@ -57,20 +75,28 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -170.0
-offset_top = -104.0
+offset_top = -122.0
 offset_right = 170.0
 offset_bottom = -30.0
 alignment = 2
 
 [node name="Problem" type="Label" parent="Naming"]
+theme = ExtResource("text")
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.92, 0.62, 0.50, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 
 [node name="Name" type="LineEdit" parent="Naming"]
-custom_minimum_size = Vector2(340, 46)
+texture_filter = 4
+custom_minimum_size = Vector2(340, 63)
+theme_override_fonts/font = SubResource("typed")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.95, 0.94, 0.91, 1)
+theme_override_colors/font_placeholder_color = Color(0.95, 0.94, 0.91, 0.45)
+theme_override_styles/normal = SubResource("field")
+theme_override_styles/focus = SubResource("none")
 placeholder_text = "Character name"
 alignment = 1
 
@@ -79,10 +105,11 @@ layout_mode = 1
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 30.0
-offset_top = -78.0
-offset_right = 200.0
+offset_top = -93.0
+offset_right = 290.0
 offset_bottom = -30.0
-text = "Back"
+texture_filter = 4
+text = "BACK"
 
 [node name="Create" type="Button" parent="."]
 layout_mode = 1
@@ -90,11 +117,12 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -200.0
-offset_top = -78.0
+offset_left = -290.0
+offset_top = -93.0
 offset_right = -30.0
 offset_bottom = -30.0
-text = "Create"
+texture_filter = 4
+text = "CREATE"
 
 [connection signal="text_changed" from="Naming/Name" to="." method="_on_name_text_changed"]
 [connection signal="text_submitted" from="Naming/Name" to="." method="_on_name_text_submitted"]
