@@ -50,7 +50,7 @@ def runs(dx, dy):
 
 # ---------------------------------------------------------------- walls
 
-def wall(seed, length, arches=(), niches=(), joined=(False, False)):
+def wall(seed, length, arches=(), niches=(), thick_end=False, start=0.0):
     """A straight piece of wall with piers, in the hall's stone but whole: nobody has shot holes in the cellar."""
     m = Model(seed)
     rough = H.ragged(seed, 0, 0.05)
@@ -61,8 +61,8 @@ def wall(seed, length, arches=(), niches=(), joined=(False, False)):
     for c in niches:
         H.blind_arch(m, c, 0.60, 1.55, 0.60, 0.3)
         holes.append(H.in_arch(c, 0.62, 0.0, 1.55, 0.62))
-    H.masonry(m, length, lambda u: TALL + rough(u) * 0.3, lambda u, z: any(h(u, z) for h in holes))
-    u = -0.5                                             # the cap stones
+    H.masonry(m, length, lambda u: TALL + rough(u) * 0.3, lambda u, z: any(h(u, z) for h in holes), start=start)
+    u = start                                            # the cap stones
     while u < length - 0.01:
         w = min(m.r.uniform(0.5, 0.85), length - u)
         if length - u - w < 0.25:
@@ -72,10 +72,13 @@ def wall(seed, length, arches=(), niches=(), joined=(False, False)):
     for c in np.arange(0, length + 0.1, 2.0):            # piers, where there is no arch in the way
         if all(abs(c - a) > 0.95 for a in list(arches) + list(niches)) and 0.2 < c < length - 0.2:
             H.pier(m, c, TALL - 0.25, 0.36, 0.16)
-    for end, c in ((joined[0], -0.28), (joined[1], length - 0.22)):     # a thick end
-        if end:
-            m.box((c, -0.18, TALL / 2 + 0.07), (0.62, 0.78, TALL + 0.1), "hallstone", jitter=0.012, tone=0.8, bevel=0.04)
-            m.box((c, -0.18, TALL + 0.2), (0.76, 0.90, 0.18), "halltrim", jitter=0.014, tone=1.0, bevel=0.04)
+    if thick_end:
+        c, z = length - 0.22, 0.0
+        while z < TALL + 0.1:
+            h = min(m.r.uniform(0.26, 0.36), TALL + 0.12 - z)
+            m.box((c, -0.18, z + h / 2), (0.62, 0.78, max(h, 0.05) - 0.014), "hallstone", (0, 0, m.r.normal(0, 0.5)), jitter=0.010, tone=m.r.uniform(0.7, 1.0), bevel=0.035)
+            z += h
+        m.box((c, -0.18, TALL + 0.2), (0.76, 0.90, 0.18), "halltrim", jitter=0.014, tone=1.0, bevel=0.04)
     for k in m.r.uniform(0.3, max(0.4, length - 0.3), int(length * 0.8)):
         H.heap(m, (k, 0.24), 5, 0.22, (0.02, 0.07))
     return m
@@ -88,7 +91,12 @@ def all_walls():
     for axis, (dx, dy) in (("y", (-1, 0)), ("x", (0, -1))):
         for fixed, a, b in runs(dx, dy):
             n += 1
-            length = b - a
+            # two walls that meet must not share the stones of the corner
+            first, length = 0.0, b - a
+            if axis == "y" and any(y == a and x0 == fixed for y, x0, _ in runs(0, -1)):
+                first = -0.5
+            if axis == "x" and any(x == b and y1 == fixed for x, _, y1 in runs(-1, 0)):
+                length -= 0.5
             r = np.random.default_rng(1300 + n)
             arches, niches = [], []
             for c in np.arange(1.0, length - 0.5, 2.0):
@@ -99,12 +107,12 @@ def all_walls():
                     arches.append(c)
             # does the wall end free, or against another one
             far_end = not (open_at(fixed - 1, b) if axis == "y" else open_at(b, fixed - 1)) and not (open_at(fixed, b) if axis == "y" else open_at(b, fixed))
-            m = wall(1300 + n, length, arches, niches, (False, far_end))
+            m = wall(1300 + n, length, arches, niches, far_end, first)
             if axis == "x" and fixed == 4 and a == 28:
                 cloth(m, 6.0)
             one = Model(1)
             H.put(one, m.swapped() if axis == "y" else m, (fixed, a, 0) if axis == "y" else (a, fixed, 0))
-            space = [-0.5, -0.5, 0, length] if axis == "y" else [-0.5, -0.5, length, 0]
+            space = [-0.5, first, 0, length] if axis == "y" else [0, -0.5, length, 0]
             found["vault_wall_%s%d" % (axis, n)] = (one, (fixed, a) if axis == "y" else (a, fixed), space)
     return found
 
@@ -159,7 +167,7 @@ def floor():
                 end += 1
             split = r.uniform(0.42, 0.58)
             for y0, y1 in ((y, y + split), (y + split, y + 1)):
-                u = float(x)
+                u = x - 0.4                               # on into the niches of the walls
                 while u < end - 0.01:
                     w = min(r.uniform(0.42, 0.95), end - u)
                     if end - u - w < 0.25:
@@ -172,6 +180,10 @@ def floor():
                               tone=r.uniform(0.66, 1.06) * (1 + 0.1 * at(cx, cy)), bevel=0.016)
                     u += w
             x = end
+    for fixed, a, b in runs(0, -1):
+        for u in np.arange(a, b, 0.7):
+            w = min(0.7, b - u)
+            m.box((u + w / 2, fixed - 0.21, -0.05), (w - 0.018, 0.40, 0.09), "hallfloor", jitter=0.006, tone=r.uniform(0.66, 1.0), bevel=0.016)
     # the low edge on the near sides
     for axis, (dx, dy) in (("y", (1, 0)), ("x", (0, 1))):
         for fixed, a, b in runs(dx, dy):
@@ -538,9 +550,7 @@ def main():
     for name, (objects, model) in made.items():
         if names and not any(name.startswith(n) for n in names):
             continue
-        for other, (them, _) in made.items():
-            for o in them:
-                o.visible_camera = other == name
+        H.show_only(made, name, lambda other: other in edges)
         if name == "floor":
             H.in_steps("vault_floor", model, (0, 0))
             continue

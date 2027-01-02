@@ -136,13 +136,13 @@ def jambs(m, c, half, foot, spring, wide, v0, v1, mat="halltrim", tone=1.0):
 
 # ---------------------------------------------------------------- walls. They run along x from 0 and face +y; the face is y = 0.
 
-def masonry(m, length, top, hole, depth=0.5):
+def masonry(m, length, top, hole, depth=0.5, start=-0.5):
     """Courses of rough blocks with worn corners. top(u) is how high the wall still stands."""
     r = m.r
     z = 0.0
     while z < 6:
         h = r.uniform(0.21, 0.32)
-        u = -0.5 if z == 0 else -0.5
+        u = start
         while u < length - 0.02:
             w = min(r.uniform(0.3, 0.68), length - u)
             if length - u - w < 0.16:
@@ -354,8 +354,8 @@ def altar_wall():
     banner(m, 1.35)
     banner(m, 12.75, 2.75, 2.0)
     holes = [in_arch(BIG["c"], BIG["half"] + 0.02, BIG["foot"], BIG["spring"], BIG["rise"] + 0.02), *(in_arch(u, WIN["half"] + 0.02, WIN["foot"], WIN["spring"], WIN["rise"] + 0.02) for u in (2.9, 11.1))]
-    masonry(m, L, top, lambda u, z: any(h(u, z) for h in holes))
-    for u, high, w in ((0.18, 3.5, 0.5), (4.0, 3.2, 0.5), (4.98, 3.9, 0.55), (9.02, 3.9, 0.55), (10.1, 3.1, 0.46), (12.1, 2.9, 0.46), (13.75, 1.7, 0.5)):
+    masonry(m, L, top, lambda u, z: any(h(u, z) for h in holes), start=0.0)
+    for u, high, w in ((0.26, 3.5, 0.5), (4.0, 3.2, 0.5), (4.98, 3.9, 0.55), (9.02, 3.9, 0.55), (10.1, 3.1, 0.46), (12.1, 2.9, 0.46), (13.75, 1.7, 0.5)):
         pier(m, u, high, w, 0.3)
     for i in range(20):
         u = m.r.uniform(0, L)
@@ -1298,6 +1298,14 @@ def strewn(m):
         loose_boards(m, (x, y), 1, 0.05, 1200 + i)
 
 
+def show_only(made, name, solid):
+    """The rest still gives light and shadow. The solid things, the walls, also hide what is behind or inside them."""
+    for other, (them, _) in made.items():
+        for o in them:
+            o.is_holdout = other != name and name != "floor" and solid(other)
+            o.visible_camera = other == name or o.is_holdout
+
+
 def main():
     what, names = sys.argv[1], sys.argv[2:]
     if what == "data":
@@ -1323,9 +1331,7 @@ def main():
     for name, (objects, model) in made.items():
         if names and name not in names:
             continue
-        for other, (them, _) in made.items():
-            for o in them:
-                o.visible_camera = other == name
+        show_only(made, name, lambda other: other.startswith("wall"))
         if name == "floor":
             in_steps("hall_floor", model, (2, 2))
             continue
