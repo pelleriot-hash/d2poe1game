@@ -69,7 +69,7 @@ func check_rolls(data: Node) -> void:
 	check.call(problems.is_empty(), "no roll is above its item level, outside its tier or double %s" % [problems.slice(0, 1)])
 	check.call(counts.magic.size() == 2 and counts.magic.has(1) and counts.magic.has(2), "magic items have 1 or 2 modifiers %s" % counts.magic)
 	check.call(counts.rare.keys().max() == 6 and counts.rare.keys().min() >= 3, "rare items have up to 6 modifiers %s" % counts.rare)
-	check.call(roller.roll("short_sword", 50, "normal") == { "id": "short_sword" }, "normal items have no modifiers")
+	check.call(roller.roll("iron_sword", 50, "normal") == { "id": "iron_sword" }, "normal items have no modifiers")
 
 	var tiers := {}
 	for i: int in WEIGHTED:
@@ -99,7 +99,7 @@ func check_rolls(data: Node) -> void:
 	check.call(kinds == ["attack", "attack_two_handed", "spell", "spell_two_handed"], "a staff can roll attack and spell modifiers")
 	var tunic := roller.possible_modifiers("peasant_tunic", 90)
 	check.call("armour" in tunic and "life" in tunic and not "evasion" in tunic and not "physical" in tunic, "the tunic rolls armour, but no evasion or weapon damage")
-	check.call(not "spell_damage" in roller.possible_modifiers("short_sword", 90), "swords don't roll spell damage")
+	check.call(not "spell_damage" in roller.possible_modifiers("iron_sword", 90), "swords don't roll spell damage")
 
 
 func check_numbers(data: Node) -> void:
@@ -131,16 +131,16 @@ func check_numbers(data: Node) -> void:
 func check_saving(data: Node) -> void:
 	var roller := ItemRoller.new(items, rules, data.uniques)
 	roller.random.seed = 3
-	for item: Dictionary in [roller.roll("two_handed_axe", 80, "rare"), roller.roll_unique("test_unique", 5), { "id": "short_sword" }]:
+	for item: Dictionary in [roller.roll("two_handed_axe", 80, "rare"), roller.roll_unique("test_unique", 5), { "id": "iron_sword" }]:
 		var saved: Dictionary = JSON.parse_string(JSON.stringify(item))
 		var again := modifiers.clean(saved)
 		check.call(modifiers.lines(again) == modifiers.lines(item) and modifiers.title(again, "x") == modifiers.title(item, "x"),
 				"%s survives saving" % modifiers.title(item, items[item.id].name))
-	var broken := modifiers.clean({ "id": "short_sword", "rarity": "rare", "name": 5.0, "mods": [{ "id": "gone", "tier": 1.0, "values": [1.0] },
+	var broken := modifiers.clean({ "id": "iron_sword", "rarity": "rare", "name": 5.0, "mods": [{ "id": "gone", "tier": 1.0, "values": [1.0] },
 			{ "id": "physical", "tier": 1.0, "values": [] }, "x", { "id": "accuracy", "tier": 2.0, "values": [40.0] }] })
 	check.call(broken.mods.size() == 1 and not broken.has("name"), "modifiers that no longer exist are left out, not a crash")
-	check.call(modifiers.clean({ "id": "short_sword", "rarity": "unique", "unique": "gone" }) == { "id": "short_sword" }, "a unique item that was removed becomes a normal one")
-	check.call(modifiers.clean({ "id": "short_sword", "rarity": "unique", "unique": "test_unique" }).mods.size() == 6, "a unique item always has all its modifiers")
+	check.call(modifiers.clean({ "id": "iron_sword", "rarity": "unique", "unique": "gone" }) == { "id": "iron_sword" }, "a unique item that was removed becomes a normal one")
+	check.call(modifiers.clean({ "id": "iron_sword", "rarity": "unique", "unique": "test_unique" }).mods.size() == 6, "a unique item always has all its modifiers")
 
 
 ## Dropping, picking up and wearing, in the area that is being played.
@@ -151,7 +151,7 @@ func check_in_area(tests: SceneTree, area: Node) -> void:
 	var player: Player = area.player
 	inventory.grids.bag.clear()
 	for i: int in 12:
-		area.drop_item({ "id": "short_sword" }, player.grid_position)
+		area.drop_item({ "id": "iron_sword" }, player.grid_position)
 	var names: Array = area.on_ground.map(func(dropped: GroundItem) -> Rect2: return dropped.name_rect())
 	var apart := true
 	for i: int in names.size():
@@ -175,7 +175,7 @@ func check_in_area(tests: SceneTree, area: Node) -> void:
 	inventory.grids.bag.clear()
 	for i: int in 12:
 		inventory.add({ "id": "two_handed_axe" }, 0)
-	area.drop_item({ "id": "short_sword" }, player.grid_position)
+	area.drop_item({ "id": "iron_sword" }, player.grid_position)
 	area._picking_up = area.on_ground[0]
 	player.walk_to(area.on_ground[0].grid_position)
 	for i: int in 300:
@@ -190,14 +190,14 @@ func check_in_area(tests: SceneTree, area: Node) -> void:
 	inventory.changed.emit()
 	var life := stats.max_life()
 	var rating := stats.accuracy()
-	inventory.equipped = { "chest": ring, "weapon": { "id": "short_sword", "rarity": "rare", "level": 1, "mods": [
+	inventory.equipped = { "chest": ring, "weapon": { "id": "iron_sword", "rarity": "rare", "level": 1, "mods": [
 			{ "id": "physical", "tier": 5, "values": [100] }, { "id": "added_fire", "tier": 8, "values": [3, 3] },
 			{ "id": "accuracy", "tier": 9, "values": [20] }, { "id": "critical_chance", "tier": 6, "values": [100] },
 			{ "id": "life_on_hit", "tier": 5, "values": [4] }] } }
 	inventory.changed.emit()
 	check.call(stats.max_life() == life + 50 and stats.accuracy() == rating + 20, "life and attack rating on items reach the character")
 	var strength := stats.multiplier("physical_damage")
-	check.call(stats.damage().is_equal_approx(Vector2(4, 10) * strength + Vector2(3, 3)), "strength raises the weapon's own damage, not its fire damage")
+	check.call(stats.damage().is_equal_approx(Vector2(6, 14) * strength + Vector2(3, 3)), "strength raises the weapon's own damage, not its fire damage")
 	check.call(is_equal_approx(stats.critical_chance(), 10.0), "100% increased critical hit chance doubles 5%")
 	stats.life = 10
 	stats.gain_on_hit()
@@ -205,7 +205,7 @@ func check_in_area(tests: SceneTree, area: Node) -> void:
 	var total := 0.0
 	for i: int in 5000:
 		total += stats.roll_damage(true)
-	var expected := (7.0 * strength + 3.0) * 1.5
+	var expected := (10.0 * strength + 3.0) * 1.5
 	check.call(absf(total / 5000.0 - expected) < 0.3, "critical hits do 150%% damage (%.1f, expected %.1f)" % [total / 5000.0, expected])
 	stats.life = stats.max_life()
 	inventory.restore(JSON.parse_string(JSON.stringify(before)))
@@ -319,8 +319,7 @@ func _check_worn_look(area: Node, item: Dictionary) -> void:
 	player._class = classes.nobleman
 	player.wear("blacksmiths_pride")
 	player._show_sheets(false)
-	check.call(player.sprite.texture.resource_path == classes.nobleman.sprite and not player.weapon.material.get_shader_parameter("has_depth"),
-			"a class that the armour isn't drawn on keeps its own clothes, and its weapons that are already cut out")
+	check.call(player.sprite.texture.resource_path == classes.nobleman.sprite, "a class that the armour isn't drawn on keeps its own clothes")
 	player._class = own
 	player.wear("")
 
@@ -330,7 +329,7 @@ func _check_hidden_weapons(player: Player) -> void:
 	var wrong: Array[String] = []
 	for look: String in ["", "chain_shirt", "blacksmiths_pride"]:
 		player.wear(look)
-		for held: Array in [[items.short_sword, items.short_sword], [items.two_handed_axe, {}]]:
+		for held: Array in [[items.iron_sword, items.iron_sword], [items.two_handed_axe, {}]]:
 			player.hold_weapon(held[0], held[1])
 			for gait: String in ["walk", "stroll", "idle", "attack"]:
 				player._gait = "walk" if gait == "attack" else gait
@@ -366,11 +365,11 @@ func check_scrolls(data: Node) -> void:
 	var stats := CharacterStats.new(data.classes.northborn, data.stats)
 	var bag := Inventory.new(data.inventory, items, modifiers)
 	bag.stats = stats
-	var sword := { "id": "short_sword", "rarity": "rare", "name": "Doom Edge", "level": 1, "unidentified": true,
+	var sword := { "id": "iron_sword", "rarity": "rare", "name": "Doom Edge", "level": 1, "unidentified": true,
 			"mods": [{ "id": "physical", "tier": 10, "values": [25] }] }
 	bag.add(sword, 0)
 	var text := bag.describe(sword)
-	check.call(bag.title(sword) == "Short Sword" and "Unidentified" in text and not "increased" in text and not "Doom" in text, "an unidentified item keeps its secret")
+	check.call(bag.title(sword) == "Iron Sword" and "Unidentified" in text and not "increased" in text and not "Doom" in text, "an unidentified item keeps its secret")
 	check.call(not bag.can_wear("weapon", sword), "an unidentified item can't be worn")
 	check.call(not bag.identify(sword), "nothing is identified without a scroll")
 
@@ -379,7 +378,7 @@ func check_scrolls(data: Node) -> void:
 	check.call(bag.grids.bag.size() == 2 and bag.count(bag.grids.bag[1].item) == 3, "scrolls stack")
 	var scrolls: Dictionary = bag.find_usable("identify")
 	bag.read(scrolls)
-	check.call(not bag.identify({ "id": "short_sword" }) and bag.count(scrolls) == 3 and bag.reading.is_empty(), "a scroll isn't wasted on a normal item")
+	check.call(not bag.identify({ "id": "iron_sword" }) and bag.count(scrolls) == 3 and bag.reading.is_empty(), "a scroll isn't wasted on a normal item")
 	bag.read(scrolls)
 	check.call(bag.identify(sword) and bag.count(scrolls) == 2, "a scroll identifies an item and is used up")
 	check.call(bag.title(sword) == "Doom Edge" and "25% increased physical damage" in bag.describe(sword) and bag.can_wear("weapon", sword), "an identified item shows everything and can be worn")
@@ -419,7 +418,7 @@ func check_reading(tests: SceneTree, area: Node) -> void:
 	var bag: Inventory = area.inventory
 	var before := bag.to_save().duplicate(true)
 	bag.grids.bag.clear()
-	bag.add({ "id": "short_sword", "rarity": "magic", "level": 1, "unidentified": true, "mods": [{ "id": "accuracy", "tier": 9, "values": [12] }] }, 0)
+	bag.add({ "id": "iron_sword", "rarity": "magic", "level": 1, "unidentified": true, "mods": [{ "id": "accuracy", "tier": 9, "values": [12] }] }, 0)
 	bag.add({ "id": "identification_scroll", "count": 2 }, 0)
 	var middle := func(index: int) -> Vector2:
 		var entry: Dictionary = bag.grids.bag[index]
@@ -445,7 +444,7 @@ func check_reading(tests: SceneTree, area: Node) -> void:
 	check.call(area.skills.spent_points() == 0 and bag.grids.bag.is_empty(), "then it takes the points back and is used up")
 	area.skills.restore(saved)
 	bag.grids.bag.clear()
-	bag.add({ "id": "short_sword", "rarity": "magic", "level": 1, "mods": [{ "id": "accuracy", "tier": 9, "values": [12] }] }, 0)
+	bag.add({ "id": "iron_sword", "rarity": "magic", "level": 1, "mods": [{ "id": "accuracy", "tier": 9, "values": [12] }] }, 0)
 	bag.add({ "id": "identification_scroll" }, 0)
 	bag.grids.stash.clear()
 	var in_stash := { "id": "identification_scroll", "count": 19 }

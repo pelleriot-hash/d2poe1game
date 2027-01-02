@@ -64,7 +64,7 @@ def model(name):
     """Adds a weapon to the current scene, as one mesh with the grip at the origin.
 
     The head or blade points along +z and the cutting edge along +x, in tiles. Returns the
-    object and how it is held: "style", and "cells", its size in the bag. Other tools can use this too.
+    object and how it is held: "style", and "cells", its size in the bag. With shown=0 its edge points right there. Other tools can use this too.
     """
     scene = bpy.context.scene
     before = set(scene.objects)
@@ -78,7 +78,8 @@ def model(name):
     bpy.ops.object.convert(target="MESH")
     bpy.context.view_layer.update()
     for o in bpy.context.selected_objects:
-        slim(o)
+        if about.get("slim", True):                   # newer models have their true thickness
+            slim(o)
     bpy.ops.object.join()
     weapon = bpy.context.object
     bpy.ops.object.transform_apply()
@@ -148,7 +149,7 @@ def icon(name, folder=OUT, samples=40):
     w, h = about["cells"][0] * CELL, about["cells"][1] * CELL
     p = points(weapon)
     low, high = p.min(0), p.max(0)
-    turn = Matrix.Rotation(math.radians(-LEAN), 3, "Y") @ Matrix.Rotation(math.radians(TILT), 3, "X") @ Matrix.Rotation(math.radians(180 + YAW), 3, "Z")
+    turn = Matrix.Rotation(math.radians(-LEAN), 3, "Y") @ Matrix.Rotation(math.radians(TILT), 3, "X") @ Matrix.Rotation(math.radians(about.get("shown", 180) + YAW), 3, "Z")
     turn = np.array(turn)
     middle = turn @ ((low + high) / 2)
     q = p @ turn.T - middle

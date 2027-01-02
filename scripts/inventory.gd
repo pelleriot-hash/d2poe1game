@@ -744,6 +744,8 @@ func _cleaned(value: Variant) -> Variant:
 	if not value is Dictionary:
 		return value
 	if _is_item(value):
+		if Weapons.REPLACED.has(value.id):
+			value = value.merged({ "id": Weapons.REPLACED[value.id] }, true)
 		return modifiers.clean(value)
 	var good := {}
 	for key: Variant in value:

@@ -1,7 +1,7 @@
 """Renders the characters for the game, in assets/characters/<class>, and the weapons in their hands.
 
 Needs Python with bpy (Blender), numpy, scipy, scikit-image and Pillow.
-Run: python make_characters.py [class ...] [one_handed | two_handed] [body | weapons] [walk | stroll | attack | idle]
+Run: python make_characters.py [class ...] [one_handed | two_handed] [body | weapons | weapon ...] [walk | stroll | attack | idle]
 Without names it makes everything, which takes a while. It uses all processor cores.
 
 Each class gets four sheets: walk, attack, two_handed_walk and two_handed_attack. Each weapon in
@@ -23,6 +23,7 @@ LARGER, SAMPLES = 2, 14
 MIDDLE = .3                      # how much nearer the camera a point 0.6 above the feet is than the feet
 BRIGHT = 1.45                    # they stand out a little from the ground
 # How much bigger they are drawn in the world than their weapons. The classes that aren't rebuilt yet have 1.
+SHARED = "nobleman"             # whose pictures of weapons other bodies use
 WORLD = {"northborn": 1.25, "outcast": 1.25}
 
 
@@ -226,12 +227,14 @@ def finish(a, w, h, body, grow=1.0):
 
 def main(names):
     from class_models import CLASSES
-    armoury = {"great_axe": "two_handed", "short_sword": "one_handed"}
+    armoury = {"great_axe": "two_handed", "iron_sword": "one_handed", "steel_sword": "one_handed", "knights_sword": "one_handed",
+               "iron_hatchet": "one_handed", "steel_axe": "one_handed", "battle_axe": "one_handed"}
+    asked = {i: k for i, k in armoury.items() if i in names}
     ids = [c for c in CLASSES if c in names] or list(CLASSES)
     styles = [s for s in SIZES if s in names] or list(SIZES)
-    body, held = "weapons" not in names, "body" not in names
+    body, held = "weapons" not in names and not asked, "body" not in names
     only = [a for a in SMOOTH if a in names] or list(SMOOTH)
-    jobs = [(c, style, action, col, name, t, body, [i for i, k in armoury.items() if k == style and held])
+    jobs = [(c, style, action, col, name, t, body, [i for i, k in (asked or armoury).items() if k == style and held])
             for c in ids for style in styles for action, col, name, t in frames(c, style) if action in only]
     sheets, depths, hands = {}, {}, {}
     # The cloth of a run or a swing is simulated once per process, so neighbours go to the same one.
@@ -248,7 +251,7 @@ def main(names):
                         rows[row][col] = a[row]
                     continue
                 if what.endswith("depth"):
-                    held = what[:-len("depth")]          # "" for the body, "short_sword_" for what it holds
+                    held = what[:-len("depth")]          # "" for the body, "iron_sword_" for what it holds
                     d = depths.setdefault(c + "/" + (held + action if held else full) + "_depth", np.zeros((h * 8, w * count), np.uint8))
                     for row in range(8):
                         d[row * h:(row + 1) * h, col * w:(col + 1) * w] = a[:, row * w:(row + 1) * w]
@@ -265,6 +268,9 @@ def main(names):
         path = os.path.join(OUT, key + ".png")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         Image.fromarray(a).save(path, optimize=True)
+        c, name = key.split("/")
+        if c == SHARED and name.rsplit("_", 1)[0] in armoury:    # also for classes without pictures of their own
+            Image.fromarray(a).save(os.path.join(OUT, "..", "weapons", name + ".png"), optimize=True)
     for c, new in hands.items():
         path = os.path.join(OUT, c, "hands.json")
         every = json.load(open(path)) if os.path.exists(path) else {}

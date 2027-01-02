@@ -98,7 +98,7 @@ an engraved shoulder plate, a cape over one shoulder and a rapier.
 
 Starting attributes: 15 strength, 22 dexterity, 14 vitality, 12 energy, 20 charisma, 15 intelligence, 16 wisdom.
 Each point of vitality gives 3 life and each point of energy gives 3 mana.
-The Nobleman starts with a rapier (a thrusting sword) and a peasant tunic. The three active skill tabs are Swordplay,
+The Nobleman starts with an Iron Sword, as the rapiers were taken out in January 2027, and a peasant tunic. The three active skill tabs are Swordplay,
 Command and Wealth. The skills in them are still to come.
 
 ### Still open

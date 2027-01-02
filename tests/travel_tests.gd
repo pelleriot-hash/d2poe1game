@@ -64,7 +64,7 @@ func check_travel(tests: SceneTree, area: Node, characters: Node) -> void:
 	await tests.press_key(KEY_ESCAPE)
 	tests.check(not hud.waypoint_window.visible and not tests.paused, "Esc closes the window")
 
-	area.drop_item({ "id": "short_sword" }, player.grid_position)
+	area.drop_item({ "id": "iron_sword" }, player.grid_position)
 	var npc: Node2D = area._npcs[0]
 	area.travel("test_area")
 	await tests.process_frame

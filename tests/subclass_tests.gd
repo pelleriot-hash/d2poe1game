@@ -225,7 +225,7 @@ func _check_fight(area: Node) -> void:
 	player.set_process(false)
 	area.set_process(false)
 	area.stats.level = 60
-	area.inventory.equipped["weapon"] = { "id": "short_sword" }
+	area.inventory.equipped["weapon"] = { "id": "iron_sword" }
 	area.inventory.equipped.erase("shield")
 	area.inventory.changed.emit()
 	area.binds.bind("q", SKILL)
@@ -273,7 +273,7 @@ func _check_fight(area: Node) -> void:
 	area.inventory.changed.emit()
 	_check(area.use_skill_on(near, SKILL) and area.player._skill == "", "it needs a melee weapon, and a normal attack is made without one")
 	player.cancel_attack()
-	area.inventory.equipped["weapon"] = { "id": "short_sword" }
+	area.inventory.equipped["weapon"] = { "id": "iron_sword" }
 	area.inventory.changed.emit()
 	_check(area.use_skill_on(near, SKILL), "and works with one again")
 	player.cancel_attack()

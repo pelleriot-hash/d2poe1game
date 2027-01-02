@@ -62,7 +62,7 @@ func _initialize() -> void:
 			for sheets: Array in [["sprite", "walk"], ["attack_sprite", "attack"]]:
 				var own: String = folder.path_join(data.items[item].in_hand[sheets[1]].get_file())
 				if not ResourceLoader.exists(own):
-					fits = fits and not item in ["short_sword", "two_handed_axe"]
+					fits = fits and not item in ["iron_sword", "two_handed_axe"]
 					continue
 				fits = fits and load(own).get_size() == load(about[body + sheets[0]]).get_size()
 			check(fits, "%s and %s in the hand have the same frames" % [id, item])
@@ -380,8 +380,8 @@ func test_items() -> Dictionary:
 		items[id].name = id
 		if items[id].type == "weapon":
 			items[id].weapon_class = "sword"
-			items[id].in_hand = { "walk": "res://assets/weapons/short_sword_walk.png", "attack": "res://assets/weapons/short_sword_attack.png" }
-		items[id].icon = "res://assets/weapons/short_sword.png"
+			items[id].in_hand = { "walk": "res://assets/weapons/iron_sword_walk.png", "attack": "res://assets/weapons/iron_sword_attack.png" }
+		items[id].icon = "res://assets/weapons/iron_sword.png"
 	return items
 
 
@@ -399,7 +399,7 @@ func check_inventory(data: Node) -> void:
 	odd.two_handed_axe.size = [2.0, 9.0]
 	check(problems.call(data.inventory, odd) == 1, "an item too big for the bag is reported")
 	odd = data.items.duplicate(true)
-	odd.short_sword.attack_speed = "quick"
+	odd.iron_sword.attack_speed = "quick"
 	odd.peasant_tunic.adds = { "armor": 5.0 }
 	check(problems.call(data.inventory, odd) == 2, "an unknown attack speed or bonus is reported")
 	odd = data.classes.duplicate(true)
@@ -415,12 +415,12 @@ func check_inventory(data: Node) -> void:
 	start.start_with(data.classes.northborn)
 	check(start.size("bag") == Vector2i(12, 7) and start.size("charms") == Vector2i(3, 3), "the bag is 12 x 7 and the charm inventory 3 x 3")
 	check(start.grids.bag == [{ "item": { "id": "two_handed_axe" }, "at": Vector2i.ZERO }], "a new character has the axe in the bag")
-	check(start.equipped == { "chest": { "id": "peasant_tunic" }, "weapon": { "id": "short_sword" } }, "Northborn starts wearing the tunic and the sword")
+	check(start.equipped == { "chest": { "id": "peasant_tunic" }, "weapon": { "id": "iron_sword" } }, "Northborn starts wearing the tunic and the sword")
 	check(start.worn_sum() == { "armour": 5 }, "the tunic adds 5 armour")
-	check(start.describe({ "id": "short_sword" }) == "Short Sword\nShort sword\nDamage: 2-5\nAttack speed: Fast (+15%)\nReach: 0.5", "the sword shows its damage and speed")
+	check(start.describe({ "id": "iron_sword" }) == "Iron Sword\nOne-handed sword\nDamage: 3-7\nAttack speed: Fast (+15%)\nReach: 0.5\nRequires level 1\nRequires 12 strength\nRequires 10 dexterity", "the sword shows its damage and speed")
 	check(start.describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nLight chest armour\nArmour: 5", "the tunic shows its armour")
 	check(start.describe({ "id": "two_handed_axe" }) == "Great Axe\nTwo-handed axe\nDamage: 6-11\nAttack speed: Fast (+15%)\nReach: 0.7\nRequires 20 strength", "the axe shows its damage, speed and what it requires")
-	check(start.worn_weapon() == { "class": "sword", "damage": [2.0, 5.0], "speed": 1.15 }, "the sword's damage and speed reach the character")
+	check(start.worn_weapon() == { "class": "sword", "damage": [3.0, 7.0], "speed": 1.15 }, "the sword's damage and speed reach the character")
 	start.click_slot("weapon")
 	check(start.worn_weapon().is_empty(), "empty hands have no weapon")
 	start.put_away()
@@ -932,7 +932,7 @@ func check_attack_rules(area: Node) -> void:
 
 	var equipped: Dictionary = area.inventory.equipped
 	var worn: Dictionary = equipped.duplicate(true)
-	for id: String in ["", "short_sword", "two_handed_axe"]:
+	for id: String in ["", "iron_sword", "two_handed_axe"]:
 		equipped.erase("weapon")
 		if id != "":
 			equipped["weapon"] = { "id": id }
@@ -1178,13 +1178,13 @@ func check_inventory_window(area: Node) -> void:
 	check(bag.held.get("id") == "two_handed_axe" and not area._holding, "a click picks up the axe without walking")
 	await mouse(slot, true)
 	await mouse(slot, false)
-	check(bag.equipped.weapon.id == "two_handed_axe" and bag.held.id == "short_sword", "a second click equips it and hands over the sword")
+	check(bag.equipped.weapon.id == "two_handed_axe" and bag.held.id == "iron_sword", "a second click equips it and hands over the sword")
 	check(area.stats.weapon == { "class": "axe", "damage": [6.0, 11.0], "speed": 1.15 }, "the worn axe's damage and speed reach the character")
 	check(bag.stats == area.stats, "requirements look at the character's own attributes")
 	var free: Vector2 = origin + view.grid_rect("bag").position + Vector2(10, 40)
 	await mouse(free, true)
 	await mouse(free, false)
-	check(bag.held.is_empty() and bag.grids.bag[0].item.id == "short_sword", "the sword goes in the bag")
+	check(bag.held.is_empty() and bag.grids.bag[0].item.id == "iron_sword", "the sword goes in the bag")
 	var chest: Vector2 = origin + view.slot_rect("chest").get_center()
 	await mouse(chest, true)
 	await mouse(chest, false)
@@ -1481,10 +1481,10 @@ func check_trade(data: Node) -> void:
 		var pictures: Vector2i = load(data.npcs[id].sprite).get_size()
 		check(pictures.x % int(data.npcs[id].get("columns", sheet.COLUMNS)) == 0 and pictures.y % sheet.ROWS == 0, "%s's pictures fit their columns and rows" % id)
 	odd = data.npcs.duplicate(true)
-	odd.merchant_1.stock = ["nothing", "short_sword"]
+	odd.merchant_1.stock = ["nothing", "iron_sword"]
 	odd.merchant_2.magic_stock = ["nothing"]
 	var unpriced: Dictionary = data.items.duplicate(true)
-	unpriced.short_sword.erase("price")
+	unpriced.iron_sword.erase("price")
 	check(data.validate_stock(odd, data.trade, unpriced).size() == 3, "goods that don't exist or have no price are reported")
 
 	var stats: RefCounted = load("res://scripts/character_stats.gd").new(data.classes.northborn, data.stats)
@@ -1634,7 +1634,7 @@ func check_talking(area: Node) -> void:
 	await press_key(KEY_ESCAPE)
 	check(not hud.trade_window.visible and not hud.inventory_window.visible and not paused, "Esc closes both windows")
 	await press_key(KEY_I)
-	check(view.shop == null and not "Sells" in view._describe({ "id": "short_sword" }), "prices are only shown while trading")
+	check(view.shop == null and not "Sells" in view._describe({ "id": "iron_sword" }), "prices are only shown while trading")
 	await press_key(KEY_I)
 	await click_npc(npc)
 	await wait_for(menu)
