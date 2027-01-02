@@ -203,6 +203,27 @@ def body(shapes, height=1.15, fingers=FIST, arms=1.0, hands=1.0, shaft=None):
     return dict(p=out, uv=uv, f=f, ft=ft, g=g, j=j, w=ours, size=size, marks=marks)
 
 
+def jaw_bones():
+    """How much every point of MakeHuman's mesh follows the lower jaw: the chin, the lower lip and the tongue."""
+    if "jaw" not in _cache:
+        w = json.load(open(os.path.join(DATA, "rigs", "standard", "weights.default.json")))["weights"]
+        out = np.zeros(len(base()[0]))
+        for bone, pairs in w.items():
+            if bone.startswith(("jaw", "special04", "oris03", "oris05", "tongue")):
+                for i, x in pairs:
+                    out[int(i)] += x
+        _cache["jaw"] = np.clip(out, 0, 1)
+    return _cache["jaw"]
+
+
+def open_mouth(d, degrees, aside=0.0):
+    """Lets the jaw hang. aside is how far its tip goes to the left."""
+    p, w = d["p"], jaw_bones()[:, None]
+    hinge = d["marks"]["head"] * [0, 1, 0] + [0, 0, d["marks"]["eyeL"][2] - .030]
+    moved = (p - hinge) @ rotation((degrees, 0, aside)).T + hinge
+    d["p"] = p + (moved - p) * w
+
+
 def tidy(d, keep=("body",)):
     """Only the faces of the groups in keep."""
     on = np.isin(d["g"], keep)

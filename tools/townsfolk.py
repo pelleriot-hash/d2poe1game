@@ -40,11 +40,13 @@ def materials():
         wine=cloth("#47181a"), dusk=cloth("#261a1c"))
 
 
-def person(shapes, height, skin, seed, paint=None, shaft=None, **hands):
-    """A naked body with eyes. Returns the builder and what the clothes are cut from."""
+def person(shapes, height, skin, seed, paint=None, shaft=None, change=None, **hands):
+    """A naked body with eyes. Returns the builder and what the clothes are cut from. change(body) can still bend its points."""
     materials()
     b = Builder(seed=seed)
     d = human.body(shapes, height=height, shaft=shaft, **hands)
+    if change:
+        change(d)
     b.j = d["j"]
     p, f, w, uv, used = human.tidy(d)
     eye = d["marks"]["eyeL"]
@@ -117,8 +119,9 @@ def trousers(b, c, mat, loose=.006):
     shell(b, c["body"], lambda m, mw: (m[:, 2] < hi) & (m[:, 2] > .16) & (part(mw, "pelvis", "spine", "thighL", "thighR", "shinL", "shinR") > .6), loose, mat, smooth=3)
 
 
-def shirt(b, c, mat, to=1.0, loose=.008, hem=.03):
-    """Trunk and arms in one piece, so the shoulders are closed. to says how far down the arm it goes: 1 is to the elbow, 2 to the wrist."""
+def shirt(b, c, mat, to=1.0, loose=.008, hem=.03, torn=None, **more):
+    """Trunk and arms in one piece, so the shoulders are closed. to says how far down the arm it goes: 1 is to the elbow, 2 to the wrist.
+    torn(points) picks where the cloth is gone."""
     j = b.j
     low, neck = j["pelvis"][2] + hem, j["neck"][2]
 
@@ -132,8 +135,8 @@ def shirt(b, c, mat, to=1.0, loose=.008, hem=.03):
             on &= ~((part(mw, "uarm" + s) > .5) & (upper > to))
             on &= ~((part(mw, "farm" + s) > .5) & (fore > to - 1))
             on |= (part(mw, "uarm" + s) > .5) & (upper <= to) & (to < 1)
-        return on
-    shell(b, c["body"], covered, loose, mat, smooth=2)
+        return on & ~torn(m) if torn else on
+    shell(b, c["body"], covered, loose, mat, smooth=2, **more)
 
 
 def hammers(b, at, size, bones, head="north_steel"):
@@ -147,20 +150,21 @@ def hammers(b, at, size, bones, head="north_steel"):
         b.band_round([mid - across, mid, mid + across], size * .14, head, bones, paint="#b09a78" if head != "north_steel" else None)
 
 
-def hood(b, c, mat, trim=None, room=.012, seed=0):
-    """A hood worn up. It lies on the head itself, following it, and falls to the collar."""
+def hood(b, c, mat, trim=None, room=.012, seed=0, past=0.0, look=None, joined=True):
+    """A hood worn up. It lies on the head itself, following it, and falls to the collar. past is how far it is drawn
+    beyond the face, and joined closes the gap down to the collar, for who has no mantle over it."""
     p, w, ez, face_y, ear_y = c["p"], c["w"], c["ez"], c["face_y"], c["ear_y"]
     head = p[part(w, "head") > .6]
     head = head[head[:, 2] > ez - .03]
     cz, neck = ez - .004, c["mz"] - .066
-    front, deep = face_y + .016, float(head[:, 1].max())
+    front, deep = face_y + .016 - past, float(head[:, 1].max())
     back = deep + room + .012
 
     # How far the head reaches from the middle, for each distance back and each angle from straight up.
     ys, angles = np.linspace(front, back, 24), np.linspace(-1.85, 1.85, 75)
     reach = np.zeros((len(ys), len(angles)))
     for i, y in enumerate(ys):
-        near = head[np.abs(head[:, 1] - min(y, deep - .014)) < .016]
+        near = head[np.abs(head[:, 1] - np.clip(y, face_y + .020 if past else front, deep - .014)) < .016]
         out = np.stack([near[:, 0], near[:, 2] - cz], 1) @ np.stack([np.sin(angles), np.cos(angles)])
         reach[i] = out.max(0)
     for _ in range(4):                                   # cloth bridges the hollows
@@ -170,32 +174,35 @@ def hood(b, c, mat, trim=None, room=.012, seed=0):
                 np.moveaxis(soft, axis, 0)[edge] = np.moveaxis(reach, axis, 0)[edge]
             reach = np.maximum(reach, soft)
 
+    full = back - .068                                   # from here on it rounds off behind, all the way down to the collar
+
     def at(u, v):
         s = u * 2 - 1
         top, fall = np.clip(s / .68, -1, 1), np.clip((np.abs(s) - .68) / .32, 0, 1)
         a = top * 1.85
-        y = front + (back - front) * v
-        i = np.clip(v * (len(ys) - 1), 0, len(ys) - 1.001)
+        turn = np.clip((v - .5) / .5, 0, 1) * math.pi / 2
+        close = np.cos(turn)
+        y = np.where(v < .5, front + (full - front) * v / .5, full + (back - full) * np.sin(turn))
+        i = np.clip((np.minimum(y, full) - front) / (back - front) * (len(ys) - 1), 0, len(ys) - 1.001)
         k = np.clip((a + 1.85) / 3.7 * (len(angles) - 1), 0, len(angles) - 1.001)
         i0, k0 = i.astype(int), k.astype(int)
         r = sum(reach[i0 + di, k0 + dk] * (1 - abs(i - i0 - di)) * (1 - abs(k - k0 - dk)) for di in (0, 1) for dk in (0, 1)) + room
-        close = np.sqrt(np.clip(1 - (np.clip(v - .78, 0, 1) / .22) ** 2, 0, 1))      # shut behind
         fold = .0035 * np.sin(u * 41 + seed + 5 * v) * np.sin(np.clip(v * 1.2, 0, 1) * math.pi)
         x = np.sin(a) * (r + fold) * close
-        z = cz + np.cos(a) * (r + fold) * (.25 + .75 * close)
+        z = cz + np.cos(a) * (r + fold) * close
         # Below the ears it leaves the head and runs down to the collar.
         low = fall * fall * (3 - 2 * fall)
-        x = x * (1 - low) + np.sign(s) * (.076 - .040 * v) * low
+        x = x * (1 - low) + np.sign(s) * (.076 + .002 * np.sin(v * 26 + seed)) * close * low
         z = z * (1 - low) + neck * low
-        y = y * (1 - low) + (front + .030 + (back - front - .020) * v) * low
+        y = y * (1 - low) + (front + .030 + (y - front) / (back - front) * (back - front - .020)) * low
         return x, y, z
 
-    def look(u, v, left=None):
-        out = np.zeros((len(u), 4))
+    def plain(u, v, left=None):
+        paint = np.zeros((len(u), 4))
         if trim:
-            out = over(out, trim, ((v < .07) | (np.abs(v - .14) < .012)) * .95)
-        return out, np.ones(len(u))
-    b.surface(at, 64, 30, mat, ["head"], look=look)
+            paint = over(paint, trim, ((v < .07) | (np.abs(v - .14) < .012)) * .95)
+        return paint, np.ones(len(u))
+    b.surface(at, 64, 40, mat, ["head"], look=look or plain)
 
     def cowl(u, v):
         """The cloth that joins it to the collar, at the back and the sides, so that the hood never floats."""
@@ -205,7 +212,8 @@ def hood(b, c, mat, trim=None, room=.012, seed=0):
         rx, ry = (.060 + room * .6) * (1 - v) + .094 * v, (deep + room * .8 - ear_y) * (1 - v) + .090 * v
         fold = 1 + .035 * np.sin(u * 52 + seed) * v
         return np.cos(a) * rx * fold, middle + np.sin(a) * ry * fold, (ez - .005) * (1 - v) + (b.j["shoulderL"][2] + .040) * v
-    b.surface(cowl, 60, 16, mat, ["head", "neck", "chest"])
+    if joined:
+        b.surface(cowl, 60, 16, mat, ["head", "neck", "chest"])
 
 
 def solid_bar(b, points, half, mat, bones, **more):
@@ -474,19 +482,20 @@ def lucy(coarse=1.0):
     pages = cover + .002 + .008 * np.minimum(1, u / .12) + .010 * np.sin(np.pi * u ** .55)
     lay = lambda k, up, wide_, z: at + np.stack([-up, k * u * wide_, np.full(len(u), z)], 1)
     strip = V([(i, i + 1, i + 12, i + 11) for i in range(10)])
+    paper = np.concatenate([np.stack([np.interp(u, (0, .05, .2, .9, 1), [linear(h)[i] for h in ("#2c2016", "#4c3c28", "#b3a27c", "#b3a27c", "#8c7c5a")]) for i in range(3)], 1), np.ones((11, 1))], 1)
     b.slot = "held:LeftHand"
     for k in (1, -1):
-        for lines, mat, paint in (((lay(k, cover, wide * 1.06, -tall * 1.05), lay(k, cover, wide * 1.06, tall * 1.05)), "north_leather", None),
-                                  ((lay(k, pages, wide, -tall), lay(k, pages, wide, tall)), "cloth", "#d9cba6"),
+        for lines, mat, paint in (((lay(k, cover, wide * 1.12, -tall * 1.12), lay(k, cover, wide * 1.12, tall * 1.12)), "north_leather", None),
+                                  ((lay(k, pages, wide, -tall), lay(k, pages, wide, tall)), "cloth", np.tile(paper, (2, 1))),
                                   ((lay(k, cover, wide, -tall), lay(k, pages, wide, -tall)), "cloth", "#a8976c"),
                                   ((lay(k, cover, wide, tall), lay(k, pages, wide, tall)), "cloth", "#a8976c")):
             b.add(np.concatenate(lines), strip, mat, ["handL"], paint=paint)
         edge = [at + [-h, k * wide, z] for h in (cover[-1], pages[-1]) for z in (-tall, tall)]
         b.add(V(edge), V([(0, 1, 3, 2)]), "cloth", ["handL"], paint="#a8976c")
-        for i, z in enumerate(np.linspace(-.050, .050, 9)):               # lines of writing
-            b.band_round(lay(k, pages - .0002, wide, z)[2:9 - (i % 3 == 1) * 2], .0010, "cloth", ["handL"], paint="#4a3626")
+        for i, z in enumerate(np.linspace(-.050, .050, 7)):               # lines of writing, thick enough to be seen in the game
+            b.band_round(lay(k, pages - .0012, wide, z)[2:10 - (i % 3 == 1) * 3], .0024, "cloth", ["handL"], paint="#54422e")
     b.slot = "page"                                                       # hidden among the others until she turns it
-    b.add(V([at + [-(.010 + .010 * far), far * wide * .98, z] for far in (0, 1) for z in (-tall * .98, tall * .98)]), V([(0, 1, 3, 2)]), "cloth", ["handL"], paint="#e2d6b4")
+    b.add(V([at + [-(.010 + .010 * far), far * wide * .98, z] for far in (0, 1) for z in (-tall * .98, tall * .98)]), V([(0, 1, 3, 2)]), "cloth", ["handL"], paint="#b8a780")
     b.slot = None
     # Her hood and the short cape with the star, and the long one behind.
     sx, top = abs(j["shoulderL"][0]), j["shoulderL"][2]

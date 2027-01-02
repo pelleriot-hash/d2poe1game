@@ -48,5 +48,5 @@ if __name__ == "__main__":
         for (who, i, n), a in pool.imap_unordered(column, jobs, chunksize=max(1, len(jobs) // os.cpu_count() // 2)):
             done[who, i] = a
             print(who, i, flush=True)
-    for who in names:
-        save(who, [done[who, i] for i in range(townsfolk.PICTURES_OF.get(who, 1))])
+            if all((who, k) in done for k in range(n)):
+                save(who, [done.pop((who, k)) for k in range(n)])

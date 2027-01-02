@@ -44,6 +44,7 @@
 	"monsters": {
 		"shambling_corpse": {"wake": "corpse_wake", "hurt": "corpse_hurt", "die": "corpse_die"},
 		"skeleton": {"wake": "bones", "hurt": "bones", "die": "bones_die"},
+		"corrupted_priest": {"wake": "corpse_wake", "hurt": "corpse_hurt", "die": "corpse_die"},
 		"ghost": {"wake": "ghost_wake", "hurt": "ghost_hurt", "die": "ghost_die"},
 		"other": {"die": "monster_die"}
 	}

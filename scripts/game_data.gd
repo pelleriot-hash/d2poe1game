@@ -39,6 +39,8 @@ var uniques: Dictionary = {}
 var sockets: Dictionary = {}
 ## The enemies: what they can do, what they leave and how they look.
 var monsters: Dictionary = {}
+## Where each picture of the monsters lies in their sheets. Written by tools/make_monsters.py.
+var monster_sheets: Dictionary = {}
 ## Hand-made pieces that random areas are built around.
 var places: Dictionary = {}
 ## The powers and loot of magic, rare and unique monsters.
@@ -63,6 +65,7 @@ func _init() -> void:
 	uniques = _load_json("res://data/uniques.json")
 	sockets = _load_json("res://data/sockets.json")
 	monsters = _load_json("res://data/monsters.json")
+	monster_sheets = _load_json("res://data/monster_sheets.json")
 	places = _load_json("res://data/places.json")
 	monster_ranks = _load_json("res://data/monster_ranks.json")
 	skills = _load_json("res://data/skills.json")
@@ -94,7 +97,7 @@ func _init() -> void:
 				+ validate_trade(trade, inventory) + validate_npcs(npcs, areas)
 	if errors.is_empty():
 		errors = validate_stock(npcs, trade, items) + validate_modifiers(modifiers, uniques, items) \
-				+ validate_monsters(monsters) + validate_wilds(areas, places, monsters, objects) \
+				+ validate_monsters(monsters, monster_sheets) + validate_wilds(areas, places, monsters, objects) \
 				+ validate_ranks(monster_ranks, monsters) \
 				+ Quests.validate(quests, npcs, areas)
 
@@ -654,7 +657,7 @@ static func validate_ranks(ranks_: Dictionary, monsters_: Dictionary) -> PackedS
 	return found
 
 
-static func validate_monsters(monsters_: Dictionary) -> PackedStringArray:
+static func validate_monsters(monsters_: Dictionary, sheets_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
 	for id: String in monsters_:
 		var where := "monsters.json: " + id
@@ -672,15 +675,20 @@ static func validate_monsters(monsters_: Dictionary) -> PackedStringArray:
 		var resistances: Variant = about.get("resistances", {})
 		if not resistances is Dictionary or not resistances.values().all(func(percent: Variant) -> bool: return percent is float and percent <= 100):
 			found.append("%s: \"resistances\" must be a { } block, like { \"cold\": 50 }." % where)
-		for key: String in ["through_walls", "leaves_body"]:
+		for key: String in ["through_walls", "leaves_body", "tinted"]:
 			if not about.get(key, false) is bool:
 				found.append("%s: \"%s\" must be true or false." % [where, key])
-		for sheet: String in ["walk", "attack", "die"]:
-			var picture: Variant = about.sheets.get(sheet) if about.get("sheets") is Dictionary else null
-			if not picture is Dictionary or not _is_above(picture.get("columns"), 1) or not picture.get("feet") is float:
-				found.append("%s: \"sheets\" needs \"%s\" with an \"image\", \"columns\" and \"feet\"." % [where, sheet])
+		var pictures: Variant = sheets_.get(about.get("sheets"))
+		if not pictures is Dictionary or not _is_above(pictures.get("density"), 0) or not _is_above(pictures.get("stand_seconds"), 0):
+			found.append("%s: \"sheets\" must be a name from monster_sheets.json." % where)
+			continue
+		for sheet: String in ["stand", "walk", "attack", "die"]:
+			var picture: Variant = pictures.get(sheet)
+			if not picture is Dictionary or not _is_above(picture.get("columns"), 1) or not picture.get("cells") is Array or picture.cells.size() != 8 \
+					or not picture.cells.all(func(row: Variant) -> bool: return row is Array and row.size() == int(picture.columns)):
+				found.append("monster_sheets.json: %s needs \"%s\", with an \"image\", \"columns\" and 8 rows of \"cells\"." % [about.sheets, sheet])
 			else:
-				_check_image(found, where, picture.get("image"))
+				_check_image(found, "monster_sheets.json: " + about.sheets, picture.get("image"))
 	return found
 
 
