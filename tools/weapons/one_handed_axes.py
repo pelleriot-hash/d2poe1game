@@ -7,9 +7,9 @@ axe = lambda cells=(1, 3): weapon("one_handed_axe", cells, 140, slim=False, show
 # --- the Iron Hatchet, the Steel Axe and the Battle Axe, after WB's picture ------------------------
 
 
-def shaft(m, top):
+def shaft(m, top, low=4):
     """An ash haft, a little bent, that the head sits on. Its end shows above the head."""
-    tube([(3, 0, 4), (0, 0, top * .3), (-3, 0, top * .62), (0, 0, top * .85), (0, 0, top)], [17, 16, 15.5, 16, 16.5], m["ash_wood"], flat=.9)
+    tube([(3, 0, low), (0, 0, top * .3), (-3, 0, top * .62), (0, 0, top * .85), (0, 0, top)], [17, 16, 15.5, 16, 16.5], m["ash_wood"], flat=.9)
 
 
 def straps(m, low, high, hide, strap, crossed=True):
@@ -61,7 +61,7 @@ def iron_hatchet(m):
 @axe()
 def steel_axe(m):
     """The same axe in good steel, with a longer beard, a riveted eye and iron fittings on the haft."""
-    shaft(m, 576)
+    shaft(m, 576, 12)
     straps(m, 48, 246, "black_leather", "brown_leather")
     ferrule(m, "steel", 456, 506, 22)
     ferrule(m, "steel", 242, 264, 20)
@@ -74,7 +74,7 @@ def steel_axe(m):
 @axe()
 def battle_axe(m):
     """The finest: a great, long-bearded blade with woven cords inside a border, red leather and a pointed steel butt."""
-    shaft(m, 604)
+    shaft(m, 604, 30)
     straps(m, 60, 272, "red_leather", "red_leather")
     ferrule(m, "bright_steel", 456, 518, 23, 8)
     ferrule(m, "bright_steel", 268, 300, 21, 8)

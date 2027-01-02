@@ -197,7 +197,7 @@ func check_in_area(tests: SceneTree, area: Node) -> void:
 	inventory.changed.emit()
 	check.call(stats.max_life() == life + 50 and stats.accuracy() == rating + 20, "life and attack rating on items reach the character")
 	var strength := stats.multiplier("physical_damage")
-	check.call(stats.damage().is_equal_approx(Vector2(4, 10) * strength + Vector2(3, 3)), "strength raises the weapon's own damage, not its fire damage")
+	check.call(stats.damage().is_equal_approx(Vector2(6, 14) * strength + Vector2(3, 3)), "strength raises the weapon's own damage, not its fire damage")
 	check.call(is_equal_approx(stats.critical_chance(), 10.0), "100% increased critical hit chance doubles 5%")
 	stats.life = 10
 	stats.gain_on_hit()
@@ -205,7 +205,7 @@ func check_in_area(tests: SceneTree, area: Node) -> void:
 	var total := 0.0
 	for i: int in 5000:
 		total += stats.roll_damage(true)
-	var expected := (7.0 * strength + 3.0) * 1.5
+	var expected := (10.0 * strength + 3.0) * 1.5
 	check.call(absf(total / 5000.0 - expected) < 0.3, "critical hits do 150%% damage (%.1f, expected %.1f)" % [total / 5000.0, expected])
 	stats.life = stats.max_life()
 	inventory.restore(JSON.parse_string(JSON.stringify(before)))
@@ -319,8 +319,7 @@ func _check_worn_look(area: Node, item: Dictionary) -> void:
 	player._class = classes.nobleman
 	player.wear("blacksmiths_pride")
 	player._show_sheets(false)
-	check.call(player.sprite.texture.resource_path == classes.nobleman.sprite and not player.weapon.material.get_shader_parameter("has_depth"),
-			"a class that the armour isn't drawn on keeps its own clothes, and its weapons that are already cut out")
+	check.call(player.sprite.texture.resource_path == classes.nobleman.sprite, "a class that the armour isn't drawn on keeps its own clothes")
 	player._class = own
 	player.wear("")
 

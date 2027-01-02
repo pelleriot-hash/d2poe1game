@@ -73,9 +73,9 @@ func check_data(tests: SceneTree, data: Node) -> void:
 	var strength := func(type: String, grade: int) -> float:
 		var item: Dictionary = types[type].weapons.values()[grade]
 		return (item.damage[0] + item.damage[1]) / 2.0 * multipliers[item.attack_speed].multiplier
-	for kind: String in ["axe", "mace"]:
-		var share: float = strength.call("one_handed_" + kind, 0) / strength.call("two_handed_" + kind, 0)
-		_check(share < 0.5, "a one-handed %s starts at less than half of a two-handed one (%.2f)" % [kind, share])
+	# The swords and axes have Pelle's own numbers.
+	var share: float = strength.call("one_handed_mace", 0) / strength.call("two_handed_mace", 0)
+	_check(share < 0.5, "a one-handed mace starts at less than half of a two-handed one (%.2f)" % share)
 	_check(damage.sceptre < damage.one_handed_mace and types.sceptre.weapon_class == "mace", "sceptres are maces with lower damage")
 	for type: String in ["sceptre", "staff", "wand"]:
 		_check(types[type].can_roll.size() > 1 and types.one_handed_mace.can_roll == ["attack"], "%s can get bonuses that maces can't" % type)

@@ -420,7 +420,7 @@ func check_inventory(data: Node) -> void:
 	check(start.describe({ "id": "iron_sword" }) == "Iron Sword\nOne-handed sword\nDamage: 3-7\nAttack speed: Fast (+15%)\nReach: 0.5\nRequires level 1\nRequires 12 strength\nRequires 10 dexterity", "the sword shows its damage and speed")
 	check(start.describe({ "id": "peasant_tunic" }) == "Peasant Tunic\nLight chest armour\nArmour: 5", "the tunic shows its armour")
 	check(start.describe({ "id": "two_handed_axe" }) == "Great Axe\nTwo-handed axe\nDamage: 6-11\nAttack speed: Fast (+15%)\nReach: 0.7\nRequires 20 strength", "the axe shows its damage, speed and what it requires")
-	check(start.worn_weapon() == { "class": "sword", "damage": [2.0, 5.0], "speed": 1.15 }, "the sword's damage and speed reach the character")
+	check(start.worn_weapon() == { "class": "sword", "damage": [3.0, 7.0], "speed": 1.15 }, "the sword's damage and speed reach the character")
 	start.click_slot("weapon")
 	check(start.worn_weapon().is_empty(), "empty hands have no weapon")
 	start.put_away()
