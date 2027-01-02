@@ -148,7 +148,7 @@ def cloth_frames(class_id, name, coarse):
 
 
 # Classes that move as recorded people do (mocap.py), on a body with a person's own proportions.
-RECORDED = {"northborn": 1.08}             # and how much bigger than the others they are drawn, every way alike
+RECORDED = {"northborn": 1.08, "outcast": 1.0}             # and how much bigger than the others they are drawn, every way alike
 _actors = {}
 
 
@@ -157,7 +157,20 @@ def _northborn(coarse):
     return mocap.Actor(northborn.SHAPES, 1.15, lambda c: northborn.northborn(c, arms=1.04, hands=1.10), coarse)
 
 
-ACTORS = {"northborn": _northborn}         # who makes the actor of each of them
+def _rebuilt(kind, shapes, height, build):
+    """The makers of the classes rebuilt after the Northborn: their movements, shapes and clothes by name."""
+    def make(coarse):
+        import class_bodies, class_moves
+        return getattr(class_moves, kind)(getattr(class_bodies, shapes), height, getattr(class_bodies, build), coarse)
+    return make
+
+
+ACTORS = {"northborn": _northborn,         # who makes the actor of each of them
+          "outcast": _rebuilt("Outcast", "OUTCAST", 1.15, "outcast"),
+          # Not in RECORDED yet: first versions, on hold until the owner takes them up again.
+          "nobleman": _rebuilt("Nobleman", "NOBLEMAN", 1.16, "nobleman"),
+          "acolyte": _rebuilt("Acolyte", "ACOLYTE", 1.14, "acolyte"),
+          "mystic": _rebuilt("Mystic", "MYSTIC", 1.09, "mystic")}
 
 
 def actor(class_id, coarse=1.0):
@@ -196,7 +209,8 @@ def stature(class_id):
     return V((wide, wide, tall))
 
 
-HOLDS = {"northborn": "great_axe"}         # what they have in the right hand by the fire
+HOLDS = {"northborn": ("great_axe", None), "outcast": ("short_sword", "short_sword")}     # what they have in the right and the left hand by the fire
+HELD_SIZE = {"outcast": .75}               # how large it is there, so that it is about as large beside them as in the game
 FIST_ROOM = .018                           # how far a weapon sits forward in the fist, so its guard clears the fingers
 
 
@@ -205,15 +219,19 @@ def figure(class_id, pose="idle", t=0.0, coarse=1.0, weapon=True):
     weapon=False leaves out what they hold by the fire."""
     parts, bones = meshes(class_id, pose, t, coarse)
     made = to_blender(parts, class_id)
-    if weapon and class_id in HOLDS:
+    for hand, item in zip("RL", HOLDS.get(class_id, ()) if weapon else ()):
+        if item is None:
+            continue
         import make_weapon_art
         from mathutils import Matrix, Vector
-        o, about = make_weapon_art.model(HOLDS[class_id])
-        z = Vector(held_axis(bones)).normalized()
+        o, about = make_weapon_art.model(item)
+        z = Vector(held_axis(bones, hand)).normalized()
         n = Vector((0, -1, 0))                          # its flat side faces the viewer
         n = (n - n.dot(z) * z).normalized()
-        palm = Vector(grip(class_id, bones, coarse))
-        if class_id in RECORDED:
+        palm = Vector(grip(class_id, bones, coarse, hand))
+        if about["style"] != "two_handed":
+            slide = 0.0
+        elif class_id in RECORDED:
             # The hand keeps its place on the shaft: where it is when the end rests on the ground. The arm does the moving.
             low = meshes(class_id, "idle", 0.0, coarse)[1]
             slide = grip(class_id, low, coarse)[2] / max(held_axis(low)[2], .5) - about["grip"] / 1000
@@ -221,7 +239,7 @@ def figure(class_id, pose="idle", t=0.0, coarse=1.0, weapon=True):
             # Standing at rest its end is on the ground, so the hand is wherever it reaches up the shaft.
             rest = 1.0 if pose == "idle" else max(0.0, 1.0 - t / .5) if pose == "selected" else 0.0
             slide = (palm.z / max(z.z, .5) - about["grip"] / 1000) * rest
-        o.data.transform(Matrix.Translation(palm + z * (FIST_ROOM - slide)) @ Matrix((n.cross(z), n, z)).transposed().to_4x4())
+        o.data.transform(Matrix.Translation(palm + z * (FIST_ROOM - slide)) @ Matrix((n.cross(z), n, z)).transposed().to_4x4() @ Matrix.Scale(HELD_SIZE.get(class_id, 1.0), 4))
         made.append(o)
     return made
 
