@@ -28,7 +28,7 @@
 	"test_unique": {
 		"name": "Test Blade",
 		"about": "Only here to try out unique items.",
-		"item": "short_sword",
+		"item": "iron_sword",
 		"level": 1,
 		"common": 100,
 		"modifiers": [

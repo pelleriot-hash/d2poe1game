@@ -11,7 +11,7 @@ func run(tests: SceneTree, data: Node) -> void:
 	check.call(Sockets.validate(data.sockets, data.modifiers.effects).is_empty(), "sockets.json has no problems")
 	check.call(not Sockets.validate({}, {}).is_empty(), "an empty sockets.json is reported, not a crash")
 
-	var sword := { "id": "short_sword", "sockets": 2 }
+	var sword := { "id": "iron_sword", "sockets": 2 }
 	bag.add(sword, 0)
 	for id: String in ["mortis_axiom", "vitae_axiom", "ignis_axiom"]:
 		bag.held = { "id": id }
@@ -19,9 +19,9 @@ func run(tests: SceneTree, data: Node) -> void:
 	check.call(sword.inserts == ["mortis_axiom", "vitae_axiom"] and bag.grids.bag.size() == 1, "Axioms go into empty sockets, and no more than there are")
 	check.call(bag.title(sword) == "Duality", "the right Axioms in the right order make a manifestation")
 	var gives := modifiers.for_character(sword)
-	check.call(gives.life_steal == 3 and gives.current_life_damage == 2 and gives.no_healing == 5 and gives.life_on_hit == 4 and modifiers.weapon(sword, items.short_sword).damage[1] > items.short_sword.damage[1],
+	check.call(gives.life_steal == 3 and gives.current_life_damage == 2 and gives.no_healing == 5 and gives.life_on_hit == 4 and modifiers.weapon(sword, items.iron_sword).damage[1] > items.iron_sword.damage[1],
 			"Axioms and manifestation count %s" % [gives])
-	check.call(modifiers.manifestation({ "id": "short_sword", "sockets": 2, "socket_type": "weapon", "inserts": ["vitae_axiom", "mortis_axiom"] }) == "duality", "Duality takes its Axioms in either order")
+	check.call(modifiers.manifestation({ "id": "iron_sword", "sockets": 2, "socket_type": "weapon", "inserts": ["vitae_axiom", "mortis_axiom"] }) == "duality", "Duality takes its Axioms in either order")
 	check.call(modifiers.manifestation({ "id": "peasant_tunic", "sockets": 2, "socket_type": "chest", "inserts": ["vinculum_axiom", "ordo_axiom"] }) == "", "others want their order")
 	check.call(modifiers.manifestation(sword.merged({ "sockets": 3 }, true)) == "", "an empty socket left over makes none")
 	check.call(modifiers.manifestation(sword.merged({ "rarity": "magic", "mods": [] })) == "", "an item with modifiers holds none")
@@ -37,7 +37,7 @@ func run(tests: SceneTree, data: Node) -> void:
 	monster.heal(5)
 	check.call(monster.life == 1, "an enemy under Duality regains no life")
 	monster.free()
-	check.call(modifiers.effect_of(sword).kind == "embers" and modifiers.effect_of({ "id": "short_sword" }).is_empty(), "only a manifestation has an effect")
+	check.call(modifiers.effect_of(sword).kind == "embers" and modifiers.effect_of({ "id": "iron_sword" }).is_empty(), "only a manifestation has an effect")
 	var kinds: Array = data.sockets.manifestations.values().map(func(made: Dictionary) -> String: return made.effect.kind)
 	check.call(kinds.size() == 2 and kinds[0] != kinds[1], "each manifestation has an effect of its own")
 	var shown := bag.describe_lines(sword).map(func(line: Dictionary) -> String: return line.text)
@@ -51,7 +51,7 @@ func run(tests: SceneTree, data: Node) -> void:
 
 	var saved := modifiers.clean(JSON.parse_string(JSON.stringify(sword)))
 	check.call(modifiers.lines(saved) == modifiers.lines(sword) and bag.title(saved) == "Duality", "sockets survive saving")
-	check.call(modifiers.clean({ "id": "short_sword", "sockets": 2.0, "inserts": ["gone", "vitae_axiom"] }).inserts == ["vitae_axiom"], "an Axiom that no longer exists is left out")
+	check.call(modifiers.clean({ "id": "iron_sword", "sockets": 2.0, "inserts": ["gone", "vitae_axiom"] }).inserts == ["vitae_axiom"], "an Axiom that no longer exists is left out")
 
 	var tunic := { "id": "peasant_tunic", "sockets": 1 }
 	bag.stats.level = 1

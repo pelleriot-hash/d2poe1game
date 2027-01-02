@@ -4,7 +4,11 @@ class_name Weapons
 
 const PICTURES := "res://assets/weapons/%s.png"
 ## Shown for a weapon whose own pictures aren't made yet: one-handed and two-handed.
-const STAND_INS: Array[String] = ["short_sword", "great_axe"]
+const STAND_INS: Array[String] = ["iron_sword", "great_axe"]
+## The grades of a series, which is one weapon that gets finer: the same shape and type, with other numbers.
+const GRADES: Array[String] = ["normal", "exceptional", "elite"]
+## Weapons that are no longer in the game, and what a saved character has instead.
+const REPLACED: Dictionary[String, String] = { "short_sword": "iron_sword", "rapier": "iron_sword", "long_sword": "iron_sword", "hand_axe": "iron_hatchet" }
 
 
 ## Every weapon as an item, by id, in the order of the file.
@@ -61,4 +65,17 @@ static func validate(rules: Dictionary, other_items: Dictionary) -> PackedString
 			if id in ids:
 				found.append("weapons.json: %s: there is already an item with this id." % id)
 			ids.append(id)
+		_check_series(found, about.weapons)
 	return found
+
+
+## Each series in a type needs every grade once.
+static func _check_series(found: PackedStringArray, weapons: Dictionary) -> void:
+	var grades := {}
+	for id: String in weapons:
+		var weapon: Variant = weapons[id]
+		if weapon is Dictionary and (weapon.has("series") or weapon.has("grade")):
+			grades.get_or_add(weapon.get("series"), []).append(weapon.get("grade"))
+	for series: Variant in grades:
+		if not series is String or grades[series] != GRADES:
+			found.append("weapons.json: the series %s needs one weapon of each \"grade\", in this order: %s." % [series, ", ".join(GRADES)])

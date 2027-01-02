@@ -29,7 +29,7 @@
 			"intelligence": 12,
 			"wisdom": 15
 		},
-		"starting_equipment": { "chest": "peasant_tunic", "weapon": "short_sword" },
+		"starting_equipment": { "chest": "peasant_tunic", "weapon": "iron_sword" },
 		"starting_bag": ["two_handed_axe"],
 		"subclasses": {
 			"jokul_warden": {
@@ -66,7 +66,7 @@
 			"intelligence": 15,
 			"wisdom": 16
 		},
-		"starting_equipment": { "chest": "peasant_tunic", "weapon": "rapier" },
+		"starting_equipment": { "chest": "peasant_tunic", "weapon": "iron_sword" },
 		"subclasses": {
 			"aristocrat": {
 				"name": "Aristocrat",
@@ -178,7 +178,7 @@
 			"intelligence": 16,
 			"wisdom": 12
 		},
-		"starting_equipment": { "chest": "peasant_tunic", "weapon": "short_sword", "shield": "short_sword" },
+		"starting_equipment": { "chest": "peasant_tunic", "weapon": "iron_sword", "shield": "iron_sword" },
 		"subclasses": {
 			"assassin": {
 				"name": "Assassin",

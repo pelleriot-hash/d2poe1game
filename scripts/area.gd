@@ -1229,7 +1229,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			drop_item(roller.drop(level, stats.total("magic_find")), player.grid_position)
 		drop_item({ "id": "identification_scroll", "count": TEST_DROPS }, player.grid_position)
 		# What it takes to try the manifestations, and a gem.
-		for item: Dictionary in [{ "id": "short_sword", "sockets": 2 }, { "id": "peasant_tunic", "sockets": 2 }, { "id": "vitae_axiom" },
+		for item: Dictionary in [{ "id": "iron_sword", "sockets": 2 }, { "id": "peasant_tunic", "sockets": 2 }, { "id": "vitae_axiom" },
 				{ "id": "mortis_axiom" }, { "id": "ordo_axiom" }, { "id": "vinculum_axiom" }, { "id": "rough_ruby" }]:
 			drop_item(item, player.grid_position)
 	elif event.is_action_pressed("ui_cancel"):

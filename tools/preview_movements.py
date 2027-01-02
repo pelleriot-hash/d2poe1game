@@ -38,7 +38,7 @@ def shot(job):
         n = Vector(characters.actor(class_id, mc.COARSE).flat(name, t)) if hand == "R" else Vector((1, 0, 0))
         n = (n - n.dot(z) * z).normalized()
         palm = Vector(characters.grip(class_id, bones, mc.COARSE, hand) * grow)
-        held.append((make_weapon_art.model("short_sword")[0], Matrix.Translation(palm + z * characters.FIST_ROOM) @ Matrix((n.cross(z), n, z)).transposed().to_4x4()))
+        held.append((make_weapon_art.model("iron_sword")[0], Matrix.Translation(palm + z * characters.FIST_ROOM) @ Matrix((n.cross(z), n, z)).transposed().to_4x4()))
     c = math.cos(math.radians(30)) / math.sqrt(2)
     back, side, n = Vector((c, -c, .5)), Vector((1, 1, 0)).normalized(), len(rows)
     up = back.cross(side)

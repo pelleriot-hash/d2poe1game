@@ -10,7 +10,7 @@ func check_rules(tests: SceneTree, data: Node) -> void:
 		return made
 	var bag: RefCounted = make.call()
 	seed(3)
-	var rolled: Dictionary = load("res://scripts/item_roller.gd").new(data.items, data.modifiers, data.uniques).roll("short_sword", 20, "rare")
+	var rolled: Dictionary = load("res://scripts/item_roller.gd").new(data.items, data.modifiers, data.uniques).roll("iron_sword", 20, "rare")
 	bag.add(rolled, 1000)
 	tests.check(bag.move("bag", 0, "stash") and bag.grids.bag.is_empty() and bag.grids.stash.size() == 1, "an item moves to the stash")
 	tests.check(bag.worn_sum().is_empty(), "items in the stash give no bonuses")
@@ -105,7 +105,7 @@ func check_window(tests: SceneTree, data: Node, characters: Node) -> void:
 	for i: int in 3:
 		await tests.process_frame
 
-	bag.add({ "id": "short_sword" }, 0)
+	bag.add({ "id": "iron_sword" }, 0)
 	var carried: int = bag.grids.bag.size()
 	var place := func(from: Control, grid: String) -> Vector2:
 		var entry: Dictionary = bag.grids[grid][-1]
