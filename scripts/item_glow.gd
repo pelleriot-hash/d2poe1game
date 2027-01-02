@@ -15,44 +15,8 @@ const SPARKS := 7
 const SHEEN_EVERY := 4.5
 const SHEEN_SECONDS := 1.6
 
-## For the weapon in the character's hand: a thin rim, and a narrow glint that travels along it.
-const SHADER := """
-shader_type canvas_item;
-uniform vec4 first : source_color;
-uniform vec4 second : source_color;
-uniform float seconds = 6.0;
-varying vec4 tint;
-
-void vertex() {
-	tint = COLOR;
-}
-
-void fragment() {
-	vec4 own = texture(TEXTURE, UV);
-	vec4 light = mix(first, second, 0.5 - 0.5 * cos(TIME * TAU / seconds));
-	float near = 0.0;
-	float weights = 0.0;
-	for (int ring = 1; ring <= 4; ring++) {
-		float weight = exp(-float(ring * ring) / 7.0);
-		for (int i = 0; i < 16; i++) {
-			float angle = (float(i) + 0.5 * float(ring)) / 16.0 * TAU;
-			vec2 away = vec2(cos(angle), sin(angle)) * float(ring) * 0.8 * TEXTURE_PIXEL_SIZE;
-			near += texture(TEXTURE, UV + away).a * weight;
-			weights += weight;
-		}
-	}
-	near = min(1.0, near / weights * 2.2);
-	vec2 at = UV / TEXTURE_PIXEL_SIZE;
-	float glint = pow(max(0.0, sin((at.x + at.y) * 0.045 - TIME * 1.7)), 40.0);
-	vec3 lit = own.rgb * tint.rgb + light.rgb * glint * 0.5;
-	COLOR = vec4(mix(light.rgb, lit, own.a), max(own.a * tint.a, near * (0.45 + 0.3 * glint) * (1.0 - own.a)));
-}
-"""
-
 static var _rims: Dictionary[String, Texture2D] = {}
 static var _spark: Texture2D
-## One for all weapons, so that it is only built once.
-static var _shader: Shader
 
 
 static func colors(effect: Dictionary) -> Array[Color]:
@@ -163,14 +127,12 @@ static func _blurred(from: PackedFloat32Array, lines: int, count: int, step: int
 	return to
 
 
-static func material(effect: Dictionary) -> ShaderMaterial:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER
-	var made := ShaderMaterial.new()
-	made.shader = _shader
+## For the item in the character's hand, which has held_item.gdshader. Empty turns the effect off.
+static func show_on(look: ShaderMaterial, effect: Dictionary) -> void:
+	look.set_shader_parameter("glows", not effect.is_empty())
+	if effect.is_empty():
+		return
 	var two := colors(effect)
-	made.set_shader_parameter("first", two[0])
-	made.set_shader_parameter("second", two[1])
-	made.set_shader_parameter("seconds", SECONDS)
-	return made
+	look.set_shader_parameter("first", two[0])
+	look.set_shader_parameter("second", two[1])
+	look.set_shader_parameter("seconds", SECONDS)

@@ -5,8 +5,8 @@ Run: python make_characters.py [class ...] [one_handed | two_handed] [body | wea
 Without names it makes everything, which takes a while. It uses all processor cores.
 
 Each class gets four sheets: walk, attack, two_handed_walk and two_handed_attack. Each weapon in
-make_weapon_art.py gets a walk and an attack sheet per class, because the bodies differ and hide
-different parts of it. Beside each body sheet is a _depth sheet, see depth(), and hands.json says where the
+make_weapon_art.py gets a walk and an attack sheet per class, because each class holds it in another way. Beside
+each sheet is a _depth sheet, see depth(), by which the game hides what is behind the body. hands.json says where the
 palms are in every frame: x and y in pixels from its top left, and the depth in tiles. See "Characters" in README.md for the layout.
 """
 import json, math, os, sys, tempfile
@@ -73,7 +73,10 @@ def column(job):
     s.render.threads_mode, s.render.threads = "FIXED", 1
     s.cycles.samples = SAMPLES
     w, h = size(class_id, style, int(sheet == "attack"))
-    meshes, bones = characters.meshes(class_id, name, t, COARSE)
+    if body or class_id not in characters.RECORDED:
+        meshes, bones = characters.meshes(class_id, name, t, COARSE)
+    else:                                                # for what is held only the hands matter
+        meshes, bones = [], characters.actor(class_id, COARSE).bones(name, t)[1]
     grow = WORLD.get(class_id, 1.0)
     meshes = [(p * grow, *rest) for p, *rest in meshes]
     objects = characters.to_blender(meshes)
@@ -121,9 +124,9 @@ def column(job):
                                    round(float(p @ np.array(back)) - MIDDLE, 3)] for p in spots]
     if weapons:
         import make_weapon_art as armoury
+        # Drawn whole. The game hides what the body, or the armour on it, has in front of it, by their depths.
         for o in bodies:
-            o.is_holdout = True
-            o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
+            bpy.data.objects.remove(o)
         if class_id in characters.RECORDED:
             flat = characters.actor(class_id, COARSE).flat(name, t)
         else:
@@ -147,10 +150,14 @@ def column(job):
             copies = [weapon] + [bpy.data.objects.new(item, weapon.data) for _ in range(7)]
             for o in copies[1:]:
                 s.collection.objects.link(o)
+            before = Matrix()
             for which, held in grips.items():
+                weapon.data.transform(held @ before.inverted())      # in the mesh, so that depth() counts from the feet
+                before = held
                 for o, m in zip(copies, places):
-                    o.matrix_world = m @ held
+                    o.matrix_world = m
                 out[item + which] = shoot()
+                out[item + which + "_depth"] = depth(s, w, h, back)
             for o in copies:
                 bpy.data.objects.remove(o)
     return job, out
@@ -243,8 +250,9 @@ def main(names):
                     for row in range(8):
                         rows[row][col] = a[row]
                     continue
-                if what == "depth":
-                    d = depths.setdefault(c + "/" + full + "_depth", np.zeros((h * 8, w * count), np.uint8))
+                if what.endswith("depth"):
+                    held = what[:-len("depth")]          # "" for the body, "iron_sword_" for what it holds
+                    d = depths.setdefault(c + "/" + (held + action if held else full) + "_depth", np.zeros((h * 8, w * count), np.uint8))
                     for row in range(8):
                         d[row * h:(row + 1) * h, col * w:(col + 1) * w] = a[:, row * w:(row + 1) * w]
                     continue

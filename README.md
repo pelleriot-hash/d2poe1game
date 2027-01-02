@@ -182,7 +182,8 @@ their look and letters from `scenes/stone_buttons.tres`.
 `tools/make_characters.py` renders the five classes and the weapons in their hands. Give it names to make only those, such as
 `python make_characters.py mystic one_handed`. `class_models.py` has the models, `character_parts.py` the materials, cloth and hair,
 `character_rig.py` the skeleton, `game_poses.py` the movements in the game and `characters.py` the poses for the character screen.
-Beside each body sheet is a `_depth` picture, and `hands.json` says where the hands are in every frame.
+Beside each sheet, of a body or of what it holds, is a `_depth` picture of how near it is in every pixel, and `hands.json` says where the hands are in every frame.
+The game hides what is behind the body with them (`scripts/held_item.gdshader`). `tools/worn.py` renders a class in a piece of armour, see [docs/worn_items.md](docs/worn_items.md).
 
 `tools/make_npcs.py` renders the people of the camp into `assets/npcs`. `townsfolk.py` has their models and `town_moves.py` the movement each of them has while waiting.
 `tools/make_placeholders.py` draws the grey figure that people in the camp still have, and has the keyframes of the swings.

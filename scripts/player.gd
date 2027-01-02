@@ -85,6 +85,13 @@ var _dead_for := -1.0
 @onready var left_weapon: Sprite2D = $LeftWeapon
 
 
+func _ready() -> void:
+	for layer: Sprite2D in [weapon, left_weapon]:
+		var look := ShaderMaterial.new()
+		look.shader = preload("res://scripts/held_item.gdshader")
+		layer.material = look
+
+
 func setup(area_map: AreaMap, start: Vector2, class_data: Dictionary, game: Dictionary) -> void:
 	map = area_map
 	grid_position = start
@@ -135,6 +142,8 @@ func _keep_sheets() -> void:
 		for action: String in ["walk", "attack", "stroll", "idle"]:
 			paths.append(_action_sheet(item, action))
 			paths.append(_left_sheet(_action_sheet(item, action)))
+	for path: String in paths.duplicate():
+		paths.append(_depth_sheet(path))
 	var kept: Dictionary[String, Texture2D] = {}
 	for path: String in paths:
 		if path != "":
@@ -148,7 +157,7 @@ func glow(effect: Dictionary, left_effect: Dictionary = {}) -> void:
 		var layer: Sprite2D = pair[0]
 		if pair[1] != layer.get_meta("effect", {}):
 			layer.set_meta("effect", pair[1])
-			layer.material = null if pair[1].is_empty() else ItemGlow.material(pair[1])
+			ItemGlow.show_on(layer.material, pair[1])
 
 
 ## Two weapons take turns, starting with the right hand.
@@ -179,7 +188,26 @@ func _show_sheets(attacking: bool) -> void:
 		left_hand = _action_sheet(_held_left, "walk")
 	_show_sheet(weapon, right_hand, _sheet_columns(right_hand, action))
 	_show_sheet(left_weapon, left_hand, _sheet_columns(left_hand, action))
+	_hide_behind(weapon, right_hand, _body_sheet(body))
+	_hide_behind(left_weapon, left_hand, _body_sheet(body))
 	_show_frame(0)
+
+
+## What the body, or the armour on it, has in front of an item doesn't show. Both have pictures of how near they are
+## to the camera. Items without one were already cut out for the class's body, in its own clothes.
+func _hide_behind(layer: Sprite2D, item: String, body: String) -> void:
+	var own := _depth_sheet(item)
+	var has_depth := own != "" and _depth_sheet(body) != ""
+	var look: ShaderMaterial = layer.material
+	look.set_shader_parameter("has_depth", has_depth)
+	look.set_shader_parameter("own_depth", load(own) if has_depth else null)
+	look.set_shader_parameter("body_depth", load(_depth_sheet(body)) if has_depth else null)
+
+
+## The picture beside a sheet of how near it is in each pixel, or "" if it has none.
+static func _depth_sheet(path: String) -> String:
+	var depth := path.replace(".png", "_depth.png")
+	return depth if path != "" and ResourceLoader.exists(depth) else ""
 
 
 ## Shows one column of the sheets. They are all drawn for the right hand. The character looks the

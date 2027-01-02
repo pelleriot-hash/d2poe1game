@@ -295,25 +295,57 @@ func check_blacksmiths_pride(area: Node) -> void:
 func _check_worn_look(area: Node, item: Dictionary) -> void:
 	var player: Player = area.player
 	var inventory: Inventory = area.inventory
+	var classes: Dictionary = area.get_node("/root/GameData").classes
 	var own := player._class
-	player._class = area.get_node("/root/GameData").classes.northborn
+	player._class = classes.northborn
 	var folder: String = player._class.sprite.get_base_dir()
 	inventory.equipped = {}
 	inventory.changed.emit()
 	check.call(player.sprite.texture.resource_path.get_base_dir() == folder, "without armour the body has its own clothes")
-	inventory.equipped = { "chest": item }
-	inventory.changed.emit()
-	var missing: Array[String] = []
-	for style: String in ["", "two_handed_"]:
-		for body: String in ["sprite", "attack_sprite", "stroll_sprite", "idle_sprite"]:
-			var plain: String = player._class[style + body]
-			var worn := player._body_sheet(style + body)
-			if worn != folder.path_join("blacksmiths_pride").path_join(plain.get_file()) or load(worn).get_size() != load(plain).get_size():
-				missing.append(style + body)
-	check.call(missing.is_empty(), "Blacksmith's Pride shows in every movement %s" % [missing])
-	check.call(player.sprite.texture.resource_path.get_base_dir() == folder.path_join("blacksmiths_pride"), "and the character wears it at once")
+	for worn: Dictionary in [item, { "id": "chain_shirt" }]:
+		inventory.equipped = { "chest": worn }
+		inventory.changed.emit()
+		var look: String = worn.get("unique", worn.id)
+		var missing: Array[String] = []
+		for style: String in ["", "two_handed_"]:
+			for body: String in ["sprite", "attack_sprite", "stroll_sprite", "idle_sprite"]:
+				var plain: String = player._class[style + body]
+				var sheet := player._body_sheet(style + body)
+				if sheet != folder.path_join(look).path_join(plain.get_file()) or load(sheet).get_size() != load(plain).get_size():
+					missing.append(style + body)
+		check.call(missing.is_empty(), "%s shows in every movement %s" % [look, missing])
+		check.call(player.sprite.texture.resource_path.get_base_dir() == folder.path_join(look), "and the character wears it at once")
+	_check_hidden_weapons(player)
+	player._class = classes.nobleman
+	player.wear("blacksmiths_pride")
+	player._show_sheets(false)
+	check.call(player.sprite.texture.resource_path == classes.nobleman.sprite and not player.weapon.material.get_shader_parameter("has_depth"),
+			"a class that the armour isn't drawn on keeps its own clothes, and its weapons that are already cut out")
 	player._class = own
 	player.wear("")
+
+
+## The body, or the armour on it, hides what is behind it of a weapon, in every movement.
+func _check_hidden_weapons(player: Player) -> void:
+	var wrong: Array[String] = []
+	for look: String in ["", "chain_shirt", "blacksmiths_pride"]:
+		player.wear(look)
+		for held: Array in [[items.iron_sword, items.iron_sword], [items.two_handed_axe, {}]]:
+			player.hold_weapon(held[0], held[1])
+			for gait: String in ["walk", "stroll", "idle", "attack"]:
+				player._gait = "walk" if gait == "attack" else gait
+				player._show_sheets(gait == "attack")
+				var body := player.sprite.texture.resource_path
+				for layer: Sprite2D in [player.weapon, player.left_weapon]:
+					if not layer.visible:
+						continue
+					var hides: Texture2D = layer.material.get_shader_parameter("body_depth")
+					var own: Texture2D = layer.material.get_shader_parameter("own_depth")
+					if hides == null or own == null or hides.resource_path != body.replace(".png", "_depth.png") \
+							or hides.get_size() != layer.texture.get_size() or own.get_size() != layer.texture.get_size():
+						wrong.append("%s %s %s" % [look, gait, layer.texture.resource_path.get_file()])
+	check.call(wrong.is_empty(), "the body and its armour hide what is behind them of a weapon %s" % [wrong])
+	player.hold_weapon({})
 
 
 ## Unidentified items, scrolls and books.
