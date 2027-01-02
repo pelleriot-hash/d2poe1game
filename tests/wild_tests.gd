@@ -1,5 +1,5 @@
 extends RefCounted
-## Checks of the random wild areas, the monsters, and dying. Run by run_tests.gd.
+## Checks of the wild areas, the monsters, and dying. Run by run_tests.gd.
 
 
 func run(tests: SceneTree, data: Node, characters: Node) -> void:
@@ -22,7 +22,7 @@ func check_wrong_data(tests: SceneTree, data: Node) -> void:
 	tests.check(data.validate_monsters(data.monsters, cut).size() == 2, "missing pictures of monsters are reported")
 	odd = data.areas.duplicate(true)
 	odd.camp.exits[0].to = "nowhere"
-	odd.grave_fields.random.monsters = { "dragon": 1.0 }
+	odd.grave_fields.field.packs[0].monsters = ["dragon"]
 	tests.check(data.validate_wilds(odd, data.places, data.monsters, data.objects).size() == 2, "wrong exits and wrong monsters in an area are reported")
 	odd = data.places.duplicate(true)
 	odd.cathedral.objects[0].id = "castle"
@@ -30,36 +30,32 @@ func check_wrong_data(tests: SceneTree, data: Node) -> void:
 
 
 func check_areas(tests: SceneTree, data: Node) -> void:
-	var slowest := 0.0
-	var looks := {}
-	var good := true
-	var waypoints_good := true
-	var fewest := INF
-	var most := 0
-	for i: int in 6:
-		var began := Time.get_ticks_usec()
-		var made := Wilds.make(data.areas.grave_fields, data.places, data.objects, i * 1000)
-		slowest = maxf(slowest, (Time.get_ticks_usec() - began) / 1000.0)
-		looks["".join(made.map)] = true
-		fewest = minf(fewest, made.monsters.size())
-		most = maxi(most, made.monsters.size())
-		var map := AreaMap.new(made)
-		var arrive := Vector2(made.exits[0].arrive[0], made.exits[0].arrive[1])
-		var back := Vector2(made.exits[0].box[0] + 0.3, arrive.y)
-		good = good and map.fits(arrive) and Wilds._reaches(map, arrive, back)
-		var waypoint := Vector2(made.waypoint[0], made.waypoint[1])
-		for corner: Vector2 in [Vector2.ZERO, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-			waypoints_good = waypoints_good and Wilds._reaches(map, arrive, waypoint + corner * 1.2)
-		for y: int in made.map.size():
-			good = good and not (map.fits(Vector2(0.5, y + 0.5)) and Wilds._reaches(map, arrive, Vector2(0.5, y + 0.5)))
-	tests.check(good, "the way back can be reached in every wild area, and nobody can leave the map")
-	tests.check(waypoints_good, "every wild area has a clear spot for a waypoint")
-	tests.check(looks.size() == 6, "every wild area is different")
-	tests.check(fewest >= 25, "there are enough monsters (%d to %d)" % [fewest, most])
-	tests.check(slowest < 6000.0, "a wild area is made quickly (at most %.0f ms)" % slowest)
-	var one := Wilds.make(data.areas.grave_fields, data.places, data.objects, 5)
-	var two := Wilds.make(data.areas.grave_fields, data.places, data.objects, 5)
-	tests.check(one.map == two.map and one.monsters == two.monsters and one.objects == two.objects, "the same number makes the same area")
+	var rules: Dictionary = data.areas.grave_fields.field
+	var began := Time.get_ticks_usec()
+	var made := Wilds.make(data.areas.grave_fields, data.places, data.objects, 1)
+	var took := (Time.get_ticks_usec() - began) / 1000.0
+	var map := AreaMap.new(made)
+	var arrive := Vector2(made.exits[0].arrive[0], made.exits[0].arrive[1])
+	var back := Vector2(made.exits[0].box[0] + 0.3, arrive.y)
+	tests.check(map.fits(arrive) and Wilds._reaches(map, arrive, back), "the way back can be reached from the wild area")
+	var leaked := false
+	for y: int in made.map.size():
+		leaked = leaked or map.fits(Vector2(0.5, y + 0.5)) and Wilds._reaches(map, arrive, Vector2(0.5, y + 0.5))
+	tests.check(not leaked, "nobody can leave the map")
+	# The whole rectangle is open, right into its corners.
+	var far: float = rules.gate - 4.0
+	tests.check([Vector2(4.5, 4.5), Vector2(4.5, rules.size[1] - 4.5), Vector2(far, rules.size[1] - 4.5)].all(func(corner: Vector2) -> bool: return Wilds._reaches(map, arrive, corner)), "the corners of the wild area can be walked to")
+	var waypoint := Vector2(made.waypoint[0], made.waypoint[1])
+	tests.check([Vector2.ZERO, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)].all(func(corner: Vector2) -> bool: return Wilds._reaches(map, arrive, waypoint + corner * 1.2)), "the waypoint has a clear spot")
+	var door: Dictionary = made.exits.filter(func(exit: Dictionary) -> bool: return exit.to == "cathedral_nave")[0]
+	tests.check(Wilds._reaches(map, arrive, Vector2(door.arrive[0], door.arrive[1])), "the door of the cathedral can be reached")
+	tests.check(door.arrive[0] > rules.size[0] * 0.65 and door.arrive[1] < rules.size[1] * 0.4, "the cathedral stands in the upper right corner")
+	var stuck: Array = made.monsters.filter(func(monster: Dictionary) -> bool: return not Wilds._reaches(map, arrive, Vector2(monster.at[0], monster.at[1])))
+	tests.check(stuck.is_empty(), "every monster can be reached %s" % str(stuck))
+	tests.check(made.monsters.size() >= 25, "there are monsters (%d)" % made.monsters.size())
+	tests.check(took < 6000.0, "a wild area is made quickly (%.0f ms)" % took)
+	var again := Wilds.make(data.areas.grave_fields, data.places, data.objects, 5)
+	tests.check(made.map == again.map and made.objects == again.objects and made.monsters == again.monsters, "the wild area is the same every time")
 
 
 func check_ranks(tests: SceneTree, data: Node) -> void:
@@ -235,7 +231,7 @@ func go_on(area: Node, seconds: float, until := Callable()) -> void:
 			return
 
 
-## A spot some tiles away with open ground all the way, so that walls of the random layout are not in the way.
+## A spot some tiles away with open ground all the way, so that walls in the area are not in the way.
 func open_spot(area: Node, from: Vector2) -> Vector2:
 	for far: float in [5.0, 4.0, 3.0, 2.0]:
 		for turn: int in 16:

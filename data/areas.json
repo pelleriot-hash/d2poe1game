@@ -597,19 +597,25 @@
 			",": { "ground": "dirt" },
 			"m": { "ground": "mud" }
 		},
-		"random": {
-			"size": [92, 64],
+		"field": {
+			"size": [101, 84],
+			"gate": 66,
 			"back_to": "camp",
-			"places": ["graveyard", "gallows_hill"],
-			"last_place": "cathedral",
-			"packs": 7,
-			"pack_size": [5, 10],
-			"monsters": { "shambling_corpse": 5, "skeleton": 5, "ghost": 2 },
-			"edge": { "pine": 5, "dead_tree1": 6, "dead_tree2": 6, "tree1": 1, "bush": 1 },
-			"scatter": {
-				"tall_grass1": 9, "tall_grass2": 9, "fern": 3, "rocks": 3, "bush": 1.5, "dead_tree1": 1, "dead_tree2": 1.2, "boulder": 1,
-				"grave_round": 0.8, "grave_cross": 0.6, "grave_broken": 0.9, "grave_wood": 1.2, "bones": 0.8
-			}
+			"seed": 7,
+			"waypoint": [84.5, 61.5],
+			"places": [
+				{ "id": "graveyard", "at": [65, 28] },
+				{ "id": "cathedral", "at": [65, 3] }
+			],
+			"road": [[99, 66], [91.6, 66], [86, 65.5], [81.5, 62], [79, 57], [79, 50]],
+			"packs": [
+				{ "at": [68, 66], "monsters": ["shambling_corpse", "shambling_corpse", "shambling_corpse", "shambling_corpse", "skeleton", "shambling_corpse"] },
+				{ "at": [48, 50], "monsters": ["skeleton", "skeleton", "skeleton", "skeleton", "skeleton", "ghost", "skeleton"] },
+				{ "at": [52, 20], "monsters": ["shambling_corpse", "shambling_corpse", "skeleton", "shambling_corpse", "shambling_corpse", "shambling_corpse"] },
+				{ "at": [24, 62], "monsters": ["skeleton", "skeleton", "skeleton", "skeleton", "skeleton", "skeleton"] },
+				{ "at": [20, 22], "monsters": ["ghost", "shambling_corpse", "shambling_corpse", "shambling_corpse", "ghost", "shambling_corpse"] }
+			],
+			"edge": { "pine": 5, "dead_tree1": 6, "dead_tree2": 6, "tree1": 1, "bush": 1 }
 		}
 	},
 	"cathedral_cellar": {

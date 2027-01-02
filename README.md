@@ -105,11 +105,19 @@ If a file has a mistake, the main menu says which file and where.
 ## Travel
 
 `"town": true` marks an area as a town: its waypoint is known from the start, and town portals lead to it.
-`"waypoint": [13.6, 13.2]` puts a waypoint in an area, in tiles. It needs about 3 x 3 tiles of room. An area with a random layout
-has `"waypoint": true` instead. The waypoint window lists the areas in the order of the file, with a tab for each `"act"` (1 without it).
+`"waypoint": [13.6, 13.2]` puts a waypoint in an area, in tiles. It needs about 3 x 3 tiles of room. A wild area with a "field" has
+`"waypoint": true` there, and says where in its "field". The waypoint window lists the areas in the order of the file, with a tab for each `"act"` (1 without it).
 `"portal": [18.2, 16.2]` is where the other end of a town portal stands in a town.
-A town with "joins" in areas.json is one map with that wild area, so you walk out of camp with no loading. Monsters stay out of town. Areas stay as they were left until you leave the game: monsters, items on the ground and random layouts.
+A town with "joins" in areas.json is one map with that wild area, so you walk out of camp with no loading. Monsters stay out of town. Areas stay as they were left until you leave the game: monsters and items on the ground.
 Found waypoints are saved with the character. Portals are not.
+
+## Change the Grave Fields
+
+A wild area is a rectangle laid out by hand, the same every time. Its `field` in `data/areas.json` has the `size` in tiles
+(tiles to the lower right, then to the lower left), the height of the bridge (`gate`), the `road` as a list of points, the
+`waypoint`, the `places` from `data/places.json` and where each stands, and the `packs` of monsters with where each waits.
+`edge` says how likely each tree of the forest around it is, and `seed` keeps that forest and the mud as they are. Only which
+monsters are magic, rare or unique changes from game to game. The cathedral has to be the last of the `places`.
 
 ## Change the camp
 

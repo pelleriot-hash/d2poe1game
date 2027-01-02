@@ -1,23 +1,24 @@
 {
 	"graveyard": {
-		"size": [15, 11],
-		"dirt": [[6.4, 0.8, 8.6, 11], [2, 4.6, 13, 6.2]],
+		"size": [28, 22],
+		"dirt": [[12.2, 0, 15.8, 22], [7, 9, 21, 10.2]],
 		"objects": [
-			{ "id": "iron_fence_x1", "at": [0, 0] }, { "id": "iron_fence_x2", "at": [2, 0] }, { "id": "iron_fence_x1", "at": [4, 0] }, { "id": "iron_fence_x2", "at": [6, 0] },
-			{ "id": "iron_fence_x1", "at": [8, 0] }, { "id": "iron_fence_x1", "at": [12, 0] }, { "id": "iron_fence_y1", "at": [14, 0] },
-			{ "id": "iron_fence_y2", "at": [0, 0.2] }, { "id": "iron_fence_y1", "at": [0, 2.2] }, { "id": "iron_fence_y2", "at": [0, 6.2] }, { "id": "iron_fence_y1", "at": [0, 8.2] },
-			{ "id": "iron_fence_y2", "at": [14, 4] }, { "id": "iron_fence_y1", "at": [14, 6] }, { "id": "iron_fence_y2", "at": [14, 8] },
-			{ "id": "iron_fence_x1", "at": [0.2, 10.2] }, { "id": "iron_fence_x2", "at": [2.2, 10.2] }, { "id": "iron_fence_x1", "at": [9.4, 10.2] }, { "id": "iron_fence_x2", "at": [11.6, 10.2] },
-			{ "id": "crypt", "at": [2.6, 2.3] }, { "id": "dead_tree1", "at": [12.8, 1.4] }, { "id": "dead_tree2", "at": [1.2, 8.9] },
-			{ "id": "grave_cross", "at": [5.3, 1.6] }, { "id": "grave_round", "at": [5.3, 3.2] }, { "id": "grave_round", "at": [8.8, 1.5] }, { "id": "grave_broken", "at": [10.9, 1.7] },
-			{ "id": "open_grave", "at": [9.5, 3.3] }, { "id": "grave_cross", "at": [11.2, 3.3] },
-			{ "id": "grave_round", "at": [2.4, 7.2] }, { "id": "grave_wood", "at": [4.7, 7.1] }, { "id": "grave_broken", "at": [2.8, 8.8] }, { "id": "grave_cross", "at": [4.9, 8.7] },
-			{ "id": "grave_wood", "at": [9.2, 7.3] }, { "id": "open_grave", "at": [11.9, 7.2] }, { "id": "grave_round", "at": [9.3, 8.8] }, { "id": "grave_cross", "at": [11.6, 8.8] },
-			{ "id": "bones", "at": [7.4, 3.0] }, { "id": "bones", "at": [12.6, 5.6] }
+			{ "id": "iron_fence_x1", "at": [0, 0.1] }, { "id": "iron_fence_x2", "at": [2, 0.1] }, { "id": "iron_fence_x1", "at": [4, 0.1] }, { "id": "iron_fence_x2", "at": [6, 0.1] }, { "id": "iron_fence_x1", "at": [8, 0.1] }, { "id": "iron_fence_x2", "at": [10, 0.1] }, { "id": "iron_fence_x1", "at": [16, 0.1] }, { "id": "iron_fence_x2", "at": [18, 0.1] }, { "id": "iron_fence_x1", "at": [20, 0.1] }, { "id": "iron_fence_x2", "at": [22, 0.1] }, { "id": "iron_fence_x1", "at": [24, 0.1] }, { "id": "iron_fence_x2", "at": [26, 0.1] },
+			{ "id": "iron_fence_x1", "at": [0, 21.9] }, { "id": "iron_fence_x2", "at": [2, 21.9] }, { "id": "iron_fence_x1", "at": [4, 21.9] }, { "id": "iron_fence_x2", "at": [6, 21.9] }, { "id": "iron_fence_x1", "at": [8, 21.9] }, { "id": "iron_fence_x2", "at": [10, 21.9] }, { "id": "iron_fence_x1", "at": [16, 21.9] }, { "id": "iron_fence_x2", "at": [18, 21.9] }, { "id": "iron_fence_x1", "at": [20, 21.9] }, { "id": "iron_fence_x2", "at": [22, 21.9] }, { "id": "iron_fence_x1", "at": [24, 21.9] }, { "id": "iron_fence_x2", "at": [26, 21.9] },
+			{ "id": "iron_fence_y1", "at": [0, 0] }, { "id": "iron_fence_y2", "at": [0, 2] }, { "id": "iron_fence_y1", "at": [0, 4] }, { "id": "iron_fence_y2", "at": [0, 6] }, { "id": "iron_fence_y1", "at": [0, 8] }, { "id": "iron_fence_y2", "at": [0, 10] }, { "id": "iron_fence_y1", "at": [0, 12] }, { "id": "iron_fence_y2", "at": [0, 14] }, { "id": "iron_fence_y1", "at": [0, 16] }, { "id": "iron_fence_y2", "at": [0, 18] }, { "id": "iron_fence_y1", "at": [0, 20] },
+			{ "id": "iron_fence_y1", "at": [28, 0] }, { "id": "iron_fence_y2", "at": [28, 2] }, { "id": "iron_fence_y1", "at": [28, 4] }, { "id": "iron_fence_y2", "at": [28, 6] }, { "id": "iron_fence_y1", "at": [28, 8] }, { "id": "iron_fence_y2", "at": [28, 10] }, { "id": "iron_fence_y1", "at": [28, 12] }, { "id": "iron_fence_y2", "at": [28, 14] }, { "id": "iron_fence_y1", "at": [28, 16] }, { "id": "iron_fence_y2", "at": [28, 18] }, { "id": "iron_fence_y1", "at": [28, 20] },
+			{ "id": "crypt", "at": [4, 4] }, { "id": "crypt", "at": [24, 4] },
+			{ "id": "cathedral_statue", "at": [11.4, 21.4] }, { "id": "cathedral_statue", "at": [16.6, 21.4] }, { "id": "crypt_candles", "at": [11.6, 1.2] }, { "id": "crypt_candles", "at": [16.4, 1.2] },
+			{ "id": "dead_tree1", "at": [1.6, 10] }, { "id": "dead_tree2", "at": [26.4, 9] }, { "id": "dead_tree2", "at": [2, 19.5] }, { "id": "dead_tree1", "at": [26, 19.8] }, { "id": "dead_tree2", "at": [10.4, 2] }, { "id": "dead_tree1", "at": [17.6, 2.4] },
+			{ "id": "open_grave", "at": [8.08, 4.28] }, { "id": "grave_broken", "at": [10.72, 4] }, { "id": "grave_cross", "at": [17.16, 3.72] },
+			{ "id": "grave_broken", "at": [3.12, 7.5] }, { "id": "grave_cross", "at": [5.36, 7.22] }, { "id": "grave_round", "at": [10.84, 7.36] }, { "id": "grave_round", "at": [17.28, 7.78] }, { "id": "grave_wood", "at": [19.92, 7.5] }, { "id": "open_grave", "at": [22.16, 7.22] }, { "id": "grave_broken", "at": [25, 7.64] },
+			{ "id": "grave_round", "at": [3.24, 10.86] }, { "id": "grave_round", "at": [5.48, 11.28] }, { "id": "grave_wood", "at": [8.32, 11] }, { "id": "open_grave", "at": [10.36, 10.72] }, { "id": "grave_broken", "at": [17.4, 11.14] }, { "id": "grave_cross", "at": [20.04, 10.86] }, { "id": "grave_cross", "at": [22.28, 11.28] }, { "id": "grave_round", "at": [25.12, 11] },
+			{ "id": "open_grave", "at": [2.76, 14.22] }, { "id": "grave_broken", "at": [5.6, 14.64] }, { "id": "grave_cross", "at": [8.44, 14.36] }, { "id": "grave_cross", "at": [10.48, 14.78] }, { "id": "grave_round", "at": [17.52, 14.5] }, { "id": "grave_round", "at": [19.56, 14.22] }, { "id": "grave_wood", "at": [22.4, 14.64] },
+			{ "id": "grave_cross", "at": [2.88, 18.28] }, { "id": "grave_round", "at": [5.72, 18] }, { "id": "grave_round", "at": [7.96, 17.72] }, { "id": "grave_wood", "at": [10.6, 18.14] }, { "id": "grave_broken", "at": [19.68, 18.28] }, { "id": "grave_cross", "at": [22.52, 18] }, { "id": "grave_cross", "at": [24.76, 17.72] },
+			{ "id": "bones", "at": [9.4, 5.8] }, { "id": "bones", "at": [21, 12.8] }, { "id": "bones", "at": [6, 16.2] }, { "id": "bones", "at": [18.5, 19.8] }, { "id": "bones", "at": [13, 9] }
 		],
 		"monsters": [
-			{ "id": "shambling_corpse", "at": [9.4, 5.2] }, { "id": "shambling_corpse", "at": [6.9, 2.0] }, { "id": "shambling_corpse", "at": [12.4, 6.0] },
-			{ "id": "shambling_corpse", "at": [4.4, 5.4] }, { "id": "ghost", "at": [4.6, 2.4] }
+			{ "id": "shambling_corpse", "at": [13, 17] }, { "id": "shambling_corpse", "at": [15.5, 14] }, { "id": "shambling_corpse", "at": [9.4, 12.7] }, { "id": "shambling_corpse", "at": [19, 9.2] }, { "id": "skeleton", "at": [13.5, 6] }, { "id": "skeleton", "at": [6.8, 9.2] }, { "id": "skeleton", "at": [21, 16.2] }, { "id": "ghost", "at": [15, 10] }, { "id": "ghost", "at": [4.3, 13] }
 		]
 	},
 	"cathedral": {
