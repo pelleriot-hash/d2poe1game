@@ -58,7 +58,9 @@ func check_game(tests: SceneTree, data: Node, characters: Node) -> void:
 	var stairs_down: Array = area._area.exits[1].box
 	var hole := Vector2((stairs_down[0] + stairs_down[2]) / 2.0, (stairs_down[1] + stairs_down[3]) / 2.0)
 	tests.check(area.area_id == "cathedral_nave" and area.map.route(inside, hole)[-1].distance_to(hole) < 0.3, "the stairs down can be reached through the nave")
+	check_rooms(tests, area, "Main Hall")
 	area._take_road("cathedral_cellar")
+	check_rooms(tests, area, "Cellar")
 	var boss: Array = area.monsters.filter(func(monster: Monster) -> bool: return monster.rank == "boss")
 	tests.check(area.area_id == "cathedral_cellar" and boss.size() == 1 and boss[0].title == "The Corrupted Priest", "the cellar has its mini boss")
 	var lamps: Array = area.objects.find_children("*", "PointLight2D", true, false)
@@ -112,3 +114,21 @@ func press(tests: SceneTree, action: String) -> void:
 		event.pressed = down
 		tests.root.push_input(event)
 	await tests.process_frame
+
+
+## Everything in a room of the cathedral that can be walked to, and things that stand askew.
+func check_rooms(tests: SceneTree, area: Node, name: String) -> void:
+	var from: Vector2 = area.player.grid_position
+	tests.check(area.map.fits(from), "the character arrives on open floor in the %s" % name)
+	var stuck: Array = area.monsters.filter(func(monster: Monster) -> bool: return not area.map.fits(monster.grid_position))
+	tests.check(stuck.is_empty(), "no monster in the %s stands inside something" % name)
+	var unreached: Array = area.monsters.filter(func(monster: Monster) -> bool:
+		var way: PackedVector2Array = area.map.route(from, monster.grid_position)
+		return way.is_empty() or way[-1].distance_to(monster.grid_position) > 0.5)
+	tests.check(unreached.is_empty(), "every monster in the %s can be reached" % name)
+	for exit: Dictionary in area._area.exits:
+		var door: Vector2 = area._box_of(exit).get_center()
+		var way: PackedVector2Array = area.map.route(from, door)
+		tests.check(not way.is_empty() and area._box_of(exit).has_point(way[-1]), "the way from the %s to %s is open" % [name, exit.to])
+		tests.check(not area._box_of(exit).has_point(Vector2(exit.arrive[0], exit.arrive[1])), "and whoever comes from there doesn't go straight back")
+	tests.check(Scenery.ground_line(Rect2(-1, -1, 2, 2), 0.0, "middle", [-1, -0.5, 1, 0.5]) == 0.0, "a thing that stands askew is sorted by the line it stands on")
