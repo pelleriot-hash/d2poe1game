@@ -8,11 +8,9 @@ const TYPE_SPEEDS := {
 	"crossbow": ["very_slow", "normal"],
 	"throwing_knife": ["fast", "very_fast"],
 	"throwing_axe": ["fast", "fast"],
-	"short_sword": ["fast", "very_fast"],
-	"thrusting_sword": ["very_fast", "very_fast"],
-	"long_sword": ["normal", "fast"],
+	"one_handed_sword": ["fast", "fast"],
 	"two_handed_sword": ["normal", "fast"],
-	"one_handed_axe": ["slow", "fast"],
+	"one_handed_axe": ["normal", "normal"],
 	"two_handed_axe": ["normal", "fast"],
 	"one_handed_mace": ["slow", "fast"],
 	"two_handed_mace": ["very_slow", "normal"],
@@ -29,7 +27,7 @@ var _tests: SceneTree
 func check_data(tests: SceneTree, data: Node) -> void:
 	_tests = tests
 	var types: Dictionary = data.weapons.types
-	_check(types.keys() == TYPE_SPEEDS.keys(), "there are WB's 17 weapon types")
+	_check(types.keys() == TYPE_SPEEDS.keys(), "there are 15 weapon types")
 	var multipliers: Dictionary = data.inventory.attack_speeds
 	var names := {}
 	var damage := {}
@@ -60,35 +58,35 @@ func check_data(tests: SceneTree, data: Node) -> void:
 			per_second[type] += dps
 			spread[type] += (item.damage[1] - item.damage[0]) / middle / 2.0
 			reach[type] += item.reach
-		_check(types[type].weapons.size() == 1 and fine, "%s: one base, with the speeds of the type" % type)
-	_check(names.size() == 17, "no two weapons have the same name")
-	_check(data.items.short_sword.damage == [2.0, 5.0] and data.items.two_handed_axe.damage == [6.0, 11.0], "the Short Sword and the Great Axe keep WB's damage")
+		_check(types[type].weapons.size() == (3 if type in ["one_handed_sword", "one_handed_axe"] else 1) and fine, "%s: one base, or a series in three grades, with the speeds of the type" % type)
+	_check(names.size() == 19, "no two weapons have the same name")
+	_check(data.items.two_handed_axe.damage == [6.0, 11.0], "the Great Axe keeps WB's damage")
+	_check_series(data)
 
 	_check(damage.bow < damage.crossbow and per_second.bow < per_second.two_handed_axe, "bows do less damage than crossbows")
 	_check(damage.throwing_knife < damage.throwing_axe, "throwing axes do more damage than throwing knives")
 	_check(reach.bow > reach.throwing_knife and reach.throwing_knife > reach.throwing_axe, "bows reach furthest, then throwing knives, then throwing axes")
-	_check(damage.thrusting_sword < damage.short_sword and reach.thrusting_sword > reach.long_sword and reach.long_sword > reach.short_sword,
-			"thrusting swords hit softer and reach further, and long swords reach further than short ones")
-	_check(damage.one_handed_axe > damage.short_sword and damage.one_handed_axe > damage.long_sword, "one-handed axes hit harder than swords")
-	_check(spread.one_handed_mace < spread.one_handed_axe and spread.one_handed_mace < spread.long_sword, "maces vary less in damage than axes and swords")
+	_check(spread.one_handed_mace < spread.one_handed_axe, "maces vary less in damage than axes")
 	_check(damage.two_handed_mace > damage.two_handed_axe and damage.two_handed_mace > damage.two_handed_sword, "two-handed maces hit hardest")
 	_check(spread.polearm > spread.two_handed_axe and spread.spear < spread.two_handed_axe and minf(reach.polearm, reach.spear) > reach.two_handed_axe,
 			"polearms and spears reach far, polearms with a wide and spears with a tight damage range")
 	var strength := func(type: String, grade: int) -> float:
 		var item: Dictionary = types[type].weapons.values()[grade]
 		return (item.damage[0] + item.damage[1]) / 2.0 * multipliers[item.attack_speed].multiplier
-	for kind: String in ["sword", "axe", "mace"]:
-		var one: String = "long_sword" if kind == "sword" else "one_handed_" + kind
-		var share: float = strength.call(one, 0) / strength.call("two_handed_" + kind, 0)
-		_check(share < 0.5, "a one-handed %s starts at less than half of a two-handed one (%.2f)" % [kind, share])
+	# The swords and axes have Pelle's own numbers.
+	var share: float = strength.call("one_handed_mace", 0) / strength.call("two_handed_mace", 0)
+	_check(share < 0.5, "a one-handed mace starts at less than half of a two-handed one (%.2f)" % share)
 	_check(damage.sceptre < damage.one_handed_mace and types.sceptre.weapon_class == "mace", "sceptres are maces with lower damage")
 	for type: String in ["sceptre", "staff", "wand"]:
 		_check(types[type].can_roll.size() > 1 and types.one_handed_mace.can_roll == ["attack"], "%s can get bonuses that maces can't" % type)
 
 	var odd: Dictionary = data.weapons.duplicate(true)
-	odd.types.bow.weapons.short_sword = {}
+	odd.types.bow.weapons.iron_sword = {}
 	odd.types.staff.can_roll = ["luck"]
 	_check(Weapons.validate(odd, {}).size() == 2, "a weapon that is listed twice and an unknown kind of bonus are reported")
+	var unfinished: Dictionary = data.weapons.duplicate(true)
+	unfinished.types.one_handed_sword.weapons.erase("steel_sword")
+	_check(Weapons.validate(unfinished, {}).size() == 1, "a series that misses a grade is reported")
 	_check(not Weapons.validate({}, {}).is_empty() and Weapons.validate({ "bonus_kinds": {}, "types": { "x": {} } }, {}).size() == 1, "empty weapon files are reported, not a crash")
 	var items: Dictionary = data.items.duplicate(true)
 	items.hunting_bow.projectile = "cow"
@@ -98,12 +96,12 @@ func check_data(tests: SceneTree, data: Node) -> void:
 
 	var stats := CharacterStats.new(data.classes.northborn, data.stats)
 	var later: Dictionary = data.items.duplicate(true)
-	later.short_sword.requires = { "level": 4 }
+	later.iron_sword.requires = { "level": 4 }
 	var young := Inventory.new(data.inventory, later)
 	young.stats = stats
 	var bag := Inventory.new(data.inventory, data.items)
 	bag.stats = stats
-	var sword := { "id": "short_sword" }
+	var sword := { "id": "iron_sword" }
 	_check(not young.can_wear("weapon", sword), "a weapon of level 4 can't be worn at level 1")
 	stats.level = 4
 	_check(young.can_wear("weapon", sword), "at level 4 it can")
@@ -116,6 +114,31 @@ func check_data(tests: SceneTree, data: Node) -> void:
 	stats.level = 1
 	_check(bag.try_out("great_club") and bag.equipped.weapon.id == "great_club" and bag.grids.bag.size() == 2, "the test window ignores requirements and puts the worn weapon in the bag")
 	_check(bag.try_out("two_handed_sword") and bag.grids.bag.size() == 2, "trying the next weapon removes the one tried before")
+
+
+## The series in three grades, with the numbers Pelle gave.
+func _check_series(data: Node) -> void:
+	var wanted := {
+		"iron_sword": ["Iron Sword", "sword", "fast", [3.0, 7.0], 1, 12, 10],
+		"steel_sword": ["Steel Sword", "sword", "fast", [23.0, 31.0], 14, 30, 22],
+		"knights_sword": ["Knight's Sword", "sword", "fast", [40.0, 48.0], 30, 65, 40],
+		"iron_hatchet": ["Iron Hatchet", "axe", "normal", [4.0, 9.0], 1, 16, 8],
+		"steel_axe": ["Steel Axe", "axe", "normal", [27.0, 36.0], 13, 38, 16],
+		"battle_axe": ["Battle Axe", "axe", "normal", [46.0, 55.0], 31, 75, 30],
+	}
+	for id: String in wanted:
+		var item: Dictionary = data.items[id]
+		var needs: Dictionary = item.requires
+		_check([item.name, item.weapon_class, item.attack_speed, item.damage, int(needs.level), int(needs.strength), int(needs.dexterity)] == wanted[id]
+				and item.size == [1.0, 3.0] and not item.two_handed and not item.has("stand_in"),
+				"the %s is as Pelle designed it, with its own picture" % item.name)
+		for class_id: String in GameData.starting_classes(data.classes):
+			var folder: String = data.classes[class_id].sprite.get_base_dir()
+			_check(ResourceLoader.exists("%s/%s_walk.png" % [folder, id]) and ResourceLoader.exists("%s/%s_attack.png" % [folder, id]), "the %s has pictures of the %s in the hand" % [class_id, item.name])
+	var bag := Inventory.new(data.inventory, data.items)
+	bag.stats = CharacterStats.new(data.classes.northborn, data.stats)
+	bag.restore({ "equipped": { "weapon": { "id": "rapier" } }, "bag": [{ "item": { "id": "long_sword" }, "at": [0.0, 0.0] }, { "item": { "id": "hand_axe" }, "at": [1.0, 0.0] }] })
+	_check(bag.equipped.weapon.id == "iron_sword" and bag.grids.bag.map(func(entry: Dictionary) -> String: return entry.item.id) == ["iron_sword", "iron_hatchet"], "a saved character has the lowest grade for each old weapon that was taken out")
 
 
 ## A weapon in each hand: what goes together, and what it does to the numbers.
@@ -131,8 +154,8 @@ func check_two_weapons(tests: SceneTree, data: Node) -> void:
 		bag.held = { "id": id }
 		var worn := bag.click_slot(slot)
 		return worn and bag.equipped[slot].id == id
-	_check(wear.call("weapon", "short_sword") and wear.call("shield", "club"), "a one-handed weapon goes in the shield slot")
-	_check(bag.equipped.weapon.id == "short_sword" and bag.worn_weapon().class == "sword" and bag.worn_weapon(true).class == "mace", "each hand has its own weapon")
+	_check(wear.call("weapon", "iron_sword") and wear.call("shield", "club"), "a one-handed weapon goes in the shield slot")
+	_check(bag.equipped.weapon.id == "iron_sword" and bag.worn_weapon().class == "sword" and bag.worn_weapon(true).class == "mace", "each hand has its own weapon")
 	_check(not wear.call("shield", "two_handed_axe"), "a two-handed weapon doesn't go in the shield slot")
 	_check(wear.call("weapon", "two_handed_axe") and not bag.equipped.has("shield"), "a two-handed weapon takes both hands")
 	_check(wear.call("shield", "club") and bag.held.id == "two_handed_axe" and not bag.equipped.has("weapon"), "a weapon in the left hand takes the place of a two-handed one")
@@ -177,8 +200,8 @@ func check_turns(tests: SceneTree, area: Node) -> void:
 	var target: Target = area.targets[0]
 	var worn: Dictionary = area.inventory.equipped.duplicate(true)
 	player.set_process(false)
-	area.inventory.equipped["weapon"] = { "id": "short_sword" }
-	area.inventory.equipped["shield"] = { "id": "rapier" }
+	area.inventory.equipped["weapon"] = { "id": "iron_sword" }
+	area.inventory.equipped["shield"] = { "id": "steel_sword" }
 	area.inventory.changed.emit()
 	player.stop()
 	player.grid_position = Vector2(4.5, 14.0)
@@ -190,7 +213,7 @@ func check_turns(tests: SceneTree, area: Node) -> void:
 		var swinging := player.left_weapon if player.left_swing else player.weapon
 		var resting := player.weapon if player.left_swing else player.left_weapon
 		# The Northborn's arms don't mirror each other, so the resting hand has pictures of the whole swing.
-		fine[0] = fine[0] and swinging.texture.resource_path.ends_with("/short_sword_attack.png") and resting.texture.resource_path.ends_with("_left_attack.png") \
+		fine[0] = fine[0] and swinging.texture.resource_path.ends_with("/steel_sword_attack.png" if player.left_swing else "/iron_sword_attack.png") and resting.texture.resource_path.ends_with("_left_attack.png") \
 				and swinging.hframes == player.sprite.hframes and resting.hframes == player.sprite.hframes and player.sprite.flip_h == player.left_swing
 	player.struck.connect(note)
 	player.attack(target)
@@ -286,7 +309,7 @@ func check_window(tests: SceneTree, area: Node, data: Node) -> void:
 	_check(window.visible and tests.root.get_visible_rect().encloses(window.get_global_rect()), "G opens every weapon, and the window fits on the screen: %s" % window.get_global_rect())
 	for type: String in data.weapons.types:
 		window._tabs[type].pressed.emit()
-		_check(window._cards.get_child_count() == 1, "%s shows its one base" % type)
+		_check(window._cards.get_child_count() == data.weapons.types[type].weapons.size(), "%s shows all its weapons" % type)
 	window.show_type("spear")
 	await tests.process_frame
 	await tests.process_frame
@@ -305,7 +328,7 @@ func check_window(tests: SceneTree, area: Node, data: Node) -> void:
 	_check(bag.equipped.weapon.id == "light_crossbow" and not bag.equipped.has("shield"), "a crossbow takes no arrows")
 	bag.try_out("bolt_case")
 	_check(bag.equipped.shield.id == "bolt_case", "but it takes bolts")
-	bag.try_out("short_sword")
+	bag.try_out("iron_sword")
 	bag.try_out("quiver_of_arrows")
 	_check(bag.equipped.shield.id == "quiver_of_arrows", "a quiver can be worn with a one-handed weapon")
 	for category: String in window._tabs.keys().filter(func(id: String) -> bool: return TestWeapons.CATEGORIES.has(id)):
@@ -331,7 +354,7 @@ func check_dropping(tests: SceneTree, area: Node) -> void:
 	hud.inventory_window.show()
 	bag.grids.bag.clear()
 	bag.held = {}
-	bag.add({ "id": "short_sword" }, 0)
+	bag.add({ "id": "iron_sword" }, 0)
 	await tests.process_frame
 	await tests.process_frame
 	var sword: Vector2 = view.global_position + view.grid_rect("bag").position + Vector2(10, 10)
@@ -341,13 +364,13 @@ func check_dropping(tests: SceneTree, area: Node) -> void:
 	await tests.mouse(sword, false)
 	await tests.mouse(hud.inventory_window.get_global_rect().position + Vector2(3, 3), true)
 	await tests.mouse(hud.inventory_window.get_global_rect().position + Vector2(3, 3), false)
-	_check(bag.held.get("id") == "short_sword" and area.on_ground.size() == lying, "a click on the window's edge keeps the item on the cursor")
+	_check(bag.held.get("id") == "iron_sword" and area.on_ground.size() == lying, "a click on the window's edge keeps the item on the cursor")
 	await tests.mouse(ground, true)
 	await tests.mouse(ground, false)
-	_check(bag.held.is_empty() and area.on_ground.size() == lying + 1 and area.on_ground.back().item.id == "short_sword",
+	_check(bag.held.is_empty() and area.on_ground.size() == lying + 1 and area.on_ground.back().item.id == "iron_sword",
 			"a click outside the windows drops it on the ground")
 	_check(not area.player.is_walking() and not area._holding, "and that click doesn't move the character")
-	bag.add({ "id": "short_sword" }, 0)
+	bag.add({ "id": "iron_sword" }, 0)
 	await tests.process_frame
 	await tests.mouse(sword, true)
 	await tests.mouse(ground, false)
@@ -395,7 +418,7 @@ func check_ammunition(tests: SceneTree, area: Node, data: Node) -> void:
 	bag.equipped["shield"] = { "id": "burning_quiver" }
 	_check(bag.worn_weapon().elements.fire == [5, 11], "arrows can burn")
 	data.items.erase("burning_quiver")
-	bag.equipped["weapon"] = { "id": "short_sword" }
+	bag.equipped["weapon"] = { "id": "iron_sword" }
 	bag.equipped.erase("shield")
 	_check(not bag.needs_ammunition(), "a sword needs no arrows")
 

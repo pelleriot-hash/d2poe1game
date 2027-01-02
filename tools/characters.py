@@ -209,7 +209,7 @@ def stature(class_id):
     return V((wide, wide, tall))
 
 
-HOLDS = {"northborn": ("great_axe", None), "outcast": ("short_sword", "short_sword")}     # what they have in the right and the left hand by the fire
+HOLDS = {"northborn": ("great_axe", None), "outcast": ("iron_sword", "iron_sword")}     # what they have in the right and the left hand by the fire
 HELD_SIZE = {"outcast": .75}               # how large it is there, so that it is about as large beside them as in the game
 FIST_ROOM = .018                           # how far a weapon sits forward in the fist, so its guard clears the fingers
 

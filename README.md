@@ -99,7 +99,7 @@ In a `strike`, `attack_rating` is in percent: it starts at `first`, the next lev
 `convert` turns part of one type of damage into another. In `pulse`, `seconds` is how long the pulses go on, `radius` is in tiles, and `every` (the pause in seconds)
 and `damage` (percent of weapon damage) have the numbers for level 1 and level 20. Higher levels go on in the same way. `chill` slows by `slow` percent.
 A class with `"hidden": true` is not offered for new characters, but existing characters keep it.
-Keep the ids (such as `northborn` or `short_sword`) once characters use them; change `name` instead.
+Keep the ids (such as `northborn` or `iron_sword`) once characters use them; change `name` instead.
 If a file has a mistake, the main menu says which file and where.
 
 ## Travel
@@ -187,7 +187,7 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
 - **Two hands:** `two_handed_sprite` and `two_handed_attack_sprite` are the same two sheets for a character who
   holds a two-handed weapon. Placeholder frames are 176 x 160 and 272 x 224 pixels.
 - **Weapons:** save a weapon's pictures in `assets/weapons` under its id from `weapons.json`, and the game finds them. A missing one is
-  replaced by the Short Sword's or the Great Axe's. There is one for the inventory and two for the hand, `_walk` and `_attack`,
+  replaced by the Iron Sword's or the Great Axe's. There is one for the inventory and two for the hand, `_walk` and `_attack`,
   which are drawn over the character's sheets and have the same frames. All three must show the same weapon, so
   `tools/make_weapon_art.py` makes them from one Blender model.
 - **Armour:** save a piece's inventory picture in `assets/armour` under its id from `armour.json`, and the game finds it.

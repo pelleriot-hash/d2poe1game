@@ -58,37 +58,17 @@
 				"throwing_axe": {"name": "Throwing Axe", "damage": [2, 6], "attack_speed": "fast", "reach": 3.5, "requires": {"strength": 12, "dexterity": 10}, "price": 60}
 			}
 		},
-		"short_sword": {
-			"name": "Short sword",
-			"plural": "Short swords",
+		"one_handed_sword": {
+			"name": "One-handed sword",
+			"plural": "One-handed swords",
 			"weapon_class": "sword",
 			"two_handed": false,
 			"size": [1, 3],
 			"can_roll": ["attack"],
 			"weapons": {
-				"short_sword": {"name": "Short Sword", "damage": [2, 5], "attack_speed": "fast", "reach": 0.5, "price": 60}
-			}
-		},
-		"thrusting_sword": {
-			"name": "Thrusting sword",
-			"plural": "Thrusting swords",
-			"weapon_class": "sword",
-			"two_handed": false,
-			"size": [1, 4],
-			"can_roll": ["attack"],
-			"weapons": {
-				"rapier": {"name": "Rapier", "damage": [2, 4], "attack_speed": "very_fast", "reach": 0.8, "requires": {"dexterity": 12}, "price": 60}
-			}
-		},
-		"long_sword": {
-			"name": "Long sword",
-			"plural": "Long swords",
-			"weapon_class": "sword",
-			"two_handed": false,
-			"size": [1, 4],
-			"can_roll": ["attack"],
-			"weapons": {
-				"long_sword": {"name": "Long Sword", "damage": [2, 5], "attack_speed": "fast", "reach": 0.7, "requires": {"strength": 14, "dexterity": 12}, "price": 60}
+				"iron_sword": {"name": "Iron Sword", "series": "iron_sword", "grade": "normal", "damage": [3, 7], "attack_speed": "fast", "reach": 0.5, "requires": {"level": 1, "strength": 12, "dexterity": 10}, "price": 60},
+				"steel_sword": {"name": "Steel Sword", "series": "iron_sword", "grade": "exceptional", "damage": [23, 31], "attack_speed": "fast", "reach": 0.5, "requires": {"level": 14, "strength": 30, "dexterity": 22}, "price": 260},
+				"knights_sword": {"name": "Knight's Sword", "series": "iron_sword", "grade": "elite", "damage": [40, 48], "attack_speed": "fast", "reach": 0.5, "requires": {"level": 30, "strength": 65, "dexterity": 40}, "price": 630}
 			}
 		},
 		"two_handed_sword": {
@@ -107,10 +87,12 @@
 			"plural": "One-handed axes",
 			"weapon_class": "axe",
 			"two_handed": false,
-			"size": [2, 4],
+			"size": [1, 3],
 			"can_roll": ["attack"],
 			"weapons": {
-				"hand_axe": {"name": "Hand Axe", "damage": [3, 6], "attack_speed": "normal", "reach": 0.5, "requires": {"strength": 12}, "size": [2, 3], "price": 60}
+				"iron_hatchet": {"name": "Iron Hatchet", "series": "iron_hatchet", "grade": "normal", "damage": [4, 9], "attack_speed": "normal", "reach": 0.5, "requires": {"level": 1, "strength": 16, "dexterity": 8}, "price": 60},
+				"steel_axe": {"name": "Steel Axe", "series": "iron_hatchet", "grade": "exceptional", "damage": [27, 36], "attack_speed": "normal", "reach": 0.5, "requires": {"level": 13, "strength": 38, "dexterity": 16}, "price": 250},
+				"battle_axe": {"name": "Battle Axe", "series": "iron_hatchet", "grade": "elite", "damage": [46, 55], "attack_speed": "normal", "reach": 0.5, "requires": {"level": 31, "strength": 75, "dexterity": 30}, "price": 650}
 			}
 		},
 		"two_handed_axe": {

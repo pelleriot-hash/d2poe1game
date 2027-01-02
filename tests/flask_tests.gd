@@ -129,7 +129,7 @@ func check_modifiers(data: Node) -> void:
 		for mod: Dictionary in item.mods:
 			fine = fine and (mod.id.begins_with("flask_") or mod.id.begins_with("working_"))
 	check.call(rarities.keys() == ["magic"] and fine, "flasks are never rare, and roll only flask modifiers")
-	check.call(roller.possible_modifiers("short_sword", 90).all(func(mod: String) -> bool: return not mod.begins_with("flask_") and not mod.begins_with("working_")),
+	check.call(roller.possible_modifiers("iron_sword", 90).all(func(mod: String) -> bool: return not mod.begins_with("flask_") and not mod.begins_with("working_")),
 			"other items don't roll them")
 	var dropped := {}
 	for i: int in 3000:
