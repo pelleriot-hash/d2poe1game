@@ -146,6 +146,12 @@ PUDDLES = ((18.2, 29.4, 0.75, 1.6, 0.4), (13.2, 32.2, 0.5, 1.5, 1.2), (20.2, 24.
            (15.6, 20.2, 0.35, 1.8, 1.5), (30.4, 29.6, 0.45, 1.5, 0.3), (36.6, 15.6, 0.6, 1.6, 0.5), (25.0, 29.5, 0.35, 1.8, 0.0))
 
 
+# darker and greyer than the hall. Water and blood lie low between the stones, so the highest ones stick up
+C.MATERIALS["blood"] = ("#080101", "#220304", "#4a0808", (8, 8), 0.1, 0.85, 0, 0)
+C.MATERIALS["pool"] = ("#05070a", "#0c1116", "#141b22", (4, 4), 0.1, 0.35, 0, 0)
+C.MATERIALS["hallfloor"] = ("#15171a", "#3b3e42", "#6a6d70", *C.MATERIALS["hallfloor"][3:])
+
+
 def floor():
     m = Model(1401)
     r = m.r
@@ -202,11 +208,11 @@ def floor():
                     m.box(c, s, "halltrim" if row == 0 else "hallstone", (r.normal(0, 0.5), r.normal(0, 0.5), 0), jitter=0.010, tone=r.uniform(0.7, 1.0) * (1 if row == 0 else 0.85 - 0.16 * row), bevel=0.028)
                     u += w
     for x, y, size, stretch, turn in PUDDLES:
-        H.splash(m, x, y, size, 0.010, "pool", 9, stretch, turn)
+        H.splash(m, x, y, size, -0.011, "pool", 9, stretch, turn)
     circle(m, 34.0, 10.6, 2.75)
-    for x, y, size, stretch, turn, n in ((34.2, 8.3, 0.34, 1.7, 1.4, 30), (33.6, 10.3, 0.36, 2.4, 1.9, 34), (32.4, 12.9, 0.36, 2.6, 2.1, 34), (31.0, 15.2, 0.42, 2.2, 2.2, 40), (35.2, 11.4, 0.20, 1.5, 0.5, 20),
+    for x, y, size, stretch, turn, n in ((34.2, 8.3, 0.46, 1.9, 1.4, 34), (33.6, 10.3, 0.48, 2.5, 1.9, 38), (32.4, 12.9, 0.44, 2.7, 2.1, 38), (31.0, 15.2, 0.42, 2.2, 2.2, 40), (35.2, 11.4, 0.20, 1.5, 0.5, 20),
                                          (26.2, 30.2, 0.3, 2.0, 0.1, 24), (16.2, 26.9, 0.25, 1.6, 0.9, 20), (24.3, 9.3, 0.25, 1.9, 0.2, 18)):
-        H.splash(m, x, y, size, 0.016, "blood", n, stretch, turn)
+        H.splash(m, x, y, size, -0.001, "blood", n, stretch, turn)
     grate(m, 13.0, 10.0)
     spots = [(x + r.random(), y + r.random()) for y in range(len(MAP)) for x in range(len(MAP[0])) if open_at(x, y) for _ in range(4)]
     for x, y in spots:
