@@ -14,6 +14,12 @@ Anything marked undecided is WB's to define, so don't fill it in.
   with a mini boss at the end. The reward is one skill point and one character reset. It is built, with the journal on J.
   Its names and texts are placeholders.
 
+## Areas
+
+Areas are rectangles, much as in Diablo 2, and are filled by hand. Nothing is laid out at random. The Grave Fields are
+the first: a large, mostly empty field with the cathedral in its upper right corner and a graveyard before it. What else
+goes in them is undecided.
+
 ## People in camp
 
 - **Nicklas**, a blacksmith, sells weapons and armour.

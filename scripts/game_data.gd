@@ -41,7 +41,7 @@ var sockets: Dictionary = {}
 var monsters: Dictionary = {}
 ## Where each picture of the monsters lies in their sheets. Written by tools/make_monsters.py.
 var monster_sheets: Dictionary = {}
-## Hand-made pieces that random areas are built around.
+## Hand-made pieces that wild areas are built from.
 var places: Dictionary = {}
 ## The powers and loot of magic, rare and unique monsters.
 var monster_ranks: Dictionary = {}
@@ -110,13 +110,13 @@ func host_of(id: String) -> String:
 	return id
 
 
-## An area, ready to be entered. A random one is new with every call. One that "joins" a random area
+## An area, ready to be entered. One with a "field" is built from it. One that "joins" such an area
 ## becomes one map with it, and "zones" says what is where.
 func make_area(id: String) -> Dictionary:
 	var area: Dictionary = areas[host_of(id)]
 	if area.has("joins"):
 		return Wilds.join(area, host_of(id), areas[area.joins], area.joins, places, objects, randi(), monster_ranks)
-	return Wilds.make(area, places, objects, randi(), monster_ranks) if area.has("random") else area
+	return Wilds.make(area, places, objects, randi(), monster_ranks) if area.has("field") else area
 
 
 func _load_json(path: String) -> Dictionary:
@@ -692,7 +692,7 @@ static func validate_monsters(monsters_: Dictionary, sheets_: Dictionary) -> Pac
 	return found
 
 
-## Checks the exits of all areas, the monsters in them, and what random areas are made of.
+## Checks the exits of all areas, the monsters in them, and what wild areas are made of.
 static func validate_wilds(areas_: Dictionary, places_: Dictionary, monsters_: Dictionary, objects_: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = []
 	for id: String in places_:
@@ -715,21 +715,24 @@ static func validate_wilds(areas_: Dictionary, places_: Dictionary, monsters_: D
 		for exit: Variant in area.get("exits", []) if area.get("exits", []) is Array else [null]:
 			if not exit is Dictionary or not areas_.has(exit.get("to")) or not _is_box(exit.get("box")) or not _are_numbers(exit.get("arrive"), 0):
 				found.append("%s: every one of \"exits\" needs \"to\", an area, a \"box\" and \"arrive\", like [6.5, 10.5]." % where)
-		if not area.has("random"):
+		if not area.has("field"):
 			continue
-		var rules: Variant = area.random
+		var rules: Variant = area.field
 		if not rules is Dictionary or not _are_numbers(rules.get("size"), 50, true) or not areas_.has(rules.get("back_to")) \
-				or not rules.get("places") is Array or not places_.has_all(rules.places + [rules.get("last_place")]):
-			found.append("%s: \"random\" needs a \"size\" of at least [50, 50], \"back_to\", an area, and \"places\" and \"last_place\" from places.json." % where)
+				or not _are_numbers(rules.get("waypoint"), 0) or not rules.get("road") is Array or rules.road.size() < 2 \
+				or not rules.road.all(func(point: Variant) -> bool: return _are_numbers(point, 0)):
+			found.append("%s: \"field\" needs a \"size\" of at least [50, 50], \"back_to\", an area, a \"waypoint\" and a \"road\" of two points or more." % where)
 			continue
-		_check_whole_numbers(found, where + ", \"random\"", rules, ["packs"])
-		if not _are_numbers(rules.get("pack_size"), 1, true) or rules.pack_size[0] > rules.pack_size[1]:
-			found.append("%s: \"pack_size\" must be the lowest and highest number, like [2, 4]." % where)
-		for list: Array in [["monsters", monsters_], ["edge", objects_], ["scatter", objects_]]:
-			var chances: Variant = rules.get(list[0])
-			if not chances is Dictionary or chances.is_empty() or not chances.keys().all(func(key: String) -> bool: return list[1].has(key)) \
-					or not chances.values().all(func(chance: Variant) -> bool: return _is_above(chance, 0)):
-				found.append("%s: \"%s\" must say how likely each one is, like { \"%s\": 2 }." % [where, list[0], list[1].keys()[0]])
+		_check_whole_numbers(found, where + ", \"field\"", rules, ["gate", "seed"])
+		_check_placed(found, where + ", \"places\"", rules.get("places"), places_)
+		var packs: Variant = rules.get("packs", [])
+		if not packs is Array or not packs.all(func(pack: Variant) -> bool: return pack is Dictionary and _are_numbers(pack.get("at"), 0) \
+				and pack.get("monsters") is Array and pack.monsters.all(func(key: Variant) -> bool: return monsters_.has(key))):
+			found.append("%s: each of \"packs\" needs an \"at\" and \"monsters\", a list of known ones." % where)
+		var edge: Variant = rules.get("edge")
+		if not edge is Dictionary or edge.is_empty() or not edge.keys().all(func(key: String) -> bool: return objects_.has(key)) \
+				or not edge.values().all(func(chance: Variant) -> bool: return _is_above(chance, 0)):
+			found.append("%s: \"edge\" must say how likely each tree is, like { \"pine\": 2 }." % where)
 	return found
 
 
@@ -850,8 +853,8 @@ static func _check_subclasses(found: PackedStringArray, where: String, subclasse
 static func _check_area(found: PackedStringArray, where: String, area: Dictionary) -> void:
 	if not area.get("name") is String:
 		found.append("%s has no \"name\"." % where)
-	if area.has("random"):
-		return # It has no map yet. See `validate_wilds`.
+	if area.has("field"):
+		return # Its map is made from that. See `validate_wilds`.
 	var tiles: Variant = area.get("tiles")
 	var rows: Variant = area.get("map")
 	var start: Variant = area.get("start")
@@ -891,7 +894,7 @@ static func _check_area(found: PackedStringArray, where: String, area: Dictionar
 	else:
 		for key: String in ["waypoint", "portal"]:
 			var at: Variant = area.get(key)
-			# An area with a random layout only says that it has a waypoint.
+			# An area with a "field" only says that it has one. Where is in there.
 			if at == null or (key == "waypoint" and at is bool and at):
 				continue
 			if not _are_numbers(at, 0) or at.size() != 2:
