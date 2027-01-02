@@ -55,6 +55,8 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/sounds.json` | Which sounds and music play when, and how loud. Where they come from is in [docs/sounds.md](docs/sounds.md) |
 | `data/inventory.json` | Bag, charm inventory and stash size, the most gold the stash holds (`stash_gold`), equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill. `subclasses` has the skills and the look of the window of each subclass |
+| `data/monsters.json` | Monsters: life, damage, speed, how far they see, what they drop, how many tiles one cycle of their walk covers (`stride`), whose pictures they use (`sheets`), and `"tinted": false` for one that keeps its own colours when it is magic, rare or a boss |
+| `data/monster_sheets.json` | Where each picture of the monsters lies in their sheets. Made by `tools/make_monsters.py`, so don't change it by hand |
 | `data/monster_ranks.json` | Magic, rare and unique monsters: how often they come, how much stronger they are, what more they drop, their powers, and the named uniques |
 | `data/quests.json` | Quests: who gives each one, what it asks (`goal`: the area to `clear` of monsters), what the giver says, the `rewards` (`xp`, `gold`, `skill_points` and `resets`, a reset of all skill and stat points), and the quests that have to be done first (`after`) |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
@@ -187,6 +189,10 @@ Beside each body sheet is a `_depth` picture, and `hands.json` says where the ha
 `tools/make_weapon_art.py` renders the weapons for the inventory and the hand. The models are in `tools/weapons`, grouped in files of like types,
 and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
+`tools/make_monsters.py` renders the monsters: standing, walking, one blow and the death, each from eight sides. Give it names to
+make only those, such as `python make_monsters.py skeleton --sheets=walk`. Every picture is cut to what is drawn in it, and they are packed
+close together, at 1.5 pixels or more for each pixel of the game, so that they are sharp on large screens. `monster_bodies.py` has the
+bodies, their movements and how fast each one goes, and `monster_models.py` the bones and the moving cloth.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_travel_art.py` models and renders the waypoint and its cold flames, and makes the town portal.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills. The character window has the grey stone look of the drawing in `tools/art/windows.png` instead, which `tools/make_stone_window_art.py` cuts into `assets/ui/stone`.

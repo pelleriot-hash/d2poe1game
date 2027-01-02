@@ -6,6 +6,7 @@ func run(tests: SceneTree, data: Node, characters: Node) -> void:
 	check_wrong_data(tests, data)
 	check_areas(tests, data)
 	check_ranks(tests, data)
+	check_pictures(tests, data)
 	check_losing_xp(tests, data)
 	await check_travel(tests, data, characters)
 
@@ -13,8 +14,12 @@ func run(tests: SceneTree, data: Node, characters: Node) -> void:
 func check_wrong_data(tests: SceneTree, data: Node) -> void:
 	var odd: Dictionary = data.monsters.duplicate(true)
 	odd.skeleton.life = [9.0, 3.0]
-	odd.ghost.sheets.erase("die")
-	tests.check(data.validate_monsters(odd).size() == 2, "wrong monsters are reported")
+	odd.ghost.sheets = "nobody"
+	tests.check(data.validate_monsters(odd, data.monster_sheets).size() == 2, "wrong monsters are reported")
+	var cut: Dictionary = data.monster_sheets.duplicate(true)
+	cut.ghost.erase("die")
+	cut.skeleton.walk.cells.pop_back()
+	tests.check(data.validate_monsters(data.monsters, cut).size() == 2, "missing pictures of monsters are reported")
 	odd = data.areas.duplicate(true)
 	odd.camp.exits[0].to = "nowhere"
 	odd.grave_fields.random.monsters = { "dragon": 1.0 }
@@ -78,6 +83,33 @@ func check_ranks(tests: SceneTree, data: Node) -> void:
 	for i: int in 50:
 		good = good and roller.drop_at_least(1, 0.0, "rare").get("rarity", "normal") != "normal"
 	tests.check(good, "stronger monsters drop better items")
+
+
+func check_pictures(tests: SceneTree, data: Node) -> void:
+	var fits := true
+	for look: Dictionary in data.monster_sheets.values():
+		for id: String in ["stand", "walk", "attack", "die"]:
+			var sheet := Rect2(Vector2.ZERO, load(look[id].image).get_size())
+			for row: Array in look[id].cells:
+				for cell: Array in row:
+					fits = fits and sheet.encloses(Rect2(cell[0], cell[1], cell[2], cell[3]))
+	tests.check(fits, "every picture of the monsters lies inside its sheet")
+
+	var skeleton := Monster.new(data.monsters.skeleton, Vector2.ZERO)
+	var priest := Monster.new(data.monsters.corrupted_priest, Vector2.ZERO)
+	for monster: Monster in [skeleton, priest]:
+		monster.promote("boss", [], data.monster_ranks, "Boss")
+	tests.check(skeleton._sprite.self_modulate != Color.WHITE and priest._sprite.self_modulate == Color.WHITE, "a boss is tinted, but the priest keeps his own colours")
+	var same := true
+	for number: String in ["level", "life", "damage", "accuracy", "evasion", "attacks_per_second", "reach", "speed", "sight", "size", "xp", "gold_chance", "gold", "item_chance"]:
+		same = same and data.monsters.corrupted_priest[number] == data.monsters.skeleton[number]
+	tests.check(same, "the priest is as strong as the skeleton who held his place")
+	skeleton._show("stand", 0.0)
+	var first := skeleton._sprite.region_rect
+	skeleton._show("stand", 0.5)
+	tests.check(skeleton._sprite.region_rect != first, "a monster moves while it stands")
+	skeleton.free()
+	priest.free()
 
 
 func check_losing_xp(tests: SceneTree, data: Node) -> void:
