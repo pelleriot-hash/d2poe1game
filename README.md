@@ -141,11 +141,27 @@ In `data/objects.json`, all boxes are left, top, right, bottom in tiles, measure
 ### The sharper look
 
 A town with `"sharp": true` uses the pictures in `assets/camp/sharp`, which are twice as large, from its bridge on, the ground
-and the nearby forest included. Take it away to get the old look back. The wild areas and the cathedral still have the old one.
+and the nearby forest included. Take it away to get the old look back. The wild areas still have the old one.
 `tools/make_sharp_art.py` makes the pictures: the models of `tools/make_camp_art.py` with new surfaces and light, and new models
 for the cottages, small tents, torches, ground, shingle roofs and the wall with its gate. Anything you add to the camp needs a
 picture in both folders; list things that only the sharper look has in `NEW`, and the tool makes both.
 New pictures there need **Mipmaps > Generate** switched on in Godot's Import tab, or they shimmer when zoomed out.
+
+### The inside of the cathedral
+
+The Main Hall and the Cellar are each one whole scene, lit by their own candles, torches and windows, and cut into pictures in
+`assets/camp/sharp`: `hall_...` and `vault_...`. `tools/make_hall_art.py` and `tools/make_vault_art.py` make them. The light of
+the candles is part of the pictures, so moving something means changing `layout()` in the tool and running it again:
+
+- `python make_hall_art.py preview` draws the whole room quickly and small, to look at.
+- `python make_hall_art.py render` draws the pictures (about half an hour), or only the ones named after it.
+- `python make_hall_art.py data` then writes the things into `data/objects.json` and `data/areas.json`, with the space they take up.
+
+The cellar's tool builds its walls and floor from the cellar's `map`. In `data/objects.json` these rooms also use:
+
+- `foot`, the line a thing that stands askew rests on, which decides who is drawn in front.
+- `shine` for light in the air, which is laid over everything.
+- `offset` in a `fire`, for a flame that isn't where the thing is placed, such as a torch on a wall.
 
 ## Replace the placeholder art
 
