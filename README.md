@@ -13,7 +13,7 @@ The first real classes are the Northborn, the Nobleman, the Acolyte, the Mystic 
 When you enter the world, a loading bar shows over the main menu background while it loads. There is also a door that
 opens instead, switched off for now with `DOOR` in `scripts/loading.gd`; its pictures are made by `tools/make_loading_art.py`.
 
-The scroll wheel zooms in and out. Click or hold the left mouse button to move. The mouse cursor is a pointing gauntlet, made by `tools/make_cursor_art.py`; it points with the tip of its finger. Z changes between running and walking, for the Northborn so far. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set under **User Interface** in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. The + and - on its frame zoom the corner map, and the button under them does the same as Tab. C opens the stat window. I opens the inventory. T opens the skills, with your class and your subclass as two tabs at the top. J opens the quest journal. N shows and hides the frames per second. Esc opens the menu, which pauses the game.
+The scroll wheel zooms in and out. Click or hold the left mouse button to move. The mouse cursor is a pointing gauntlet, made by `tools/make_cursor_art.py`; it points with the tip of its finger. Z changes between running and walking, for the Northborn and the Outcast so far. 1 to 5 drink from your flasks. Tab lays the map from the top right corner over the screen, and back; how see-through it then is, is set under **User Interface** in the settings or the Esc menu. The map fills in as you explore and doesn't show monsters. The + and - on its frame zoom the corner map, and the button under them does the same as Tab. C opens the stat window. I opens the inventory. T opens the skills, with your class and your subclass as two tabs at the top. J opens the quest journal. N shows and hides the frames per second. Esc opens the menu, which pauses the game.
 Click an item on the ground to pick it up. To put a gem or Axiom in a socket, click it and then the item. To identify an item, right-click a scroll or book of identification and then click the item. To try out drops, H drops six random items of your level and some scrolls, and Shift with H the same of level 80.
 Esc, then **Keybinds**, **Audio** or **User Interface**, changes the keys, the volumes and how see-through the map is. All three are also in the main menu, under **Settings**.
 Click a slot on the skill bar at the bottom right to choose what that mouse button or key does.
@@ -55,6 +55,8 @@ Game content is in the `data` folder, as text files you can open in any text edi
 | `data/sounds.json` | Which sounds and music play when, and how loud. Where they come from is in [docs/sounds.md](docs/sounds.md) |
 | `data/inventory.json` | Bag, charm inventory and stash size, the most gold the stash holds (`stash_gold`), equipment slots, and the multiplier of each attack speed |
 | `data/skills.json` | The five skill tabs of each class: their names, and the name, description and place of every skill. `subclasses` has the skills and the look of the window of each subclass |
+| `data/monsters.json` | Monsters: life, damage, speed, how far they see, what they drop, how many tiles one cycle of their walk covers (`stride`), whose pictures they use (`sheets`), and `"tinted": false` for one that keeps its own colours when it is magic, rare or a boss |
+| `data/monster_sheets.json` | Where each picture of the monsters lies in their sheets. Made by `tools/make_monsters.py`, so don't change it by hand |
 | `data/monster_ranks.json` | Magic, rare and unique monsters: how often they come, how much stronger they are, what more they drop, their powers, and the named uniques |
 | `data/quests.json` | Quests: who gives each one, what it asks (`goal`: the area to `clear` of monsters), what the giver says, the `rewards` (`xp`, `gold`, `skill_points` and `resets`, a reset of all skill and stat points), and the quests that have to be done first (`after`) |
 | `data/areas.json` | Areas: name, start tile, tile types, and the map drawn as text |
@@ -133,7 +135,8 @@ In `data/objects.json`, all boxes are left, top, right, bottom in tiles, measure
 A town with `"sharp": true` uses the pictures in `assets/camp/sharp`, which are twice as large, from its bridge on, the ground
 and the nearby forest included. Take it away to get the old look back. The wild areas still have the old one.
 `tools/make_sharp_art.py` makes the pictures: the models of `tools/make_camp_art.py` with new surfaces and light, and new models
-for the cottages, small tents, fences, torches, ground and shingle roofs. Anything you add to the camp needs a picture from both tools.
+for the cottages, small tents, torches, ground, shingle roofs and the wall with its gate. Anything you add to the camp needs a
+picture in both folders; list things that only the sharper look has in `NEW`, and the tool makes both.
 New pictures there need **Mipmaps > Generate** switched on in Godot's Import tab, or they shimmer when zoomed out.
 
 ### The inside of the cathedral
@@ -169,7 +172,7 @@ Art is made as 3D models in Blender and saved as flat 2D images. To match the ga
   in `scripts/player.gd` to match, or the feet will slide. A class with smoother pictures sets `columns`,
   `attack_columns` and `stride` in `classes.json`. With `stroll_sprite` and `two_handed_stroll_sprite`
   (and `stroll_columns`, `stroll_stride`) it can also walk, and with
-  `idle_sprite`, `two_handed_idle_sprite`, `idle_columns` and `idle_seconds` it breathes while standing. The Northborn does, and has `_left` pictures of
+  `idle_sprite`, `two_handed_idle_sprite`, `idle_columns` and `idle_seconds` it breathes while standing. The Northborn and the Outcast do, and have `_left` pictures of
   what is in the left hand, since its arms don't mirror each other.
 - **Attacks:** a second sheet (`attack_sprite` in `classes.json`) with the same 8 rows and 10 columns: one swing.
   The blow has to land 40% of the way through. Placeholder frames are 192 x 176 pixels.
@@ -195,13 +198,18 @@ their look and letters from `scenes/stone_buttons.tres`.
 `tools/make_characters.py` renders the five classes and the weapons in their hands. Give it names to make only those, such as
 `python make_characters.py mystic one_handed`. `class_models.py` has the models, `character_parts.py` the materials, cloth and hair,
 `character_rig.py` the skeleton, `game_poses.py` the movements in the game and `characters.py` the poses for the character screen.
-Beside each body sheet is a `_depth` picture, and `hands.json` says where the hands are in every frame.
+Beside each sheet, of a body or of what it holds, is a `_depth` picture of how near it is in every pixel, and `hands.json` says where the hands are in every frame.
+The game hides what is behind the body with them (`scripts/held_item.gdshader`). `tools/worn.py` renders a class in a piece of armour, see [docs/worn_items.md](docs/worn_items.md).
 
 `tools/make_npcs.py` renders the people of the camp into `assets/npcs`. `townsfolk.py` has their models and `town_moves.py` the movement each of them has while waiting.
 `tools/make_placeholders.py` draws the grey figure that people in the camp still have, and has the keyframes of the swings.
 `tools/make_weapon_art.py` renders the weapons for the inventory and the hand. The models are in `tools/weapons`, grouped in files of like types,
 and are built from the parts in `tools/weapon_parts.py`.
 `tools/make_training_dummy.py` models and renders the training dummy with Blender.
+`tools/make_monsters.py` renders the monsters: standing, walking, one blow and the death, each from eight sides. Give it names to
+make only those, such as `python make_monsters.py skeleton --sheets=walk`. Every picture is cut to what is drawn in it, and they are packed
+close together, at 1.5 pixels or more for each pixel of the game, so that they are sharp on large screens. `monster_bodies.py` has the
+bodies, their movements and how fast each one goes, and `monster_models.py` the bones and the moving cloth.
 `tools/make_camp_art.py` models and renders everything in the camp. Give it names to make only those pieces.
 `tools/make_travel_art.py` models and renders the waypoint and its cold flames, and makes the town portal.
 `tools/make_window_art.py` draws the background and frame all game windows share, and the frame around skills. The character window has the grey stone look of the drawing in `tools/art/windows.png` instead, which `tools/make_stone_window_art.py` cuts into `assets/ui/stone`.

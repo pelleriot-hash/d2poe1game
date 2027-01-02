@@ -20,7 +20,7 @@ V = np.array
 class Townsman(mocap.Actor):
     """A dressed body with one movement of its own: plan(actor, t) gives the bones' turns and the hips' place."""
 
-    swing = 11.0                                         # degrees to each side, for what is hung
+    swing, swings = 11.0, 4                              # degrees to each side for what is hung, and how often in one loop
 
     def __init__(self, shapes, height, build, plan, coarse=1.0):
         super().__init__(shapes, height, build, coarse)
@@ -63,7 +63,7 @@ class Townsman(mocap.Actor):
         m, ours = super().bones(name, t)
         hung = []
         for side in "RL":
-            a, b = (math.radians(self.swing * math.sin(4 * math.pi * t + late)) for late in (0, 1.1))
+            a, b = (math.radians(self.swing * math.sin(2 * math.pi * self.swings * t + late)) for late in (0, 1.1))
             r = V([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
             r = r @ V([[1, 0, 0], [0, math.cos(b * .5), -math.sin(b * .5)], [0, math.sin(b * .5), math.cos(b * .5)]])
             rest, hand = self.b.j["palm" + side], ours[INDEX["hand" + side]]
@@ -83,8 +83,9 @@ class Townsman(mocap.Actor):
         m = self.rig.ours(self.rig.pose(out, hips))[INDEX["hand" + side]]
         return m[:3, :3] @ self.b.j["palm" + side] + m[:3, 3]
 
-    def reach(self, out, hips, side, goal, pole, point, give=25.0, roll=170.0):
-        """Puts a palm at goal, with the elbow towards pole, and points what the hand holds along point."""
+    def reach(self, out, hips, side, goal, pole, point, give=25.0, roll=170.0, tip=0.0):
+        """Puts a palm at goal, with the elbow towards pole, and points what the hand holds along point. The hand
+        then tips around it by tip degrees: under something flat, its fingers sink."""
         names, joint, long_ = self.rig.names, self.rig.joint, "Right" if side == "R" else "Left"
         arm, fore, hand = long_ + "Arm", long_ + "ForeArm", long_ + "Hand"
         one, two = np.linalg.norm(joint[fore] - joint[arm]), np.linalg.norm(joint[hand] - joint[fore])
@@ -96,6 +97,11 @@ class Townsman(mocap.Actor):
                 i = names.index(bone)
                 out[i] = align(out[i] @ (joint[child] - joint[bone]), b - a) @ out[i]
             out = self.wrist(out, unit(point), give, roll, long_)
+            if tip:
+                x, y, z = -out[names.index(hand)][:, 1]                  # along what it holds
+                k, angle = V([[0, -z, y], [z, 0, -x], [-y, x, 0]]), math.radians(tip)
+                for bone in (hand, long_ + "FingerBase", long_ + "HandFinger1", side + "Thumb"):
+                    out[names.index(bone)] = (np.eye(3) + math.sin(angle) * k + (1 - math.cos(angle)) * k @ k) @ out[names.index(bone)]
             offset = self.palm(out, hips, side) - self.place(self.rig.pose(out, hips), hand)
         return out
 
@@ -168,10 +174,10 @@ def lucy(a, t):
     hips = hips + [side * .9, 0, -.006 - .010 * air]
     out = a.feet(out, hips, {"Left": ((.004, -.030, 0), 12), "Right": ((-.008, .010, 0), -14)})
     left = V([.062 + side * .7, -.198, .730 + .012 * air])
-    right = left + V([-.085, -.050, .060]) + V([.030, .050, -.006]) * down + V([.090, -.010, .010]) * turn + V([0, 0, .060]) * math.sin(math.pi * turn)
+    right = left + V([-.085, -.050, .050]) + V([.030, .050, -.006]) * down + V([.090, -.010, .010]) * turn + V([0, 0, .060]) * math.sin(math.pi * turn)
     rests = 1 - along([(0, 0), (.08, 1), (.62, 1), (.76, 0), (1, 0)], t)
     right = right + V([-.030, .010, -.055]) * rests
-    out = a.reach(out, hips, "L", left, (.6, .6, -.9), (.85, -.35, .30), 30)
+    out = a.reach(out, hips, "L", left, (.6, .6, -.9), (.92, -.34, .12), 30, tip=26)
     out = a.reach(out, hips, "R", right, (-.7, .7, -.7), (-.30, -.20, .95), 30)
     return out, hips
 

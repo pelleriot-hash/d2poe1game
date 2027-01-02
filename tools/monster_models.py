@@ -1,14 +1,13 @@
-"""The first monsters, the undead: a shambling corpse, a skeleton and a ghost, with their movements.
+"""What the monsters in monster_bodies.py are made with: bones, steps, a skeleton that falls apart and cloth that moves.
 
-Each model function returns a finished Builder, and each pose function gives the pose at a time from 0 to 1.
-See character_rig.py for the units and character_parts.py for the tools. make_monsters.py renders them.
+meshes() gives a monster at a moment of a movement. See character_rig.py for the units and character_parts.py for the
+tools. make_monsters.py renders them.
 """
 import math
 import numpy as np
-from character_parts import Builder, ragged, ramp, ripple
-from character_rig import BONES, INDEX, SIDES, bake, keyed, solve, unit
-from class_models import (FACE, HEAD, TORSO, arm, belt, collar, face, hand, hood, leg, over, plain, ring, scalp,
-                          skirt, sleeve, torso)
+from character_parts import ramp
+from character_rig import BONES, SIDES, solve, unit
+from class_models import FACE, HEAD, TORSO, over
 from clay import Clay, resample, rotation
 
 V = np.array
@@ -125,117 +124,6 @@ def bone_leg(b, s):
     b.limbs(sticks, "bone", ["foot" + s], .0042, .006, paint=stained(8))
 
 
-def rusty_sword(b):
-    """Goes along the grip of the right hand, which points forward at rest."""
-    pa = b.j["palmR"]
-    def blade(u, v):
-        w = .031 * (1 - .35 * v) * np.where(v > .9, (1 - v) / .1, 1) + .001
-        w = w * (1 - .35 * (np.sin(v * 61) > .93) * (u > .5))              # notches
-        a = u * 2 * np.pi
-        return pa[0] + np.sin(a) * .011, pa[1] - .045 - .60 * v, pa[2] + np.cos(a) * w
-    def rust(u, v):
-        n = len(u)
-        spots = ramp(ripple(v * .5 + u * .1, 4, 6, 2, 19) + .4 * ripple(u, 8, 4), -.3, .9)
-        return over(over(np.zeros((n, 4)), "#4c4a47", np.full(n, .7)), "#4a2413", .85 * spots), .75 + .4 * (np.abs(np.cos(u * 2 * np.pi)) < .4)
-    b.surface(blade, 20, 80, "iron", ["handR"], wrap=True, look=rust)
-    b.limbs([(pa + V([0, .055, 0]), pa + V([0, -.040, 0]), .0095, .0095)], "darkleather", ["handR"], .004, .003)
-    b.limbs([(pa + V([0, -.046, -.052]), pa + V([0, -.046, .052]), .0085, .0085), (pa + V([0, .062, 0]), pa + V([0, .064, 0]), .017, .017)], "iron", ["handR"], .004, .003, paint="#3d2a1f")
-
-
-def skeleton(coarse=1.0):
-    b = Builder(wide=1.0, coarse=coarse, seed=21)
-    skull(b, jaw=1.25)
-    ribcage(b)
-    hip_bone(b)
-    for s in "LR":
-        bone_stick(b, b.j["shoulder" + s], b.j["elbow" + s], .0150, ["uarm" + s], seed=2)
-        el, wr = b.j["elbow" + s], b.j["wrist" + s]
-        off = V([0, .012, 0])
-        b.limbs([(el - off, wr - off * .7, .0098, .0090), (el + off, wr + off * .7, .0098, .0090)], "bone", ["farm" + s], .0042, .005, paint=stained(6))
-        bone_hand(b, s)
-        bone_leg(b, s)
-    rusty_sword(b)
-    # What is left of his clothes: a belt with rags, and a strap over the ribs.
-    belt(b, .640, .098, .080, .032, .009, "darkleather", (.006, .004), "iron", .020, bones=("pelvis",))
-    skirt(b, .635, .335, .030, "cloth", plain("#3d352b", dirt=.8), hem=ragged(12, .75, 13), folds=.008, waves=7, fine=(200, 90), waist=(.094, .076), loose=.24)
-    b.band([(.105, -.030, .905), (.050, -.088, .860), (-.030, -.092, .770), (-.100, -.030, .690), (-.075, .075, .690), (.030, .110, .800), (.100, .070, .905)], .026, .007, "leather", ["chest", "spine"], closed=True)
-    return b.finish()
-
-
-# ---------------------------------------------------------------- the corpse
-
-FLESH, ROT, BLOOD = "#686a58", "#2e3226", "#2a0c09"
-
-
-def rotten(seed, wounds=()):
-    """Dead skin: grey-green, blotched, with open wounds at (place, radius)."""
-    def paint(p):
-        n = len(p)
-        blotch = np.sin(p[:, 0] * 33 + seed) * np.sin(p[:, 1] * 41 + 1) + np.sin(p[:, 2] * 29 + seed) + .6 * np.sin(p[:, 0] * 77 + p[:, 2] * 91)
-        col = over(over(np.zeros((n, 4)), FLESH, np.full(n, .92)), ROT, .80 * ramp(blotch, .1, 1.7))
-        for at, r in wounds:
-            d = np.linalg.norm(p - V(at), axis=1) / r
-            col = over(col, "#120504", .95 * np.exp(-d ** 4))
-            col = over(col, BLOOD, .8 * np.exp(-((d - 1.05) / .3) ** 2))
-        return col
-    return paint
-
-
-def shambler(coarse=1.0):
-    b = Builder(wide=1.08, coarse=coarse, seed=22)
-    torso(b, "skin", .99, paint=rotten(1, [((.060, -.085, .740), .055), ((-.060, .080, .850), .040)]))
-    for i in range(3):                                   # ribs show in the wound
-        a = np.radians(np.linspace(20, 62, 10))
-        b.band_round(np.stack([np.sin(a) * .112, -np.cos(a) * .096 + .002, .770 - .026 * i - .010 * np.cos(a)], 1), .0070, "bone", ["spine", "chest"], sides=6, paint="#8d8266")
-    for s in "LR":
-        arm(b, s, "skin", .86, 0, paint=rotten(5, [((SIDES[s] * .190, -.02, .70), .030)]))
-        hand(b, s, "skin", 1.05, paint="#4c4c3f")
-        leg(b, s, "cloth" if s == "L" else "wool", "skin" if s == "R" else "leather", .20, .92, paint="#312b24")
-        if s == "R":                                     # this foot lost its boot
-            foot = [q for q in b.parts if q["mat"] == "skin"][-1]
-            foot["paint"] = rotten(7)(foot["p"])
-    sleeve(b, "R", -.10, .80, .058, .060, "cloth", plain("#443e33", dirt=.7), hem=ragged(5, .7, 9), loose=.07)
-    # A burial shirt, torn open and stained.
-    def stains(paint, u, v, left):
-        return over(paint, BLOOD, .75 * np.exp(-(((u - .28) / .10) ** 2 + ((v - .25) / .35) ** 2)) + .5 * np.exp(-(((u - .7) / .07) ** 2 + ((v - .6) / .3) ** 2)))
-    collar(b, .965, .735, "cloth", plain_collar("#4b4538"), wide=.98, neck=(.080, .072), out=(.176, .122), folds=.006, waves=9, hem=ragged(17, .62, 15))
-    skirt(b, .690, .330, .045, "cloth", plain("#4b4538", dirt=.8, second=stains), hem=ragged(14, .60, 17), open_=38, folds=.010, waves=8, waist=(.112, .092), fine=(230, 110), loose=.26)
-    belt(b, .655, .118, .098, .024, .008, "darkleather", (-.010, .006), "iron", .014)
-    def dead(p, c):
-        x, y, z = p.T
-        c = over(over(np.zeros((len(p), 4)), FLESH, np.full(len(p), .93)), ROT, .75 * ramp(np.sin(x * 9 + 1) * np.sin(z * 11) + np.sin(y * 8), 0, 1.4))
-        for k in (1, -1):
-            c = over(c, "#0c0807", .93 * np.exp(-(((x - k * .145) / .085) ** 2 + ((z - .012) / .060) ** 2) ** 1.5) * (y < -.2))
-        c = over(c, "#0e0504", .95 * (y < -.25) * np.exp(-((x / .105) ** 2 + ((z + .285) / .055) ** 2) ** 2))
-        return over(c, BLOOD, .8 * (y < -.2) * np.exp(-((x + .02) / .09) ** 2) * ramp(-z, .30, .38))
-    face(b, brow=1.15, jaw=.95, iris="#a8a68c", paint=dead, gaunt=1.5, age=1.6)
-    roots, ways = scalp(b, 150, lambda x, y, z: (z > .02) & (y > -.12) & (np.sin(x * 9 + y * 5) > -.1))
-    b.strands(b.grow(roots, ways, .085 * b.r.uniform(.5, 1.2, len(roots)), (0, .25, -1), .45, 6), .0030, "hair", ["head"], paint="#1f1b16")
-    return b.finish()
-
-
-def plain_collar(colour):
-    look = plain(colour, dirt=.7)
-    return lambda u, v: look(u, v, v - 1)
-
-
-# ---------------------------------------------------------------- the ghost
-
-def ghost(coarse=1.0):
-    b = Builder(wide=.96, coarse=coarse, seed=23)
-    pale = "#8f9a9e"
-    skull(b, eyes="#dff2ff", jaw=1.7)
-    torso(b, "cloth", .9, paint="#3a4144")
-    for s in "LR":
-        bone_stick(b, b.j["elbow" + s], b.j["wrist" + s], .0140, ["farm" + s], seed=3)
-        bone_hand(b, s, 1.5)
-        sleeve(b, s, -.12, 1.60, .060, .078, "cloth", plain(pale, dirt=.35), hem=ragged(41, .55, 9), loose=.20, droop=.11, folds=.006)
-    skirt(b, .800, -.16, .040, "cloth", plain(pale, dirt=.45), hem=ragged(42, .62, 15), folds=.013, waves=8, fine=(260, 170), waist=(.118, .098), down=18, loose=.42, capsules=[("pelvis", V([-.03, 0, .62]), V([.03, 0, .62]), .085)])
-    collar(b, 1.000, .760, "cloth", plain_collar("#828d92"), wide=.96, neck=(.070, .068), out=(.192, .128), folds=.008, waves=8, hem=ragged(43, .5, 17))
-    hood(b, "cloth", plain_collar("#828d92"), size=1.03, peak=.16, opening=(.29, .46))
-    return b.finish()
-
-
 # ---------------------------------------------------------------- movement
 
 def step(t, stride, lift, planted=.58):
@@ -246,59 +134,6 @@ def step(t, stride, lift, planted=.58):
         return a - stride * t, 0.0
     f = (t - planted) / (1 - planted)
     return -a + 2 * a * (f * f * (3 - 2 * f)), lift * math.sin(math.pi * f)
-
-
-def walking(t, stride, lift, spread=0.0, tiptoe=30, drag=()):
-    p = {}
-    for s, off in (("R", 0), ("L", .5)):
-        ahead, up = step(t + off, stride, lift * (.25 if s in drag else 1))
-        p["foot" + s] = (SIDES[s] * spread, -ahead, up)
-        p["pitch" + s] = tiptoe * max(0, -ahead / (stride * .29)) + 200 * up
-    return p
-
-
-def shambler_pose(name, t):
-    base = dict(hips=(.015, 0, -.055), hips_turn=(9, 3, 6), spine=(10, 0, -4), chest=(13, 5, -8), neck=(4, 0, 0), head=(-14, 15, 10),
-                handR=(-.19, -.265, .585), handL=(.215, -.17, .505), poleR=(-.8, .7, -.6), poleL=(.8, .8, -.4), gripR=(.3, -1, -.5), gripL=(-.2, -1, -.6), footR=(-.02, .05, 0), footL=(.02, -.05, 0), yawR=-30, yawL=12)
-    if name == "stand":
-        return base
-    if name == "walk":
-        a = 2 * math.pi * t
-        p = dict(base, **walking(t, STRIDE["shambler"], .055, .012, drag="R"))
-        p.update(hips=(.030 * math.cos(a), 0, -.060 + .012 * math.cos(2 * a)), hips_turn=(11, 5 * math.cos(a), 9 * math.cos(a)), chest=(15, 6 - 6 * math.cos(a), -10 * math.cos(a)),
-                 head=(-16, 14 + 7 * math.sin(a), 8), handR=(-.17, -.345 + .02 * math.sin(a), .775 + .03 * math.cos(a)), handL=(.18, -.300 - .02 * math.sin(a), .690 - .03 * math.cos(a)))
-        return p
-    if name == "attack":
-        up = dict(base, hips=(0, .03, -.03), chest=(-6, 0, 0), spine=(-2, 0, 0), head=(-6, 4, 0), handR=(-.17, -.10, 1.12), handL=(.17, -.10, 1.08), poleR=(-1, .2, 0), poleL=(1, .2, 0))
-        hit = dict(base, hips=(0, -.10, -.10), hips_turn=(18, 0, 0), chest=(24, 0, 0), head=(-26, 0, 0), handR=(-.08, -.50, .74), handL=(.09, -.50, .72), poleR=(-1, .5, -.3), poleL=(1, .5, -.3), footL=(.02, -.14, 0))
-        low = dict(hit, handR=(-.10, -.42, .50), handL=(.11, -.42, .48), chest=(30, 0, 0))
-        return keyed([(0, base), (.28, up), (.42, hit), (.58, low), (1, base)], t)
-    # He folds at the knees and falls on his face.
-    reel = dict(base, hips=(0, .05, -.08), hips_turn=(-8, 0, 10), chest=(-14, 0, 10), head=(-18, 8, 0), handR=(-.30, -.05, .75), handL=(.30, -.02, .72))
-    knees = dict(base, hips=(0, .02, -.34), hips_turn=(12, 6, 0), chest=(18, 0, 0), head=(20, 10, 0), handR=(-.22, -.10, .28), handL=(.22, -.10, .26), footR=(-.03, .24, .02), footL=(.03, .20, .02), pitchR=70, pitchL=70)
-    flat = dict(base, hips=(.01, .02, -.515), hips_turn=(86, 6, 0), spine=(1, 0, 0), chest=(2, 0, 6), neck=(0, 0, 0), head=(-6, 0, 55), handR=(-.27, -.50, .045), handL=(.24, -.12, .04), poleR=(-1, .3, .2), poleL=(1, -.2, .2),
-                gripR=(-.2, -1, 0), gripL=(.4, 1, 0), footR=(-.05, .50, -.02), footL=(.06, .47, -.01), pitchR=80, pitchL=80, yawR=-25, yawL=30)
-    return keyed([(0, base), (.22, reel), (.55, knees), (.88, flat), (1, flat)], t)
-
-
-def skeleton_pose(name, t):
-    base = dict(hips=(0, 0, -.045), hips_turn=(6, 0, -10), spine=(6, 0, 0), chest=(7, 0, 4), head=(-6, 0, 6), handR=(-.255, -.165, .600), gripR=(.15, -1, .45), poleR=(-.8, .9, -.3),
-                handL=(.225, -.150, .610), gripL=(-.2, -1, 0), poleL=(.8, .8, -.4), footR=(-.03, .06, 0), footL=(.03, -.07, 0), yawR=-26, yawL=8)
-    if name == "stand":
-        return base
-    if name == "walk":
-        a = 2 * math.pi * t
-        p = dict(base, **walking(t, STRIDE["skeleton"], .10))
-        swing = math.cos(a)
-        p.update(hips=(.012 * swing, -.01, -.055 + .020 * math.cos(2 * a)), hips_turn=(9, 0, 9 * swing), chest=(9, 0, -14 * swing), head=(-10, 0, 8 * swing),
-                 handR=(-.245, -.130 + .09 * swing, .640), handL=(.225, -.110 - .13 * swing, .625), yawR=-5, yawL=5)
-        return p
-    if name == "attack":
-        up = dict(base, hips=(0, .03, -.04), chest=(-6, 0, -22), head=(-2, 0, 18), handR=(-.215, .060, 1.090), gripR=(.15, .55, .85), handL=(.21, -.26, .74))
-        hit = dict(base, hips=(0, -.07, -.085), hips_turn=(12, 0, 8), chest=(16, 0, 18), head=(-14, 0, -14), handR=(-.080, -.390, .770), gripR=(.10, -1, -.05), handL=(.26, -.02, .62), footL=(.03, -.15, 0))
-        low = dict(hit, handR=(.030, -.330, .520), gripR=(.45, -1, -.55), chest=(18, 0, 28))
-        return keyed([(0, base), (.27, up), (.41, hit), (.55, low), (1, base)], t)
-    return base
 
 
 def collapse(bones, b, t):
@@ -337,27 +172,8 @@ def collapse(bones, b, t):
     return out
 
 
-def ghost_pose(name, t):
-    a = 2 * math.pi * t
-    air = .10 + .025 * math.sin(a) if name in ("stand", "walk") else .10
-    base = dict(hips=(0, 0, air), hips_turn=(8, 0, 0), spine=(4, 0, 0), chest=(6, 0, 0), head=(4, 0, 0), handR=(-.215, -.205, .755 + air), handL=(.215, -.175, .705 + air), poleR=(-1, .5, -.5), poleL=(1, .5, -.5),
-                gripR=(.3, -.5, .8), gripL=(-.3, -.5, .8), footR=(0, .1, .1), footL=(0, .1, .1))
-    if name == "walk":
-        return dict(base, hips=(.012 * math.sin(a), 0, air), hips_turn=(12, 3 * math.sin(a), 0), head=(-4, 4 * math.sin(a), 0), handR=(-.17, -.34, .80 + .02 * math.cos(a)), handL=(.17, -.31, .74 - .02 * math.cos(a)))
-    if name == "attack":
-        up = dict(base, hips=(0, .06, .16), hips_turn=(-6, 0, 0), chest=(-10, 0, 0), head=(-8, 0, 0), handR=(-.30, -.10, 1.24), handL=(.30, -.10, 1.24))
-        hit = dict(base, hips=(0, -.16, .06), hips_turn=(26, 0, 0), chest=(16, 0, 0), head=(-24, 0, 0), handR=(-.07, -.56, .84), handL=(.07, -.56, .80))
-        return keyed([(0, base), (.28, up), (.42, hit), (.60, hit), (1, base)], t)
-    if name == "die":
-        end = dict(base, hips=(0, .05, .20), hips_turn=(-14, 0, 0), chest=(-20, 0, 0), head=(-32, 6, 0), handR=(-.36, -.02, 1.16), handL=(.36, -.02, 1.12))
-        return keyed([(0, base), (.5, end), (1, dict(end, hips=(0, .05, .30)))], t)
-    return base
-
-
-# Tiles covered by one cycle of the walk. data/monsters.json has the same numbers.
-STRIDE = {"shambler": .80, "skeleton": 1.15, "ghost": 1.6}
-SECONDS = {"shambler": {"walk": .75, "attack": 1.2, "die": 1.1}, "skeleton": {"walk": .55, "attack": .8, "die": 1.0}, "ghost": {"walk": .9, "attack": 1.0, "die": 1.0}}
-MONSTERS = {"shambler": (shambler, shambler_pose), "skeleton": (skeleton, skeleton_pose), "ghost": (ghost, ghost_pose)}
+# The bodies themselves. They use the tools above, so they come last.
+from monster_bodies import MONSTERS, SECONDS, wind  # noqa: E402
 _models, _baked = {}, {}
 
 
@@ -385,27 +201,27 @@ def meshes(who, name, t, coarse=2.0):
 def settle(who, name, b):
     """Lets the cloth move along. The first part is slow, so that nothing starts inside the body."""
     sims = [c["sim"] for c in b.cloths]
-    wind = (0, .55, 0) if name == "walk" else (0, 0, 0)
     seconds = SECONDS[who].get(name, 1.0)
     loops = name in ("stand", "walk")
     first = bones_at(who, name, 0)
     for c in sims:
         c.start(first)
         for _ in range(70):
-            c.step(first, 1 / 60, wind)
-    if name == "stand":
+            c.step(first, 1 / 60, wind(who, name, 0))
+    if name == "stand" and name not in SECONDS[who]:     # it doesn't move while it stands
         return [[c.shape().copy() for c in sims]]
-    frames, sub = 20, max(3, round(seconds * 90 / 20))
+    frames, sub = 20, max(3, round(seconds * (60 if name == "stand" else 90) / 20))
     out = []
-    laps = 3 if loops else 1
+    laps = (2 if name == "stand" else 3) if loops else 1
     for lap in range(laps):
         for i in range(frames):
             if lap == laps - 1:
                 out.append([c.shape().copy() for c in sims])
             for k in range(sub):
-                bones = bones_at(who, name, (i + (k + 1) / sub) / frames % (1.0 if loops else 2.0))
+                t = (i + (k + 1) / sub) / frames % (1.0 if loops else 2.0)
+                bones = bones_at(who, name, t)
                 for c in sims:
-                    c.step(bones, seconds / frames / sub, wind)
+                    c.step(bones, seconds / frames / sub, wind(who, name, t))
     if not loops:
         out.append([c.shape().copy() for c in sims])
     return out

@@ -62,7 +62,7 @@ func check_game(tests: SceneTree, data: Node, characters: Node) -> void:
 	area._take_road("cathedral_cellar")
 	check_rooms(tests, area, "Cellar")
 	var boss: Array = area.monsters.filter(func(monster: Monster) -> bool: return monster.rank == "boss")
-	tests.check(area.area_id == "cathedral_cellar" and boss.size() == 1 and boss[0].title == "The Bone Sexton", "the cellar has its mini boss")
+	tests.check(area.area_id == "cathedral_cellar" and boss.size() == 1 and boss[0].title == "The Corrupted Priest", "the cellar has its mini boss")
 	var lamps: Array = area.objects.find_children("*", "PointLight2D", true, false)
 	tests.check(lamps.size() > 1 and lamps.all(func(lamp: PointLight2D) -> bool: return not lamp.enabled and lamp.is_in_group("lamps")),
 			"every light is left to the light layer, which costs far less")
