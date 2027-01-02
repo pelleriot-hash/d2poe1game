@@ -150,45 +150,45 @@
 		"outcast": {
 			"idle": {
 				"at": [
-					1804,
+					1788,
 					252
 				],
 				"size": [
-					404,
+					428,
 					548
 				],
 				"frames": 24,
-				"columns": 10,
+				"columns": 9,
 				"shadow_at": [
-					1664,
+					1648,
 					716
 				],
 				"shadow_size": [
-					684,
+					708,
 					124
 				],
 				"shadow_columns": 23
 			},
 			"selected": {
 				"at": [
-					1720,
+					1700,
 					252
 				],
 				"size": [
-					532,
+					572,
 					588
 				],
 				"frames": 40,
 				"columns": 7,
 				"shadow_at": [
-					1580,
+					1560,
 					716
 				],
 				"shadow_size": [
-					812,
+					852,
 					164
 				],
-				"shadow_columns": 20
+				"shadow_columns": 19
 			},
 			"hold": {
 				"at": [
@@ -196,17 +196,17 @@
 					280
 				],
 				"size": [
-					444,
+					464,
 					560
 				],
 				"frames": 24,
-				"columns": 9,
+				"columns": 8,
 				"shadow_at": [
 					1660,
 					716
 				],
 				"shadow_size": [
-					724,
+					744,
 					164
 				],
 				"shadow_columns": 22
