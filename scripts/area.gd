@@ -624,7 +624,8 @@ func _add_surroundings(area: Dictionary) -> void:
 			var burning: Dictionary = thing.fire
 			if sharp:
 				burning = burning.merged(thing.get("sharp_fire", {}), true)
-			fire.setup(burning, AreaMap.to_screen(at), 2.0)
+			var beside: Array = burning.get("offset", [0.0, 0.0])
+			fire.setup(burning, AreaMap.to_screen(at + Vector2(beside[0], beside[1])), 2.0)
 			objects.add_child(fire)
 	_weather.set_meta("darkness", Color(area.get("darkness", "#ffffff")))
 	if area.get("rain", 0) > 0:

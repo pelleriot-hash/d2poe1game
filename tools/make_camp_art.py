@@ -68,7 +68,9 @@ class Model:
         a, b = V(a, float), V(b, float)
         r1 = r0 if r1 is None else r1
         length = np.linalg.norm(b - a)
-        d = (b - a) / max(length, 1e-6)
+        if length < 1e-6:
+            return
+        d = (b - a) / length
         side = np.cross(d, [0, 0, 1.0] if abs(d[2]) < 0.9 else [1.0, 0, 0])
         side /= np.linalg.norm(side)
         up = np.cross(d, side)

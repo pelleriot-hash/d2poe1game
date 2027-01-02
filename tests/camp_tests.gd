@@ -69,7 +69,7 @@ func wrongly_drawn(objects: Dictionary) -> Array[String]:
 	var wrong: Array[String] = []
 	for id: String in objects:
 		var thing: Dictionary = objects[id]
-		if thing.get("flat", false) or thing.has("parts") or thing.get("solid", []).is_empty():
+		if thing.get("flat", false) or thing.has("parts") or thing.has("foot") or thing.get("solid", []).is_empty():
 			continue
 		var space := Rect2(thing.space[0], thing.space[1], thing.space[2] - thing.space[0], thing.space[3] - thing.space[1])
 		var solid := Scenery.solids_of({ "objects": [{ "id": id, "at": [0.0, 0.0] }] }, objects)
